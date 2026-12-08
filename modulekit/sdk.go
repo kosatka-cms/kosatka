@@ -133,6 +133,40 @@ type (
 	ImageStyleDefs = entity.ImageStyleDefs
 )
 
+// The content as data (Deps.Content): a content item and its fields'
+// values, by field type (ContentItem's documentation).
+type (
+	// RepresentOptions - for whom (User; nil - a guest) and against what
+	// address (BaseURL; "" - the site's URL) content is represented.
+	RepresentOptions = service.RepresentOptions
+	// ContentItem - a content item as data.
+	ContentItem = entity.ContentItem
+	// ItemMeta - its page's title and description.
+	ItemMeta = entity.ItemMeta
+	// ItemText - a text field's HTML and text format.
+	ItemText = entity.ItemText
+	// ItemDate - a date field's value.
+	ItemDate = entity.ItemDate
+	// ItemOption - a list field's value and label.
+	ItemOption = entity.ItemOption
+	// ItemTerm - a taxonomy term.
+	ItemTerm = entity.ItemTerm
+	// ItemReference - a content item a reference field names.
+	ItemReference = entity.ItemReference
+	// ItemImage - an image and its derivatives in the image styles.
+	ItemImage = entity.ItemImage
+	// ItemImageStyle - an image in an image style.
+	ItemImageStyle = entity.ItemImageStyle
+	// ItemFile - a file.
+	ItemFile = entity.ItemFile
+	// ItemLink - a link field's value.
+	ItemLink = entity.ItemLink
+	// ItemUser - a user: the name and the profile's address.
+	ItemUser = entity.ItemUser
+	// ItemBlock - an item of a blocks field.
+	ItemBlock = entity.ItemBlock
+)
+
 // The field types a module looks for (ContentTypeFieldType).
 const (
 	FieldTypeText     = entity.FieldTypeText

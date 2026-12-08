@@ -144,6 +144,26 @@ func FileIDs(v any) []int {
 	return nil
 }
 
+// FileIDsOrDefault - the files an image or file field shows of its value
+// v: its own (FileIDs), else the field's default file (DefaultImageID).
+func (f FieldInstanceDef) FileIDsOrDefault(v any) []int {
+	if ids := FileIDs(v); len(ids) > 0 {
+		return ids
+	}
+	if f.DefaultImageID != nil && *f.DefaultImageID > 0 {
+		return []int{*f.DefaultImageID}
+	}
+	return nil
+}
+
+// TermIDs - the terms of a taxonomy field's value, ReferenceIDs - the
+// content of a reference field's: one (an int) or several in order, as
+// an image field's (FileIDs).
+func TermIDs(v any) []int { return FileIDs(v) }
+
+// ReferenceIDs - see TermIDs.
+func ReferenceIDs(v any) []int { return FileIDs(v) }
+
 // FirstFileID - the first file of an image or file field's value
 // (FileIDs), 0 - none: where one picture stands for the content (a
 // teaser, a feed item, a search result).

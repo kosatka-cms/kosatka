@@ -54,62 +54,82 @@ func (r DynamicContentRepository) blockSets(ctx context.Context, names []string)
 // and text formats - read for all the items of a set at once. An item
 // whose set is gone is left out.
 func (r DynamicContentRepository) loadBlockItems(ctx context.Context, client *generated.Client, values map[int]any) error {
+	return r.loadBlockItemsOf(ctx, client, map[int]map[int]any{0: values})
+}
+
+// loadBlockItemsOf - loadBlockItems for the values of several nodes (by
+// node ID): every node's items read together, a query for the items'
+// sets and two per set.
+func (r DynamicContentRepository) loadBlockItemsOf(ctx context.Context, client *generated.Client, valuesByNode map[int]map[int]any) error {
 	ctx = schema.WithBlocks(ctx)
-	for _, f := range r.fields {
-		if f.FieldType != entity.FieldTypeBlocks {
+	var ids []int
+	for _, values := range valuesByNode {
+		for _, f := range r.fields {
+			if f.FieldType == entity.FieldTypeBlocks {
+				ids = append(ids, entity.BlockItemIDs(values[f.ID])...)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := client.Node.Query().Where(node.IDIn(ids...)).Select(node.FieldID, node.FieldType).All(ctx)
+	if err != nil {
+		return fmt.Errorf("loading the blocks: %w", err)
+	}
+	typeOf := make(map[int]string, len(rows))
+	for _, row := range rows {
+		typeOf[row.ID] = row.Type
+	}
+	sets, err := r.blockSets(ctx, slices.Collect(maps.Values(typeOf)))
+	if err != nil {
+		return err
+	}
+	bySet := map[string][]int{}
+	for _, id := range ids {
+		bySet[typeOf[id]] = append(bySet[typeOf[id]], id)
+	}
+	setValues := map[int]map[int]any{}
+	setFormats := map[int]map[int]int{}
+	for name, setIDs := range bySet {
+		set, ok := sets[name]
+		if !ok {
 			continue
 		}
-		ids := entity.BlockItemIDs(values[f.ID])
-		if len(ids) == 0 {
-			continue
-		}
-		rows, err := client.Node.Query().Where(node.IDIn(ids...)).Select(node.FieldID, node.FieldType).All(ctx)
+		vals, err := ContentTypeRepository{client: r.client}.fieldValues(ctx, setIDs, set.fields, true)
 		if err != nil {
-			return fmt.Errorf("loading the blocks of field %s: %w", f.MachineName, err)
+			return fmt.Errorf("loading the values of the blocks of %s: %w", name, err)
 		}
-		typeOf := make(map[int]string, len(rows))
-		for _, row := range rows {
-			typeOf[row.ID] = row.Type
-		}
-		sets, err := r.blockSets(ctx, slices.Collect(maps.Values(typeOf)))
+		formats, err := textFormatIDsForNodes(ctx, client, setIDs, set.fields)
 		if err != nil {
-			return err
+			return fmt.Errorf("loading the text formats of the blocks of %s: %w", name, err)
 		}
-		bySet := map[string][]int{}
-		for _, id := range ids {
-			bySet[typeOf[id]] = append(bySet[typeOf[id]], id)
-		}
-		setValues := map[int]map[int]any{}
-		setFormats := map[int]map[int]int{}
-		for name, setIDs := range bySet {
-			set, ok := sets[name]
-			if !ok {
+		maps.Copy(setValues, vals)
+		maps.Copy(setFormats, formats)
+	}
+	for _, values := range valuesByNode {
+		for _, f := range r.fields {
+			if f.FieldType != entity.FieldTypeBlocks {
 				continue
 			}
-			vals, err := ContentTypeRepository{client: r.client}.fieldValues(ctx, setIDs, set.fields, true)
-			if err != nil {
-				return fmt.Errorf("loading the values of the blocks of %s: %w", name, err)
-			}
-			formats, err := textFormatIDsForNodes(ctx, client, setIDs, set.fields)
-			if err != nil {
-				return fmt.Errorf("loading the text formats of the blocks of %s: %w", name, err)
-			}
-			maps.Copy(setValues, vals)
-			maps.Copy(setFormats, formats)
-		}
-		items := make([]entity.BlockItem, 0, len(ids))
-		for _, id := range ids {
-			set, ok := sets[typeOf[id]]
-			if !ok {
+			fieldIDs := entity.BlockItemIDs(values[f.ID])
+			if len(fieldIDs) == 0 {
 				continue
 			}
-			formats := setFormats[id]
-			if formats == nil {
-				formats = map[int]int{}
+			items := make([]entity.BlockItem, 0, len(fieldIDs))
+			for _, id := range fieldIDs {
+				set, ok := sets[typeOf[id]]
+				if !ok {
+					continue
+				}
+				formats := setFormats[id]
+				if formats == nil {
+					formats = map[int]int{}
+				}
+				items = append(items, entity.BlockItem{ID: id, Type: set.def.MachineName, Fields: set.fields, Values: setValues[id], TextFormats: formats})
 			}
-			items = append(items, entity.BlockItem{ID: id, Type: set.def.MachineName, Fields: set.fields, Values: setValues[id], TextFormats: formats})
+			values[f.ID] = items
 		}
-		values[f.ID] = items
 	}
 	return nil
 }

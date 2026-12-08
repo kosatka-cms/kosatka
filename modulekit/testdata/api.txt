@@ -285,6 +285,24 @@ package modulekit
 		method MarkSpam(ctx context.Context, id int) error
 		method OnCommentPosted(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnNodeCommentsChanged(module string, fn func(ctx context.Context, nodeID int) error)
+	type ContentItem = internal/domain/entity.ContentItem
+		field ID int
+		field Type string
+		field Title string
+		field URL string
+		field Path string
+		field Langcode string
+		field Created time.Time
+		field Updated time.Time
+		field Promote bool
+		field Sticky bool
+		field Author *internal/domain/entity.ItemUser
+		field Meta internal/domain/entity.ItemMeta
+		field Fields map[string]any
+	type ContentRepresenter interface
+		method ByPath(ctx context.Context, path string, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
+		method Node(ctx context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
+		method Nodes(ctx context.Context, ids []int, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, error)
 	type ContentType = internal/domain/entity.ContentType
 		method ToString() string
 	type ContentTypeDef = internal/domain/entity.ContentTypeDef
@@ -374,6 +392,7 @@ package modulekit
 		field Files modulekit.FileRepository
 		field Users modulekit.UserRepository
 		field Mail modulekit.Mailer
+		field Content modulekit.ContentRepresenter
 		field UploadSettings modulekit.UploadSettingsRepository
 		field Redirects modulekit.RedirectService
 		field Roles interface{Roles(ctx context.Context) (modulekit.Roles, error)}
@@ -472,6 +491,7 @@ package modulekit
 		method DateTime() internal/domain/entity.DatePart
 		method EmailPlain() bool
 		method FileDirectory() string
+		method FileIDsOrDefault(v any) []int
 		method FormGroupIDValue() int
 		method HasExplicitMaxLen() bool
 		method HasMaxUploadSize() bool
@@ -541,6 +561,8 @@ package modulekit
 		field CreatedBy *internal/domain/entity.User
 		field CreatedAt time.Time
 		field UpdatedAt time.Time
+		method DownloadName() string
+		method Private() bool
 	func modulekit.FileIDs(v any) []int
 	type FileRepository interface
 		method ByIDs(ctx context.Context, ids []int) (map[int]modulekit.File, error)
@@ -594,6 +616,58 @@ package modulekit
 	func modulekit.IsDuplicateKey(err error) bool
 	func modulekit.IsNotFound(err error) bool
 	func modulekit.IsValidCommentMode(s string) bool
+	type ItemBlock = internal/domain/entity.ItemBlock
+		field ID int
+		field Type string
+		field Fields map[string]any
+	type ItemDate = internal/domain/entity.ItemDate
+		field Start time.Time
+		field End time.Time
+		field WithTime bool
+		method MarshalJSON() ([]byte, error)
+	type ItemFile = internal/domain/entity.ItemFile
+		field ID int
+		field URL string
+		field Name string
+		field Size int
+		field MIME string
+	type ItemImage = internal/domain/entity.ItemImage
+		field ID int
+		field URL string
+		field Alt string
+		field Width int
+		field Height int
+		field MIME string
+		field Styles map[string]internal/domain/entity.ItemImageStyle
+	type ItemImageStyle = internal/domain/entity.ItemImageStyle
+		field URL string
+		field Width int
+		field Height int
+	type ItemLink = internal/domain/entity.ItemLink
+		field URL string
+		field Title string
+	type ItemMeta = internal/domain/entity.ItemMeta
+		field Title string
+		field Description string
+	type ItemOption = internal/domain/entity.ItemOption
+		field Value string
+		field Label string
+	type ItemReference = internal/domain/entity.ItemReference
+		field ID int
+		field Type string
+		field Title string
+		field URL string
+	type ItemTerm = internal/domain/entity.ItemTerm
+		field ID int
+		field Name string
+		field URL *string
+	type ItemText = internal/domain/entity.ItemText
+		field HTML string
+		field Format *string
+	type ItemUser = internal/domain/entity.ItemUser
+		field ID int
+		field Name string
+		field URL string
 	type Job = internal/domain/service.Job
 		field Name string
 		field Module string
@@ -863,6 +937,9 @@ package modulekit
 		field Wire func(modulekit.Deps) modulekit.Parts
 		field Catalog io/fs.FS
 		field Assets io/fs.FS
+	type RepresentOptions = internal/domain/service.RepresentOptions
+		field BaseURL string
+		field User *internal/domain/entity.User
 	const modulekit.RequestLanguageKey untyped string
 	const modulekit.RequestLocationKey untyped string
 	func modulekit.RequestNode(r *net/http.Request) (*modulekit.Node, bool)

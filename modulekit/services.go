@@ -94,6 +94,25 @@ type TeaserBuilder interface {
 	Build(ctx context.Context, nodes Nodes) ([]TeaserItem, error)
 }
 
+// ContentRepresenter - the site's content as data (Deps.Content): a
+// content item's own properties and its fields' values as a visitor
+// (RepresentOptions.User) sees them on the site - only content they may
+// view, texts rendered as on its page, addresses absolute. ContentItem
+// tells what each field type's value is; its JSON is the content API's
+// format.
+type ContentRepresenter interface {
+	// Node - content item id. Missing, one the visitor may not view, a
+	// blocks field's item, a module's own type's (not a content type's) -
+	// ErrEntityNotFound (IsNotFound).
+	Node(ctx context.Context, id int, opts RepresentOptions) (ContentItem, error)
+	// ByPath - the content item at its page's address ("/news/x",
+	// "/en/news/x", "/node/12"; an absolute address - its path), as Node.
+	ByPath(ctx context.Context, path string, opts RepresentOptions) (ContentItem, error)
+	// Nodes - Node of each of ids, in their order, read together; one
+	// Node wouldn't give is left out.
+	Nodes(ctx context.Context, ids []int, opts RepresentOptions) ([]ContentItem, error)
+}
+
 // ImageStyleService - the image styles (Deps.ImageStyles).
 type ImageStyleService interface {
 	ImageStyles(ctx context.Context) (ImageStyleDefs, error)

@@ -163,6 +163,9 @@ The core's rows an install or data step changes go through
   queue shows as *3 complaints*), `MarkSpam`, `Delete` (with the
   replies); a comment's `Status` is `CommentPublished`, `CommentPending`
   or `CommentSpam`.
+- **Content as data:** `Content` - a content item and its fields' values
+  as plain data, as a visitor sees them on the site (see
+  [Content as data](#content-as-data)).
 - **Files:** `Files`, `FileUpload`, `UploadSettings`, `ImageStyles`.
 - **Users and mail:** `Users` (by id, or the active users of some roles -
   `UsersWithRoles(ctx, roleIDs)`: whom to tell what a role should do),
@@ -176,6 +179,75 @@ The core's rows an install or data step changes go through
 - **Addresses:** `Redirects` - the site's redirects (the *Redirects*
   page's): `GetRedirect(path)` - where one sends a path, if one does;
   `Create(ctx, from, to)` adds one.
+
+## Content as data
+
+`Deps.Content` (a `modulekit.ContentRepresenter`) gives a content item
+as data - a `modulekit.ContentItem`: its own properties and its fields'
+values - the way a visitor sees it on the site. It's what a module
+serving content elsewhere (an API, an export, a webhook) builds on, so
+that every such module gives the same content in the same shape:
+
+```go
+item, err := d.Content.Node(ctx, id, modulekit.RepresentOptions{
+	BaseURL: modulekit.PublicBaseURL(r), // the addresses are absolute against it
+	User:    user,                       // whose eyes; nil - a guest's
+})
+if modulekit.IsNotFound(err) {
+	// missing, or not for this visitor
+}
+```
+
+- `Node(ctx, id, opts)` - one item; `ByPath(ctx, path, opts)` - the item
+  at its page's address (`/news/x`, `/en/news/x`, `/node/12`, or a full
+  URL); `Nodes(ctx, ids, opts)` - several, in the order of `ids`, read
+  together (a query per value table and per kind of what the fields
+  name, not per item).
+- **Access is the site's.** An item the visitor may not view - a draft,
+  one restricted to roles they don't have, one in the trash - is
+  `ErrEntityNotFound`, as a missing one; `Nodes` leaves it out. So is a
+  blocks field's item (it has no page of its own) and an item of a
+  module's own node type (a forum topic): only content types' items are
+  represented.
+- **Texts as on the page.** A field with HTML is rendered as its page
+  renders it - the pictures in their image styles, the text format's
+  filters, the embeds (for this visitor) - without the *read more*
+  marker, with every address absolute.
+- **What the fields name, visible only.** A reference field holds the
+  published content the visitor may view; private files are left out; a
+  user is a name and a profile's address, nothing else of the account;
+  an e-mail address the field hides from harvesters is given to a
+  signed-in visitor only. An image field's default picture is the
+  page's, not data: an empty field is empty.
+
+`ContentItem` has `ID`, `Type`, `Title`, `URL` (absolute), `Path`,
+`Langcode`, `Created` and `Updated` (in the site's time zone), `Promote`,
+`Sticky`, `Author` (`*ItemUser`, nil - the account is gone), `Meta` (the
+page's title and description, the SEO templates applied) and `Fields` -
+the values by the fields' machine names. A field of several values holds
+a slice of its type's value (empty - none), a field of one the value or
+nil:
+
+| Field type | Value |
+|---|---|
+| text | `string`; a field with HTML - `ItemText` (`HTML`, `Format`: the text format's machine name, nil - none) |
+| email, phone | `string` |
+| number | `float64` |
+| bool | `bool` |
+| date | `ItemDate` (`Start`, `End` - zero: none, `WithTime`) |
+| list | `ItemOption` (`Value`, `Label`) |
+| taxonomy | `ItemTerm` (`ID`, `Name` in the item's language, `URL` - nil: no term pages) |
+| reference | `ItemReference` (`ID`, `Type`, `Title`, `URL`) |
+| image | `ItemImage` (`ID`, `URL` - the original, `Alt`, `Width`, `Height`, `MIME`, `Styles` - by image style: `URL`, `Width`, `Height`) |
+| file | `ItemFile` (`ID`, `URL`, `Name`, `Size` in bytes, `MIME`) |
+| link | `ItemLink` (`URL` - absolute, `Title`) |
+| user | `ItemUser` (`ID`, `Name`, `URL` - the profile) |
+| blocks | `[]ItemBlock` (`ID`, `Type` - the field set, `Fields` - as an item's), whatever the field |
+
+A group field holds no value and isn't in `Fields`. The JSON tags of
+these types are the content API's format: `json.Marshal(item)` gives an
+item as the API does (a date as `2006-01-02`, with a time as RFC 3339; an
+absent value as `null`).
 
 ## What Wire returns
 

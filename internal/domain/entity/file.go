@@ -2,6 +2,8 @@ package entity
 
 import (
 	"context"
+	"path"
+	"strings"
 	"time"
 )
 
@@ -37,6 +39,19 @@ type File struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
+
+// DownloadName - the file's name for its download link: the uploaded
+// file's (OriginalFilename), else the stored one's.
+func (f File) DownloadName() string {
+	if f.OriginalFilename != "" {
+		return f.OriginalFilename
+	}
+	return path.Base(f.URI)
+}
+
+// Private - a private file's (PrivateScheme): shown only to those who may
+// see a content item it is attached to, never in content as data.
+func (f File) Private() bool { return strings.HasPrefix(f.URI, PrivateScheme) }
 
 // FocalPoint - a point of an image, in percent of its width (X) and
 // height (Y) from the top left, 0-100.
