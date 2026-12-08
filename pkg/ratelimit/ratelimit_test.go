@@ -126,3 +126,23 @@ func TestEntriesBounded(t *testing.T) {
 		t.Fatalf("%d entries", len(rl.entries))
 	}
 }
+
+// Take tells the requests left after each; an empty bucket refuses with
+// none left, and RetryAfter is a request's interval rounded up.
+func TestTake(t *testing.T) {
+	rl := NewRateLimiter(60, 3)
+	for want := 2; want >= 0; want-- {
+		if ok, left := rl.Take("k"); !ok || left != want {
+			t.Fatalf("Take: %v %d, want true %d", ok, left, want)
+		}
+	}
+	if ok, left := rl.Take("k"); ok || left != 0 {
+		t.Errorf("Take of an empty bucket: %v %d, want false 0", ok, left)
+	}
+	if got := rl.RetryAfter(); got != 1 {
+		t.Errorf("RetryAfter: %d, want 1", got)
+	}
+	if got := NewRateLimiter(30, 1).RetryAfter(); got != 2 {
+		t.Errorf("RetryAfter at 30 a minute: %d, want 2", got)
+	}
+}

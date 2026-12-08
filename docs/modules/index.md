@@ -36,6 +36,7 @@ These modules are built into the engine:
 | [Languages](./builtin/languages.md) | `languages` | The site in several languages: each one besides the default at its own address prefix (`/de/…`) with the interface in it, a *Language switcher* block, `hreflang` links (**Configuration → Languages**) |
 | [Ratings](./builtin/ratings.md) | `ratings` | Star ratings of content: votes on content pages (*The content's rating* block), the rating's sorts, filters and field in Views for top lists |
 | [Complaints](./builtin/complaints.md) | `complaints` | Signed-in visitors report content and comments (a reason, details); the queue under **Content → Complaints**, the new ones counted in the menu; enough complaints hide the item until a moderator decides |
+| [Content API](./builtin/content-api.md) | `content_api` | The site's content as JSON at `/api/v1/`: content types, a content item by ID or by its page's address, every field's value; read with tokens made for the site's accounts, or by guests if allowed; rates, fields left out |
 
 The name is the module's machine name: you type it to confirm an
 uninstall and pass it to `app install -modules`. Each module's page

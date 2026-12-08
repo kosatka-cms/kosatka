@@ -15,6 +15,7 @@ import (
 
 	actionlog "github.com/kosatka-cms/kosatka/internal/modules/action_log"
 	"github.com/kosatka-cms/kosatka/internal/modules/complaints"
+	contentapi "github.com/kosatka-cms/kosatka/internal/modules/content_api"
 	errorreports "github.com/kosatka-cms/kosatka/internal/modules/error_reports"
 	"github.com/kosatka-cms/kosatka/internal/modules/feeds"
 	"github.com/kosatka-cms/kosatka/internal/modules/forms"
@@ -65,6 +66,7 @@ func TestAdminMenuPathsAreRoutes(t *testing.T) {
 	actionlog.RegisterRoutes(mux, &actionlog.Controller{}, pass)
 	languages.RegisterRoutes(mux, &languages.Controller{}, pass)
 	complaints.RegisterRoutes(mux, &complaints.Controller{}, nil, pass, pass)
+	contentapi.RegisterRoutes(mux, &contentapi.API{}, &contentapi.Controller{}, pass)
 	var paths []string
 	for _, section := range entity.AdminMenu() {
 		if section.Path != "" {

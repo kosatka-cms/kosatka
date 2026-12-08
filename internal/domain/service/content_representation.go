@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,6 +31,43 @@ type RepresentOptions struct {
 	// User - whose eyes: the content they may view, the e-mail addresses
 	// hidden from harvesters shown to them (nil - a guest's).
 	User *entity.User
+	// Exclude - the fields left out, by type: a content type's machine
+	// name, or a field set's (the type of a blocks field's items) - the
+	// machine names of its fields that aren't given. A field left out
+	// isn't rendered, nor what it names read, nor does it make the
+	// item's meta description.
+	Exclude map[string][]string
+}
+
+// without - the fields of type typ and their values without those opts
+// leave out (Exclude), the items of its blocks fields' too; fields and
+// values as they are when it leaves out none.
+func (o RepresentOptions) without(typ string, fields entity.FieldInstanceDefs, values map[int]any) (entity.FieldInstanceDefs, map[int]any) {
+	if len(o.Exclude) == 0 {
+		return fields, values
+	}
+	keptFields := make(entity.FieldInstanceDefs, 0, len(fields))
+	keptValues := make(map[int]any, len(values))
+	for _, f := range fields {
+		if slices.Contains(o.Exclude[typ], f.MachineName) {
+			continue
+		}
+		keptFields = append(keptFields, f)
+		v, ok := values[f.ID]
+		if !ok {
+			continue
+		}
+		if items, isItems := v.([]entity.BlockItem); isItems && f.FieldType == entity.FieldTypeBlocks {
+			kept := make([]entity.BlockItem, len(items))
+			for i, b := range items {
+				b.Fields, b.Values = o.without(b.Type, b.Fields, b.Values)
+				kept[i] = b
+			}
+			v = kept
+		}
+		keptValues[f.ID] = v
+	}
+	return keptFields, keptValues
 }
 
 // ContentRepresentationDeps - what NewContentRepresentation builds on.
@@ -228,9 +266,13 @@ func (s *ContentRepresentation) represent(ctx context.Context, dcs []*entity.Dyn
 	if len(dcs) == 0 {
 		return out, nil
 	}
+	// What is given of each: its fields but those left out.
+	given := make([]entity.DynamicContent, len(dcs))
 	var sets []FieldValueSet
-	for _, dc := range dcs {
-		sets = append(sets, FieldValueSetsWithBlocks(FieldValueSet{Fields: dc.Fields, Values: dc.Values})...)
+	for i, dc := range dcs {
+		given[i] = *dc
+		given[i].Fields, given[i].Values = opts.without(string(dc.Node.Type), dc.Fields, dc.Values)
+		sets = append(sets, FieldValueSetsWithBlocks(FieldValueSet{Fields: given[i].Fields, Values: given[i].Values})...)
 	}
 	refs, err := LoadFieldRefs(ctx, s.d.Refs, RefAll, sets...)
 	if err != nil {
@@ -250,7 +292,8 @@ func (s *ContentRepresentation) represent(ctx context.Context, dcs []*entity.Dyn
 	}
 	base = strings.TrimSuffix(base, "/")
 	defLang, _ := entity.SiteLanguages()
-	for _, dc := range dcs {
+	for i := range given {
+		dc := &given[i]
 		lang := dc.Node.Langcode
 		if lang == "" {
 			lang = defLang
@@ -501,7 +544,7 @@ func init() {
 // cardinality - a field's values as its data: a field of several - all of
 // them (none - empty), of one - the first (none - nil).
 func cardinality[T any](f entity.FieldInstanceDef, values []T) any {
-	if f.FieldType.AllowsMultiple() && f.Multiple() {
+	if f.ManyValues() {
 		if values == nil {
 			values = []T{}
 		}

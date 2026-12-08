@@ -10,6 +10,7 @@ import (
 	"context"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -170,8 +171,22 @@ func ResetListeners() {
 	listeners = nil
 }
 
+type recordedKey struct{}
+
+// WithRecordedMark - ctx that keeps whether an action was recorded in it
+// (Record), and the question: a generic action recorded after a handler
+// (the admin's "settings saved") is skipped when the handler recorded its
+// own.
+func WithRecordedMark(ctx context.Context) (context.Context, func() bool) {
+	recorded := new(atomic.Bool)
+	return context.WithValue(ctx, recordedKey{}, recorded), recorded.Load
+}
+
 // Record tells the listeners of a: who did it (ctx's actor) and now.
 func Record(ctx context.Context, a Action) {
+	if recorded, ok := ctx.Value(recordedKey{}).(*atomic.Bool); ok {
+		recorded.Store(true)
+	}
 	mu.RLock()
 	ls := slices.Clone(listeners)
 	mu.RUnlock()

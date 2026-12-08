@@ -15,6 +15,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	router "github.com/kosatka-cms/kosatka/internal/http"
+	"github.com/kosatka-cms/kosatka/internal/interfaces/middleware"
 	"github.com/kosatka-cms/kosatka/modulekit"
 	"github.com/kosatka-cms/kosatka/pkg/csrf"
 )
@@ -122,6 +123,12 @@ func (noFiles) RemoveUserDir(context.Context, int) error                        
 // routes answer notFound while the module is off.
 func ModuleMux(mux *http.ServeMux, module string, notFound http.HandlerFunc) modulekit.Mux {
 	return router.ModuleMux(mux, module, notFound)
+}
+
+// InMaintenance - r as made while the site is in maintenance mode
+// (modulekit.MaintenanceOn).
+func InMaintenance(r *http.Request) *http.Request {
+	return r.WithContext(middleware.WithMaintenance(r.Context(), ""))
 }
 
 // Session - a cookie store with a session holding a CSRF token: its

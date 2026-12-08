@@ -336,6 +336,7 @@ package modulekit
 	type ContentTypeService interface
 		method ContentTypeByMachineName(ctx context.Context, machineName string) (*modulekit.ContentTypeDef, error)
 		method ContentTypes(ctx context.Context) (modulekit.ContentTypeDefs, error)
+		method FieldSets(ctx context.Context) (modulekit.ContentTypeDefs, error)
 		method FieldValues(ctx context.Context, nodeID int, fields modulekit.FieldInstanceDefs) (map[int]any, error)
 		method FieldsByContentTypeID(ctx context.Context, contentTypeID int) (modulekit.FieldInstanceDefs, error)
 		method NodeTypeLabels(ctx context.Context) map[string]string
@@ -498,6 +499,7 @@ package modulekit
 		method HostAllowed(host string) bool
 		method LinkTitle() internal/domain/entity.LinkTitleMode
 		method ListItems(v any) internal/domain/entity.ListItems
+		method ManyValues() bool
 		method MaxLen() int
 		method MaxResolution() (width int, height int)
 		method MaxResolutionString() string
@@ -537,6 +539,7 @@ package modulekit
 	const modulekit.FieldLayoutAll internal/domain/entity.FieldLayout
 	const modulekit.FieldLayoutFeatured internal/domain/entity.FieldLayout
 	const modulekit.FieldLayoutFirst internal/domain/entity.FieldLayout
+	const modulekit.FieldTypeGroup internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeImage internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeLink internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeTaxonomy internal/domain/entity.ContentTypeFieldType
@@ -719,6 +722,7 @@ package modulekit
 	type Mailer interface
 		method Send(ctx context.Context, key string, to string, data pkg/mailtemplate.TokenData) error
 		method SendPlain(to string, subject string, body string) error
+	func modulekit.MaintenanceOn(r *net/http.Request) bool
 	const modulekit.MaxMetaDesc untyped int
 	func modulekit.ModuleEnabled(name string) bool
 	func modulekit.ModuleNodeData(ctx context.Context, node modulekit.Node) map[string]any
@@ -940,6 +944,7 @@ package modulekit
 	type RepresentOptions = internal/domain/service.RepresentOptions
 		field BaseURL string
 		field User *internal/domain/entity.User
+		field Exclude map[string][]string
 	const modulekit.RequestLanguageKey untyped string
 	const modulekit.RequestLocationKey untyped string
 	func modulekit.RequestNode(r *net/http.Request) (*modulekit.Node, bool)
@@ -1506,6 +1511,7 @@ package modulekit/testkit
 	func modulekit/testkit.CaptureActions(t *testing.T) *[]modulekit.ActionEvent
 	func modulekit/testkit.EngineRoot() string
 	func modulekit/testkit.FileStorageConfig(publicStorage string, sections map[string]any) modulekit.FileStorageConfig
+	func modulekit/testkit.InMaintenance(r *net/http.Request) *net/http.Request
 	func modulekit/testkit.Logger() *log/slog.Logger
 	func modulekit/testkit.ModuleMux(mux *net/http.ServeMux, module string, notFound net/http.HandlerFunc) modulekit.Mux
 	func modulekit/testkit.NodeDeleter(nodes modulekit.NodesRepository, deleteNode func(ctx context.Context, id int) error) modulekit.NodeDeleter

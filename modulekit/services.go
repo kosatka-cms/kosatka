@@ -20,6 +20,9 @@ type ContentTypeService interface {
 	ContentTypeByMachineName(ctx context.Context, machineName string) (*ContentTypeDef, error)
 	// ContentTypes - the content types, not the field sets.
 	ContentTypes(ctx context.Context) (ContentTypeDefs, error)
+	// FieldSets - the field sets (the types of a blocks field's items,
+	// ContentTypeDef.Embedded).
+	FieldSets(ctx context.Context) (ContentTypeDefs, error)
 	FieldsByContentTypeID(ctx context.Context, contentTypeID int) (FieldInstanceDefs, error)
 	FieldValues(ctx context.Context, nodeID int, fields FieldInstanceDefs) (map[int]any, error)
 	SetFieldValues(ctx context.Context, nodeID int, fields FieldInstanceDefs, values map[int]any, textFormats map[int]int) error

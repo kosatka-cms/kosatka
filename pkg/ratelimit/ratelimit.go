@@ -59,6 +59,18 @@ func (rl *RateLimiter) Allow(key string) bool {
 	return rl.allow(key)
 }
 
+// Take takes a request of key from its bucket, as Allow, and tells how
+// many whole requests are left in it after this one (an API's
+// X-RateLimit-Remaining).
+func (rl *RateLimiter) Take(key string) (ok bool, left int) {
+	ok, tokens := rl.take(key)
+	return ok, int(tokens)
+}
+
+// RetryAfter - the seconds until an empty bucket allows a request again
+// (Retry-After).
+func (rl *RateLimiter) RetryAfter() int { return int(math.Ceil(1 / rl.rate)) }
+
 // bucketKey - key, or the /64 network of an IPv6 address.
 func bucketKey(key string) string {
 	if a, err := netip.ParseAddr(key); err == nil && a.Is6() && !a.Is4In6() {
@@ -84,6 +96,12 @@ func (rl *RateLimiter) dropFull(now time.Time) {
 }
 
 func (rl *RateLimiter) allow(key string) bool {
+	ok, _ := rl.take(key)
+	return ok
+}
+
+// take - allow, and the tokens left in key's bucket after it.
+func (rl *RateLimiter) take(key string) (bool, float64) {
 	key = bucketKey(key)
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
@@ -106,7 +124,7 @@ func (rl *RateLimiter) allow(key string) bool {
 			tokens:    float64(rl.burst) - 1,
 			lastCheck: now,
 		}
-		return true
+		return true, float64(rl.burst) - 1
 	}
 
 	elapsed := now.Sub(e.lastCheck).Seconds()
@@ -117,10 +135,10 @@ func (rl *RateLimiter) allow(key string) bool {
 	}
 
 	if e.tokens < 1 {
-		return false
+		return false, e.tokens
 	}
 	e.tokens--
-	return true
+	return true, e.tokens
 }
 
 // RateLimitMiddleware returns middleware that limits requests, keyed by keyFunc (e.g. client IP).
@@ -140,7 +158,7 @@ func RateLimitMiddleware(rl *RateLimiter, keyFunc func(*http.Request) string) fu
 // until a request is allowed again) and a message in the request's
 // language - {"error": …} to a script (wantsJSON), the text to a form.
 func (rl *RateLimiter) Reject(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(1/rl.rate))))
+	w.Header().Set("Retry-After", strconv.Itoa(rl.RetryAfter()))
 	msg := i18n.T(r.Context(), "Too many requests. Please wait a little and try again.")
 	if wantsJSON(r) {
 		httputil.JSONError(w, msg, http.StatusTooManyRequests)

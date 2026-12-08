@@ -15,6 +15,8 @@ import (
 	actionlogm "github.com/kosatka-cms/kosatka/internal/modules/action_log/manifest"
 	"github.com/kosatka-cms/kosatka/internal/modules/complaints"
 	complaintsm "github.com/kosatka-cms/kosatka/internal/modules/complaints/manifest"
+	contentapi "github.com/kosatka-cms/kosatka/internal/modules/content_api"
+	contentapim "github.com/kosatka-cms/kosatka/internal/modules/content_api/manifest"
 	errorreports "github.com/kosatka-cms/kosatka/internal/modules/error_reports"
 	errorreportsm "github.com/kosatka-cms/kosatka/internal/modules/error_reports/manifest"
 	"github.com/kosatka-cms/kosatka/internal/modules/feeds"
@@ -53,6 +55,7 @@ type module struct {
 var registry = map[string]module{
 	pollsm.Name:           {wire: polls.Wire, assets: polls.Assets},
 	feedsm.Name:           {wire: feeds.Wire, assets: feeds.Assets},
+	contentapim.Name:      {wire: contentapi.Wire, assets: contentapi.Assets},
 	galleriesm.Name:       {wire: galleries.Wire, assets: galleries.Assets},
 	errorreportsm.Name:    {wire: errorreports.Wire, assets: errorreports.Assets},
 	complaintsm.Name:      {wire: complaints.Wire, assets: complaints.Assets},

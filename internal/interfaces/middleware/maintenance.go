@@ -31,11 +31,15 @@ func MaintenanceContextMiddleware(svc service.MaintenanceService) func(http.Hand
 				next.ServeHTTP(w, r)
 				return
 			}
-			p := &maintenancePayload{Enabled: true, Message: svc.GetMessage()}
-			ctx := context.WithValue(r.Context(), maintenanceCtxKey{}, p)
-			next.ServeHTTP(w, r.WithContext(ctx))
+			next.ServeHTTP(w, r.WithContext(WithMaintenance(r.Context(), svc.GetMessage())))
 		})
 	}
+}
+
+// WithMaintenance - ctx of a request made while maintenance mode is on,
+// with its message (MaintenanceContextMiddleware; a module's test).
+func WithMaintenance(ctx context.Context, message string) context.Context {
+	return context.WithValue(ctx, maintenanceCtxKey{}, &maintenancePayload{Enabled: true, Message: message})
 }
 
 // MaintenancePayloadFromRequest returns maintenance-on flag and admin message HTML (may be empty).
