@@ -60,6 +60,9 @@ type Deps struct {
 	Files        FileRepository
 	Users        UserRepository
 	Mail         Mailer
+	// Content - the content as data: what the content API gives
+	// (ContentRepresenter).
+	Content ContentRepresenter
 	// UploadSettings - the site's upload policy (file size limit).
 	UploadSettings UploadSettingsRepository
 	// Redirects - the site's redirects (a module adding them).

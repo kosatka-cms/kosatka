@@ -20,29 +20,9 @@ type SEOProvider interface {
 	GetContent() string
 }
 
-// PageSEO builds a PageSEO from an entity's data.
+// PageSEO builds a PageSEO from an entity's data (entity.NodePageSEO).
 func PageSEO(provider SEOProvider) entity.PageSEO {
-	node := provider.GetNode()
-	pageSEO := entity.PageSEO{}
-
-	title := node.Title
-	if node.PageSEO.Title != "" {
-		title = node.PageSEO.Title
-	}
-
-	desc := node.PageSEO.Description
-	if desc == "" {
-		desc = metadescription.Generate(provider.GetContent(), entity.MaxMetaDesc)
-	}
-
-	settings := entity.NewSystemSettings()
-	pageSEO.Title = title
-	pageSEO.Description = desc
-	// node.URL - the module's prefix (a forum topic's) and the language's.
-	pageSEO.OGURL = settings.Domain + node.URL()
-	pageSEO.Canonical = settings.Domain + node.URL()
-
-	return pageSEO
+	return entity.NodePageSEO(provider.GetNode(), provider.GetContent())
 }
 
 // withPreloadImage - p preloading pic (the page's main picture): its

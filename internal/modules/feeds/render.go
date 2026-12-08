@@ -1,7 +1,6 @@
 package feeds
 
 import (
-	"bytes"
 	"encoding/xml"
 	"net/http"
 	"net/url"
@@ -10,10 +9,9 @@ import (
 
 	"github.com/kosatka-cms/kosatka/modulekit"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
+	"github.com/kosatka-cms/kosatka/pkg/htmlurl"
 	"github.com/kosatka-cms/kosatka/pkg/httputil"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
-	"golang.org/x/net/html"
-	"golang.org/x/net/html/atom"
 )
 
 // FeedFallback serves a feed of the feeds module (/admin/config/feeds)
@@ -246,49 +244,17 @@ func feedBodyHTML(body, imageStyle, base, pageURL string) string {
 	if strings.TrimSpace(body) == "" {
 		return ""
 	}
-	nodes, err := html.ParseFragment(strings.NewReader(body), &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div})
-	if err != nil {
-		return body
-	}
 	page, _ := url.Parse(pageURL)
-	var walk func(n *html.Node)
-	walk = func(n *html.Node) {
-		if n.Type == html.ElementNode {
-			for i, a := range n.Attr {
-				if a.Key != "href" && a.Key != "src" {
-					continue
-				}
-				abs := resolveFeedURL(page, a.Val)
-				if n.Data == "img" && a.Key == "src" {
-					abs = feedImageURL(abs, imageStyle, base)
-				}
-				n.Attr[i].Val = abs
-			}
+	return htmlurl.Rewrite(body, func(tag, attr, value string) string {
+		if attr != "href" && attr != "src" {
+			return value
 		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
+		abs := htmlurl.Resolve(page, value)
+		if tag == "img" && attr == "src" {
+			abs = feedImageURL(abs, imageStyle, base)
 		}
-	}
-	var buf bytes.Buffer
-	for _, n := range nodes {
-		walk(n)
-		_ = html.Render(&buf, n)
-	}
-	return buf.String()
-}
-
-// resolveFeedURL - ref resolved against the page URL; anything that
-// doesn't parse (or a nil page) comes back as is.
-func resolveFeedURL(page *url.URL, ref string) string {
-	ref = strings.TrimSpace(ref)
-	if page == nil || ref == "" || strings.HasPrefix(ref, "#") {
-		return ref
-	}
-	u, err := url.Parse(ref)
-	if err != nil {
-		return ref
-	}
-	return page.ResolveReference(u).String()
+		return abs
+	})
 }
 
 // feedImageURL - an image src for a feed: a local image (original or an

@@ -2,7 +2,6 @@ package interfaces
 
 import (
 	"context"
-	"path"
 	"slices"
 	"strings"
 	"time"
@@ -59,15 +58,20 @@ func resolveImageFieldFileID(raw any, defaultImageID *int) int {
 }
 
 // resolveImageFieldFileIDs - the files an image field renders: the node's
-// own (one, or several in order), else the field's DefaultImageID.
+// own (one, or several in order), else the field's DefaultImageID
+// (entity.FieldInstanceDef.FileIDsOrDefault).
 func resolveImageFieldFileIDs(raw any, defaultImageID *int) []int {
-	if ids := entity.FileIDs(raw); len(ids) > 0 {
-		return ids
+	return entity.FieldInstanceDef{DefaultImageID: defaultImageID}.FileIDsOrDefault(raw)
+}
+
+// fieldRefs - what the fields name in values, of kinds
+// (service.LoadFieldRefs): one query per kind.
+func (c *DynamicContentController) fieldRefs(ctx context.Context, kinds service.FieldRefKind, fields entity.FieldInstanceDefs, values map[int]any) (service.FieldRefs, error) {
+	src := service.FieldRefSources{Files: c.fileRepo, Terms: c.taxonomyService, Nodes: c.nodeRepo}
+	if kinds&service.RefUsers != 0 {
+		src.Users = c.userService
 	}
-	if defaultImageID != nil && *defaultImageID > 0 {
-		return []int{*defaultImageID}
-	}
-	return nil
+	return service.LoadFieldRefs(ctx, src, kinds, service.FieldValueSet{Fields: fields, Values: values})
 }
 
 // imageItem - one picture of an image field: its file, its URL in the
@@ -93,37 +97,24 @@ const imageStyleOriginal = "*"
 // fields with no style ("") are skipped.
 func (c *DynamicContentController) imageFieldItems(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any, styleOf func(entity.FieldInstanceDef) string) map[int][]imageItem {
 	items := make(map[int][]imageItem)
-	// Every field's files in one query.
-	fieldIDs := map[int][]int{}
-	var all []int
+	var shown entity.FieldInstanceDefs
 	for _, f := range fields {
-		if f.FieldType != entity.FieldTypeImage || styleOf(f) == "" {
-			continue
+		if f.FieldType == entity.FieldTypeImage && styleOf(f) != "" {
+			shown = append(shown, f)
 		}
-		ids := resolveImageFieldFileIDs(values[f.ID], f.DefaultImageID)
-		fieldIDs[f.ID] = ids
-		all = append(all, ids...)
 	}
-	if len(all) == 0 {
+	if len(shown) == 0 {
 		return items
 	}
-	files, err := c.fileRepo.ByIDs(ctx, all)
+	refs, err := c.fieldRefs(ctx, service.RefFiles, shown, values)
 	if err != nil {
-		c.LogFailure(err, "error resolving image field files", "fileIDs", all)
+		c.LogFailure(err, "error resolving image field files")
 		return items
 	}
-	for _, f := range fields {
-		ids, ok := fieldIDs[f.ID]
-		if !ok {
-			continue
-		}
+	for _, f := range shown {
 		style := styleOf(f)
-		for _, id := range ids {
-			file, ok := files[id]
-			if !ok {
-				continue
-			}
-			item := imageItem{FileID: id, Alt: file.Alt, Original: imageurl.Original(file).URI, Lightbox: imageurl.LightboxPicture(file)}
+		for _, file := range refs.FieldFiles(f, values[f.ID]) {
+			item := imageItem{FileID: file.ID, Alt: file.Alt, Original: imageurl.Original(file).URI, Lightbox: imageurl.LightboxPicture(file)}
 			item.Picture = imageurl.OriginalPicture(file)
 			if style != imageStyleOriginal {
 				item.Picture = imageurl.StyledPicture(file, style)
@@ -175,40 +166,26 @@ func (c *DynamicContentController) fileFieldLinks(ctx context.Context, fields en
 // longer exists is skipped.
 func (c *DynamicContentController) fileFieldItems(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int][]fileLinkInfo {
 	items := make(map[int][]fileLinkInfo)
-	// Every field's files in one query.
-	fieldFiles := map[int][]int{}
-	var all []int
+	var fileFields entity.FieldInstanceDefs
 	for _, f := range fields {
-		if f.FieldType != entity.FieldTypeFile {
-			continue
-		}
-		if ids := resolveImageFieldFileIDs(values[f.ID], f.DefaultImageID); len(ids) > 0 {
-			fieldFiles[f.ID] = ids
-			all = append(all, ids...)
+		if f.FieldType == entity.FieldTypeFile {
+			fileFields = append(fileFields, f)
 		}
 	}
-	if len(all) == 0 {
+	if len(fileFields) == 0 {
 		return items
 	}
-	files, err := c.fileRepo.ByIDs(ctx, all)
+	refs, err := c.fieldRefs(ctx, service.RefFiles, fileFields, values)
 	if err != nil {
-		c.LogFailure(err, "error resolving file field files", "fileIDs", all)
+		c.LogFailure(err, "error resolving file field files")
 		return items
 	}
-	for _, f := range fields {
-		for _, fileID := range fieldFiles[f.ID] {
-			file, ok := files[fileID]
-			if !ok {
-				continue
-			}
-			name := file.OriginalFilename
-			if name == "" {
-				name = path.Base(file.URI)
-			}
+	for _, f := range fileFields {
+		for _, file := range refs.FieldFiles(f, values[f.ID]) {
 			items[f.ID] = append(items[f.ID], fileLinkInfo{
-				FileID:    fileID,
+				FileID:    file.ID,
 				URI:       imageurl.Original(file).URI,
-				Name:      name,
+				Name:      file.DownloadName(),
 				SizeBytes: file.SizeBytes,
 			})
 		}
@@ -220,55 +197,20 @@ func (c *DynamicContentController) fileFieldItems(ctx context.Context, fields en
 // terms for rendering. A single-value field gets a slice of 0 or 1 term, so
 // templates handle both cases the same way.
 func (c *DynamicContentController) taxonomyFieldTerms(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int]entity.TaxonomyTerms {
-	// Collect all term IDs first and resolve them in one query: multi-value
-	// fields can hold many terms and this runs on public pages.
-	fieldTermIDs := make(map[int][]int, len(fields))
-	var allTermIDs []int
+	// One query for all of them: multi-value fields can hold many terms
+	// and this runs on public pages.
+	terms := map[int]entity.TaxonomyTerms{}
+	refs, err := c.fieldRefs(ctx, service.RefTerms, fields, values)
+	if err != nil {
+		c.LogFailure(err, "error batch-resolving taxonomy field terms")
+		return terms
+	}
 	for _, f := range fields {
 		if f.FieldType != entity.FieldTypeTaxonomy {
 			continue
 		}
-		raw, ok := values[f.ID]
-		if !ok {
-			continue
-		}
-		var termIDs []int
-		if f.Multiple() {
-			ids, ok := raw.([]int)
-			if !ok {
-				continue
-			}
-			termIDs = ids
-		} else {
-			termID, ok := raw.(int)
-			if !ok || termID <= 0 {
-				continue
-			}
-			termIDs = []int{termID}
-		}
-		fieldTermIDs[f.ID] = termIDs
-		allTermIDs = append(allTermIDs, termIDs...)
-	}
-
-	if len(allTermIDs) == 0 {
-		return map[int]entity.TaxonomyTerms{}
-	}
-	termsByID, err := c.taxonomyService.TermsByIDs(ctx, allTermIDs)
-	if err != nil {
-		c.LogFailure(err, "error batch-resolving taxonomy field terms")
-		return map[int]entity.TaxonomyTerms{}
-	}
-
-	terms := make(map[int]entity.TaxonomyTerms, len(fieldTermIDs))
-	for fieldID, termIDs := range fieldTermIDs {
-		resolved := make(entity.TaxonomyTerms, 0, len(termIDs))
-		for _, termID := range termIDs {
-			if term, ok := termsByID[termID]; ok {
-				resolved = append(resolved, term)
-			}
-		}
-		if len(resolved) > 0 {
-			terms[fieldID] = resolved
+		if resolved := refs.FieldTerms(values[f.ID]); len(resolved) > 0 {
+			terms[f.ID] = resolved
 		}
 	}
 	return terms
@@ -484,22 +426,25 @@ type fieldImage struct {
 // leave it out of displaySections.
 func (c *DynamicContentController) fieldImages(ctx context.Context, dc *entity.DynamicContent) map[string]fieldImage {
 	out := map[string]fieldImage{}
+	var shown entity.FieldInstanceDefs
 	for _, f := range dc.Fields {
-		if f.FieldType != entity.FieldTypeImage || !f.ShowOnDetail {
-			continue
+		if f.FieldType == entity.FieldTypeImage && f.ShowOnDetail && len(entity.FileIDs(dc.Values[f.ID])) > 0 {
+			shown = append(shown, f)
 		}
-		ids := entity.FileIDs(dc.Values[f.ID])
-		if len(ids) == 0 {
-			continue
-		}
-		files, err := c.fileRepo.ByIDs(ctx, ids)
-		if err != nil {
-			c.LogFailure(err, "error resolving image field files", "fieldID", f.ID, "fileIDs", ids)
-			continue
-		}
+	}
+	if len(shown) == 0 {
+		return out
+	}
+	refs, err := c.fieldRefs(ctx, service.RefFiles, shown, dc.Values)
+	if err != nil {
+		c.LogFailure(err, "error resolving image field files", "nodeID", dc.Node.ID)
+		return out
+	}
+	for _, f := range shown {
 		var all []fieldImage
-		for _, id := range ids {
-			file, ok := files[id]
+		// Its own files: not the field's default one.
+		for _, id := range entity.FileIDs(dc.Values[f.ID]) {
+			file, ok := refs.Files[id]
 			if !ok {
 				continue
 			}
@@ -524,43 +469,33 @@ func (c *DynamicContentController) fieldImages(ctx context.Context, dc *entity.D
 func (c *DynamicContentController) userFieldUsers(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int][]entity.User {
 	// Never nil: templates index it by field ID.
 	out := map[int][]entity.User{}
-	var ids []int
-	for _, f := range fields {
-		if f.FieldType == entity.FieldTypeUser {
-			ids = append(ids, entity.UserIDs(values[f.ID])...)
-		}
-	}
-	if len(ids) == 0 {
+	if !slices.ContainsFunc(fields, func(f entity.FieldInstanceDef) bool {
+		return f.FieldType == entity.FieldTypeUser && len(entity.UserIDs(values[f.ID])) > 0
+	}) {
 		return out
 	}
-	users, err := c.userService.ByIDs(ctx, ids)
+	refs, err := c.fieldRefs(ctx, service.RefUsers, fields, values)
 	if err != nil {
-		c.LogFailure(err, "error resolving the users of user fields", "userIDs", ids)
+		c.LogFailure(err, "error resolving the users of user fields")
 		return out
 	}
 	for _, f := range fields {
 		if f.FieldType != entity.FieldTypeUser {
 			continue
 		}
-		for _, id := range entity.UserIDs(values[f.ID]) {
-			if u, ok := users[id]; ok {
-				out[f.ID] = append(out[f.ID], u)
-			}
+		if users := refs.FieldUsers(values[f.ID]); len(users) > 0 {
+			out[f.ID] = users
 		}
 	}
 	return out
 }
 
-// publicReferenceNodes - referenceFieldNodes, the public only (published,
-// not on moderation: entity.Node.IsPublic): what a page shows of the
-// content its reference fields name. Content its visitor may not view
-// the query leaves out itself (entity.ContentVisitor).
+// publicReferenceNodes - referenceFieldNodes, the public only
+// (service.FieldRefs.PublicFieldNodes): what a page shows of the content
+// its reference fields name. Content its visitor may not view the query
+// leaves out itself (entity.ContentVisitor).
 func (c *DynamicContentController) publicReferenceNodes(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int]entity.Nodes {
-	out := c.referenceFieldNodes(ctx, fields, values)
-	for id, nodes := range out {
-		out[id] = slices.DeleteFunc(nodes, func(n entity.Node) bool { return !n.IsPublic() })
-	}
-	return out
+	return c.referenceNodes(ctx, fields, values, service.FieldRefs.PublicFieldNodes)
 }
 
 // referenceFieldNodes resolves each reference field's stored target IDs
@@ -569,36 +504,24 @@ func (c *DynamicContentController) publicReferenceNodes(ctx context.Context, fie
 // edit form's search widget and a block's links. A target that no longer
 // resolves is skipped.
 func (c *DynamicContentController) referenceFieldNodes(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int]entity.Nodes {
+	return c.referenceNodes(ctx, fields, values, service.FieldRefs.FieldNodes)
+}
+
+// referenceNodes - each reference field's nodes as pick gives them of
+// its value; a field with none is absent.
+func (c *DynamicContentController) referenceNodes(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any, pick func(service.FieldRefs, any) entity.Nodes) map[int]entity.Nodes {
 	out := map[int]entity.Nodes{}
-	fieldIDs := map[int][]int{}
-	var all []int
+	refs, err := c.fieldRefs(ctx, service.RefNodes, fields, values)
+	if err != nil {
+		c.LogFailure(err, "error resolving the nodes of reference fields")
+		return out
+	}
 	for _, f := range fields {
 		if f.FieldType != entity.FieldTypeReference {
 			continue
 		}
-		var ids []int
-		switch v := values[f.ID].(type) {
-		case []int:
-			ids = v
-		case int:
-			ids = []int{v}
-		}
-		fieldIDs[f.ID] = ids
-		all = append(all, ids...)
-	}
-	if len(all) == 0 {
-		return out
-	}
-	nodes, err := c.nodeRepo.ByIDs(ctx, all)
-	if err != nil {
-		c.LogFailure(err, "error resolving the nodes of reference fields", "nodeIDs", all)
-		return out
-	}
-	for _, f := range fields {
-		for _, id := range fieldIDs[f.ID] {
-			if n, ok := nodes[id]; ok {
-				out[f.ID] = append(out[f.ID], n)
-			}
+		if nodes := pick(refs, values[f.ID]); len(nodes) > 0 {
+			out[f.ID] = nodes
 		}
 	}
 	return out

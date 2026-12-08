@@ -191,6 +191,64 @@ func (r DynamicContentRepository) load(ctx context.Context, client *generated.Cl
 	}, nil
 }
 
+// ByNodeIDs - ByNodeID of the nodes of ids of the repository's type,
+// read together: a query per value table, not per node. One that isn't
+// there (missing, another type's, one ctx's visitor may not view) is
+// absent.
+func (r DynamicContentRepository) ByNodeIDs(ctx context.Context, nodeIDs []int) (map[int]*entity.DynamicContent, error) {
+	out := map[int]*entity.DynamicContent{}
+	if len(nodeIDs) == 0 {
+		return out, nil
+	}
+	client := GetClient(ctx, r.client)
+	rows, err := client.Node.Query().
+		Where(node.IDIn(nodeIDs...), node.Type(r.def.MachineName)).
+		WithUsers().
+		WithNodeCounter().
+		WithPageSeo().
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("DynamicContentRepository.ByNodeIDs: %w", err)
+	}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	ids := make([]int, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+	values, err := ContentTypeRepository{client: r.client}.fieldValues(ctx, ids, r.fields, true)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.loadBlockItemsOf(ctx, client, values); err != nil {
+		return nil, err
+	}
+	tags, err := r.taxonomy.NodeTermsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	textFormats, err := textFormatIDsForNodes(ctx, client, ids, r.fields)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		formats := textFormats[row.ID]
+		if formats == nil {
+			formats = map[int]int{}
+		}
+		out[row.ID] = &entity.DynamicContent{
+			Node:        dao.ToNodeEntity(row),
+			ContentType: r.def,
+			Fields:      r.fields,
+			Values:      values[row.ID],
+			Tags:        tags[row.ID],
+			TextFormats: formats,
+		}
+	}
+	return out, nil
+}
+
 // NewDynamicContentRepositoryFactory returns a factory the interfaces layer
 // can hold without importing ent: it captures the ent client and content
 // type repository at wiring time and returns an

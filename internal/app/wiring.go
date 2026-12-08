@@ -302,6 +302,8 @@ type wiring struct {
 	siteURL             *service.SiteURL
 	moduleRepo          *database.ModuleRepository
 	themeRuntime        *themeRuntime
+	// contentRepresentation - the content as data (modulekit.Deps.Content).
+	contentRepresentation *service.ContentRepresentation
 	// interfaceStrings - the site's own interface translations.
 	interfaceStrings     *service.InterfaceStrings
 	integrationService   *service.IntegrationSettingsService
@@ -661,6 +663,18 @@ func (s *wiring) wireModules() {
 	// The redirects, blocks and maintenance mode (the middleware's; the
 	// modules get the redirects).
 	s.bg = newBackgroundServices(s.drv, s.baseLogger)
+	// The content as data: what the modules (the content API) give of
+	// it. Its SEO titles once the SEO service is there (wireServices).
+	s.contentRepresentation = service.NewContentRepresentation(service.ContentRepresentationDeps{
+		Auth:         s.authService,
+		ContentTypes: s.contentTypeService,
+		Dynamic:      s.dynamicContentRepoFactory,
+		Nodes:        s.nodeRepo,
+		Refs:         service.FieldRefSources{Files: s.fileRepo, Terms: s.taxonomyService, Users: s.userRepo, Nodes: s.nodeRepo},
+		TextFormats:  s.textFormatService,
+		ImageStyles:  s.imageStyleAdminService,
+		Images:       s.images.contentProcessor,
+	})
 	s.wiredModules = modules.Wire(modulekit.Deps{
 		Base:            s.baseDeps,
 		DB:              s.drv.DB(),
@@ -675,6 +689,7 @@ func (s *wiring) wireModules() {
 		ContentTypes:    s.contentTypeService,
 		Taxonomy:        s.taxonomyService,
 		Teasers:         s.teaserBuilder,
+		Content:         s.contentRepresentation,
 		ImageStyles:     s.imageStyleAdminService,
 		Comments:        s.commentsService,
 		FileUpload:      s.fileUploadService,
@@ -735,6 +750,7 @@ func (s *wiring) wireServices() {
 	s.seoService.SetFiles(s.fileRepo.ByID)
 	s.seoService.SetDateFormats(s.dateFormatService)
 	s.seoService.SetSite(s.siteInformationRepo.Get)
+	s.contentRepresentation.SetSEO(s.seoService)
 	interfaces.SetSiteJSONLD(s.seoService.SiteJSONLD)
 	// nodePaths - node addresses by their types' patterns (the content
 	// forms, the URL aliases' rebuild).

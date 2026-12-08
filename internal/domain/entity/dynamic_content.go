@@ -10,6 +10,9 @@ type DynamicContentRepository interface {
 	Create(ctx context.Context, e *DynamicContent) (*DynamicContent, error)
 	Update(ctx context.Context, e *DynamicContent) (*DynamicContent, error)
 	ByNodeID(ctx context.Context, nodeID int) (*DynamicContent, error)
+	// ByNodeIDs - ByNodeID of several nodes of the type, read together;
+	// one not there is absent.
+	ByNodeIDs(ctx context.Context, nodeIDs []int) (map[int]*DynamicContent, error)
 }
 
 // DynamicContent is the entity for a node of an admin-created content type.
