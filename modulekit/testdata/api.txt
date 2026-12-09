@@ -111,6 +111,7 @@ package modulekit
 		field Limit int
 		field Offset int
 	const modulekit.AdminNodesSortTitle untyped string
+	func modulekit.AfterCommit(ctx context.Context, fn func())
 	func modulekit.ApplySiteLanguages(def string, others []modulekit.SiteLanguage)
 	func modulekit.AsGuest(ctx context.Context) (context.Context, error)
 	func modulekit.AuthJSONMiddleware(store *github.com/gorilla/sessions.CookieStore) func(net/http.Handler) net/http.Handler
@@ -245,6 +246,7 @@ package modulekit
 		method Verify(ctx context.Context, form string, token string, remoteIP string) (bool, error)
 	func modulekit.ChangeNode(ctx context.Context, nodeID int, user *modulekit.User, change func(ctx context.Context) error) error
 	func modulekit.CheckBotTrap(r *net/http.Request) error
+	func modulekit.CheckOutboundURL(rawURL string) error
 	func modulekit.CheckWritableDir(title string, dir func() string) modulekit.StatusCheck
 	func modulekit.CheckWritableStore(title string, store func() pkg/filestore.Store) modulekit.StatusCheck
 	type Comment = internal/domain/entity.Comment
@@ -476,6 +478,9 @@ package modulekit
 	func modulekit.EmbedTemplate(ctx context.Context, templates modulekit.TemplateService, define string, data map[string]any) (html/template.HTML, error)
 	var modulekit.ErrEntityNotFound error
 	var modulekit.ErrNodeNotCopyable error
+	var modulekit.ErrOutboundAddressForbidden error
+	var modulekit.ErrOutboundURLHost error
+	var modulekit.ErrOutboundURLScheme error
 	func modulekit.EscapePathSegments(rel string) string
 	type FeedNodeFilter = internal/domain/entity.FeedNodeFilter
 		field Types []string
@@ -844,6 +849,7 @@ package modulekit
 		method URL() string
 		method ViewableBy(roles []string) bool
 	func modulekit.NodeActionObject(n modulekit.Node) modulekit.ActionObject
+	func modulekit.NodeContentStatus(n modulekit.Node) modulekit.ContentStatus
 	type NodeDeleter interface
 		method AfterDelete(fn func(ctx context.Context, n modulekit.Node))
 		method Delete(ctx context.Context, nodeID int) error
@@ -921,10 +927,13 @@ package modulekit
 	func modulekit.OnNodeFormSaved(module string, fn func(ctx context.Context, node modulekit.Node, isNew bool) error)
 	func modulekit.OnNodePublished(module string, fn func(ctx context.Context, node modulekit.Node) error)
 	func modulekit.OnNotFound(module string, fn func(ctx context.Context, path string, referrer string))
+	func modulekit.OpenSecret(stored string) string
 	func modulekit.OptionalAuthMiddleware(store *github.com/gorilla/sessions.CookieStore) func(net/http.Handler) net/http.Handler
 	func modulekit.OrderRandom(s *entgo.io/ent/dialect/sql.Selector)
 	func modulekit.OriginalImage(f modulekit.File) modulekit.File
 	func modulekit.OriginalPicture(f modulekit.File) modulekit.Picture
+	func modulekit.OutboundClient(timeout time.Duration) *net/http.Client
+	func modulekit.OutboundPrivateAllowed() bool
 	type PageSEO = internal/domain/entity.PageSEO
 		field Title string
 		field Description string
@@ -1066,6 +1075,7 @@ package modulekit
 		field Mux modulekit.Mux
 		field Store *github.com/gorilla/sessions.CookieStore
 		field AdminOnly func(net/http.Handler) net/http.Handler
+	func modulekit.RunJobSoon(name string)
 	func modulekit.SafeRedirectPath(destination string) string
 	const modulekit.SchemaMenu untyped string
 	const modulekit.SchemaMenuLink untyped string
@@ -1076,6 +1086,7 @@ package modulekit
 		field Def internal/domain/entity.ContentTypeDef
 		field Fields internal/domain/entity.FieldInstanceDefs
 	const modulekit.SchemaVocabulary untyped string
+	func modulekit.SealSecret(s string) (string, error)
 	func modulekit.SetContentListFilter(module string, fn func(ctx context.Context) func(*entgo.io/ent/dialect/sql.Selector))
 	func modulekit.SetLanguageVisibility(module string, fn func(kind string, ref string, lang string) bool)
 	func modulekit.SetLanguagesSwitch(module string)
@@ -1264,6 +1275,7 @@ package modulekit
 		field Load func(ctx context.Context, user internal/domain/entity.User) (any, error)
 		field Save func(ctx context.Context, user internal/domain/entity.User, r *net/http.Request) error
 	const modulekit.UserStatusActive untyped int
+	func modulekit.UserURL(slug string) string
 	type ViewDisplayDef = internal/domain/entity.ViewDisplayDef
 		field ID int
 		field BaseEntity internal/domain/entity.ViewBaseEntity
@@ -1505,6 +1517,7 @@ package modulekit/manifestkit
 		field LabelColumns []internal/domain/entity.ModuleLabelColumn
 		field Tables []string
 		field Data []internal/domain/entity.ModuleData
+		field Secrets []internal/domain/entity.ModuleSecret
 		field OffByDefault bool
 		field InstallByDefault bool
 		field CoreData []string
@@ -1555,6 +1568,11 @@ package modulekit/manifestkit
 		field ID internal/domain/entity.PluginBlockID
 		field Label string
 		field Region internal/domain/entity.Region
+	type ModuleSecret = internal/domain/entity.ModuleSecret
+		field Table string
+		field Key string
+		field Column string
+		field Label string
 	func modulekit/manifestkit.PlaceModuleBlocks(ctx context.Context, env modulekit/manifestkit.InstallEnv, module string) error
 	type PluginBlockID = internal/domain/entity.PluginBlockID
 	const modulekit/manifestkit.PluginBlockTargetKey untyped string
@@ -1579,6 +1597,7 @@ package modulekit/schemakit
 	func modulekit/schemakit.NotIncremental() *entgo.io/ent/dialect/entsql.Annotation
 	func modulekit/schemakit.Table(name string) entgo.io/ent/dialect/entsql.Annotation
 package modulekit/testkit
+	func modulekit/testkit.AllowPrivateNetworks(t testing.TB)
 	type Auth struct
 		field AuthService modulekit.AuthService
 		field UserID int

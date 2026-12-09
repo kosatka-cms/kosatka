@@ -60,3 +60,44 @@ func TestSettingsKeptAfterCommit(t *testing.T) {
 		}
 	})
 }
+
+// TestAfterCommit - fn runs once the unit of work's transaction commits
+// (a nested unit of work's call too: it joins the outer one), not before
+// and never on a rollback; outside a transaction - at once.
+func TestAfterCommit(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		uow := database.NewUnitOfWork(database.ClientFor(db.DB))
+		ran := 0
+		if err := uow.Do(ctx, func(ctx context.Context) error {
+			database.AfterCommit(ctx, func() { ran++ })
+			if err := uow.Do(ctx, func(ctx context.Context) error {
+				database.AfterCommit(ctx, func() { ran++ })
+				return nil
+			}); err != nil {
+				return err
+			}
+			if ran != 0 {
+				t.Errorf("ran %d times before the commit", ran)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if ran != 2 {
+			t.Errorf("ran %d times after the commit, want 2", ran)
+		}
+
+		_ = uow.Do(ctx, func(ctx context.Context) error {
+			database.AfterCommit(ctx, func() { ran++ })
+			return context.Canceled // rolled back
+		})
+		if ran != 2 {
+			t.Errorf("ran after a rollback")
+		}
+		database.AfterCommit(ctx, func() { ran++ })
+		if ran != 3 {
+			t.Errorf("outside a transaction: ran %d, want at once", ran)
+		}
+	})
+}

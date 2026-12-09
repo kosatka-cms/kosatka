@@ -1,0 +1,53 @@
+{{/* admin/webhooks.html - the webhooks (Controller.List): on a table card
+     each one - its name and address, events, state (on, off, turned off
+     by the site, failing), its latest delivery, edit, deliveries, delete;
+     "+ Add webhook" over the page. */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t "The site tells other services of its changes: content published, changed, deleted, comments posted - a signed POST request with JSON to the address of each webhook. For automation services, a CDN cache to clear, a static site to rebuild."}}</span>
+{{end}}
+
+{{define "page_actions"}}
+<a href="/admin/config/webhooks/new" class="btn btn-primary">+ {{t "Add webhook"}}</a>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{template "admin_alerts" (dict "Ctx" . "Done" (dict "deleted" (t "Webhook deleted.")) "Errors" (dict "delete" (t "The webhook could not be deleted.")))}}
+
+<div class="admin-table-card">
+    <div class="table-responsive">
+        <table class="table admin-table">
+            <thead>
+                <tr><th>{{t "Name"}}</th><th>{{t "Events"}}</th><th>{{t "Status"}}</th><th>{{t "Last delivery"}}</th><th class="text-end"><span class="visually-hidden">{{t "Operations"}}</span></th></tr>
+            </thead>
+            <tbody>
+                {{range .webhooks}}
+                <tr>
+                    <td><a href="/admin/config/webhooks/{{.ID}}" class="admin-table-title">{{.Label}}</a><span class="admin-table-sub"><code>{{.URL}}</code></span></td>
+                    <td>{{range $i, $e := .Events}}{{if $i}}, {{end}}<code>{{$e}}</code>{{end}}{{with .ContentTypes}}<span class="admin-table-sub">{{range $i, $t := .}}{{if $i}}, {{end}}{{$t}}{{end}}</span>{{end}}</td>
+                    <td>
+                        {{if .Enabled}}<span class="admin-pill admin-pill--ok">{{tc "webhook" "on"}}</span>{{with .FailingSince}} <span class="admin-pill admin-pill--warn" title="{{date . "datetime"}}">{{t "failing"}}</span>{{end}}
+                        {{else if .AutoDisabledAt}}<span class="admin-pill admin-pill--danger" title="{{date .AutoDisabledAt "datetime"}}">{{t "turned off: failing"}}</span>
+                        {{else}}<span class="admin-pill">{{tc "webhook" "off"}}</span>{{end}}
+                    </td>
+                    <td>{{with .Last}}{{template "webhooks_status" .}}<span class="admin-table-sub">{{date .CreatedAt "datetime"}}</span>{{else}}<span class="text-muted">{{t "None yet"}}</span>{{end}}</td>
+                    <td class="text-nowrap text-end">
+                        <a href="/admin/config/webhooks/{{.ID}}" class="admin-icon-btn" title="{{t "Edit"}}" aria-label="{{t "Edit"}}">{{template "admin_icon_edit"}}</a>
+                        <a href="/admin/config/webhooks/{{.ID}}/deliveries" class="admin-icon-btn" title="{{t "Deliveries"}}" aria-label="{{t "Deliveries"}}">{{template "admin_icon_log"}}</a>
+                        <form method="post" action="/admin/config/webhooks/{{.ID}}/delete" class="d-inline" data-confirm="{{t "Delete webhook \"@label\"? Its deliveries go with it." "@label" .Label}}"><button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="{{t "Delete"}}" aria-label="{{t "Delete"}}">{{template "admin_icon_delete"}}</button></form>
+                    </td>
+                </tr>
+                {{else}}
+                <tr><td colspan="5" class="admin-table-empty">{{t "No webhooks yet."}}</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{end}}
+
+{{/* webhooks_status - a delivery's state as a pill. */}}
+{{define "webhooks_status"}}{{if eq .Status "delivered"}}<span class="admin-pill admin-pill--ok">{{tc "webhook delivery" "delivered"}}</span>{{else if eq .Status "failed"}}<span class="admin-pill admin-pill--danger">{{tc "webhook delivery" "failed"}}</span>{{else}}<span class="admin-pill admin-pill--warn">{{tc "webhook delivery" "pending"}}</span>{{end}}{{if .ResponseCode}} <code>{{.ResponseCode}}</code>{{end}}{{end}}

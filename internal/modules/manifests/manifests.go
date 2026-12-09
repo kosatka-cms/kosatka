@@ -24,6 +24,7 @@ import (
 	ratings "github.com/kosatka-cms/kosatka/internal/modules/ratings/manifest"
 	subscriptions "github.com/kosatka-cms/kosatka/internal/modules/subscriptions/manifest"
 	videoembed "github.com/kosatka-cms/kosatka/internal/modules/video_embed/manifest"
+	webhooks "github.com/kosatka-cms/kosatka/internal/modules/webhooks/manifest"
 	"github.com/kosatka-cms/kosatka/modulekit/manifestkit"
 )
 
@@ -33,6 +34,7 @@ func All() []entity.Module {
 		polls.Module(),
 		feeds.Module(),
 		contentapi.Module(),
+		webhooks.Module(),
 		galleries.Module(),
 		errorreports.Module(),
 		complaints.Module(),
@@ -63,6 +65,7 @@ func Register() {
 		complaints.RegisterSteps()
 		feeds.RegisterSteps()
 		contentapi.RegisterSteps()
+		webhooks.RegisterSteps()
 		privatemessages.RegisterSteps()
 		ratings.RegisterSteps()
 		subscriptions.RegisterSteps()

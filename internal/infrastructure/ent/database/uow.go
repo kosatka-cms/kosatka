@@ -76,6 +76,26 @@ func GetClient(ctx context.Context, defaultClient *generated.Client) *generated.
 	return defaultClient
 }
 
+// AfterCommit runs fn once the transaction ctx carries (a unit of work's)
+// commits - not when it rolls back; without one, at once. What fn starts
+// sees the transaction's rows.
+func AfterCommit(ctx context.Context, fn func()) {
+	tx := generated.TxFromContext(ctx)
+	if tx == nil {
+		fn()
+		return
+	}
+	tx.OnCommit(func(next generated.Committer) generated.Committer {
+		return generated.CommitFunc(func(ctx context.Context, tx *generated.Tx) error {
+			err := next.Commit(ctx, tx)
+			if err == nil {
+				fn()
+			}
+			return err
+		})
+	})
+}
+
 // afterWrite runs forget (a kept copy's reset) once a write made with ctx
 // is what every reader sees: at once, and again when ctx's transaction
 // commits - a read outside it in between still saw, and may have kept,

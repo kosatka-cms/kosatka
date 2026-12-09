@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -103,5 +104,86 @@ func TestRegisterJobReplaces(t *testing.T) {
 	_ = registeredJobs[0].Run(context.Background())
 	if len(ran) != 1 || ran[0] != "second" {
 		t.Errorf("the mail job registered is %v, want the second", ran)
+	}
+}
+
+// TestRunJobSoon - a job asked for runs at once, not waiting for its
+// time, once however often it was asked meanwhile; another one asked
+// meanwhile runs after it; a disabled module's job, an unknown one, or
+// any while paused doesn't; with no scheduler running, asking does
+// nothing.
+func TestRunJobSoon(t *testing.T) {
+	RunJobSoon("nothing runs") // no scheduler: no panic, nothing
+	s := NewScheduler(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	ran := make(chan string, 16)
+	job := func(name string) Job {
+		return Job{Name: name, Every: time.Hour, Run: func(context.Context) error {
+			ran <- name
+			return nil
+		}}
+	}
+	s.Add(job("send"))
+	s.Add(job("other"))
+	SetModules(map[string]bool{"scheduler-soon-module": false})
+	t.Cleanup(func() { SetModules(map[string]bool{"scheduler-soon-module": true}) })
+	off := job("module")
+	off.Module = "scheduler-soon-module"
+	s.Add(off)
+	var down atomic.Bool
+	s.SetPaused(down.Load)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(func() { cancel(); <-s.Done() })
+	// The first tick runs every job.
+	s.Start(ctx)
+	first := map[string]bool{}
+	for range 2 {
+		first[<-ran] = true
+	}
+	if !first["send"] || !first["other"] {
+		t.Fatalf("the first tick ran %v", first)
+	}
+
+	next := func() string {
+		t.Helper()
+		select {
+		case name := <-ran:
+			return name
+		case <-time.After(5 * time.Second):
+			return ""
+		}
+	}
+	none := func(what string) {
+		t.Helper()
+		select {
+		case name := <-ran:
+			t.Errorf("%s: %s ran", what, name)
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	RunJobSoon("send")
+	if got := next(); got != "send" {
+		t.Fatalf("asked for send: ran %q", got)
+	}
+	none("send asked once")
+
+	RunJobSoon("module")
+	RunJobSoon("unknown")
+	none("a disabled module's job, an unknown one")
+
+	down.Store(true)
+	RunJobSoon("send")
+	none("paused")
+	down.Store(false)
+
+	s.RunSoon("send")
+	s.RunSoon("other")
+	s.RunSoon("send")
+	got := map[string]int{}
+	got[next()]++
+	got[next()]++
+	none("asked twice")
+	if got["send"] != 1 || got["other"] != 1 {
+		t.Errorf("ran %v, want send and other once each", got)
 	}
 }

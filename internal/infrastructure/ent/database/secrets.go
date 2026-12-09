@@ -5,7 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
+	"entgo.io/ent/dialect"
+
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/lib/secretbox"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -53,7 +57,7 @@ type secretColumn struct {
 	table, key, column, label string
 }
 
-// secretColumns - every column sealed with the site's key.
+// secretColumns - the core's columns sealed with the site's key.
 var secretColumns = []secretColumn{
 	{"mail_transport_settings", "id", "value", i18n.N("Mail: the sending services' settings")},
 	{"mail_settings", "id", "smtp_password", i18n.N("Mail: SMTP password")},
@@ -61,6 +65,46 @@ var secretColumns = []secretColumn{
 	{"oauth_settings", "provider", "client_secret", i18n.N("Social sign-in: client secrets")},
 	{"user_two_factor", "id", "secret", i18n.N("Two-factor sign-in of users")},
 }
+
+// allSecretColumns - every column sealed with the site's key: the
+// core's, then the modules' (entity.Module.Secrets) whose table is there
+// (an installed module's).
+func allSecretColumns(ctx context.Context, db *sql.DB) ([]secretColumn, error) {
+	out := slices.Clone(secretColumns)
+	for _, m := range entity.Modules {
+		for _, c := range m.Secrets {
+			ok, err := tableExists(ctx, db, c.Table)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				out = append(out, secretColumn{table: c.Table, key: c.Key, column: c.Column, label: c.Label})
+			}
+		}
+	}
+	return out, nil
+}
+
+// tableExists - whether the site's database has the table.
+func tableExists(ctx context.Context, db *sql.DB, table string) (bool, error) {
+	q := "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?"
+	if Dialect() == dialect.Postgres {
+		q = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1"
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, q, table).Scan(&n); err != nil {
+		return false, fmt.Errorf("looking for table %s: %w", table, err)
+	}
+	return n > 0, nil
+}
+
+// SealSecret - the secret s as stored: sealed with the site's key (as it
+// is without one) - a module's (entity.Module.Secrets).
+func SealSecret(s string) (string, error) { return sealSecret(s) }
+
+// OpenSecret - the secret stored as s (SealSecret); "" when none of the
+// site's keys opens it.
+func OpenSecret(s string) string { return openSecret(s) }
 
 // secretRow - a stored secret: its row's key and its value.
 type secretRow struct{ key, value string }
@@ -97,7 +141,11 @@ func unopenable(err error) bool {
 // per column (secretColumn.label), how many none of the keys opens.
 func SealSecrets(ctx context.Context, db *sql.DB) (int, map[string]int, error) {
 	sealed, unreadable := 0, map[string]int{}
-	for _, c := range secretColumns {
+	columns, err := allSecretColumns(ctx, db)
+	if err != nil {
+		return 0, unreadable, err
+	}
+	for _, c := range columns {
 		rows, err := readSecrets(ctx, db, c)
 		if err != nil {
 			return sealed, unreadable, err
@@ -132,7 +180,11 @@ func SealSecrets(ctx context.Context, db *sql.DB) (int, map[string]int, error) {
 // longer has.
 func UnreadableSecrets(ctx context.Context, db *sql.DB) (map[string]int, error) {
 	out := map[string]int{}
-	for _, c := range secretColumns {
+	columns, err := allSecretColumns(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range columns {
 		rows, err := readSecrets(ctx, db, c)
 		if err != nil {
 			return nil, err

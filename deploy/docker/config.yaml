@@ -24,3 +24,5 @@ log:
   requests: false    # LOG_REQUESTS - a line for every request answered
 metrics:
   listen: ""         # METRICS_LISTEN - e.g. 0.0.0.0:9101: GET /metrics in the Prometheus format; empty - off
+outbound:
+  allow_private_networks: false  # OUTBOUND_ALLOW_PRIVATE_NETWORKS - webhooks may call this server and private networks (a receiver in the next container)

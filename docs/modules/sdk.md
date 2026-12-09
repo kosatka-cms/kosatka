@@ -83,6 +83,7 @@ and to hide its parts while it is disabled.
 | `LabelColumns` | Columns of labels its install step writes in English, put in the site's language (`ModuleLabelColumn`: `Table`, `Column`) |
 | `Tables` | Every table it owns: created on install, dropped on uninstall |
 | `Data` | Those of `Tables` the Modules page counts (`ModuleData`: `Label`, `Table`) |
+| `Secrets` | Its columns that keep secrets sealed with the site's key (`ModuleSecret`: `Table`, the row's `Key` column, the secret's `Column`, the `Label` the status report names it by). The module writes them with `SealSecret` and reads them with `OpenSecret` ([Outgoing requests and secrets](#outgoing-requests-and-secrets)); the site seals the ones kept unsealed and reseals them with a new key at start, as it does the core's |
 | `OffByDefault` | Off until enabled on the Modules page, on sites that already exist. Without it, a module new to an existing site's binary is on at once, and `app migrate -apply` installs it |
 | `InstallByDefault` | Installed on a new site unless `app install -modules` says otherwise |
 | `CoreData` | What it keeps in the core's tables beyond the above, as the uninstall page names it; such a module is uninstalled only with its own uninstall step |
@@ -210,7 +211,8 @@ if modulekit.IsNotFound(err) {
   there are in all (its `Limit` and `Offset` aside). Items of content
   types (`Types` - of these; none - of every one), published and not on
   moderation unless `Statuses` asks for others (`ContentStatusDraft`,
-  `ContentStatusModeration`, `ContentStatusPublished`) - which counts
+  `ContentStatusModeration`, `ContentStatusPublished`; a `Node`'s own -
+  `NodeContentStatus(n)`) - which counts
   only with `opts.Unpublished`, for a visitor with
   `PermViewUnpublished`; `IDs`, `TermIDs` (any of them), `AuthorID`,
   `Langcode`, `Promote`, `Sticky` and `UpdatedSince` narrow them;
@@ -378,7 +380,8 @@ sets the one of its kind (a site has one workflow, one translator), and
 | `AddAdminMenuCount(module, path, count, label…)` | The number by the admin menu item at `path` - the module's own (its manifest's `AdminMenu`) or the core's: what waits there, for example new reports. `count(ctx)` runs for each page that shows the admin menu, so it should be a cheap, indexed query; 0 or an error (logged) shows none. A core item is shown with the module off too, without the number. The admin's Overview lists every counted item under *Needs attention*; the optional `label` (`i18n.N`) says what is counted there when the item's own label doesn't (*Not found (404)* by *Redirects*) |
 | `AddDashboardBlock(b)` | A block on the admin's Overview (`/admin`): `DashboardBlock{Name, Module, Title, Link, LinkLabel, Side, Weight, Permission, Data}`. It is shown in a card titled `Title` (`i18n.N`), with an optional "all" link, in the wide column or the narrow one (`Side`), after the core's blocks, lightest `Weight` first; while the module is enabled and to who has `Permission` ("" - anyone in the admin). Its template is the module's `{{define "dashboard_<Name>"}}` in `templates/partials/<module>_hooks.html`, with `.Data` - what `Data(ctx)` returned for the request (an error leaves the block out, logged). Rows styled like the core's: `.admin-dash-row`, `.admin-dash-sub`, `.admin-dash-empty` |
 | `OnNotFound(module, fn)` | A call for every page request (`GET`, `HEAD`) answered 404: `fn(ctx, path, referrer)` - the path without the query and where the visitor came from. A path a redirect answers and a request the site blocks never get there. It runs in the request after the answer, so it should be quick; its errors are its own to log |
-| `AddJob(module, j)` | A background job: `Job{Name, Every, Run}` - the site's scheduler runs `Run(ctx)` every `Every` (a minute at least, up to 50 seconds a run) while the module is enabled; an error is logged |
+| `AddJob(module, j)` | A background job: `Job{Name, Every, Run}` - the site's scheduler runs `Run(ctx)` every `Every` (a minute at least, up to 50 seconds a run) while the module is enabled; an error is logged. The scheduler runs its jobs one by one, so a long run delays the others: a job that may have much to do takes a share of it and leaves the rest to its next run |
+| `RunJobSoon(name)` | Asks the scheduler to run the job `name` (`AddJob`) at once - after the job running, if any - not waiting for its time; its schedule stays, and asked again before it ran, it runs once. Work a save queued is done this way in the background, after the save's transaction commits (`AfterCommit`): one run at a time, stopping with the site |
 | `AddPathOwner(module, fn)` | Its addresses: `fn(ctx, path)` tells whether the module answers `path` (no leading `/`), for example a page it serves from `Fallback`. A View page and other modules' pages don't take such an address; a disabled module's addresses are free |
 | `SetPluginBlockTargets(id, fn)` | What its block can show (the choice on the block's placement page) |
 | `SetPluginBlockSettings(id, fn)` | Its block's settings on the placement page (`PluginBlockSetting`: `Key`, `Label`, `Type` - `PluginBlockSettingNumber`, `…Select`, `…Text` - `Default`, `Min`, `Max`, `Options`); the template reads one with `.Placement.PluginSetting "<key>"` |
@@ -510,7 +513,8 @@ neither offered nor applied; uninstalling it deletes them from the Views.
 - SEO: `PageSEOForList`, `PageSEOForPaginatedList`, `NodeMetaFromPageSEO`,
   `TruncateMeta`.
 - Addresses: `PublicBaseURL(r)`, `MailBaseURL()`, `SiteDomain()`,
-  `PublicFilesURL()`, `OriginalImage`, `StyledImage`, `NodeRelPath`;
+  `PublicFilesURL()`, `OriginalImage`, `StyledImage`, `NodeRelPath`,
+  `UserURL(slug)` - a profile's path;
   `StyledPicture`, `OriginalPicture` - an image's `Picture` for the
   template function `img` (with the style's 2× copy and its size);
   `SafeRedirectPath(p)` - `p` when it is a path of this site (a form's
@@ -654,6 +658,16 @@ Outside a transaction, `modulekit.Driver` is the database itself. A
 content item of a module's type and the module's own rows are created
 this way as one whole.
 
+`modulekit.AfterCommit(ctx, fn)` calls `fn` once the transaction `ctx`
+carries commits - not if it rolls back; outside one, at once. A hook
+called in the core's save (`OnContentChanged`) queues its work in the
+save's transaction and starts it after the commit, so the work never
+sees a change that didn't happen:
+
+```go
+modulekit.AfterCommit(ctx, func() { modulekit.RunJobSoon("greetings_send") })
+```
+
 ### Stand-ins for the core's tables
 
 A module's schema can't import the core's ent types. To have a foreign
@@ -685,6 +699,33 @@ the foreign keys at the real table. Read the core's rows through the
 core's repositories (`Deps.NodeRepo`, `Deps.Users`), not through the
 stand-in. The core's content tables and what deleting an item does to a
 module's rows: [Content model](../reference/content-model.md).
+
+## Outgoing requests and secrets
+
+A module that calls an address the site's administrators give - a
+webhook's, an integration's - uses `modulekit.OutboundClient(timeout)`:
+an HTTP client that never reaches the server itself or a private network
+(`localhost`, `10.x`, `192.168.x`, the cloud's metadata address
+`169.254.169.254` and the like), checked when it connects, after the
+name is resolved, so a name pointing there is refused too. It follows
+no redirect: the answer is the redirect itself. The config's
+`outbound.allow_private_networks` lets it reach them
+([Configuration](../reference/configuration.md#outgoing-requests-outbound)),
+for a service on the same server or network; `OutboundPrivateAllowed()`
+tells whether it does.
+
+`CheckOutboundURL(rawURL)` checks an address as it is typed: an error
+for one not `http`/`https` (`ErrOutboundURLScheme`), without a host
+(`ErrOutboundURLHost`), or naming such an address
+(`ErrOutboundAddressForbidden`) - a name that resolves there is caught
+when connecting.
+
+A secret the module keeps in its tables - a signing key, a token of a
+service - is stored with `SealSecret(s)` (sealed with the site's
+`secrets_key`; without one, as it is) and read with `OpenSecret(stored)`
+(`""` for one the key doesn't open). Name its columns in the manifest's
+`Secrets`: the site seals what was kept unsealed once a key is set, and
+seals it again when the key changes.
 
 ## Errors
 
@@ -859,7 +900,9 @@ notFound)` is the module's mux as the site gives it (404 while the module
 is off); `testkit.NodeDeleter(nodes, delete)` deletes content;
 `testkit.CaptureActions(t)` - the actions recorded for the action log
 during the test; `testkit.InMaintenance(r)` - a request made while the
-site is in maintenance mode; `testkit.Logger()` writes nowhere.
+site is in maintenance mode; `testkit.AllowPrivateNetworks(t)` - the
+outgoing client reaches this machine (a receiver on `httptest`) until
+the test ends; `testkit.Logger()` writes nowhere.
 
 **The database** (build tag `dbintegration`). `testkit.SchemaDB(t, fn)`
 runs `fn` on a fresh database of each server named by
