@@ -284,8 +284,15 @@ package modulekit
 		method Delete(ctx context.Context, id int) error
 		method Hold(ctx context.Context, id int, reason string) error
 		method MarkSpam(ctx context.Context, id int) error
+		method OnCommentDeleted(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnCommentPosted(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnNodeCommentsChanged(module string, fn func(ctx context.Context, nodeID int) error)
+	type ContentChange = internal/domain/service.ContentChange
+		field Kind string
+		field Node internal/domain/entity.Node
+		field Before *internal/domain/entity.Node
+	const modulekit.ContentCreated untyped string
+	const modulekit.ContentDeleted untyped string
 	type ContentItem = internal/domain/entity.ContentItem
 		field ID int
 		field Type string
@@ -301,6 +308,7 @@ package modulekit
 		field Author *internal/domain/entity.ItemUser
 		field Meta internal/domain/entity.ItemMeta
 		field Fields map[string]any
+	const modulekit.ContentPublished untyped string
 	type ContentQuery = internal/domain/entity.ContentQuery
 		field Types []string
 		field Statuses []internal/domain/entity.ContentStatus
@@ -324,6 +332,7 @@ package modulekit
 		method Term(ctx context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ItemTaxonomyTerm, error)
 		method Terms(ctx context.Context, vocabularyID int, opts modulekit.RepresentOptions) ([]modulekit.ItemTaxonomyTerm, error)
 		method Vocabularies(ctx context.Context) ([]modulekit.ItemVocabulary, error)
+	const modulekit.ContentRestored untyped string
 	const modulekit.ContentSchemaPrefix untyped string
 	func modulekit.ContentSchemas(types []modulekit.SchemaType, sets []modulekit.SchemaType, ref string) map[string]any
 	type ContentSort = internal/domain/entity.ContentSort
@@ -382,6 +391,8 @@ package modulekit
 		field Module string
 		field Load func(ctx context.Context, ct internal/domain/entity.ContentTypeDef) (any, error)
 		field Save func(ctx context.Context, ct internal/domain/entity.ContentTypeDef, r *net/http.Request) error
+	const modulekit.ContentUnpublished untyped string
+	const modulekit.ContentUpdated untyped string
 	type ContentVisitor = internal/domain/entity.ContentVisitor
 		field HiddenTypes []string
 		field ItemRoles bool
@@ -906,6 +917,7 @@ package modulekit
 		method Unpublish(ctx context.Context, nodeID int) error
 		method UpsertPageSEO(ctx context.Context, nodeID int, metaTitle string, metaDescription string) error
 	func modulekit.OnAction(module string, fn func(ctx context.Context, e modulekit.ActionEvent))
+	func modulekit.OnContentChanged(module string, fn func(ctx context.Context, c modulekit.ContentChange) error)
 	func modulekit.OnNodeFormSaved(module string, fn func(ctx context.Context, node modulekit.Node, isNew bool) error)
 	func modulekit.OnNodePublished(module string, fn func(ctx context.Context, node modulekit.Node) error)
 	func modulekit.OnNotFound(module string, fn func(ctx context.Context, path string, referrer string))

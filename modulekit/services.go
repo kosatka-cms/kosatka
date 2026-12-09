@@ -63,11 +63,17 @@ type CommentsService interface {
 	Delete(ctx context.Context, id int) error
 	ByNodeIDPaginated(ctx context.Context, nid int, status int8, page int) (Comments, int, error)
 	CountByNodeID(ctx context.Context, nid int, status int8, rootOnly bool) (int, error)
-	// OnCommentPosted registers the module's fn, called after a published
-	// comment is created (a reply too: its ParentID) while the module is
-	// enabled: a module telling of it. Its error is logged; the comment
-	// stands. Called once, from Wire.
+	// OnCommentPosted registers the module's fn, called after a comment
+	// is published - created so, or approved (a reply too: its ParentID) -
+	// while the module is enabled: a module telling of it. Its error is
+	// logged; the comment stands. Called once, from Wire.
 	OnCommentPosted(module string, fn func(ctx context.Context, c Comment) error)
+	// OnCommentDeleted registers the module's fn, called after a comment
+	// is deleted (Delete) while the module is enabled; c - the comment as
+	// it was. Its replies, deleted with it, aren't told of, nor are the
+	// comments deleted with their material or their author's account. Its
+	// error is logged; the deletion stands. Called once, from Wire.
+	OnCommentDeleted(module string, fn func(ctx context.Context, c Comment) error)
 	// OnNodeCommentsChanged registers the module's fn, called after a
 	// comment of a material is created, updated or deleted while the
 	// module is enabled: a module keeping its own counts of a material's

@@ -167,13 +167,16 @@ func (s *NodeRevisionService) Enabled(ctx context.Context, nodeType string) (boo
 }
 
 // Created records the first revision of the node nodeID user just
-// created (in the caller's transaction).
+// created (in the caller's transaction) and tells of it: the action log,
+// the content's listeners (RegisterContentChanged), the published-node
+// hooks.
 func (s *NodeRevisionService) Created(ctx context.Context, nodeID int, user *entity.User) error {
 	if err := s.record(ctx, nodeID, user, entity.RevisionCreate, time.Time{}); err != nil {
 		return err
 	}
 	if node, err := s.d.Nodes.ByID(ctx, nodeID); err == nil {
 		AuditNodeCreated(ctx, *node)
+		TellNodeCreated(ctx, s.d.Logger, *node)
 	}
 	return s.announce(ctx, nodeID, false)
 }
@@ -208,9 +211,11 @@ func (s *NodeRevisionService) announce(ctx context.Context, nodeID int, wasPubli
 
 // Track runs save, a change of the node nodeID by user, and records the
 // result as a revision - in one transaction (the caller's when ctx has
-// one). A node with no revision yet gets one of its state before; a node
-// it makes public is announced; what the save changed of its status,
-// author and address goes to the action log (audit).
+// one). A node with no revision yet gets one of its state before; the
+// content's listeners are told of the save (RegisterContentChanged, in
+// the transaction); a node it makes public is announced; what the save
+// changed of its status, author and address goes to the action log
+// (audit).
 func (s *NodeRevisionService) Track(ctx context.Context, nodeID int, user *entity.User, save func(ctx context.Context) error) error {
 	var before, after *entity.Node
 	err := s.d.UoW.Do(ctx, func(ctx context.Context) error {
@@ -230,6 +235,7 @@ func (s *NodeRevisionService) Track(ctx context.Context, nodeID int, user *entit
 		if after, err = s.d.Nodes.ByID(ctx, nodeID); err != nil {
 			return fmt.Errorf("loading node %d: %w", nodeID, err)
 		}
+		TellNodeSaved(ctx, s.d.Logger, *before, *after)
 		return s.announce(ctx, nodeID, before.IsPublic())
 	})
 	if err == nil {
