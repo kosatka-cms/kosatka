@@ -21,8 +21,9 @@ var adminSaveAuditSkip = []string{"/admin/config/modules"}
 
 // AdminSaveAuditMiddleware records a saved admin settings page for the
 // action log (audit.SettingsSave): a POST answered with a redirect that
-// tells of no error (no "err" in its query: ?error=, ?perf=err…). The
-// page is named by its admin menu item.
+// tells of no error (no "err" in its query: ?error=, ?perf=err…), unless
+// the page recorded an action of its own (a module's: a token revoked).
+// The page is named by its admin menu item.
 func AdminSaveAuditMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || !adminSaveAudited(r.URL.Path) {
@@ -30,8 +31,9 @@ func AdminSaveAuditMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		rec := &redirectRecorder{ResponseWriter: w}
-		next.ServeHTTP(rec, r)
-		if rec.status < 300 || rec.status >= 400 || strings.Contains(locationQuery(rec.Header().Get("Location")), "err") {
+		ctx, recorded := audit.WithRecordedMark(r.Context())
+		next.ServeHTTP(rec, r.WithContext(ctx))
+		if recorded() || rec.status < 300 || rec.status >= 400 || strings.Contains(locationQuery(rec.Header().Get("Location")), "err") {
 			return
 		}
 		obj := audit.Object{Kind: audit.KindSettings, ID: r.URL.Path, Label: r.URL.Path}

@@ -12,6 +12,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	actionlog "github.com/kosatka-cms/kosatka/internal/modules/action_log/manifest"
 	complaints "github.com/kosatka-cms/kosatka/internal/modules/complaints/manifest"
+	contentapi "github.com/kosatka-cms/kosatka/internal/modules/content_api/manifest"
 	errorreports "github.com/kosatka-cms/kosatka/internal/modules/error_reports/manifest"
 	feeds "github.com/kosatka-cms/kosatka/internal/modules/feeds/manifest"
 	forms "github.com/kosatka-cms/kosatka/internal/modules/forms/manifest"
@@ -31,6 +32,7 @@ func All() []entity.Module {
 	return []entity.Module{
 		polls.Module(),
 		feeds.Module(),
+		contentapi.Module(),
 		galleries.Module(),
 		errorreports.Module(),
 		complaints.Module(),
@@ -60,6 +62,7 @@ func Register() {
 		errorreports.RegisterSteps()
 		complaints.RegisterSteps()
 		feeds.RegisterSteps()
+		contentapi.RegisterSteps()
 		privatemessages.RegisterSteps()
 		ratings.RegisterSteps()
 		subscriptions.RegisterSteps()

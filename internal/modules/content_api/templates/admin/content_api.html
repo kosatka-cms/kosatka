@@ -1,0 +1,166 @@
+{{/* admin/content_api.html - the content API's page (Controller.render):
+     the token just made (shown once), the tokens and the form making one,
+     the settings - reading without a token, the rates, the fields not
+     given - in the admin's setting rows. */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t "The site's content as JSON at @url: read with a token made here for one of the site's accounts - it sees what that account sees - or, if the settings allow, by anyone, as a guest." "@url" .apiURL}}</span>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{template "admin_alerts" (dict "Ctx" . "Done" (dict "saved" (t "Saved.") "revoked" (t "Token revoked.")) "Errors" (dict
+    "rate" (t "A rate must be from @min to @max requests a minute." "@min" .minRate "@max" .maxRate)
+    "token-label" (t "The token needs a name, 255 characters at most.")
+    "token-user" (t "Choose an active account for the token.")
+    "token-expiry" (t "A token works from 1 to @max days; empty - until revoked." "@max" .maxDays)
+    "token-rate" (t "A rate must be from @min to @max requests a minute." "@min" .minRate "@max" .maxRate)
+    "token" (t "The token could not be made.")
+    "revoke" (t "The token could not be revoked."))
+    "Fallback" (t "Error while saving."))}}
+
+{{with .newToken}}
+<div class="alert alert-success" role="alert">
+    <p><strong>{{t "The token is made. Copy it now: it isn't shown again, and the site doesn't keep it."}}</strong></p>
+    <div class="input-group">
+        <input type="text" class="form-control font-monospace" value="{{.}}" readonly aria-label="{{t "Token"}}">
+        <button type="button" class="btn btn-outline-secondary" data-copy-text="{{.}}" data-copied="{{t "Copied"}}">{{t "Copy"}}</button>
+    </div>
+    <p class="mb-0 mt-2">{{t "Send it in the Authorization header:"}} <code>Authorization: Bearer {{.}}</code></p>
+</div>
+{{end}}
+
+<section class="admin-settings-group" aria-labelledby="capi-tokens">
+    <h2 class="admin-settings-title" id="capi-tokens">{{t "Tokens"}}</h2>
+    <div class="admin-table-card">
+        <div class="table-responsive">
+            <table class="table admin-table">
+                <thead>
+                    <tr><th>{{t "Name"}}</th><th>{{t "Account"}}</th><th>{{t "Rate"}}</th><th>{{t "Expires"}}</th><th>{{t "Last used"}}</th><th class="text-end"><span class="visually-hidden">{{t "Operations"}}</span></th></tr>
+                </thead>
+                <tbody>
+                    {{range .tokens}}
+                    <tr>
+                        <td><span class="admin-table-title">{{.Label}}</span><span class="admin-table-sub"><code>{{.Prefix}}…</code> · {{date .CreatedAt "datetime"}}{{with .Creator}} · {{.Username}}{{end}}</span></td>
+                        <td>{{with .Account}}<a href="{{userURL .Slug}}">{{.Username}}</a>{{end}}{{if and .Account (not .Active)}} <span class="admin-pill">{{t "not active"}}</span>{{end}}{{if not .Account}}<span class="text-muted">{{t "deleted"}}</span>{{end}}</td>
+                        <td>{{if .RateLimit}}{{plural .RateLimit "@count request a minute" "@count requests a minute"}}{{else}}<span class="text-muted">{{t "from the settings"}}</span>{{end}}</td>
+                        <td>{{with .ExpiresAt}}{{date . "datetime"}}{{else}}{{t "Never"}}{{end}}</td>
+                        <td>{{with .LastUsedAt}}{{date . "datetime"}}{{else}}<span class="text-muted">{{t "Never"}}</span>{{end}}</td>
+                        <td class="text-nowrap text-end">
+                            <form method="post" action="/admin/config/content-api/tokens/{{.ID}}/revoke" class="d-inline" data-confirm="{{t "Revoke token \"@label\"? What uses it stops reading the API." "@label" .Label}}"><button type="submit" class="admin-icon-btn admin-icon-btn--danger" title="{{t "Revoke"}}" aria-label="{{t "Revoke"}}">{{template "admin_icon_delete"}}</button></form>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="6" class="admin-table-empty">{{t "No tokens yet."}}</td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<form method="post" action="/admin/config/content-api/tokens" class="admin-settings admin-settings--form" id="content-api-token">
+    <section class="admin-settings-group" aria-labelledby="capi-new-token">
+        <h2 class="admin-settings-title" id="capi-new-token">{{t "New token"}}</h2>
+        <div class="admin-settings-card">
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="token_label" class="admin-setting-label">{{t "Name"}}</label>
+                    <span class="admin-setting-help">{{t "Who or what uses it: an app, a site."}}</span>
+                </div>
+                <div class="admin-setting-control"><input type="text" id="token_label" name="label" class="form-control" maxlength="255" required value="{{.form.Label}}"></div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="token_user_name" class="admin-setting-label">{{t "Account"}}</label>
+                    <span class="admin-setting-help">{{t "The token reads the site as this account: what it may view, unpublished content and other roles' content included. An account of its own with only the roles needed is safest."}}</span>
+                </div>
+                <div class="admin-setting-control">
+                    <input type="text" id="token_user_name" name="user_name" class="form-control" placeholder="{{t "Start typing a username..."}}" value="{{.form.UserName}}" autocomplete="off" required data-user-autocomplete data-user-id-input="token_user_id">
+                    <input type="hidden" id="token_user_id" name="user_id" value="{{if .form.UserID}}{{.form.UserID}}{{end}}">
+                </div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="token_days" class="admin-setting-label">{{t "Works, days"}}</label>
+                    <span class="admin-setting-help">{{t "Empty - until revoked."}}</span>
+                </div>
+                <div class="admin-setting-control"><input type="number" id="token_days" name="days" class="form-control admin-max-xs" min="1" max="{{.maxDays}}" value="{{.form.DaysInput}}"></div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="token_rate_limit" class="admin-setting-label">{{t "Rate, requests a minute"}}</label>
+                    <span class="admin-setting-help">{{t "Empty - the settings' rate for tokens."}}</span>
+                </div>
+                <div class="admin-setting-control"><input type="number" id="token_rate_limit" name="rate_limit" class="form-control admin-max-xs" min="{{.minRate}}" max="{{.maxRate}}" value="{{if .form.RateLimit}}{{.form.RateLimit}}{{end}}"></div>
+            </div>
+        </div>
+    </section>
+    <div class="admin-settings-actions">
+        <button type="submit" class="btn btn-primary">{{t "Make token"}}</button>
+    </div>
+</form>
+
+<form method="post" action="/admin/config/content-api" class="admin-settings admin-settings--form" id="content-api-settings">
+    <section class="admin-settings-group" aria-labelledby="capi-access">
+        <h2 class="admin-settings-title" id="capi-access">{{t "Settings"}}</h2>
+        <div class="admin-settings-card">
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="guest_read" class="admin-setting-label">{{t "Reading without a token"}}</label>
+                    <span class="admin-setting-help">{{t "Anyone reads the API as a guest: the published content guests may view. Off - every request needs a token."}}</span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="guest_read" name="guest_read" value="1" class="form-check-input"{{if .settings.GuestRead}} checked{{end}}>
+                </div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="token_rate" class="admin-setting-label">{{t "Rate of a token, requests a minute"}}</label>
+                    <span class="admin-setting-help">{{t "Of each token without a rate of its own. Half of it may go at once."}}</span>
+                </div>
+                <div class="admin-setting-control"><input type="number" id="token_rate" name="token_rate" class="form-control admin-max-xs" min="{{.minRate}}" max="{{.maxRate}}" required value="{{.settings.TokenRate}}"></div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="guest_rate" class="admin-setting-label">{{t "Rate without a token, requests a minute"}}</label>
+                    <span class="admin-setting-help">{{t "Of each address reading without a token."}}</span>
+                </div>
+                <div class="admin-setting-control"><input type="number" id="guest_rate" name="guest_rate" class="form-control admin-max-xs" min="{{.minRate}}" max="{{.maxRate}}" required value="{{.settings.GuestRate}}"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-settings-group" aria-labelledby="capi-exclude">
+        <h2 class="admin-settings-title" id="capi-exclude">{{t "Fields not given"}}</h2>
+        <p class="admin-setting-help">{{t "The API gives every field of the content a reader may view. The fields ticked here it never gives, to anyone."}}</p>
+        {{range .types}}{{$type := .Def.MachineName}}
+        <div class="admin-settings-card">
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <span class="admin-setting-label">{{.Def.Label}} <code>{{$type}}</code></span>
+                    {{if .FieldSet}}<span class="admin-setting-help">{{t "A field set: the items of blocks fields."}}</span>{{end}}
+                </div>
+            </div>
+            {{range .Fields}}
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="exclude_{{$type}}_{{.MachineName}}" class="admin-setting-label">{{.Label}}</label>
+                    <span class="admin-setting-help"><code>{{.MachineName}}</code></span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="exclude_{{$type}}_{{.MachineName}}" name="exclude" value="{{$type}}/{{.MachineName}}" class="form-check-input"{{if .Excluded}} checked{{end}}>
+                </div>
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+    </section>
+
+    <div class="admin-settings-actions">
+        <button type="submit" class="btn btn-primary">{{t "Save"}}</button>
+    </div>
+</form>
+{{end}}

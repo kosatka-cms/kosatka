@@ -59,6 +59,15 @@ func TestAdminSaveAuditMiddleware(t *testing.T) {
 			t.Errorf("%s %s → %d %s: recorded %v", tc.method, tc.path, tc.status, tc.location, got)
 		}
 	}
+	// A page that recorded its own action: that one only.
+	got = nil
+	AdminSaveAuditMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		audit.Record(r.Context(), audit.Action{Type: "module.thing_revoke"})
+		http.Redirect(w, r, "/admin/config/thing?success=revoked", http.StatusSeeOther)
+	})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/admin/config/thing/3/revoke", nil))
+	if len(got) != 1 || got[0].Type != "module.thing_revoke" {
+		t.Errorf("a page recording its own action: %+v, want only it", got)
+	}
 	answer(http.StatusSeeOther, "/admin/config/text-formats/3/edit?success=1").ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/admin/config/text-formats/3", nil))
 	if e := got[len(got)-1]; e.Type != audit.SettingsSave || e.Object.Label != "Text formats" || e.Object.URL != "/admin/config/text-formats" || e.Object.ID != "/admin/config/text-formats/3" {
 		t.Errorf("event: %+v", e)

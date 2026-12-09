@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -421,6 +422,53 @@ func TestContentRepresentationAccess(t *testing.T) {
 	}
 	if items, err := s.Nodes(ctx, nil, RepresentOptions{}); err != nil || items == nil || len(items) != 0 {
 		t.Errorf("Nodes of none: %v %v, want an empty list", items, err)
+	}
+}
+
+// usersAsked - the user repository, keeping which users were asked for.
+type usersAsked struct {
+	byIDs[entity.User]
+	asked []int
+}
+
+func (u *usersAsked) ByIDs(ctx context.Context, ids []int) (map[int]entity.User, error) {
+	u.asked = append(u.asked, ids...)
+	return u.byIDs.ByIDs(ctx, ids)
+}
+
+// The fields left out (Exclude) aren't given - a content type's, a blocks
+// field's items' - nor what they name read; the item's body left out
+// doesn't make its meta description; the others are as they were.
+func TestContentRepresentationExclude(t *testing.T) {
+	s, dcs := representationFixture()
+	users := &usersAsked{byIDs: s.d.Refs.Users.(byIDs[entity.User])}
+	s.d.Refs.Users = users
+	dcs[7].Node.PageSEO.Description = ""
+	item, err := s.Node(context.Background(), 7, RepresentOptions{Exclude: map[string][]string{"film": {"body", "cast"}, "quote": {"said"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"body", "cast"} {
+		if _, ok := item.Fields[name]; ok {
+			t.Errorf("field %s given", name)
+		}
+	}
+	if item.Fields["subtitle"] != "Of the deep" {
+		t.Errorf("subtitle: %v", item.Fields["subtitle"])
+	}
+	blocks, _ := item.Fields["quotes"].([]entity.ItemBlock)
+	if len(blocks) != 1 || len(blocks[0].Fields) != 0 {
+		t.Errorf("quotes: %+v, want one item with no fields", blocks)
+	}
+	if slices.Contains(users.asked, 6) {
+		t.Errorf("users asked for: %v, the left out field's user among them", users.asked)
+	}
+	if item.Meta.Description != "" {
+		t.Errorf("meta description %q: made of the left out body", item.Meta.Description)
+	}
+	// The item as loaded keeps its fields.
+	if len(dcs[7].Fields) != 23 || len(dcs[7].Values[20].([]entity.BlockItem)[0].Fields) != 1 {
+		t.Error("the loaded item changed")
 	}
 }
 

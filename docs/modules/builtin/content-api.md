@@ -1,0 +1,239 @@
+---
+title: Content API
+description: The site's content as JSON at /api/v1/ - for apps and other sites, read with tokens made for the site's accounts, or by anyone if the settings allow.
+sidebar:
+  order: 17
+---
+
+The *Content API* module (`content_api`) gives the site's content as
+JSON at `/api/v1/`. A mobile app, a static site generator or another
+site reads it: the content types, a content item by its ID or by its
+page's address, with every field's value. The API is read-only.
+
+A request reads the site as an account: the one its token was made
+for, or a guest when it has no token (if the settings allow that). It
+gets what that account sees on the site, and nothing more:
+
+- content it may not view is not found;
+- texts are rendered as on their pages;
+- addresses are absolute.
+
+The module starts disabled, and a new site doesn't install it. Enable
+it on the **Modules** page (see [Using modules](../using-modules.md)).
+Until you make a token or allow reading without one, every request is
+answered *401 Unauthorized*.
+
+## Where it is
+
+**Configuration → Content API** (`/admin/config/content-api`): the
+tokens and the settings. The page needs the *Administer the content API*
+permission (an administrator with full access has it anyway).
+
+:::caution
+A token reads the site as any account its maker chooses, an
+administrator's included, with unpublished content. Give the permission
+only to those you would trust with that.
+:::
+
+## Tokens
+
+**New token** makes one:
+
+| Field | |
+|---|---|
+| *Name* | Who or what uses it: an app, a site |
+| *Account* | The account the token reads as. Pick it by typing its name; it must be active |
+| *Works, days* | How many days the token works, 1 to 3 650. Empty means until revoked |
+| *Rate, requests a minute* | The token's own rate. Empty means the settings' rate for tokens |
+
+The page then shows the token, for example
+`kapi_3f9c…` (`kapi_` and 48 hexadecimal digits). Copy it at once. It
+is shown only this time, and the site keeps only a hash of it: a lost
+token can't be shown again, only replaced. The list shows each token's
+name, its first characters, its account, rate and term, and when it was
+last used (to the hour).
+
+**Revoke** deletes a token. Whatever uses it gets *401* from the next
+request on. A token also stops working when it expires, or when its
+account is blocked or deleted (deleting the account deletes its
+tokens). The action log records tokens made and revoked.
+
+The safest token reads as an account of its own, with only the roles
+whose content it should read. Make a user for it (say, *api-reader*),
+give the user a role, and make the token for that user.
+
+## Settings
+
+| Setting | |
+|---|---|
+| *Reading without a token* | Anyone reads the API as a guest: the published content guests may view. Off by default: every request needs a token |
+| *Rate of a token, requests a minute* | Of each token without a rate of its own. 120 by default |
+| *Rate without a token, requests a minute* | Of each address reading without a token. 60 by default |
+| *Fields not given* | Fields the API never gives, to anyone, by content type. The field sets are listed too: their fields are those of blocks fields' items |
+
+A rate is from 1 to 100 000 requests a minute. Half of a minute's
+requests may come at once; after that they are allowed evenly. The
+settings apply at once.
+
+## Using the API
+
+Send the token in the `Authorization` header:
+
+```sh
+curl -H "Authorization: Bearer kapi_…" https://example.com/api/v1/content/12
+```
+
+The token goes only in this header, never in the address, so it doesn't
+end up in server logs or browser history. The API never looks at the
+site's session cookie: without a token, a request is a guest's even
+from a browser signed in to the site.
+
+### Answers
+
+An answer is JSON (`application/json; charset=utf-8`). What was asked
+for is under `data`:
+
+```json
+{"data": {"id": 12, "type": "article", "title": "…", "fields": {…}}}
+```
+
+An error is under `error`, with a code to check and a message for
+people:
+
+```json
+{"error": {"code": "not_found", "message": "No such content."}}
+```
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `bad_request` | A required parameter is missing |
+| 401 | `unauthorized` | No token, and reading without one isn't allowed |
+| 401 | `invalid_token` | The token is unknown, revoked or expired, or its account is blocked or deleted |
+| 404 | `not_found` | No such content for this reader (missing, unpublished, not for its roles), or no such address in the API |
+| 429 | `rate_limited` | Over the rate: try again after `Retry-After` seconds |
+| 503 | `maintenance` | The site is in maintenance mode. A token whose account may use the site then reads on |
+| 500 | `internal` | Something went wrong on the site |
+
+The `401` answers have a `WWW-Authenticate: Bearer` header,
+with `error="invalid_token"` for a token that doesn't work.
+
+### Rate
+
+Every answer tells the reader's rate and what is left of it:
+`X-RateLimit-Limit` (requests a minute) and `X-RateLimit-Remaining`. A
+token is counted by itself; a guest is counted by address (behind a
+proxy, the visitor's address comes from a
+[trusted proxy](../../reference/configuration.md#the-server)). Over the
+rate, the answer is *429* with `Retry-After`.
+
+The counts are kept in the memory of the site's process. Several
+processes behind one address each count on their own, and a restart
+starts the counts over.
+
+### Browsers and caching
+
+The API answers any origin (`Access-Control-Allow-Origin: *`) and the
+browsers' preflight requests (`OPTIONS`), with the `Authorization`
+header allowed. It never takes cookies, so a page of another site can't
+read through a visitor's session.
+
+A reader with a token gets `Cache-Control: private, no-store`: its
+answers are never cached. A guest's answers may be cached for a minute
+(`public, max-age=60`). Every answer has `Vary: Authorization`. Errors
+are never cached.
+
+`robots.txt` asks crawlers to skip `/api/v1/` while the module is
+enabled.
+
+## Endpoints
+
+### GET /api/v1/types
+
+The content types the reader may view, with the fields the API gives,
+in their order. A group field holds no value and isn't listed.
+
+```json
+{"data": [
+  {"type": "article", "label": "Article", "description": "…", "fields": [
+    {"name": "body", "label": "Body", "type": "text", "multiple": false, "html": true},
+    {"name": "tags", "label": "Tags", "type": "taxonomy", "multiple": true}
+  ]}
+]}
+```
+
+`name` is the field's key in a content item's `fields`. `type` is the
+field type; the value of each is in the table below. `multiple: true`
+means the value is a list. `html: true` marks a text with HTML, whose
+value is `{"html", "format"}` rather than a string.
+
+### GET /api/v1/content/{id}
+
+The content item `id`.
+
+### GET /api/v1/content/by-path?path=…
+
+The content item whose page is at `path`: `/news/an-article`, the same
+in another language (`/de/news/ein-artikel`), `/node/12`, or the full
+address of the page.
+
+Both give the content item:
+
+```json
+{"data": {
+  "id": 7,
+  "type": "film",
+  "title": "Whale",
+  "url": "https://example.com/films/whale",
+  "path": "/films/whale",
+  "langcode": "en",
+  "created": "2026-11-01T07:00:00Z",
+  "updated": "2026-11-20T05:15:00Z",
+  "promote": true,
+  "sticky": false,
+  "author": {"id": 5, "name": "editor", "url": "https://example.com/users/editor"},
+  "meta": {"title": "Whale", "description": "A film about a whale."},
+  "fields": {
+    "body": {"html": "<p>Read <a href=\"https://example.com/films/sea\">the sea</a>.</p>", "format": "full_html"},
+    "subtitle": "Of the deep",
+    "rating": 8.5,
+    "released": true,
+    "premiere": {"start": "2026-12-25", "end": null, "with_time": false},
+    "genre": {"value": "drama", "label": "Drama"},
+    "tags": [{"id": 30, "name": "Ocean", "url": "https://example.com/tags/ocean"}],
+    "cover": {"id": 100, "url": "https://example.com/uploads/films/cover.jpg", "alt": "A whale",
+      "width": 1200, "height": 800, "mime": "image/jpeg",
+      "styles": {"thumb": {"url": "https://example.com/uploads/styles/thumb/films/cover.webp", "width": 150, "height": 100}}},
+    "related": [{"id": 12, "type": "film", "title": "Sea", "url": "https://example.com/films/sea"}],
+    "script": {"id": 200, "url": "https://example.com/uploads/films/script.pdf", "name": "Script.pdf", "size": 52344, "mime": "application/pdf"},
+    "links": [{"url": "https://example.org/trailer", "title": "Trailer"}],
+    "quotes": [{"id": 9, "type": "quote", "fields": {"said": "Hello"}}],
+    "poster": null
+  }
+}}
+```
+
+- `url` is the page's full address and `path` is its path. `created`
+  and `updated` are in the site's time zone. `author` is `null` when the
+  content has no author.
+- `meta` is the page's title and description, with the site's SEO
+  templates applied.
+- `fields` holds every field the API gives, by machine name. A field of
+  several values holds a list (`[]` when empty). A field of one value
+  holds the value, or `null`.
+
+| Field type | Value |
+|---|---|
+| text | A string. A text with HTML: `{"html", "format"}`, rendered as on its page (images in their styles, the text format's filters, embeds), with absolute addresses; `format` is the text format's machine name, or `null` |
+| email | A string. An address the field hides from harvesters is given only to a reader with a token; a guest gets `null` |
+| phone | A string |
+| number | A number |
+| bool | `true` or `false` |
+| date | `{"start", "end", "with_time"}`: a date `2026-12-25`, or with a time in RFC 3339; `end` is `null` without an end |
+| list | `{"value", "label"}` |
+| taxonomy | `{"id", "name", "url"}`; `url` is `null` when the term has no page |
+| reference | `{"id", "type", "title", "url"}`: only published content the reader may view, as on its page |
+| image | `{"id", "url", "alt", "width", "height", "mime", "styles"}`: `url` is the original, `styles` - each image style's `{"url", "width", "height"}`. A field's default image isn't given: an empty field is `null` |
+| file | `{"id", "url", "name", "size", "mime"}`: `size` in bytes. Private files aren't given |
+| link | `{"url", "title"}`, `url` absolute |
+| user | `{"id", "name", "url"}`: the name and the profile, nothing else of the account |
+| blocks | A list of `{"id", "type", "fields"}`: `type` is the field set, `fields` as an item's |

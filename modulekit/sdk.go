@@ -173,6 +173,8 @@ const (
 	FieldTypeTaxonomy = entity.FieldTypeTaxonomy
 	FieldTypeImage    = entity.FieldTypeImage
 	FieldTypeLink     = entity.FieldTypeLink
+	// FieldTypeGroup - a group of fields: it holds no value.
+	FieldTypeGroup = entity.FieldTypeGroup
 )
 
 // Link - one value of a link field: its address and title (Text - the
@@ -921,6 +923,14 @@ func AuthJSONMiddleware(store *sessions.CookieStore) func(http.Handler) http.Han
 // is one; a guest goes on.
 func OptionalAuthMiddleware(store *sessions.CookieStore) func(http.Handler) http.Handler {
 	return middleware.OptionalAuthMiddleware(store)
+}
+
+// MaintenanceOn - whether the site is in maintenance mode, for request
+// r: a module's pages it leaves open (Module.MaintenancePaths) answer it
+// their own way, an API with its own error.
+func MaintenanceOn(r *http.Request) bool {
+	on, _ := middleware.MaintenancePayloadFromRequest(r)
+	return on
 }
 
 // RequestNode - the material the core's node access check put in the

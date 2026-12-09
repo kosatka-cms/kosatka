@@ -77,7 +77,7 @@ and to hide its parts while it is disabled.
 | `CaptchaForms` | Its forms that can show the reCAPTCHA (`ModuleCaptchaForm`: `Key`, `Label`, `Default`) |
 | `FileSources` | Its texts that can link to users' files, for the files manager's "used in" (`ModuleFileSource`): `Source` (the key the uses are recorded under), `Table`, its HTML `Columns`, the `IDColumn` they are recorded against, the `Label` of a place of use; the title and link are the content item's (`NodeBacked`), else the start of `TitleColumn` and `EditPath` + the id - without `TitleColumn`, neither (a private text) |
 | `NodeFiles` | Its tables of files attached to content items: deleting an item deletes the files nothing else uses (`ModuleNodeFiles`: the file in `Table`'s `FileColumn`, the item in its `NodeColumn` - or, with `Via`, in the `NodeColumn` of the `Via` table's row that `ViaColumn` points to) |
-| `MaintenancePaths` | Path prefixes that stay open in maintenance mode |
+| `MaintenancePaths` | Path prefixes that stay open in maintenance mode: the module answers there itself - `MaintenanceOn(r)` tells it the mode is on (an API gives its own error) |
 | `Paths` | The addresses of its own pages (`"/quotes"`: that path and the ones under it): uninstalling removes the menu links to them |
 | `RobotsDisallow` | Paths added to `robots.txt` while it is enabled |
 | `LabelColumns` | Columns of labels its install step writes in English, put in the site's language (`ModuleLabelColumn`: `Table`, `Column`) |
@@ -192,6 +192,7 @@ that every such module gives the same content in the same shape:
 item, err := d.Content.Node(ctx, id, modulekit.RepresentOptions{
 	BaseURL: modulekit.PublicBaseURL(r), // the addresses are absolute against it
 	User:    user,                       // whose eyes; nil - a guest's
+	Exclude: map[string][]string{"article": {"internal_notes"}}, // never given
 })
 if modulekit.IsNotFound(err) {
 	// missing, or not for this visitor
@@ -219,6 +220,11 @@ if modulekit.IsNotFound(err) {
   an e-mail address the field hides from harvesters is given to a
   signed-in visitor only. An image field's default picture is the
   page's, not data: an empty field is empty.
+- **Fields left out.** `Exclude` names, by type - a content type's
+  machine name, or a field set's (the type of a blocks field's items) -
+  the fields never given: they aren't in `Fields`, aren't rendered, what
+  they name isn't read, and an excluded body doesn't make the meta
+  description.
 
 `ContentItem` has `ID`, `Type`, `Title`, `URL` (absolute), `Path`,
 `Langcode`, `Created` and `Updated` (in the site's time zone), `Promote`,
@@ -244,7 +250,10 @@ nil:
 | user | `ItemUser` (`ID`, `Name`, `URL` - the profile) |
 | blocks | `[]ItemBlock` (`ID`, `Type` - the field set, `Fields` - as an item's), whatever the field |
 
-A group field holds no value and isn't in `Fields`. The JSON tags of
+A group field holds no value and isn't in `Fields`;
+`FieldInstanceDef.ManyValues()` tells whether a field's value is a list.
+`Deps.ContentTypes.FieldSets(ctx)` lists the field sets, beside
+`ContentTypes(ctx)`. The JSON tags of
 these types are the content API's format: `json.Marshal(item)` gives an
 item as the API does (a date as `2006-01-02`, with a time as RFC 3339; an
 absent value as `null`).
@@ -503,7 +512,9 @@ neither offered nor applied; uninstalling it deletes them from the Views.
   value (one, or several in order for a field with several images),
   `FirstFileID(v)` - the first of them.
 - State: `ModuleEnabled(name)`, `NodeTypeEnabled(type)` (false for a
-  disabled module's content type), `RequestTheme(ctx)`, `Captcha()`.
+  disabled module's content type), `RequestTheme(ctx)`, `Captcha()`,
+  `MaintenanceOn(r)` - the site is in maintenance mode (on a path the
+  module keeps open, `Module.MaintenancePaths`).
 - Bots: `CheckBotTrap(r)` - an error when a form looks sent by a bot
   (the site's bot trap, on *Configuration → Comments*); the form's
   template puts the trap's fields in with `{{botTrap}}` (nothing while
@@ -794,7 +805,8 @@ cookies)` a form posted with it; `testkit.ModuleMux(mux, module,
 notFound)` is the module's mux as the site gives it (404 while the module
 is off); `testkit.NodeDeleter(nodes, delete)` deletes content;
 `testkit.CaptureActions(t)` - the actions recorded for the action log
-during the test; `testkit.Logger()` writes nowhere.
+during the test; `testkit.InMaintenance(r)` - a request made while the
+site is in maintenance mode; `testkit.Logger()` writes nowhere.
 
 **The database** (build tag `dbintegration`). `testkit.SchemaDB(t, fn)`
 runs `fn` on a fresh database of each server named by

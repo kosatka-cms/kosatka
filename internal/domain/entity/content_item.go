@@ -176,3 +176,10 @@ type ItemBlock struct {
 	Type   string         `json:"type"`
 	Fields map[string]any `json:"fields"`
 }
+
+// ManyValues - whether the field's value in ContentItem.Fields is a list
+// (empty - none): a blocks field's always, another's when it holds
+// several; else it is one value, or null. A group has none.
+func (f FieldInstanceDef) ManyValues() bool {
+	return f.FieldType == FieldTypeBlocks || (f.FieldType.AllowsMultiple() && f.Multiple())
+}
