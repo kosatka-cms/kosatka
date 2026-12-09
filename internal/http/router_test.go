@@ -23,6 +23,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/modules/languages"
 	"github.com/kosatka-cms/kosatka/internal/modules/ratings"
 	videoembed "github.com/kosatka-cms/kosatka/internal/modules/video_embed"
+	"github.com/kosatka-cms/kosatka/internal/modules/webhooks"
 	"github.com/kosatka-cms/kosatka/pkg/ratelimit"
 )
 
@@ -67,6 +68,7 @@ func TestAdminMenuPathsAreRoutes(t *testing.T) {
 	languages.RegisterRoutes(mux, &languages.Controller{}, pass)
 	complaints.RegisterRoutes(mux, &complaints.Controller{}, nil, pass, pass)
 	contentapi.RegisterRoutes(mux, &contentapi.API{}, &contentapi.Controller{}, pass)
+	webhooks.RegisterRoutes(mux, &webhooks.Controller{}, pass)
 	var paths []string
 	for _, section := range entity.AdminMenu() {
 		if section.Path != "" {

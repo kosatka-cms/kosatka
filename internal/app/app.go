@@ -26,6 +26,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/middleware"
 	"github.com/kosatka-cms/kosatka/internal/lib/dbwatch"
+	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
 	"github.com/kosatka-cms/kosatka/internal/lib/requestid"
 	"github.com/kosatka-cms/kosatka/internal/lib/slogquiet"
 	"github.com/kosatka-cms/kosatka/internal/modules/manifests"
@@ -76,6 +77,7 @@ func Main() {
 		panic("trusted_proxies (TRUSTED_PROXIES): " + err.Error())
 	}
 	httputil.SetTrustedProxies(proxies)
+	outbound.SetAllowPrivate(cfg.Outbound.AllowPrivateNetworks)
 
 	log := setupLogger(cfg.IsLocal(), cfg.Log.Format)
 	slog.SetDefault(log)

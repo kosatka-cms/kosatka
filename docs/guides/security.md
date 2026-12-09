@@ -177,8 +177,9 @@ a page of the admin, and `app config` prints the settings without them.
 ## Secrets in the database
 
 Some secrets live in the database: the keys and passwords of mail,
-CAPTCHA and social sign-in entered in the admin, and each user's
-two-factor secret. With `SECRETS_KEY` set they are stored sealed
+CAPTCHA and social sign-in entered in the admin, each user's two-factor
+secret, and the modules' own - the [webhooks](../modules/builtin/webhooks.md)'
+signing secrets. With `SECRETS_KEY` set they are stored sealed
 (AES-256-GCM), so a copy of the database - a backup, a dump for
 debugging - doesn't give them away. The admin never shows a saved key:
 its field is empty, and left empty it keeps the key.

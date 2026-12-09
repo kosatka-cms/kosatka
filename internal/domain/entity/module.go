@@ -85,6 +85,12 @@ type Module struct {
 	// Data - those of Tables the Modules page counts (a disabled module
 	// keeps them).
 	Data []ModuleData
+	// Secrets - its tables' columns of secrets (a key, a signing secret)
+	// sealed with the site's key (secrets_key) as the core's are: written
+	// sealed, read opened by the module (modulekit.SealSecret,
+	// OpenSecret); the site seals them again at start when the key
+	// changes, and the status report counts those its keys don't open.
+	Secrets []ModuleSecret
 	// OffByDefault - the module is off until enabled on the Modules page
 	// (no state row - off): a module added to the engine after sites were
 	// set up doesn't switch itself on there; enabling it installs it.
@@ -132,6 +138,13 @@ func RegisterModule(m Module) {
 type ModulePermission struct {
 	Key   string
 	Label string
+}
+
+// ModuleSecret - a column of a module's table holding secrets
+// (Module.Secrets): the table, its key column (an id), the column, and
+// what the status report calls them (a translation source).
+type ModuleSecret struct {
+	Table, Key, Column, Label string
 }
 
 // ModulePluginBlock - a plugin block a module provides and its label in

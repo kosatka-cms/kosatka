@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"time"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -26,6 +27,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/interfaces/form"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/middleware"
 	"github.com/kosatka-cms/kosatka/internal/lib/mailsender"
+	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
 	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/pkg/filestore"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -222,6 +224,12 @@ const (
 
 // ContentStatuses - every ContentStatus.
 var ContentStatuses = entity.ContentStatuses
+
+// NodeContentStatus - n's status: published, a draft, on moderation.
+func NodeContentStatus(n Node) ContentStatus { return entity.NodeContentStatus(n) }
+
+// UserURL - the path of the profile of the user whose slug it is.
+func UserURL(slug string) string { return entity.UserURL(slug) }
 
 // The JSON Schemas of the content as data (ContentSchemas): a content
 // type's item is ContentSchemaPrefix+its machine name, a field set's
@@ -755,6 +763,13 @@ func AddJob(module string, j Job) {
 	service.RegisterJob(j)
 }
 
+// RunJobSoon asks the scheduler to run the job name (AddJob) at once -
+// after the job running, if any - not waiting for its time; its schedule
+// stays. Asked again before it ran, it runs once. Work a request or a
+// save queued (AfterCommit) is done this way in the background: one run
+// at a time, stopped with the site.
+func RunJobSoon(name string) { service.RunJobSoon(name) }
+
 // AddTermPage registers the module's part of term pages: fn's result is
 // the data of its templates there (.moduleTerm.<module>, e.g. its
 // "term_actions_<module>"). Called once, from Wire; it runs only while
@@ -951,6 +966,50 @@ func NodeMetaFromPageSEO(ps PageSEO) NodeMetaFields { return form.NodeMetaFromPa
 func InTx(ctx context.Context, db *sql.DB, fn func(ctx context.Context) error) error {
 	return database.NewUnitOfWork(database.ClientFor(db)).Do(ctx, fn)
 }
+
+// OutboundClient - an HTTP client for requests to addresses the site's
+// administrators give (a webhook's URL): none reaches the server itself
+// or a private network (localhost, 10.x, 192.168.x, the cloud's metadata
+// address) unless the config's outbound.allow_private_networks allows it
+// - checked when connecting, after the name is resolved; a redirect isn't
+// followed; timeout - for the whole request.
+func OutboundClient(timeout time.Duration) *http.Client { return outbound.Client(timeout) }
+
+// CheckOutboundURL - why rawURL can't be such a request's address (a
+// form's check): not http:// or https://, no host
+// (ErrOutboundURLScheme, ErrOutboundURLHost), or the server's own or a private network's IP
+// address, localhost (ErrOutboundAddressForbidden) unless the config
+// allows them. A host name is checked when connecting.
+func CheckOutboundURL(rawURL string) error { return outbound.CheckURL(rawURL) }
+
+// OutboundPrivateAllowed - whether the config allows requests to the
+// server itself and the private networks (outbound.allow_private_networks).
+func OutboundPrivateAllowed() bool { return outbound.AllowPrivate() }
+
+// Errors of OutboundClient's requests and CheckOutboundURL.
+var (
+	// ErrOutboundAddressForbidden - the address is the server's own or a
+	// private network's, and the config doesn't allow them.
+	ErrOutboundAddressForbidden = outbound.ErrForbiddenAddress
+	// ErrOutboundURLScheme, ErrOutboundURLHost - not http(s), no host.
+	ErrOutboundURLScheme = outbound.ErrURLScheme
+	ErrOutboundURLHost   = outbound.ErrURLHost
+)
+
+// SealSecret - the secret s as the module stores it: sealed with the
+// site's key (secrets_key; as it is without one). Its column is one of
+// the manifest's Secrets: the site seals it again when the key changes.
+func SealSecret(s string) (string, error) { return database.SealSecret(s) }
+
+// OpenSecret - the secret stored as stored (SealSecret); "" when none of
+// the site's keys opens it (the status report names those: enter it
+// again).
+func OpenSecret(stored string) string { return database.OpenSecret(stored) }
+
+// AfterCommit runs fn once the transaction ctx carries (InTx, a core's
+// change a hook runs in) commits - never when it rolls back; outside one,
+// at once. What fn starts - RunJobSoon, say - sees the transaction's rows.
+func AfterCommit(ctx context.Context, fn func()) { database.AfterCommit(ctx, fn) }
 
 // Driver - the module's own ent client's driver for ctx (its generated
 // NewClient(Driver(…))): the context's transaction (InTx), else db.

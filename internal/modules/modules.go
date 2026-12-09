@@ -39,6 +39,8 @@ import (
 	subscriptionsm "github.com/kosatka-cms/kosatka/internal/modules/subscriptions/manifest"
 	videoembed "github.com/kosatka-cms/kosatka/internal/modules/video_embed"
 	videoembedm "github.com/kosatka-cms/kosatka/internal/modules/video_embed/manifest"
+	"github.com/kosatka-cms/kosatka/internal/modules/webhooks"
+	webhooksm "github.com/kosatka-cms/kosatka/internal/modules/webhooks/manifest"
 	"github.com/kosatka-cms/kosatka/modulekit"
 )
 
@@ -56,6 +58,7 @@ var registry = map[string]module{
 	pollsm.Name:           {wire: polls.Wire, assets: polls.Assets},
 	feedsm.Name:           {wire: feeds.Wire, assets: feeds.Assets},
 	contentapim.Name:      {wire: contentapi.Wire, assets: contentapi.Assets},
+	webhooksm.Name:        {wire: webhooks.Wire, assets: webhooks.Assets},
 	galleriesm.Name:       {wire: galleries.Wire, assets: galleries.Assets},
 	errorreportsm.Name:    {wire: errorreports.Wire, assets: errorreports.Assets},
 	complaintsm.Name:      {wire: complaints.Wire, assets: complaints.Assets},

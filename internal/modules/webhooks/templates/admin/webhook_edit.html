@@ -1,0 +1,133 @@
+{{/* admin/webhook_edit.html - a webhook (Controller.New, Edit): its name,
+     address, state; the events it is told of, by group; the content types
+     they are of; made - its signing secret (shown on asking, copied, made
+     anew), a test, its deliveries. Save over the page and under the form. */}}
+{{template "layout.html" .}}
+
+{{define "page_actions"}}
+{{if .webhook.ID}}
+<a href="/admin/config/webhooks/{{.webhook.ID}}/deliveries" class="btn btn-outline-secondary">{{t "Deliveries"}}</a>
+<button type="submit" form="webhook-test" class="btn btn-outline-secondary">{{t "Send test"}}</button>
+{{end}}
+<button type="submit" form="webhook-form" class="btn btn-primary">{{t "Save"}}</button>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{$hook := .webhook}}
+{{template "admin_alerts" (dict "Ctx" .
+    "Done" (dict
+        "created" (t "The webhook is made. Copy its secret below to the receiving side: it checks the requests' signature with it.")
+        "saved" (t "Saved.")
+        "secret" (t "The webhook has a new secret: the requests are signed with it from now on. Give it to the receiving side."))
+    "Errors" (dict
+        "label" (t "The webhook needs a name, 255 characters at most.")
+        "url" (t "Enter an address starting with http:// or https://, 2048 characters at most.")
+        "url-forbidden" (t "A webhook can't call the server itself or a private network (localhost, 10.x, 192.168.x and the like). To allow it - outbound.allow_private_networks in the site's config.")
+        "events" (t "Choose at least one event.")
+        "secret" (t "The new secret could not be made."))
+    "Fallback" (t "Could not save."))}}
+
+{{if and $hook.ID (not $hook.Enabled) $hook.AutoDisabledAt}}
+<div class="alert alert-warning" role="alert">{{t "The site turned this webhook off on @date: its deliveries failed for 3 days. Fix the receiving side, send a test, then turn it on." "@date" (date $hook.AutoDisabledAt "datetime")}}</div>
+{{else if and $hook.Enabled $hook.FailingSince}}
+<div class="alert alert-warning" role="alert">{{t "Every delivery has failed since @date. After 3 days of failures the site turns the webhook off." "@date" (date $hook.FailingSince "datetime")}} <a href="/admin/config/webhooks/{{$hook.ID}}/deliveries">{{t "Deliveries"}}</a></div>
+{{end}}
+
+<form method="post" action="/admin/config/webhooks{{if $hook.ID}}/{{$hook.ID}}{{end}}" id="webhook-form" class="admin-settings">
+    <div class="admin-settings-card">
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="webhook-label" class="admin-setting-label">{{t "Name"}}</label>
+                <span class="admin-setting-help">{{t "What receives it: a service, a site."}}</span>
+            </div>
+            <div class="admin-setting-control"><input type="text" id="webhook-label" name="label" class="form-control" maxlength="255" required value="{{$hook.Label}}"></div>
+        </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="webhook-url" class="admin-setting-label">{{t "URL"}}</label>
+                <span class="admin-setting-help">{{t "The POST requests go here. A redirect isn't followed."}}{{if not .privateAllowed}} {{t "Not the server itself or a private network."}}{{end}}</span>
+            </div>
+            <div class="admin-setting-control"><input type="url" id="webhook-url" name="url" class="form-control font-monospace" maxlength="2048" required placeholder="https://" value="{{$hook.URL}}"></div>
+        </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="webhook-enabled" class="admin-setting-label">{{t "Webhook enabled"}}</label>
+                <span class="admin-setting-help">{{t "Off - the events aren't sent, the pending deliveries are given up."}}</span>
+            </div>
+            <div class="admin-setting-control admin-setting-control--switch form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="webhook-enabled" name="enabled" value="1"{{if $hook.Enabled}} checked{{end}}></div>
+        </div>
+    </div>
+
+    <section class="admin-settings-group" aria-labelledby="webhook-events">
+        <h2 class="admin-settings-title" id="webhook-events">{{t "Events"}}</h2>
+        {{range .eventGroups}}
+        <div class="admin-settings-card">
+            <div class="admin-setting"><div class="admin-setting-text"><span class="admin-setting-label">{{t .Label}}</span></div></div>
+            {{range .Events}}
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="event-{{.Name}}" class="admin-setting-label">{{t .Label}} <code>{{.Name}}</code></label>
+                    <span class="admin-setting-help">{{t .Help}}</span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="event-{{.Name}}" name="events" value="{{.Name}}" class="form-check-input"{{if stringContains $hook.Events .Name}} checked{{end}}>
+                </div>
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+    </section>
+
+    <section class="admin-settings-group" aria-labelledby="webhook-types">
+        <h2 class="admin-settings-title" id="webhook-types">{{t "Content types"}}</h2>
+        <p class="admin-setting-help">{{t "Only the events of content of the types ticked, and of comments on it. None ticked - every type."}}</p>
+        <div class="admin-settings-card">
+            {{range .types}}
+            <div class="admin-setting">
+                <div class="admin-setting-text"><label for="type-{{.MachineName}}" class="admin-setting-label">{{.Label}} <code>{{.MachineName}}</code></label></div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="type-{{.MachineName}}" name="content_types" value="{{.MachineName}}" class="form-check-input"{{if stringContains $hook.ContentTypes .MachineName}} checked{{end}}>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </section>
+
+    <div class="admin-settings-actions">
+        <button type="submit" class="btn btn-primary">{{if $hook.ID}}{{t "Save"}}{{else}}{{t "Make webhook"}}{{end}}</button>
+    </div>
+</form>
+
+{{if $hook.ID}}
+<section class="admin-settings-group" aria-labelledby="webhook-secret">
+    <h2 class="admin-settings-title" id="webhook-secret">{{t "Signing secret"}}</h2>
+    <div class="admin-settings-card">
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <span class="admin-setting-label">{{t "Secret"}}</span>
+                <span class="admin-setting-help">{{t "Each request is signed as the Standard Webhooks specification says: the headers webhook-id, webhook-timestamp and webhook-signature (HMAC-SHA256 with this secret). The receiving side checks the signature with the secret - its libraries do it - and so knows the request is the site's."}}</span>
+            </div>
+            <div class="admin-setting-control">
+                {{if $hook.Secret}}
+                <details>
+                    <summary>{{t "Show secret"}}</summary>
+                    <div class="input-group mt-2">
+                        <input type="text" class="form-control font-monospace" value="{{$hook.Secret}}" readonly aria-label="{{t "Secret"}}">
+                        <button type="button" class="btn btn-outline-secondary" data-copy-text="{{$hook.Secret}}" data-copied="{{t "Copied"}}">{{t "Copy"}}</button>
+                    </div>
+                </details>
+                {{else}}
+                <span class="text-danger">{{t "The secret can't be read: the site's key (secrets_key) has changed. Make a new one."}}</span>
+                {{end}}
+            </div>
+        </div>
+    </div>
+    <div class="admin-settings-actions">
+        <form method="post" action="/admin/config/webhooks/{{$hook.ID}}/secret" class="d-inline" data-confirm="{{t "Make a new secret? The receiving side has to get it: requests signed with it won't pass its check of the old one."}}"><button type="submit" class="btn btn-outline-danger">{{t "Make new secret"}}</button></form>
+    </div>
+</section>
+<form method="post" action="/admin/config/webhooks/{{$hook.ID}}/test" id="webhook-test" hidden></form>
+{{end}}
+{{end}}

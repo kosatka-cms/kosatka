@@ -138,3 +138,46 @@ func TestSealSecrets(t *testing.T) {
 		}
 	})
 }
+
+// TestSealModuleSecrets - a module's columns of secrets (its manifest's
+// Secrets) are sealed at start with the core's, read with OpenSecret, and
+// counted when the key doesn't open them; a module's table not there (it
+// isn't installed) is skipped.
+func TestSealModuleSecrets(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		if _, err := db.DB.Exec(`CREATE TABLE secrets_test_hooks (id INT PRIMARY KEY, secret VARCHAR(255) NOT NULL)`); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _, _ = db.DB.Exec(`DROP TABLE secrets_test_hooks`) })
+		entity.Modules = append(entity.Modules, entity.Module{Name: "secrets_test", Secrets: []entity.ModuleSecret{
+			{Table: "secrets_test_hooks", Key: "id", Column: "secret", Label: "Hooks: secrets"},
+			{Table: "secrets_test_missing", Key: "id", Column: "secret", Label: "Missing"},
+		}})
+		t.Cleanup(func() { entity.Modules = entity.Modules[:len(entity.Modules)-1] })
+		database.SetSecrets(nil)
+		if _, err := db.DB.Exec(`INSERT INTO secrets_test_hooks (id, secret) VALUES (1, 'whsec_plain')`); err != nil {
+			t.Fatal(err)
+		}
+
+		useSecretsKey(t, "the-module-key-0123456789")
+		if sealed, bad, err := database.SealSecrets(ctx, db.DB); err != nil || sealed != 1 || len(bad) != 0 {
+			t.Fatalf("sealing the module's: %d %v %v", sealed, bad, err)
+		}
+		stored := storedSecret(t, db, "SELECT secret FROM secrets_test_hooks")
+		if !secretbox.Sealed(stored) || database.OpenSecret(stored) != "whsec_plain" {
+			t.Fatalf("stored %q opens to %q", stored, database.OpenSecret(stored))
+		}
+		if v, err := database.SealSecret("whsec_new"); err != nil || !secretbox.Sealed(v) || database.OpenSecret(v) != "whsec_new" {
+			t.Errorf("SealSecret: %q %v", v, err)
+		}
+
+		useSecretsKey(t, "a-key-it-was-never-sealed-with")
+		if database.OpenSecret(stored) != "" {
+			t.Error("a wrong key opened it")
+		}
+		if bad, err := database.UnreadableSecrets(ctx, db.DB); err != nil || bad["Hooks: secrets"] != 1 || bad["Missing"] != 0 {
+			t.Errorf("unreadable %v %v", bad, err)
+		}
+	})
+}

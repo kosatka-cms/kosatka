@@ -90,6 +90,9 @@ type Config struct {
 	EngineDir string `yaml:"engine_dir" env:"ENGINE_DIR"`
 	// Content - the content's lifecycle.
 	Content ContentConfig `yaml:"content"`
+	// Outbound - the requests the site makes to addresses its
+	// administrators give (a webhook's).
+	Outbound OutboundConfig `yaml:"outbound"`
 	// Log - the service's log on standard output.
 	Log LogConfig `yaml:"log"`
 	// Metrics - the service's metrics for a monitoring system.
@@ -127,6 +130,17 @@ type ContentConfig struct {
 	// it is deleted for good (service.NodeDeleteService.TrashJob); 0 -
 	// until the trash is emptied by hand.
 	TrashDays int `yaml:"trash_days" env:"CONTENT_TRASH_DAYS" env-default:"30"`
+}
+
+// OutboundConfig - the requests the site makes to addresses its
+// administrators give (internal/lib/outbound): AllowPrivateNetworks -
+// they may go to the server itself and the private networks (localhost,
+// 10.x, 192.168.x, the cloud's metadata address and the like): a
+// receiver next to the site (n8n on the same server), a local site.
+// Off - refused, so an administrator's address can't reach what only
+// the server sees.
+type OutboundConfig struct {
+	AllowPrivateNetworks bool `yaml:"allow_private_networks" env:"OUTBOUND_ALLOW_PRIVATE_NETWORKS"`
 }
 
 // FilesConfig - the public files directory and its URL path. Empty - the

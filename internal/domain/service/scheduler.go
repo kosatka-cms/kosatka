@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/pkg/panicsafe"
@@ -61,6 +62,30 @@ type Scheduler struct {
 	done chan struct{}
 	// paused - no job runs while it says so (the database gone, SetPaused).
 	paused func() bool
+	// soon - the jobs asked to run at once (RunSoon), by name.
+	soon chan string
+}
+
+// running - the scheduler whose loop runs (Start): RunJobSoon's. The app
+// serves one site, one scheduler, at a time.
+var running atomic.Pointer[Scheduler]
+
+// RunJobSoon asks the running scheduler to run the job name at once - after
+// the one running, if any - not waiting for its time; its schedule stays.
+// A job of a disabled module, or while the jobs are paused, doesn't run;
+// no scheduler running - nothing (the job runs at its time).
+func RunJobSoon(name string) {
+	if s := running.Load(); s != nil {
+		s.RunSoon(name)
+	}
+}
+
+// RunSoon - see RunJobSoon. A job asked for again before it ran runs once.
+func (s *Scheduler) RunSoon(name string) {
+	select {
+	case s.soon <- name:
+	default: // the queue full: those asked run first, this one at its time
+	}
 }
 
 // SetPaused - no job runs while paused says so (the database doesn't
@@ -74,7 +99,7 @@ func (s *Scheduler) SetPaused(paused func() bool) {
 
 // NewScheduler - a scheduler with no jobs yet, logging to logger.
 func NewScheduler(logger *slog.Logger) *Scheduler {
-	return &Scheduler{logger: logger.With("component", "scheduler"), now: time.Now, last: map[string]time.Time{}, done: make(chan struct{})}
+	return &Scheduler{logger: logger.With("component", "scheduler"), now: time.Now, last: map[string]time.Time{}, done: make(chan struct{}), soon: make(chan string, 16)}
 }
 
 // Add adds a job of the core's.
@@ -92,8 +117,10 @@ func (s *Scheduler) Start(ctx context.Context) {
 	s.jobs = append(s.jobs, registeredJobs...)
 	s.mu.Unlock()
 	registeredJobsMu.Unlock()
+	running.Store(s)
 	go func() {
 		defer close(s.done)
+		defer running.CompareAndSwap(s, nil)
 		defer panicsafe.Recover(s.logger, "scheduler")
 		ticker := time.NewTicker(SchedulerTick)
 		defer ticker.Stop()
@@ -102,11 +129,48 @@ func (s *Scheduler) Start(ctx context.Context) {
 			select {
 			case <-ticker.C:
 				s.Tick(ctx)
+			case name := <-s.soon:
+				s.runSoon(ctx, name)
 			case <-ctx.Done():
 				return
 			}
 		}
 	}()
+}
+
+// runSoon runs the job name asked for (RunSoon) - once, however many
+// times it was asked meanwhile - unless its module is disabled or the
+// jobs are paused.
+func (s *Scheduler) runSoon(ctx context.Context, name string) {
+	others := map[string]bool{}
+drain:
+	for {
+		select {
+		case other := <-s.soon:
+			if other != name {
+				others[other] = true
+			}
+		default:
+			break drain
+		}
+	}
+	defer func() {
+		for other := range others {
+			s.RunSoon(other)
+		}
+	}()
+	s.mu.Lock()
+	i := slices.IndexFunc(s.jobs, func(j Job) bool { return j.Name == name })
+	var j Job
+	if i >= 0 {
+		j = s.jobs[i]
+	}
+	paused := s.paused
+	s.mu.Unlock()
+	if i < 0 || (j.Module != "" && !ModuleEnabled(j.Module)) || (paused != nil && paused()) {
+		return
+	}
+	s.run(ctx, j)
 }
 
 // Done - closed once the loop has returned (Start's ctx ended), its

@@ -33,6 +33,9 @@ type (
 	Module = entity.Module
 	// ModuleData - a table of the module's that the Modules page counts.
 	ModuleData = entity.ModuleData
+	// ModuleSecret - a column of its tables holding secrets, sealed with
+	// the site's key (Module.Secrets).
+	ModuleSecret = entity.ModuleSecret
 	// ModuleMenuItem - its page in the admin toolbar.
 	ModuleMenuItem = entity.ModuleMenuItem
 	// ModulePluginBlock - a plugin block it provides.

@@ -36,7 +36,7 @@ set).
 | `themes_catalog_url` | `THEMES_CATALOG_URL` | `https://kosatka-cms.github.io/themes/index.json` | the themes' catalog on the Appearance page: the address of an `index.json` (`app theme index` builds one). `off` (or the variable set empty) - no catalog |
 | `translations_catalog_url` | `TRANSLATIONS_CATALOG_URL` | `https://kosatka-cms.github.io/translations/index.json` | the translations catalog on the *Languages* tab of *Interface translations* and for `app install -language`: the address of an `index.json` (`https://`, or a file path), the languages' files next to it. `off` (or the variable set empty) - English only (see [Downloading a language](../guides/languages.md#downloading-a-language)) |
 | `templates_debug` | `TEMPLATES_DEBUG` | `false` | HTML comments in the pages naming the template files that rendered them and the names tried; for a theme's author, not a live site |
-| `secrets_key` | `SECRETS_KEY` | empty | the key the secrets kept in the database are sealed with: the keys and passwords of mail, CAPTCHA and social sign-in saved in the admin, the users' two-factor secrets. A long random string (at least 16 characters; `openssl rand -base64 32`). `new,old` while replacing it: the old key still opens what it sealed, and the site seals it again with the new one at start. Empty - they are kept unsealed. The status report warns about that, and about a guessable key (an example value, too few different characters). See [Secrets in the database](../guides/security.md#secrets-in-the-database) |
+| `secrets_key` | `SECRETS_KEY` | empty | the key the secrets kept in the database are sealed with: the keys and passwords of mail, CAPTCHA and social sign-in saved in the admin, the users' two-factor secrets, the modules' secrets (the webhooks' signing secrets). A long random string (at least 16 characters; `openssl rand -base64 32`). `new,old` while replacing it: the old key still opens what it sealed, and the site seals it again with the new one at start. Empty - they are kept unsealed. The status report warns about that, and about a guessable key (an example value, too few different characters). See [Secrets in the database](../guides/security.md#secrets-in-the-database) |
 | `engine_dir` | `ENGINE_DIR` | empty | the engine's directory when several sites share it ([Several sites on one server](../guides/multisite.md)): the engine's templates and static files are its `web/templates` and `web/static`, the themes it ships its `themes/`; the site's own config, themes and files are in the working directory. Empty - the working directory has them all |
 
 ## The database: `db`
@@ -132,6 +132,15 @@ fields; the social login keys provider by provider):
 | `oauth.google.client_id`, `oauth.google.client_secret` | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` |
 | `oauth.vk.client_id`, `oauth.vk.client_secret` | `VK_OAUTH_CLIENT_ID`, `VK_OAUTH_CLIENT_SECRET` |
 | `oauth.yandex.client_id`, `oauth.yandex.client_secret` | `YANDEX_OAUTH_CLIENT_ID`, `YANDEX_OAUTH_CLIENT_SECRET` |
+
+## Outgoing requests: `outbound`
+
+The requests the site sends to addresses its administrators give: the
+[webhooks](../modules/builtin/webhooks.md)' and other modules'.
+
+| Key | Variable | Default | What |
+|---|---|---|---|
+| `allow_private_networks` | `OUTBOUND_ALLOW_PRIVATE_NETWORKS` | `false` | let them reach the server itself and private networks: `localhost`, `127.0.0.1`, `10.x`, `172.16-31.x`, `192.168.x`, link-local addresses with the cloud's metadata `169.254.169.254`, their IPv6 kin. Off, such an address is refused when typed and when connecting - after the name is resolved, so a public name pointing there is refused too: an administrator's account can't be used to probe the server's network. On - for a receiver on the same server or network (an automation service in the next container) |
 
 ## Timeouts: `timeouts`
 

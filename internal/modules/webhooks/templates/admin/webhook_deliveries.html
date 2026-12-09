@@ -1,0 +1,65 @@
+{{/* admin/webhook_deliveries.html - a webhook's deliveries
+     (Controller.Deliveries), the newest first: when, the event and what
+     it was about, its state (delivered, pending - its next attempt,
+     failed), the attempts, the answer; the request's body and the answer's
+     start on asking; a failed one sent again. The test just sent - its
+     result over the list. */}}
+{{template "layout.html" .}}
+
+{{define "page_actions"}}
+<a href="/admin/config/webhooks/{{.webhook.ID}}" class="btn btn-outline-secondary">{{t "Webhook"}}</a>
+<form method="post" action="/admin/config/webhooks/{{.webhook.ID}}/test" class="d-inline"><button type="submit" class="btn btn-outline-secondary">{{t "Send test"}}</button></form>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{$hook := .webhook}}
+{{template "admin_alerts" (dict "Ctx" . "Done" (dict "retried" (t "The delivery is pending again: it goes in a moment."))
+    "Errors" (dict "retry" (t "The delivery could not be sent again.") "test" (t "The test could not be sent.")))}}
+
+{{with .test}}
+{{if eq .Status "delivered"}}<div class="alert alert-success" role="alert">{{t "Test delivered: the address answered @code." "@code" .ResponseCode}}</div>
+{{else}}<div class="alert alert-danger" role="alert">{{if .ResponseCode}}{{t "Test not delivered: the address answered @code." "@code" .ResponseCode}}{{else}}{{t "Test not delivered: no answer."}}{{end}}{{with .Response}} <code>{{.}}</code>{{end}}</div>{{end}}
+{{end}}
+
+<p class="admin-setting-help"><code>{{$hook.URL}}</code> · {{t "A delivery that fails is tried again after 1 minute, 5 and 30 minutes, 2, 6, 12 and 24 hours; then it fails. A 2xx answer within 10 seconds - delivered."}}</p>
+
+<div class="admin-table-card">
+    <div class="table-responsive">
+        <table class="table admin-table">
+            <thead>
+                <tr><th>{{t "Date"}}</th><th>{{t "Event"}}</th><th>{{t "Status"}}</th><th>{{t "Attempts"}}</th><th class="text-end"><span class="visually-hidden">{{t "Operations"}}</span></th></tr>
+            </thead>
+            <tbody>
+                {{range .deliveries}}
+                <tr>
+                    <td class="text-nowrap">{{date .CreatedAt "datetime"}}</td>
+                    <td>
+                        <span class="admin-table-title">{{.EventLabel}}</span> <code>{{.Event}}</code>{{with .Subject}}<span class="admin-table-sub">{{.}}</span>{{end}}
+                        <details>
+                            <summary>{{t "Request and answer"}}</summary>
+                            <p class="admin-table-sub mb-1">webhook-id: <code>{{.MessageID}}</code></p>
+                            <pre class="admin-schema-json">{{.Body}}</pre>
+                            {{with .Response}}<p class="admin-table-sub mb-1">{{t "Answer"}}:</p><pre class="admin-schema-json">{{.}}</pre>{{end}}
+                        </details>
+                    </td>
+                    <td>{{template "webhook_deliveries_status" .}}{{if and (eq .Status "pending") .NextAttemptAt}}<span class="admin-table-sub">{{t "next: @date" "@date" (date .NextAttemptAt "datetime")}}</span>{{else if .DeliveredAt}}<span class="admin-table-sub">{{date .DeliveredAt "datetime"}}</span>{{end}}</td>
+                    <td>{{.Attempts}}{{with .LastAttemptAt}}<span class="admin-table-sub">{{date . "datetime"}}</span>{{end}}</td>
+                    <td class="text-nowrap text-end">
+                        {{if and (eq .Status "failed") (ne .Event "ping")}}
+                        <form method="post" action="/admin/config/webhooks/{{$hook.ID}}/deliveries/{{.ID}}/retry" class="d-inline"><button type="submit" class="btn btn-sm btn-outline-secondary">{{t "Send again"}}</button></form>
+                        {{end}}
+                    </td>
+                </tr>
+                {{else}}
+                <tr><td colspan="5" class="admin-table-empty">{{t "No deliveries yet."}}</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{template "admin_list_foot" (dict "Ctx" . "Note" (t "kept @days days" "@days" .keepDays))}}
+{{end}}
+
+{{define "webhook_deliveries_status"}}{{if eq .Status "delivered"}}<span class="admin-pill admin-pill--ok">{{tc "webhook delivery" "delivered"}}</span>{{else if eq .Status "failed"}}<span class="admin-pill admin-pill--danger">{{tc "webhook delivery" "failed"}}</span>{{else}}<span class="admin-pill admin-pill--warn">{{tc "webhook delivery" "pending"}}</span>{{end}}{{if .ResponseCode}} <code>{{.ResponseCode}}</code>{{end}}{{end}}
