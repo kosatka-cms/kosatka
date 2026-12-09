@@ -19,10 +19,12 @@ import (
 // address (url), the events it is told of (events, a JSON array of their
 // names) and the content types they are of (content_types, a JSON array
 // of machine names; empty - every type), the secret its requests are
-// signed with (secret, sealed with the site's key), whether it is on
-// (enabled), since when every delivery has failed (failing_since; NULL -
-// the last one went), when the site turned it off itself after failing
-// for days (auto_disabled_at), who made it and when.
+// signed with (secret, sealed with the site's key), the headers of its
+// own sent with them (headers: a JSON array of {name, value}, sealed with
+// the site's key; "" - none), whether it is on (enabled), since when
+// every delivery has failed (failing_since; NULL - the last one went),
+// when the site turned it off itself after failing for days
+// (auto_disabled_at), who made it and when.
 type Webhook struct{ ent.Schema }
 
 // Annotations of the Webhook.
@@ -39,6 +41,7 @@ func (Webhook) Fields() []ent.Field {
 		field.Text("events").SchemaType(schemakit.MySQLType("text")),
 		field.Text("content_types").SchemaType(schemakit.MySQLType("text")),
 		field.String("secret").MaxLen(255),
+		field.Text("headers").SchemaType(schemakit.MySQLType("mediumtext")).Default(""),
 		field.Bool("enabled").Default(true),
 		field.Time("failing_since").SchemaType(schemakit.MySQLType("datetime")).Optional().Nillable(),
 		field.Time("auto_disabled_at").SchemaType(schemakit.MySQLType("datetime")).Optional().Nillable(),

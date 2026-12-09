@@ -18,7 +18,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
+	"github.com/kosatka-cms/kosatka/internal/lib/secretbox"
 	"github.com/kosatka-cms/kosatka/internal/modules/webhooks"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
@@ -30,6 +32,7 @@ type hookMessage struct {
 	Type   string `json:"type"`
 	Data   map[string]any
 	Signed bool
+	Token  string // its X-Webhook-Token header
 }
 
 // TestWebhooks - the webhooks module on, a webhook made on its page to a
@@ -37,7 +40,9 @@ type hookMessage struct {
 // arrives at once; an article published - created and published, with
 // the article as the content API gives it; its edit - updated, the new
 // title; a comment - published, its text; every request signed with the
-// webhook's secret. The receiver failing - the delivery pending, logged;
+// webhook's secret and carrying its header (the value sealed, never on
+// its page; kept on a save with the value left empty, typed again for
+// another host). The receiver failing - the delivery pending, logged;
 // the webhook turned off - given up; deleted - its deliveries gone.
 func TestWebhooks(t *testing.T) {
 	outbound.SetAllowPrivate(true)
@@ -58,6 +63,7 @@ func TestWebhooks(t *testing.T) {
 				t.Errorf("a body not JSON: %s", body)
 			}
 			m.Signed = sig != "" && sig == r.Header.Get("webhook-signature") && m.ID == r.Header.Get("webhook-id")
+			m.Token = r.Header.Get("X-Webhook-Token")
 			got = append(got, m)
 			w.WriteHeader(status)
 		}))
@@ -100,6 +106,12 @@ func TestWebhooks(t *testing.T) {
 		}
 
 		s := serveSite(t, db)
+		box, err := secretbox.New("smoke-test-secrets-key-0123456789abcdef")
+		if err != nil {
+			t.Fatal(err)
+		}
+		database.SetSecrets(box) // the secrets sealed, as on a site with SECRETS_KEY
+		t.Cleanup(func() { database.SetSecrets(nil) })
 		s.signIn()
 		_, modules := s.get("/admin/config/modules")
 		form := settingsFormValues(modules)
@@ -110,8 +122,10 @@ func TestWebhooks(t *testing.T) {
 		}
 
 		const list = "/admin/config/webhooks"
+		const token = "t0ken-of-the-receiver"
 		hook := url.Values{"csrf_token": {s.csrf(list + "/new")}, "label": {"Receiver"}, "url": {recv.URL + "/hook"}, "enabled": {"1"},
-			"events": {"content.created", "content.published", "content.updated", "comment.published"}, "content_types": {"article"}}
+			"events": {"content.created", "content.published", "content.updated", "comment.published"}, "content_types": {"article"},
+			"header_name": {"X-Webhook-Token", ""}, "header_value": {token, ""}}
 		resp := s.post(list, hook)
 		where := resp.Header.Get("Location")
 		m := regexp.MustCompile(`^/admin/config/webhooks/(\d+)\?success=created$`).FindStringSubmatch(where)
@@ -127,15 +141,40 @@ func TestWebhooks(t *testing.T) {
 		mu.Lock()
 		secret = html.UnescapeString(sm[1])
 		mu.Unlock()
+		var stored string
+		_ = db.DB.QueryRow(`SELECT headers FROM webhooks`).Scan(&stored)
+		if strings.Contains(edit, token) || strings.Contains(stored, token) || !strings.HasPrefix(stored, "enc:") || !strings.Contains(edit, `value="X-Webhook-Token"`) {
+			t.Errorf("the header's value on its page or stored as it is (%q)", stored)
+		}
 
+		// Saved with the value left empty: kept; another host - typed again.
+		resave := func(addr string) (*http.Response, string) {
+			t.Helper()
+			v := url.Values{"csrf_token": {s.csrf(page)}, "label": {"Receiver"}, "url": {addr}, "enabled": {"1"},
+				"events": hook["events"], "content_types": {"article"}, "header_name": {"X-Webhook-Token"}, "header_value": {""}}
+			resp, err := s.client.PostForm(s.base+page, v)
+			if err != nil {
+				t.Fatalf("POST %s: %v", page, err)
+			}
+			defer func() { _ = resp.Body.Close() }()
+			b, _ := io.ReadAll(resp.Body)
+			return resp, string(b)
+		}
+		if resp, _ := resave(recv.URL + "/hook"); resp.Header.Get("Location") != page+"?success=saved" {
+			t.Fatalf("saved, the header's value kept: %d %q", resp.StatusCode, resp.Header.Get("Location"))
+		}
+		other := strings.Replace(recv.URL, "127.0.0.1", "localhost", 1) + "/hook"
+		if resp, form := resave(other); resp.StatusCode != http.StatusOK || !strings.Contains(form, "another host") || strings.Contains(form, token) {
+			t.Errorf("another host, the value not typed: %d", resp.StatusCode)
+		}
 		// The test: at once.
 		resp = s.post(page+"/test", url.Values{"csrf_token": {s.csrf(page)}})
 		if where := resp.Header.Get("Location"); !strings.HasPrefix(where, page+"/deliveries?test=") {
 			t.Fatalf("test: %d %q", resp.StatusCode, where)
 		}
 		ping := wait("ping")
-		if ping[0].Data["webhook"] == nil {
-			t.Errorf("the test's data: %v", ping[0].Data)
+		if ping[0].Data["webhook"] == nil || ping[0].Token != token {
+			t.Errorf("the test's data: %v, header %q", ping[0].Data, ping[0].Token)
 		}
 
 		// An article published: created, published - the article as data.
@@ -154,6 +193,9 @@ func TestWebhooks(t *testing.T) {
 		save("/create/article", "Launch")
 		msgs := wait("content.created", "content.published")
 		pub := of(msgs, "content.published")
+		if pub.Token != token {
+			t.Errorf("published: header %q", pub.Token)
+		}
 		if pub.Data["title"] != "Launch" || pub.Data["type"] != "article" || !strings.HasPrefix(fmt.Sprint(pub.Data["url"]), "http") {
 			t.Errorf("published: %v", pub.Data)
 		}

@@ -100,6 +100,20 @@ func (_u *WebhookUpdate) SetNillableSecret(v *string) *WebhookUpdate {
 	return _u
 }
 
+// SetHeaders sets the "headers" field.
+func (_u *WebhookUpdate) SetHeaders(v string) *WebhookUpdate {
+	_u.mutation.SetHeaders(v)
+	return _u
+}
+
+// SetNillableHeaders sets the "headers" field if the given value is not nil.
+func (_u *WebhookUpdate) SetNillableHeaders(v *string) *WebhookUpdate {
+	if v != nil {
+		_u.SetHeaders(*v)
+	}
+	return _u
+}
+
 // SetEnabled sets the "enabled" field.
 func (_u *WebhookUpdate) SetEnabled(v bool) *WebhookUpdate {
 	_u.mutation.SetEnabled(v)
@@ -342,6 +356,9 @@ func (_u *WebhookUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Secret(); ok {
 		_spec.SetField(webhook.FieldSecret, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Headers(); ok {
+		_spec.SetField(webhook.FieldHeaders, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Enabled(); ok {
 		_spec.SetField(webhook.FieldEnabled, field.TypeBool, value)
 	}
@@ -523,6 +540,20 @@ func (_u *WebhookUpdateOne) SetSecret(v string) *WebhookUpdateOne {
 func (_u *WebhookUpdateOne) SetNillableSecret(v *string) *WebhookUpdateOne {
 	if v != nil {
 		_u.SetSecret(*v)
+	}
+	return _u
+}
+
+// SetHeaders sets the "headers" field.
+func (_u *WebhookUpdateOne) SetHeaders(v string) *WebhookUpdateOne {
+	_u.mutation.SetHeaders(v)
+	return _u
+}
+
+// SetNillableHeaders sets the "headers" field if the given value is not nil.
+func (_u *WebhookUpdateOne) SetNillableHeaders(v *string) *WebhookUpdateOne {
+	if v != nil {
+		_u.SetHeaders(*v)
 	}
 	return _u
 }
@@ -798,6 +829,9 @@ func (_u *WebhookUpdateOne) sqlSave(ctx context.Context) (_node *Webhook, err er
 	}
 	if value, ok := _u.mutation.Secret(); ok {
 		_spec.SetField(webhook.FieldSecret, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Headers(); ok {
+		_spec.SetField(webhook.FieldHeaders, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Enabled(); ok {
 		_spec.SetField(webhook.FieldEnabled, field.TypeBool, value)

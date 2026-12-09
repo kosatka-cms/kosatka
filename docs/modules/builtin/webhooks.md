@@ -54,6 +54,8 @@ deleting a webhook and making its new secret are recorded in the
   [Events](#events)).
 - **Content types** - only the events of content of the types ticked,
   and of comments on it. None ticked - every type.
+- **Headers** - up to 10 headers of the webhook's own, sent with each
+  request (see [Headers](#headers)).
 
 Once made, the webhook's page shows its **signing secret** (under *Show
 secret*, with a *Copy* button). Give it to the receiving side: it checks
@@ -111,6 +113,32 @@ The body:
 - `type` - the event.
 - `created_at` - when it happened, UTC.
 - `data` - what it is about, as below.
+
+### Headers
+
+A receiver that can't check the signature often lets a request in by a
+key in a header of its own: n8n's *Header Auth*, `Authorization: Bearer
+…` of Supabase's Edge Functions, `CF-Access-Client-Id` and
+`CF-Access-Client-Secret` of an address behind Cloudflare Access,
+`x-api-key` of an API gateway. The webhook's **Headers** send it: a name
+and a value each, up to 10.
+
+- The values are kept sealed, like the secret, and aren't shown again:
+  the form shows the names only. A value left empty keeps the one
+  saved; a name cleared removes its header.
+- Saving the webhook with a **URL on another host** takes every value
+  typed again: the saved ones aren't sent to another host, so whoever
+  may change a webhook can't point it at their own server and read the
+  keys. Another path, port or `https://` on the same host keep them.
+- The site's own headers can't be set: `Content-Type`, `User-Agent`,
+  `webhook-id`, `webhook-timestamp`, `webhook-signature`, `Host`,
+  `Content-Length` and the connection's.
+- The [action log](./action-log.md) records the headers' names, and
+  marks a value changed, never the values.
+
+A header is a static key: whoever sees one request can send others
+with it. The signature binds the body and the time - check it where the
+receiver can.
 
 ### Content's data
 
@@ -276,11 +304,12 @@ the next container) needs the config's
 
 ## The secrets
 
-The signing secrets are kept in the database, sealed with the site's
-`SECRETS_KEY` like the site's other secrets (see
+The signing secrets and the headers' values are kept in the database,
+sealed with the site's `SECRETS_KEY` like the site's other secrets (see
 [Secrets in the database](../../guides/security.md#secrets-in-the-database)).
 A secret the key no longer opens - the key was lost - shows as such on
-the webhook's page, and nothing is sent until **Make new secret**.
+the webhook's page, and nothing is sent until **Make new secret**; the
+headers - until they are entered again.
 
 ## Uninstalling
 

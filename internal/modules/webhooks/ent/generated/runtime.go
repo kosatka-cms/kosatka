@@ -26,8 +26,12 @@ func init() {
 	webhookDescSecret := webhookFields[5].Descriptor()
 	// webhook.SecretValidator is a validator for the "secret" field. It is called by the builders before save.
 	webhook.SecretValidator = webhookDescSecret.Validators[0].(func(string) error)
+	// webhookDescHeaders is the schema descriptor for headers field.
+	webhookDescHeaders := webhookFields[6].Descriptor()
+	// webhook.DefaultHeaders holds the default value on creation for the headers field.
+	webhook.DefaultHeaders = webhookDescHeaders.Default.(string)
 	// webhookDescEnabled is the schema descriptor for enabled field.
-	webhookDescEnabled := webhookFields[6].Descriptor()
+	webhookDescEnabled := webhookFields[7].Descriptor()
 	// webhook.DefaultEnabled holds the default value on creation for the enabled field.
 	webhook.DefaultEnabled = webhookDescEnabled.Default.(bool)
 	webhookdeliveryFields := schema.WebhookDelivery{}.Fields()

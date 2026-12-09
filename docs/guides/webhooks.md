@@ -43,7 +43,10 @@ What a receiver does with a request:
    over those exact bytes. A JSON parsed and written again has other
    bytes, and its signature doesn't check out.
 2. **Checks the signature** with the secret and refuses a request
-   without a good one (`401`).
+   without a good one (`401`). A receiver that can't check it - an
+   automation service, a gateway - may check a key in a header instead:
+   the webhook's **Headers** send it (see
+   [Headers](../modules/builtin/webhooks.md#headers)).
 3. **Skips a message it has handled**: the same `webhook-id` may come
    twice when the answer to the first was lost.
 4. **Answers `2xx` within 10 seconds.** Anything slower is a failure,
@@ -297,46 +300,28 @@ in the next container - may call it directly once its config allows:
 ### A post in Telegram
 
 [n8n](https://n8n.io/) - an automation service, in its cloud or on your
-server - receives the webhook, checks it and posts the published
-content's title and link to a Telegram channel.
+server - receives the webhook and posts the published content's title
+and link to a Telegram channel. n8n lets the request in by a header of
+the webhook's own (*Header Auth*); checking the signature instead is
+below.
 
 1. **A bot.** In Telegram, message [@BotFather](https://t.me/BotFather),
    send `/newbot` and keep the token it gives. Add the bot to the
    channel as an administrator allowed to post.
 2. **A workflow** in n8n, of four nodes:
    - **Webhook**: *HTTP Method* `POST` (the node's default is `GET`),
-     *Path* `kosatka`, *Respond* `Immediately`; under *Options* add
-     *Raw Body* - the body as it came, for the signature.
-   - **Code** (JavaScript) - checks the signature and passes the
-     message on. Paste the webhook's secret into it:
+     *Path* `kosatka`, *Respond* `Immediately`, *Authentication*
+     `Header Auth` with a new credential: *Name* `X-Webhook-Token`,
+     *Value* a long random string (`openssl rand -hex 32` makes one). A
+     request without it is refused.
+   - **Code** (JavaScript) - makes the message's text:
 
      ```js
-     const crypto = require('crypto');
-     const secret = 'whsec_…'; // the webhook's secret
-     const headers = $input.first().json.headers;
-     const body = await this.helpers.getBinaryDataBuffer(0, 'data');
-
-     const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-     const id = headers['webhook-id'];
-     const ts = headers['webhook-timestamp'];
-     const expected = crypto.createHmac('sha256', key).update(`${id}.${ts}.`).update(body).digest();
-     const signed = (headers['webhook-signature'] ?? '').split(' ').some((part) => {
-       const [version, signature] = part.split(',');
-       const given = Buffer.from(signature ?? '', 'base64');
-       return version === 'v1' && given.length === expected.length && crypto.timingSafeEqual(given, expected);
-     });
-     if (!signed || Math.abs(Date.now() / 1000 - Number(ts)) > 5 * 60) {
-       throw new Error('Not the site\'s request');
-     }
-
-     const event = JSON.parse(body.toString('utf8'));
+     const event = $input.first().json.body;
      const html = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
      return [{ json: { ...event, text: `<b>${html(event.data.title)}</b>\n${html(event.data.url)}` } }];
      ```
 
-     n8n's cloud lets a Code node use `crypto`. On your own server allow
-     it first: `NODE_FUNCTION_ALLOW_BUILTIN=crypto` in n8n's environment
-     (with external task runners - in theirs).
    - **If**: `{{ $json.type }}` *is equal to* `content.published`.
    - **Telegram** on its *true* branch: *Resource* Message, *Operation*
      Send Message, the bot's token as its credential, *Chat ID* - the
@@ -346,14 +331,52 @@ content's title and link to a Telegram channel.
 3. **Publish** the workflow and copy the Webhook node's **production**
    URL (`…/webhook/kosatka`; the test one, `…/webhook-test/kosatka`,
    works only while the editor listens for a test event).
-4. **On the site**, a webhook with that URL and the *Published* event
-   (*Content types*: the news, say). **Send test**: n8n's *Executions*
-   show the `ping` - checked, and stopped at the If node.
+4. **On the site**, a webhook with that URL, the *Published* event
+   (*Content types*: the news, say) and, under *Headers*,
+   `X-Webhook-Token` with the credential's value. **Send test**: n8n's
+   *Executions* show the `ping`, stopped at the If node.
 
 Publish a news item: it is in the channel a few seconds later. n8n in a
 container next to the site's, called by its private address
 (`http://n8n:5678/webhook/kosatka`), needs
 `OUTBOUND_ALLOW_PRIVATE_NETWORKS=true` in the site's config.
+
+#### Checking the signature instead
+
+The header is a static key: whoever sees one request - in a proxy's
+log, say - can send n8n others with it. The signature binds the body
+and the time. To check it, the Webhook node takes *Authentication*
+`None` and, under *Options*, *Raw Body* - the body as it came; the Code
+node checks the signature before it makes the text (the webhook's
+secret pasted into it):
+
+```js
+const crypto = require('crypto');
+const secret = 'whsec_…'; // the webhook's secret
+const headers = $input.first().json.headers;
+const body = await this.helpers.getBinaryDataBuffer(0, 'data');
+
+const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+const id = headers['webhook-id'];
+const ts = headers['webhook-timestamp'];
+const expected = crypto.createHmac('sha256', key).update(`${id}.${ts}.`).update(body).digest();
+const signed = (headers['webhook-signature'] ?? '').split(' ').some((part) => {
+  const [version, signature] = part.split(',');
+  const given = Buffer.from(signature ?? '', 'base64');
+  return version === 'v1' && given.length === expected.length && crypto.timingSafeEqual(given, expected);
+});
+if (!signed || Math.abs(Date.now() / 1000 - Number(ts)) > 5 * 60) {
+  throw new Error('Not the site\'s request');
+}
+
+const event = JSON.parse(body.toString('utf8'));
+const html = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+return [{ json: { ...event, text: `<b>${html(event.data.title)}</b>\n${html(event.data.url)}` } }];
+```
+
+n8n's cloud lets a Code node use `crypto`. On your own server allow it
+first: `NODE_FUNCTION_ALLOW_BUILTIN=crypto` in n8n's environment (with
+external task runners - in theirs). The webhook then needs no header.
 
 ### A static site rebuilt
 
@@ -393,22 +416,23 @@ through n8n.
 1. **A token.** In Cloudflare, *My Profile → API Tokens → Create Token*,
    with the zone permission *Cache Purge* for the site's zone. The
    zone's *Overview* shows its *Zone ID*.
-2. **A workflow** in n8n: the **Webhook** and **Code** nodes of [A post
-   in Telegram](#a-post-in-telegram) (the Code node may return the event
-   alone: `return [{ json: event }]`), then:
-   - **If**: `{{ $json.data.url }}` *is not empty* - public content
-     changed, or a public page left the site; a draft has no address.
+2. **A workflow** in n8n: the **Webhook** node of [A post in
+   Telegram](#a-post-in-telegram), with *Header Auth*, then:
+   - **If**: `{{ $json.body.data.url }}` *is not empty* - public
+     content changed, or a public page left the site; a draft has no
+     address.
    - **HTTP Request** on its *true* branch: `POST`
      `https://api.cloudflare.com/client/v4/zones/<Zone ID>/purge_cache`,
      header `Authorization: Bearer <token>`, JSON body
-     `{"files": ["{{ $json.data.url }}", "https://example.com/"]}` - the
-     page and the home page, which lists it.
+     `{"files": ["{{ $json.body.data.url }}", "https://example.com/"]}` -
+     the page and the home page, which lists it.
 3. **On the site**, a webhook to the workflow's production URL with
-   *Updated*, *Unpublished*, *Deleted*.
+   *Updated*, *Unpublished*, *Deleted*, and the header of *Header Auth*.
 
+With the signature checked by a Code node instead (it returns the event
+alone: `return [{ json: event }]`), the address is `{{ $json.data.url }}`.
 One request clears up to 100 addresses; list there the pages that show
 the content too - its section's page, a feed.
-
 
 ## When it doesn't work
 
@@ -423,6 +447,8 @@ the first lines of its body, or the error when there was no answer.
 | `301`, `302`, `307`, `308` | A redirect isn't followed: use the address it points to - `https://` instead of `http://`, with or without the trailing `/` |
 | `401` from your receiver | The signature doesn't check out: another secret (a new one was made), the body parsed and written again before the check, the receiver's clock more than five minutes off |
 | `404` from n8n | The workflow isn't published, or the webhook has its test address (`/webhook-test/`) |
+| n8n refuses the request (*Header Auth*) | The webhook's header has another name or value than n8n's credential: type the value again in the webhook's **Headers** |
+| *The URL names another host* on saving | The address's host changed: the headers' values are typed again |
 | *pending*, tried again and again | The receiver answers, but not `2xx` in 10 seconds: answer first, then work |
 | The webhook is *turned off: failing* | Every delivery failed for 3 days. Fix the receiver, **Send test**, then turn it on |
 | Nothing in the deliveries after a change | The event or the content type isn't ticked, or the webhook is off; a draft is `content.created` / `content.updated` only, not `content.published` |

@@ -159,6 +159,10 @@ func (s *Service) post(ctx context.Context, w Webhook, d Delivery) (int, string,
 		err := errors.New("the webhook's secret can't be read: the site's key (secrets_key) doesn't open it - make a new secret")
 		return 0, err.Error(), err
 	}
+	if w.HeadersUnreadable {
+		err := errors.New("the webhook's headers can't be read: the site's key (secrets_key) doesn't open them - enter them again")
+		return 0, err.Error(), err
+	}
 	ts := s.now().Unix()
 	sig, err := Sign(w.Secret, d.MessageID, ts, []byte(d.Body))
 	if err != nil {
@@ -169,6 +173,9 @@ func (s *Service) post(ctx context.Context, w Webhook, d Delivery) (int, string,
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.URL, strings.NewReader(d.Body))
 	if err != nil {
 		return 0, err.Error(), err
+	}
+	for _, h := range w.Headers { // none of the site's own (reservedHeaders)
+		req.Header.Set(h.Name, h.Value)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", userAgent)

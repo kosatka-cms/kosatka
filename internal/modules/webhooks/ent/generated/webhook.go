@@ -28,6 +28,8 @@ type Webhook struct {
 	ContentTypes string `json:"content_types,omitempty"`
 	// Secret holds the value of the "secret" field.
 	Secret string `json:"secret,omitempty"`
+	// Headers holds the value of the "headers" field.
+	Headers string `json:"headers,omitempty"`
 	// Enabled holds the value of the "enabled" field.
 	Enabled bool `json:"enabled,omitempty"`
 	// FailingSince holds the value of the "failing_since" field.
@@ -86,7 +88,7 @@ func (*Webhook) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case webhook.FieldID, webhook.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case webhook.FieldLabel, webhook.FieldURL, webhook.FieldEvents, webhook.FieldContentTypes, webhook.FieldSecret:
+		case webhook.FieldLabel, webhook.FieldURL, webhook.FieldEvents, webhook.FieldContentTypes, webhook.FieldSecret, webhook.FieldHeaders:
 			values[i] = new(sql.NullString)
 		case webhook.FieldFailingSince, webhook.FieldAutoDisabledAt, webhook.FieldCreatedAt, webhook.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -140,6 +142,12 @@ func (_m *Webhook) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field secret", values[i])
 			} else if value.Valid {
 				_m.Secret = value.String
+			}
+		case webhook.FieldHeaders:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field headers", values[i])
+			} else if value.Valid {
+				_m.Headers = value.String
 			}
 		case webhook.FieldEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -240,6 +248,9 @@ func (_m *Webhook) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("secret=")
 	builder.WriteString(_m.Secret)
+	builder.WriteString(", ")
+	builder.WriteString("headers=")
+	builder.WriteString(_m.Headers)
 	builder.WriteString(", ")
 	builder.WriteString("enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Enabled))

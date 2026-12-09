@@ -55,8 +55,9 @@ func typesText(ctx context.Context, types []string) string {
 	return strings.Join(types, ", ")
 }
 
-// recordWebhook records the action typ on w: made - its address and
-// events; changed - what changed from before.
+// recordWebhook records the action typ on w: made - its address, events,
+// types, headers' names; changed - what changed from before (of the
+// headers - their names, a value changed marked, never the values).
 func recordWebhook(ctx context.Context, typ string, w Webhook, before *Webhook) {
 	var changes []modulekit.ActionChange
 	switch {
@@ -65,6 +66,9 @@ func recordWebhook(ctx context.Context, typ string, w Webhook, before *Webhook) 
 			{Field: i18n.T(ctx, "URL"), To: w.URL},
 			{Field: i18n.T(ctx, "Events"), To: strings.Join(w.Events, ", ")},
 			{Field: i18n.T(ctx, "Content types"), To: typesText(ctx, w.ContentTypes)},
+		}
+		if len(w.Headers) > 0 {
+			changes = append(changes, modulekit.ActionChange{Field: i18n.T(ctx, "Headers"), To: headerNames(w.Headers, nil, "")})
 		}
 	case before != nil:
 		add := func(field, from, to string) {
@@ -76,6 +80,7 @@ func recordWebhook(ctx context.Context, typ string, w Webhook, before *Webhook) 
 		add(i18n.T(ctx, "URL"), before.URL, w.URL)
 		add(i18n.T(ctx, "Events"), strings.Join(before.Events, ", "), strings.Join(w.Events, ", "))
 		add(i18n.T(ctx, "Content types"), typesText(ctx, before.ContentTypes), typesText(ctx, w.ContentTypes))
+		add(i18n.T(ctx, "Headers"), headerNames(before.Headers, nil, ""), headerNames(w.Headers, before.Headers, i18n.T(ctx, "(new value)")))
 		add(i18n.T(ctx, "State"), onOff(ctx, before.Enabled), onOff(ctx, w.Enabled))
 	}
 	modulekit.RecordAction(ctx, modulekit.Action{Type: typ, Object: webhookObject(w), Changes: changes})

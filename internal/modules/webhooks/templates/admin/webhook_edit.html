@@ -1,7 +1,9 @@
 {{/* admin/webhook_edit.html - a webhook (Controller.New, Edit): its name,
      address, state; the events it is told of, by group; the content types
-     they are of; made - its signing secret (shown on asking, copied, made
-     anew), a test, its deliveries. Save over the page and under the form. */}}
+     they are of; its own headers (the values kept never shown: an empty
+     one keeps it); made - its signing secret (shown on asking, copied,
+     made anew), a test, its deliveries. Save over the page and under the
+     form. */}}
 {{template "layout.html" .}}
 
 {{define "page_actions"}}
@@ -26,6 +28,9 @@
         "url" (t "Enter an address starting with http:// or https://, 2048 characters at most.")
         "url-forbidden" (t "A webhook can't call the server itself or a private network (localhost, 10.x, 192.168.x and the like). To allow it - outbound.allow_private_networks in the site's config.")
         "events" (t "Choose at least one event.")
+        "headers" (t "Check the headers: a name of letters, digits and dashes, given once, not one the site sends itself (Content-Type, User-Agent, webhook-...); a value on one line, 4096 characters at most; 10 headers at most.")
+        "header-value" (t "Enter the value of each new header.")
+        "header-host" (t "The URL names another host: enter the headers' values again - the saved ones aren't sent to another host.")
         "secret" (t "The new secret could not be made."))
     "Fallback" (t "Could not save."))}}
 
@@ -89,6 +94,26 @@
                 <div class="admin-setting-text"><label for="type-{{.MachineName}}" class="admin-setting-label">{{.Label}} <code>{{.MachineName}}</code></label></div>
                 <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
                     <input type="checkbox" role="switch" id="type-{{.MachineName}}" name="content_types" value="{{.MachineName}}" class="form-check-input"{{if stringContains $hook.ContentTypes .MachineName}} checked{{end}}>
+                </div>
+            </div>
+            {{end}}
+        </div>
+    </section>
+
+    <section class="admin-settings-group" aria-labelledby="webhook-headers">
+        <h2 class="admin-settings-title" id="webhook-headers">{{t "Headers"}}</h2>
+        <p class="admin-setting-help">{{t "Sent with each request: a key the receiving side asks for (Authorization, X-Api-Key) when it can't check the signature. A saved value isn't shown again; left empty, it is kept - unless the URL's host changes: then type it again. Clear a name to remove its header."}}</p>
+        {{if $hook.HeadersUnreadable}}
+        <div class="alert alert-warning" role="alert">{{t "The headers can't be read: the site's key (secrets_key) has changed. Enter them again: until then the requests aren't sent."}}</div>
+        {{end}}
+        <div class="admin-settings-card">
+            {{range .headerRows}}
+            <div class="admin-setting">
+                <div class="admin-setting-control">
+                    <div class="row g-2">
+                        <div class="col-sm-4"><input type="text" name="header_name" class="form-control font-monospace" maxlength="100" value="{{.Name}}" placeholder="{{t "Name"}}" aria-label="{{t "Header name"}}" autocomplete="off" spellcheck="false"></div>
+                        <div class="col-sm-8"><input type="text" name="header_value" class="form-control font-monospace" maxlength="4096" value="{{.Value}}" placeholder="{{if .Kept}}{{t "Saved: leave empty to keep it"}}{{else}}{{t "Value"}}{{end}}" aria-label="{{t "Header value"}}" autocomplete="off" spellcheck="false"></div>
+                    </div>
                 </div>
             </div>
             {{end}}
