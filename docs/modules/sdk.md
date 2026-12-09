@@ -204,6 +204,16 @@ if modulekit.IsNotFound(err) {
   URL); `Nodes(ctx, ids, opts)` - several, in the order of `ids`, read
   together (a query per value table and per kind of what the fields
   name, not per item).
+- `Query(ctx, q, opts)` - a list: the items `q` (a
+  `modulekit.ContentQuery`) names, as `Nodes` gives them, and how many
+  there are in all (its `Limit` and `Offset` aside). Only published
+  items not on moderation, of content types (`Types` - of these; none
+  - of every one); `IDs`, `TermIDs` (any of them), `AuthorID`,
+  `Langcode`, `Promote`, `Sticky` and `UpdatedSince` narrow them;
+  `Sort` orders them (`modulekit.ContentSort{Field:
+  modulekit.ContentSortTitle}`, `Desc` - descending; none - the newest
+  first). What the visitor may not view is left out by the query
+  itself, so the count is theirs too.
 - **Access is the site's.** An item the visitor may not view - a draft,
   one restricted to roles they don't have, one in the trash - is
   `ErrEntityNotFound`, as a missing one; `Nodes` leaves it out. So is a

@@ -84,9 +84,11 @@ type ContentRepresentationDeps struct {
 	}
 	// Dynamic - a content type's items' repository.
 	Dynamic func(entity.ContentTypeDef, entity.FieldInstanceDefs) entity.DynamicContentRepository
-	// Nodes - a content item by its address (BySlug).
+	// Nodes - a content item by its address (BySlug); the IDs of a
+	// list's (ContentIDs: of ctx's visitor).
 	Nodes interface {
 		BySlug(ctx context.Context, slug string) (*entity.Node, error)
+		ContentIDs(ctx context.Context, q entity.ContentQuery) ([]int, int, error)
 	}
 	// Refs - what the fields name (LoadFieldRefs); its Nodes - the items
 	// asked for, too.
@@ -199,6 +201,42 @@ func (s *ContentRepresentation) Nodes(ctx context.Context, ids []int, opts Repre
 		return nil, err
 	}
 	return s.represent(ctx, dcs, opts)
+}
+
+// Query - the content items q names, as opts' visitor sees them, in q's
+// order, and how many there are in all (q's Limit and Offset aside):
+// published ones not on moderation, of content types (not field sets; of
+// q.Types only, when it names some), without what the visitor may not
+// view - in the count too. The items are read together, as Nodes reads
+// them.
+func (s *ContentRepresentation) Query(ctx context.Context, q entity.ContentQuery, opts RepresentOptions) ([]entity.ContentItem, int, error) {
+	defs, err := s.d.ContentTypes.ContentTypes(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("loading the content types: %w", err)
+	}
+	var types []string
+	for _, def := range defs {
+		if !def.Embedded && (len(q.Types) == 0 || slices.Contains(q.Types, def.MachineName)) {
+			types = append(types, def.MachineName)
+		}
+	}
+	if len(types) == 0 {
+		return []entity.ContentItem{}, 0, nil
+	}
+	q.Types = types
+	vctx, err := s.visitorContext(ctx, opts.User)
+	if err != nil {
+		return nil, 0, err
+	}
+	ids, total, err := s.d.Nodes.ContentIDs(vctx, q)
+	if err != nil {
+		return nil, 0, fmt.Errorf("listing the content: %w", err)
+	}
+	items, err := s.Nodes(ctx, ids, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
 }
 
 // visitorContext - ctx whose content queries are user's (nil - a

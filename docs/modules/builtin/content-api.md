@@ -7,8 +7,9 @@ sidebar:
 
 The *Content API* module (`content_api`) gives the site's content as
 JSON at `/api/v1/`. A mobile app, a static site generator or another
-site reads it: the content types, a content item by its ID or by its
-page's address, with every field's value. The API is read-only.
+site reads it: the content types, lists of content, a content item by
+its ID or by its page's address, with every field's value. The API is
+read-only.
 
 A request reads the site as an account: the one its token was made
 for, or a guest when it has no token (if the settings allow that). It
@@ -108,7 +109,7 @@ people:
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `bad_request` | A required parameter is missing |
+| 400 | `bad_request` | A required parameter is missing, or a parameter's value isn't one the endpoint takes (the message says which) |
 | 401 | `unauthorized` | No token, and reading without one isn't allowed |
 | 401 | `invalid_token` | The token is unknown, revoked or expired, or its account is blocked or deleted |
 | 404 | `not_found` | No such content for this reader (missing, unpublished, not for its roles), or no such address in the API |
@@ -173,6 +174,47 @@ value is `{"html", "format"}` rather than a string.
 The API's description, an OpenAPI 3.1 document - see
 [The API's description](#the-apis-description). It is the document
 itself, not in `data`.
+
+### GET /api/v1/content
+
+A list of content: the published content the reader may view, of every
+content type or those asked for, a page of it. Content on moderation,
+drafts and the trash aren't listed, even for a token of an
+administrator: get a draft by its ID.
+
+| Parameter | |
+|---|---|
+| `type` | Of these content types, separated by commas: `type=article,news`. A type the reader may not view is answered *400*, as an unknown one |
+| `ids` | These items only, up to 50: `ids=12,7,30` |
+| `term` | With any of these taxonomy terms (in any taxonomy field): `term=4,9` |
+| `author` | By this account (its ID) |
+| `langcode` | In this language: `langcode=en` |
+| `promote`, `sticky` | Promoted to the front page or not, sticky or not: `true` or `false` |
+| `updated_since` | Changed at or after it: a moment in RFC 3339 (`2026-12-01T10:00:00Z`), or a date (`2026-12-01`) - its start in the site's time zone |
+| `sort` | The order: `created`, `updated`, `title` or `id`, with `-` descending; several separated by commas sort by the first, then the next. Default: `-created`, the newest first |
+| `page`, `per_page` | The page, from 1, and its size: 20 by default, at most 50 |
+
+```sh
+curl -H "Authorization: Bearer kapi_…" \
+  "https://example.com/api/v1/content?type=article&term=4&sort=-updated&per_page=10"
+```
+
+```json
+{"data": [{"id": 30, "type": "article", "title": "…", "fields": {…}}, …],
+ "meta": {"page": 1, "per_page": 10, "total": 134, "pages": 14},
+ "links": {"next": "https://example.com/api/v1/content?page=2&per_page=10&sort=-updated&term=4&type=article", "prev": null}}
+```
+
+Each item is the whole content item, as `GET /api/v1/content/{id}` gives
+it. `meta.total` counts the whole list, and only what the reader may
+view. `links.next` and `links.prev` are the next and the previous page,
+or `null`. A page past the last one is empty.
+
+To keep a copy of the site's content up to date, ask for what changed
+since the last time, oldest first:
+`/api/v1/content?updated_since=2026-12-01T10:00:00Z&sort=updated`.
+Unpublished or deleted content isn't in the list: compare the IDs, or
+ask for each one by its ID (*404* means it's gone for the reader).
 
 ### GET /api/v1/content/{id}
 

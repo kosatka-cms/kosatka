@@ -300,12 +300,34 @@ package modulekit
 		field Author *internal/domain/entity.ItemUser
 		field Meta internal/domain/entity.ItemMeta
 		field Fields map[string]any
+	type ContentQuery = internal/domain/entity.ContentQuery
+		field Types []string
+		field IDs []int
+		field TermIDs []int
+		field AuthorID int
+		field Langcode string
+		field Promote *bool
+		field Sticky *bool
+		field UpdatedSince time.Time
+		field Sort []internal/domain/entity.ContentSort
+		field Limit int
+		field Offset int
 	type ContentRepresenter interface
 		method ByPath(ctx context.Context, path string, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
 		method Node(ctx context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
 		method Nodes(ctx context.Context, ids []int, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, error)
+		method Query(ctx context.Context, q modulekit.ContentQuery, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, int, error)
 	const modulekit.ContentSchemaPrefix untyped string
 	func modulekit.ContentSchemas(types []modulekit.SchemaType, sets []modulekit.SchemaType, ref string) map[string]any
+	type ContentSort = internal/domain/entity.ContentSort
+		field Field internal/domain/entity.ContentSortField
+		field Desc bool
+	const modulekit.ContentSortCreated internal/domain/entity.ContentSortField
+	type ContentSortField = internal/domain/entity.ContentSortField
+	var modulekit.ContentSortFields []internal/domain/entity.ContentSortField
+	const modulekit.ContentSortID internal/domain/entity.ContentSortField
+	const modulekit.ContentSortTitle internal/domain/entity.ContentSortField
+	const modulekit.ContentSortUpdated internal/domain/entity.ContentSortField
 	type ContentType = internal/domain/entity.ContentType
 		method ToString() string
 	type ContentTypeDef = internal/domain/entity.ContentTypeDef

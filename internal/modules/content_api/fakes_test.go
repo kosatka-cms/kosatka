@@ -120,6 +120,10 @@ var testUsers = fakeUsers{
 // options of the last call.
 type fakeContent struct {
 	last modulekit.RepresentOptions
+	// query - the list's query asked; total - how many its list has
+	// (each item 7, as Node gives it).
+	query *modulekit.ContentQuery
+	total int
 }
 
 func (f *fakeContent) Node(_ context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ContentItem, error) {
@@ -140,6 +144,16 @@ func (f *fakeContent) ByPath(ctx context.Context, path string, opts modulekit.Re
 
 func (f *fakeContent) Nodes(context.Context, []int, modulekit.RepresentOptions) ([]modulekit.ContentItem, error) {
 	return nil, nil
+}
+
+func (f *fakeContent) Query(ctx context.Context, q modulekit.ContentQuery, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, int, error) {
+	f.query, f.last = &q, opts
+	items := []modulekit.ContentItem{}
+	for i := q.Offset; i < f.total && (q.Limit == 0 || i < q.Offset+q.Limit); i++ {
+		item, _ := f.Node(ctx, 7, opts)
+		items = append(items, item)
+	}
+	return items, f.total, nil
 }
 
 // fakeTypes - a content type "film" (its fields: a body, a group, a cast)
