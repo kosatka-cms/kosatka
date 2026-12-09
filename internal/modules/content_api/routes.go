@@ -16,6 +16,11 @@ func RegisterRoutes(r modulekit.Mux, api *API, c *Controller, admin func(http.Ha
 	r.Handle("GET "+manifest.APIPath+"content/by-path", api.endpoint(api.ContentByPath))
 	r.Handle("GET "+manifest.APIPath+"content/{id}", api.endpoint(api.Content))
 	r.Handle("GET "+manifest.APIPath+"openapi.json", api.endpoint(api.OpenAPI))
+	r.Handle("GET "+manifest.APIPath+"vocabularies", api.endpoint(api.Vocabularies))
+	r.Handle("GET "+manifest.APIPath+"vocabularies/{id}/terms", api.endpoint(api.Terms))
+	r.Handle("GET "+manifest.APIPath+"terms/{id}", api.endpoint(api.Term))
+	r.Handle("GET "+manifest.APIPath+"menus", api.endpoint(api.Menus))
+	r.Handle("GET "+manifest.APIPath+"menus/{name}", api.endpoint(api.Menu))
 	r.HandleFunc("OPTIONS "+manifest.APIPath, api.Preflight)
 	// Any other address of the API: a JSON 404. GET only - a pattern of
 	// every method would conflict with the site's own GET /; the API is

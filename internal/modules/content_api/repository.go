@@ -27,7 +27,7 @@ func NewRepo(db *sql.DB) *Repo {
 // tokenOf - a row as a Token.
 func tokenOf(row *generated.ContentAPIToken) Token {
 	t := Token{ID: row.ID, Label: row.Label, Prefix: row.TokenPrefix, UserID: row.UserID, RateLimit: row.RateLimit,
-		CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt, LastUsedAt: row.LastUsedAt}
+		Unpublished: row.Unpublished, CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt, LastUsedAt: row.LastUsedAt}
 	if row.CreatedBy != nil {
 		t.CreatedBy = *row.CreatedBy
 	}
@@ -68,7 +68,7 @@ func (r *Repo) TokenByHash(ctx context.Context, hash string) (Token, error) {
 // AddToken stores t with its token's hash: its ID.
 func (r *Repo) AddToken(ctx context.Context, t Token, hash string) (int, error) {
 	c := r.client.ContentAPIToken.Create().SetLabel(t.Label).SetTokenHash(hash).SetTokenPrefix(t.Prefix).
-		SetUserID(t.UserID).SetRateLimit(t.RateLimit).SetCreatedAt(t.CreatedAt).SetNillableExpiresAt(t.ExpiresAt)
+		SetUserID(t.UserID).SetRateLimit(t.RateLimit).SetUnpublished(t.Unpublished).SetCreatedAt(t.CreatedAt).SetNillableExpiresAt(t.ExpiresAt)
 	if t.CreatedBy > 0 {
 		c.SetCreatedBy(t.CreatedBy)
 	}

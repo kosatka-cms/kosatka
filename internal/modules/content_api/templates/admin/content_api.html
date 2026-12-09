@@ -19,6 +19,7 @@
     "rate" (t "A rate must be from @min to @max requests a minute." "@min" .minRate "@max" .maxRate)
     "token-label" (t "The token needs a name, 255 characters at most.")
     "token-user" (t "Choose an active account for the token.")
+    "token-account" (t "A token can read as your account, or as one whose role you have too: it never sees more than you.")
     "token-expiry" (t "A token works from 1 to @max days; empty - until revoked." "@max" .maxDays)
     "token-rate" (t "A rate must be from @min to @max requests a minute." "@min" .minRate "@max" .maxRate)
     "token" (t "The token could not be made.")
@@ -47,7 +48,7 @@
                 <tbody>
                     {{range .tokens}}
                     <tr>
-                        <td><span class="admin-table-title">{{.Label}}</span><span class="admin-table-sub"><code>{{.Prefix}}…</code> · {{date .CreatedAt "datetime"}}{{with .Creator}} · {{.Username}}{{end}}</span></td>
+                        <td><span class="admin-table-title">{{.Label}}</span>{{if .Unpublished}} <span class="admin-pill">{{t "unpublished too"}}</span>{{end}}<span class="admin-table-sub"><code>{{.Prefix}}…</code> · {{date .CreatedAt "datetime"}}{{with .Creator}} · {{.Username}}{{end}}</span></td>
                         <td>{{with .Account}}<a href="{{userURL .Slug}}">{{.Username}}</a>{{end}}{{if and .Account (not .Active)}} <span class="admin-pill">{{t "not active"}}</span>{{end}}{{if not .Account}}<span class="text-muted">{{t "deleted"}}</span>{{end}}</td>
                         <td>{{if .RateLimit}}{{plural .RateLimit "@count request a minute" "@count requests a minute"}}{{else}}<span class="text-muted">{{t "from the settings"}}</span>{{end}}</td>
                         <td>{{with .ExpiresAt}}{{date . "datetime"}}{{else}}{{t "Never"}}{{end}}</td>
@@ -79,11 +80,20 @@
             <div class="admin-setting">
                 <div class="admin-setting-text">
                     <label for="token_user_name" class="admin-setting-label">{{t "Account"}}</label>
-                    <span class="admin-setting-help">{{t "The token reads the site as this account: what it may view, unpublished content and other roles' content included. An account of its own with only the roles needed is safest."}}</span>
+                    <span class="admin-setting-help">{{t "The token reads the site as this account: whoever has the token sees what the account may view. Yours, or one whose role you have too. An account of its own, with a role of only what the token needs, is safest."}}</span>
                 </div>
                 <div class="admin-setting-control">
                     <input type="text" id="token_user_name" name="user_name" class="form-control" placeholder="{{t "Start typing a username..."}}" value="{{.form.UserName}}" autocomplete="off" required data-user-autocomplete data-user-id-input="token_user_id">
                     <input type="hidden" id="token_user_id" name="user_id" value="{{if .form.UserID}}{{.form.UserID}}{{end}}">
+                </div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="token_unpublished" class="admin-setting-label">{{t "Unpublished content"}}</label>
+                    <span class="admin-setting-help">{{t "For a preview: the drafts and the content on moderation the account may view too. Off - published content only, whatever the account."}}</span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="token_unpublished" name="unpublished" value="1" class="form-check-input"{{if .form.Unpublished}} checked{{end}}>
                 </div>
             </div>
             <div class="admin-setting">

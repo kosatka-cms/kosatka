@@ -35,6 +35,11 @@ func (reprAuth) ContentVisitor(context.Context, *entity.User) (entity.ContentVis
 	return entity.ContentVisitor{}, nil
 }
 
+// HasPermission - an account (not a guest) views unpublished content.
+func (reprAuth) HasPermission(_ context.Context, u *entity.User, perm string) bool {
+	return u != nil && perm == PermViewUnpublished
+}
+
 // reprTypes - the content types and their fields.
 type reprTypes struct {
 	defs   entity.ContentTypeDefs
@@ -259,6 +264,7 @@ func TestContentRepresentationItem(t *testing.T) {
   "url": "https://example.com/films/whale",
   "path": "/films/whale",
   "langcode": "en",
+  "status": "published",
   "created": "2026-11-01T07:00:00Z",
   "updated": "2026-11-20T05:15:00Z",
   "promote": true,
@@ -410,20 +416,26 @@ func TestContentRepresentationItem(t *testing.T) {
 	}
 }
 
-// What a visitor may not view, a blocks field's item, a module's type's
-// and a missing item aren't represented: Node - not found, Nodes - left
-// out; Nodes keeps ids' order once each.
+// What a visitor may not view, a draft without Unpublished, a blocks
+// field's item, a module's type's and a missing item aren't represented:
+// Node - not found, Nodes - left out; Nodes keeps ids' order once each.
+// With Unpublished, a draft the visitor may view is, its status a
+// draft's.
 func TestContentRepresentationAccess(t *testing.T) {
 	s, _ := representationFixture()
 	ctx := context.Background()
+	editor := &entity.User{ID: 5}
 	for id, what := range map[int]string{8: "a draft", 9: "a blocks field's item", 10: "a module's type's", 11: "a hidden one", 404: "a missing one"} {
-		// The fixture's auth lets anyone view a draft: its status is CanViewNode's.
-		if id == 8 {
-			continue
-		}
-		if _, err := s.Node(ctx, id, RepresentOptions{}); !errors.Is(err, entity.ErrEntityNotFound) {
+		if _, err := s.Node(ctx, id, RepresentOptions{User: editor}); !errors.Is(err, entity.ErrEntityNotFound) {
 			t.Errorf("%s (%d): %v, want not found", what, id, err)
 		}
+	}
+	draft, err := s.Node(ctx, 8, RepresentOptions{User: editor, Unpublished: true})
+	if err != nil || draft.Status != entity.ContentStatusDraft {
+		t.Errorf("a draft with Unpublished: %+v %v", draft.Status, err)
+	}
+	if published, _ := s.Node(ctx, 7, RepresentOptions{Unpublished: true}); published.Status != entity.ContentStatusPublished {
+		t.Errorf("a published item's status: %q", published.Status)
 	}
 	items, err := s.Nodes(ctx, []int{12, 11, 7, 404, 12, 9}, RepresentOptions{})
 	if err != nil {
@@ -467,6 +479,22 @@ func TestContentRepresentationQuery(t *testing.T) {
 	}
 	if _, _, err := s.Query(ctx, entity.ContentQuery{}, RepresentOptions{}); err != nil || !slices.Equal(nodes.query.Types, []string{"film"}) {
 		t.Errorf("every type: %v %v", nodes.query.Types, err)
+	}
+	// Other statuses than published: only asked for with Unpublished by a
+	// visitor who may view unpublished content.
+	drafts := entity.ContentQuery{Statuses: []entity.ContentStatus{entity.ContentStatusDraft}}
+	for _, c := range []struct {
+		name string
+		opts RepresentOptions
+		want []entity.ContentStatus
+	}{
+		{"without Unpublished", RepresentOptions{User: &entity.User{ID: 5}}, nil},
+		{"a guest", RepresentOptions{Unpublished: true}, nil},
+		{"an account who may", RepresentOptions{User: &entity.User{ID: 5}, Unpublished: true}, drafts.Statuses},
+	} {
+		if _, _, err := s.Query(ctx, drafts, c.opts); err != nil || !slices.Equal(nodes.query.Statuses, c.want) {
+			t.Errorf("drafts, %s: asked %v (%v), want %v", c.name, nodes.query.Statuses, err, c.want)
+		}
 	}
 	nodes.query = nil
 	if items, total, err := s.Query(ctx, entity.ContentQuery{Types: []string{"quote"}}, RepresentOptions{}); err != nil || total != 0 || items == nil || len(items) != 0 || nodes.query != nil {

@@ -19,6 +19,28 @@ var contentSortColumns = map[entity.ContentSortField]string{
 	entity.ContentSortID:      node.FieldID,
 }
 
+// contentStatuses - a node in any of statuses (none - published).
+func contentStatuses(statuses []entity.ContentStatus) predicate.Node {
+	if len(statuses) == 0 {
+		statuses = []entity.ContentStatus{entity.ContentStatusPublished}
+	}
+	var either []predicate.Node
+	for _, s := range statuses {
+		switch s {
+		case entity.ContentStatusPublished:
+			either = append(either, node.And(node.Status(1), node.OnModeration(0)))
+		case entity.ContentStatusDraft:
+			either = append(either, node.And(node.StatusNEQ(1), node.OnModeration(0)))
+		case entity.ContentStatusModeration:
+			either = append(either, node.OnModerationNEQ(0))
+		}
+	}
+	if len(either) == 0 {
+		return node.IDIn() // an unknown status: none
+	}
+	return node.Or(either...)
+}
+
 // ContentIDs - the IDs of the content items q names, in its order, and
 // how many there are in all (its Limit and Offset aside): published, not
 // on moderation, of q.Types (none - none at all), not a blocks field's
@@ -31,8 +53,7 @@ func (r NodeRepository) ContentIDs(ctx context.Context, q entity.ContentQuery) (
 	}
 	preds := []predicate.Node{
 		node.TypeIn(q.Types...),
-		node.Status(1),
-		node.OnModeration(0),
+		contentStatuses(q.Statuses),
 		node.Or(node.ParentIDIsNil(), node.ParentID(0)),
 	}
 	if len(q.IDs) > 0 {

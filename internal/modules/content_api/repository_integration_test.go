@@ -98,12 +98,12 @@ func TestRepository(t *testing.T) {
 		if _, err := db.DB.Exec(`INSERT INTO users (id, username, slug, password_hash, status) VALUES (3, 'app', 'users/app', '', 1)`); err != nil {
 			t.Fatal(err)
 		}
-		svc := NewService(repo, testkit.Deps(db).Users, testkit.Logger())
-		raw, token, err := svc.CreateToken(ctx, NewToken{Label: "Site", UserID: 3}, 3)
+		svc := NewService(repo, testkit.Deps(db).Users, fakeAuth{}, testkit.Logger())
+		raw, token, err := svc.CreateToken(ctx, NewToken{Label: "Site", UserID: 3, Unpublished: true}, &modulekit.User{ID: 3})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, user, err := svc.Authenticate(ctx, raw); err != nil || got.ID != token.ID || user.Username != "app" || got.ExpiresAt != nil {
+		if got, user, err := svc.Authenticate(ctx, raw); err != nil || got.ID != token.ID || user.Username != "app" || got.ExpiresAt != nil || !got.Unpublished {
 			t.Errorf("authenticate: %+v %+v %v", got, user, err)
 		}
 		if got, _ := repo.TokenByID(ctx, token.ID); got.LastUsedAt == nil {

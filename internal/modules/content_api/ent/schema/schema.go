@@ -19,7 +19,8 @@ import (
 // shown once, when made, and kept nowhere), its first characters to tell
 // it by (token_prefix), the account it reads as (user_id; the account
 // deleted - its tokens too), its own rate - requests a minute (0 - the
-// settings'), who made it and when (created_by - NULL once that account
+// settings'), whether it reads unpublished content too (unpublished), who
+// made it and when (created_by - NULL once that account
 // is deleted), until when it works (expires_at, NULL - for good) and when
 // it was last used (last_used_at, kept to the hour; NULL - never).
 type ContentAPIToken struct{ ent.Schema }
@@ -38,6 +39,9 @@ func (ContentAPIToken) Fields() []ent.Field {
 		field.String("token_prefix").MaxLen(16),
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("rate_limit").SchemaType(schemakit.MySQLType("int")).Default(0),
+		// unpublished - the token reads its account's unpublished content
+		// too (a preview's); false - published content only.
+		field.Bool("unpublished").Default(false),
 		field.Int("created_by").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")),
 		field.Time("expires_at").SchemaType(schemakit.MySQLType("datetime")).Optional().Nillable(),

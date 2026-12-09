@@ -604,6 +604,7 @@ type ContentAPITokenMutation struct {
 	token_prefix   *string
 	rate_limit     *int
 	addrate_limit  *int
+	unpublished    *bool
 	created_at     *time.Time
 	expires_at     *time.Time
 	last_used_at   *time.Time
@@ -921,6 +922,42 @@ func (m *ContentAPITokenMutation) ResetRateLimit() {
 	m.addrate_limit = nil
 }
 
+// SetUnpublished sets the "unpublished" field.
+func (m *ContentAPITokenMutation) SetUnpublished(b bool) {
+	m.unpublished = &b
+}
+
+// Unpublished returns the value of the "unpublished" field in the mutation.
+func (m *ContentAPITokenMutation) Unpublished() (r bool, exists bool) {
+	v := m.unpublished
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnpublished returns the old "unpublished" field's value of the ContentAPIToken entity.
+// If the ContentAPIToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ContentAPITokenMutation) OldUnpublished(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnpublished is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnpublished requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnpublished: %w", err)
+	}
+	return oldValue.Unpublished, nil
+}
+
+// ResetUnpublished resets all changes to the "unpublished" field.
+func (m *ContentAPITokenMutation) ResetUnpublished() {
+	m.unpublished = nil
+}
+
 // SetCreatedBy sets the "created_by" field.
 func (m *ContentAPITokenMutation) SetCreatedBy(i int) {
 	m.creator = &i
@@ -1205,7 +1242,7 @@ func (m *ContentAPITokenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ContentAPITokenMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.label != nil {
 		fields = append(fields, contentapitoken.FieldLabel)
 	}
@@ -1220,6 +1257,9 @@ func (m *ContentAPITokenMutation) Fields() []string {
 	}
 	if m.rate_limit != nil {
 		fields = append(fields, contentapitoken.FieldRateLimit)
+	}
+	if m.unpublished != nil {
+		fields = append(fields, contentapitoken.FieldUnpublished)
 	}
 	if m.creator != nil {
 		fields = append(fields, contentapitoken.FieldCreatedBy)
@@ -1251,6 +1291,8 @@ func (m *ContentAPITokenMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case contentapitoken.FieldRateLimit:
 		return m.RateLimit()
+	case contentapitoken.FieldUnpublished:
+		return m.Unpublished()
 	case contentapitoken.FieldCreatedBy:
 		return m.CreatedBy()
 	case contentapitoken.FieldCreatedAt:
@@ -1278,6 +1320,8 @@ func (m *ContentAPITokenMutation) OldField(ctx context.Context, name string) (en
 		return m.OldUserID(ctx)
 	case contentapitoken.FieldRateLimit:
 		return m.OldRateLimit(ctx)
+	case contentapitoken.FieldUnpublished:
+		return m.OldUnpublished(ctx)
 	case contentapitoken.FieldCreatedBy:
 		return m.OldCreatedBy(ctx)
 	case contentapitoken.FieldCreatedAt:
@@ -1329,6 +1373,13 @@ func (m *ContentAPITokenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRateLimit(v)
+		return nil
+	case contentapitoken.FieldUnpublished:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnpublished(v)
 		return nil
 	case contentapitoken.FieldCreatedBy:
 		v, ok := value.(int)
@@ -1457,6 +1508,9 @@ func (m *ContentAPITokenMutation) ResetField(name string) error {
 		return nil
 	case contentapitoken.FieldRateLimit:
 		m.ResetRateLimit()
+		return nil
+	case contentapitoken.FieldUnpublished:
+		m.ResetUnpublished()
 		return nil
 	case contentapitoken.FieldCreatedBy:
 		m.ResetCreatedBy()

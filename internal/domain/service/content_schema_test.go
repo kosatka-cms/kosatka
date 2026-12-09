@@ -74,6 +74,59 @@ func TestContentSchemasDescribeTheContent(t *testing.T) {
 	}
 }
 
+// The taxonomy and the menus represented are what their schemas say:
+// the vocabularies, a vocabulary's terms (with and without pages, roots
+// and children), a term, the menus, a menu (content, term, View and
+// address links, a gone one, nested ones); another shape isn't.
+func TestContentSchemasDescribeTheNavigation(t *testing.T) {
+	withGerman(t)
+	s := navFixture()
+	ctx := context.Background()
+	const ref = "#/components/schemas/"
+	schemas := ContentSchemas(nil, nil, ref)
+	v := schemaValidator{schemas: schemas, ref: ref}
+	opts := RepresentOptions{BaseURL: "https://example.com", Lang: "de"}
+	vocabularies, _ := s.Vocabularies(ctx)
+	heroes, _ := s.Terms(ctx, 2, opts)
+	moods, _ := s.Terms(ctx, 3, opts)
+	ironMan, _ := s.Term(ctx, 14, opts)
+	menus, _ := s.Menus(ctx)
+	menu, err := s.Menu(ctx, "main", opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := func(name string) map[string]any {
+		return map[string]any{"type": "array", "items": map[string]any{"$ref": ref + name}}
+	}
+	decoded := func(x any) any {
+		raw, _ := json.Marshal(x)
+		var out any
+		_ = json.Unmarshal(raw, &out)
+		return out
+	}
+	for _, c := range []struct {
+		name   string
+		schema map[string]any
+		data   any
+	}{
+		{"vocabularies", list(SchemaVocabulary), vocabularies},
+		{"heroes", list(SchemaTaxonomyTerm), heroes},
+		{"moods", list(SchemaTaxonomyTerm), moods},
+		{"iron man", map[string]any{"$ref": ref + SchemaTaxonomyTerm}, ironMan},
+		{"menus", list(SchemaMenu), menus},
+		{"main", map[string]any{"$ref": ref + SchemaMenuTree}, menu},
+	} {
+		if errs := v.check(c.schema, decoded(c.data), c.name); len(errs) > 0 {
+			t.Errorf("%s:\n%s", c.name, strings.Join(errs, "\n"))
+		}
+	}
+	bad := decoded(menu).(map[string]any)
+	bad["items"].([]any)[0].(map[string]any)["children"].([]any)[0].(map[string]any)["target"].(map[string]any)["type"] = "node"
+	if errs := v.check(map[string]any{"$ref": ref + SchemaMenuTree}, bad, "main"); len(errs) == 0 {
+		t.Error("a nested link's unknown target type not caught")
+	}
+}
+
 func mapKeys[V any](m map[string]V) func(func(string) bool) {
 	return func(yield func(string) bool) {
 		for k := range m {
@@ -85,7 +138,7 @@ func mapKeys[V any](m map[string]V) func(func(string) bool) {
 }
 
 // schemaValidator - the JSON Schema keywords ContentSchemas uses: type,
-// const, properties, required, additionalProperties, items, anyOf,
+// const, enum, properties, required, additionalProperties, items, anyOf,
 // oneOf, $ref; checks a decoded JSON value.
 type schemaValidator struct {
 	schemas map[string]any
@@ -109,6 +162,9 @@ func (v schemaValidator) check(schema any, data any, at string) []string {
 	var errs []string
 	if want, ok := s["const"]; ok && want != data {
 		errs = append(errs, fmt.Sprintf("%s: %v, want %v", at, data, want))
+	}
+	if enum, ok := s["enum"].([]any); ok && !slices.Contains(enum, data) {
+		errs = append(errs, fmt.Sprintf("%s: %v, want one of %v", at, data, enum))
 	}
 	for _, key := range []string{"anyOf", "oneOf"} {
 		of, ok := s[key].([]any)

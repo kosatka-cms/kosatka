@@ -13,19 +13,22 @@ import (
 // Token - a token reading the API as an account (UserID): its name, its
 // first characters (Prefix: the token itself is shown once, when made,
 // and kept nowhere - only its hash), its own rate (RateLimit, requests a
-// minute; 0 - the settings'), who made it (CreatedBy, 0 - an account
+// minute; 0 - the settings'), whether it reads the account's unpublished
+// content too (Unpublished: a preview's; false - published only), who
+// made it (CreatedBy, 0 - an account
 // deleted since) and when, until when it works (ExpiresAt, nil - for
 // good) and when it was last used (LastUsedAt, to the hour; nil - never).
 type Token struct {
-	ID         int
-	Label      string
-	Prefix     string
-	UserID     int
-	RateLimit  int
-	CreatedBy  int
-	CreatedAt  time.Time
-	ExpiresAt  *time.Time
-	LastUsedAt *time.Time
+	ID          int
+	Label       string
+	Prefix      string
+	UserID      int
+	RateLimit   int
+	Unpublished bool
+	CreatedBy   int
+	CreatedAt   time.Time
+	ExpiresAt   *time.Time
+	LastUsedAt  *time.Time
 }
 
 // Expired - whether the token no longer works at now.
@@ -81,6 +84,7 @@ const maxLabelLen = 255
 var (
 	ErrTokenLabel   = errors.New("a token's name is required, 255 characters at most")
 	ErrTokenUser    = errors.New("a token's account must be an active one")
+	ErrTokenAccount = errors.New("a token's account may have no role its maker hasn't")
 	ErrTokenExpiry  = errors.New("a token's days are out of range")
 	ErrTokenRate    = errors.New("a token's rate is out of range")
 	ErrSettingsRate = errors.New("a rate is out of range")
@@ -89,10 +93,11 @@ var (
 // NewToken - what a token is made of: its name, account, days it works
 // (1..MaxTokenDays; 0 - until revoked) and own rate (0 - the settings').
 type NewToken struct {
-	Label     string
-	UserID    int
-	Days      int
-	RateLimit int
+	Label       string
+	UserID      int
+	Days        int
+	RateLimit   int
+	Unpublished bool
 }
 
 // check - why t can't be made (nil - it can); the account is checked by

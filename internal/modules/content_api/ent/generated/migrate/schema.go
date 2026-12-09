@@ -30,6 +30,7 @@ var (
 		{Name: "token_hash", Type: field.TypeString, SchemaType: map[string]string{"mysql": "char(64)", "postgres": "char(64)"}},
 		{Name: "token_prefix", Type: field.TypeString, Size: 16},
 		{Name: "rate_limit", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
+		{Name: "unpublished", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "expires_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "last_used_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
@@ -44,13 +45,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "content_api_tokens_users_user",
-				Columns:    []*schema.Column{ContentAPITokensColumns[8]},
+				Columns:    []*schema.Column{ContentAPITokensColumns[9]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "content_api_tokens_users_creator",
-				Columns:    []*schema.Column{ContentAPITokensColumns[9]},
+				Columns:    []*schema.Column{ContentAPITokensColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -64,12 +65,12 @@ var (
 			{
 				Name:    "idx_content_api_tokens_user",
 				Unique:  false,
-				Columns: []*schema.Column{ContentAPITokensColumns[8]},
+				Columns: []*schema.Column{ContentAPITokensColumns[9]},
 			},
 			{
 				Name:    "idx_content_api_tokens_creator",
 				Unique:  false,
-				Columns: []*schema.Column{ContentAPITokensColumns[9]},
+				Columns: []*schema.Column{ContentAPITokensColumns[10]},
 			},
 		},
 	}

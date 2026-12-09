@@ -106,6 +106,20 @@ func (_u *ContentAPITokenUpdate) AddRateLimit(v int) *ContentAPITokenUpdate {
 	return _u
 }
 
+// SetUnpublished sets the "unpublished" field.
+func (_u *ContentAPITokenUpdate) SetUnpublished(v bool) *ContentAPITokenUpdate {
+	_u.mutation.SetUnpublished(v)
+	return _u
+}
+
+// SetNillableUnpublished sets the "unpublished" field if the given value is not nil.
+func (_u *ContentAPITokenUpdate) SetNillableUnpublished(v *bool) *ContentAPITokenUpdate {
+	if v != nil {
+		_u.SetUnpublished(*v)
+	}
+	return _u
+}
+
 // SetCreatedBy sets the "created_by" field.
 func (_u *ContentAPITokenUpdate) SetCreatedBy(v int) *ContentAPITokenUpdate {
 	_u.mutation.SetCreatedBy(v)
@@ -293,6 +307,9 @@ func (_u *ContentAPITokenUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if value, ok := _u.mutation.AddedRateLimit(); ok {
 		_spec.AddField(contentapitoken.FieldRateLimit, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Unpublished(); ok {
+		_spec.SetField(contentapitoken.FieldUnpublished, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.CreatedAt(); ok {
 		_spec.SetField(contentapitoken.FieldCreatedAt, field.TypeTime, value)
 	}
@@ -460,6 +477,20 @@ func (_u *ContentAPITokenUpdateOne) SetNillableRateLimit(v *int) *ContentAPIToke
 // AddRateLimit adds value to the "rate_limit" field.
 func (_u *ContentAPITokenUpdateOne) AddRateLimit(v int) *ContentAPITokenUpdateOne {
 	_u.mutation.AddRateLimit(v)
+	return _u
+}
+
+// SetUnpublished sets the "unpublished" field.
+func (_u *ContentAPITokenUpdateOne) SetUnpublished(v bool) *ContentAPITokenUpdateOne {
+	_u.mutation.SetUnpublished(v)
+	return _u
+}
+
+// SetNillableUnpublished sets the "unpublished" field if the given value is not nil.
+func (_u *ContentAPITokenUpdateOne) SetNillableUnpublished(v *bool) *ContentAPITokenUpdateOne {
+	if v != nil {
+		_u.SetUnpublished(*v)
+	}
 	return _u
 }
 
@@ -679,6 +710,9 @@ func (_u *ContentAPITokenUpdateOne) sqlSave(ctx context.Context) (_node *Content
 	}
 	if value, ok := _u.mutation.AddedRateLimit(); ok {
 		_spec.AddField(contentapitoken.FieldRateLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Unpublished(); ok {
+		_spec.SetField(contentapitoken.FieldUnpublished, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.CreatedAt(); ok {
 		_spec.SetField(contentapitoken.FieldCreatedAt, field.TypeTime, value)

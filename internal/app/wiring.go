@@ -674,6 +674,8 @@ func (s *wiring) wireModules() {
 		TextFormats:  s.textFormatService,
 		ImageStyles:  s.imageStyleAdminService,
 		Images:       s.images.contentProcessor,
+		Taxonomy:     s.taxonomyService,
+		Menus:        s.menuService,
 	})
 	s.wiredModules = modules.Wire(modulekit.Deps{
 		Base:            s.baseDeps,

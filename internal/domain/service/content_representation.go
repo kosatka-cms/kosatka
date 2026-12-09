@@ -31,6 +31,14 @@ type RepresentOptions struct {
 	// User - whose eyes: the content they may view, the e-mail addresses
 	// hidden from harvesters shown to them (nil - a guest's).
 	User *entity.User
+	// Unpublished - the content not published (drafts, on moderation)
+	// the visitor may view too; false - published content only, whoever
+	// views it (a draft is as missing, a menu's link to it left out).
+	Unpublished bool
+	// Lang - the language of what has none of its own: the terms' names
+	// and descriptions, the menus' titles and links ("" - the site's
+	// default); a content item is in its own.
+	Lang string
 	// Exclude - the fields left out, by type: a content type's machine
 	// name, or a field set's (the type of a blocks field's items) - the
 	// machine names of its fields that aren't given. A field left out
@@ -75,6 +83,7 @@ type ContentRepresentationDeps struct {
 	Auth interface {
 		CanViewNode(ctx context.Context, node *entity.Node, user *entity.User) bool
 		ContentVisitor(ctx context.Context, user *entity.User) (entity.ContentVisitor, error)
+		HasPermission(ctx context.Context, user *entity.User, permission string) bool
 	}
 	// ContentTypes - the content types (not the field sets) and their
 	// fields.
@@ -106,6 +115,19 @@ type ContentRepresentationDeps struct {
 	// SEO - the page titles and descriptions of the SEO templates; nil -
 	// the items' own.
 	SEO *SEOService
+	// Taxonomy - the vocabularies and their terms.
+	Taxonomy interface {
+		Vocabularies(ctx context.Context) (entity.TaxonomyVocabularies, error)
+		VocabularyByID(ctx context.Context, id int) (*entity.TaxonomyVocabulary, error)
+		TermByID(ctx context.Context, id int) (*entity.TaxonomyTerm, error)
+		TermsByVocabularyID(ctx context.Context, vocabularyID int) (entity.TaxonomyTerms, error)
+	}
+	// Menus - the menus and their links' trees, as the site's pages show
+	// them.
+	Menus interface {
+		Menus(ctx context.Context) (entity.MenuDefs, error)
+		ResolvedTree(ctx context.Context, machineName string) ([]MenuTreeItem, error)
+	}
 }
 
 // ContentRepresentation - the content representation (see above).
@@ -123,8 +145,9 @@ func NewContentRepresentation(d ContentRepresentationDeps) *ContentRepresentatio
 func (s *ContentRepresentation) SetSEO(seo *SEOService) { s.d.SEO = seo }
 
 // Node - content item id as opts' visitor sees it. One they may not view,
-// a blocks field's item, a module's own type's (a forum topic: not a
-// content type's) - entity.ErrEntityNotFound, as a missing one.
+// one not published without opts.Unpublished, a blocks field's item, a
+// module's own type's (a forum topic: not a content type's) -
+// entity.ErrEntityNotFound, as a missing one.
 func (s *ContentRepresentation) Node(ctx context.Context, id int, opts RepresentOptions) (entity.ContentItem, error) {
 	items, err := s.Nodes(ctx, []int{id}, opts)
 	if err != nil {
@@ -196,7 +219,7 @@ func (s *ContentRepresentation) Nodes(ctx context.Context, ids []int, opts Repre
 	if err != nil {
 		return nil, err
 	}
-	dcs, err := s.load(ctx, ids, opts.User)
+	dcs, err := s.load(ctx, ids, opts.User, opts.Unpublished)
 	if err != nil {
 		return nil, err
 	}
@@ -204,11 +227,13 @@ func (s *ContentRepresentation) Nodes(ctx context.Context, ids []int, opts Repre
 }
 
 // Query - the content items q names, as opts' visitor sees them, in q's
-// order, and how many there are in all (q's Limit and Offset aside):
-// published ones not on moderation, of content types (not field sets; of
-// q.Types only, when it names some), without what the visitor may not
-// view - in the count too. The items are read together, as Nodes reads
-// them.
+// order, and how many there are in all (q's Limit and Offset aside): in
+// q.Statuses, of content types (not field sets; of q.Types only, when it
+// names some), without what the visitor may not view - in the count too.
+// Statuses other than published count only with opts.Unpublished, for a
+// visitor who may view any unpublished content (PermViewUnpublished):
+// else the list is of published items. The items are read together, as
+// Nodes reads them.
 func (s *ContentRepresentation) Query(ctx context.Context, q entity.ContentQuery, opts RepresentOptions) ([]entity.ContentItem, int, error) {
 	defs, err := s.d.ContentTypes.ContentTypes(ctx)
 	if err != nil {
@@ -224,6 +249,9 @@ func (s *ContentRepresentation) Query(ctx context.Context, q entity.ContentQuery
 		return []entity.ContentItem{}, 0, nil
 	}
 	q.Types = types
+	if !opts.Unpublished || !s.d.Auth.HasPermission(ctx, opts.User, PermViewUnpublished) {
+		q.Statuses = nil
+	}
 	vctx, err := s.visitorContext(ctx, opts.User)
 	if err != nil {
 		return nil, 0, err
@@ -249,9 +277,10 @@ func (s *ContentRepresentation) visitorContext(ctx context.Context, user *entity
 	return entity.WithContentVisitor(ctx, v), nil
 }
 
-// load - the items of ids user may view, with their values, in ids'
-// order: each type's read together.
-func (s *ContentRepresentation) load(ctx context.Context, ids []int, user *entity.User) ([]*entity.DynamicContent, error) {
+// load - the items of ids user may view (published ones only without
+// unpublished), with their values, in ids' order: each type's read
+// together.
+func (s *ContentRepresentation) load(ctx context.Context, ids []int, user *entity.User, unpublished bool) ([]*entity.DynamicContent, error) {
 	nodes, err := s.d.Refs.Nodes.ByIDs(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("finding the content items: %w", err)
@@ -284,7 +313,7 @@ func (s *ContentRepresentation) load(ctx context.Context, ids []int, user *entit
 			return nil, fmt.Errorf("loading the content items of %s: %w", def.MachineName, err)
 		}
 		for id, dc := range dcs {
-			if s.d.Auth.CanViewNode(ctx, &dc.Node, user) {
+			if (unpublished || dc.Node.IsPublic()) && s.d.Auth.CanViewNode(ctx, &dc.Node, user) {
 				loaded[id] = dc
 			}
 		}
@@ -420,6 +449,7 @@ func (r *itemRepresenter) item(dc *entity.DynamicContent) entity.ContentItem {
 		Langcode: r.lang,
 		Created:  n.CreatedAt.In(zone),
 		Updated:  n.UpdatedAt.In(zone),
+		Status:   entity.NodeContentStatus(n),
 		Promote:  n.Promote,
 		Sticky:   n.Sticky,
 		Meta:     entity.ItemMeta{Title: seo.Title, Description: seo.Description},

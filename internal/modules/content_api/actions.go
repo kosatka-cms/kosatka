@@ -34,8 +34,12 @@ func tokenObject(t Token) modulekit.ActionObject {
 }
 
 // recordToken records that t was made or revoked (typ) - and whose
-// account it reads as (account, the account's name).
+// account it reads as (account, the account's name), whether it reads
+// unpublished content too.
 func recordToken(ctx context.Context, typ string, t Token, account string) {
-	modulekit.RecordAction(ctx, modulekit.Action{Type: typ, Object: tokenObject(t),
-		Changes: []modulekit.ActionChange{{Field: i18n.T(ctx, "Account"), To: account}}})
+	changes := []modulekit.ActionChange{{Field: i18n.T(ctx, "Account"), To: account}}
+	if t.Unpublished {
+		changes = append(changes, modulekit.ActionChange{Field: i18n.T(ctx, "Unpublished content"), To: i18n.T(ctx, "yes")})
+	}
+	modulekit.RecordAction(ctx, modulekit.Action{Type: typ, Object: tokenObject(t), Changes: changes})
 }

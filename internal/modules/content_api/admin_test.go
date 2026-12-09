@@ -22,7 +22,7 @@ func testController(t *testing.T, st *memStore, allowed bool) (*Controller, *Ser
 	deps := modulekit.BaseDeps{Templates: testkit.Templates(), Logger: testkit.Logger(), Store: store,
 		Auth:  testkit.Auth{UserID: 1, Permissions: map[string]bool{manifest.PermAdminister: allowed}},
 		Users: testkit.Users{Known: map[int]*modulekit.User{1: {ID: 1, Username: "admin"}}}}
-	svc := NewService(st, testUsers, testkit.Logger())
+	svc := NewService(st, testUsers, fakeAuth{}, testkit.Logger())
 	api := NewAPI(svc, &fakeContent{}, fakeTypes{}, fakeAuth{}, testkit.Logger())
 	return NewController(modulekit.NewBaseController(deps), svc, api, fakeTypes{}, testUsers), svc, cookies
 }

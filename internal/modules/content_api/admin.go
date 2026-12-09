@@ -294,10 +294,11 @@ func (c *Controller) SaveSettings(w http.ResponseWriter, r *http.Request) {
 // tokenErrorCodes - the page's error code of each reason a token isn't
 // made.
 var tokenErrorCodes = map[error]string{
-	ErrTokenLabel:  "token-label",
-	ErrTokenUser:   "token-user",
-	ErrTokenExpiry: "token-expiry",
-	ErrTokenRate:   "token-rate",
+	ErrTokenLabel:   "token-label",
+	ErrTokenUser:    "token-user",
+	ErrTokenAccount: "token-account",
+	ErrTokenExpiry:  "token-expiry",
+	ErrTokenRate:    "token-rate",
 }
 
 // CreateToken handles POST /admin/config/content-api/tokens: makes the
@@ -314,9 +315,9 @@ func (c *Controller) CreateToken(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	days := strings.TrimSpace(r.FormValue("days"))
-	form := tokenForm{NewToken: NewToken{Label: r.FormValue("label"), UserID: formInt(r, "user_id"), Days: tokenDays(days), RateLimit: formInt(r, "rate_limit")},
-		UserName: r.FormValue("user_name"), DaysInput: days}
-	raw, token, err := c.service.CreateToken(ctx, form.NewToken, user.ID)
+	form := tokenForm{NewToken: NewToken{Label: r.FormValue("label"), UserID: formInt(r, "user_id"), Days: tokenDays(days), RateLimit: formInt(r, "rate_limit"),
+		Unpublished: r.FormValue("unpublished") == "1"}, UserName: r.FormValue("user_name"), DaysInput: days}
+	raw, token, err := c.service.CreateToken(ctx, form.NewToken, user)
 	if err != nil {
 		for e, code := range tokenErrorCodes {
 			if errors.Is(err, e) {

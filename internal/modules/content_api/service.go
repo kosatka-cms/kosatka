@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +38,7 @@ type store interface {
 type Service struct {
 	repo   store
 	users  modulekit.UserRepository
+	auth   permissions
 	logger *slog.Logger
 	// now - the clock (tests set it); nil - time.Now.
 	now func() time.Time
@@ -46,10 +48,15 @@ type Service struct {
 	readAt   time.Time
 }
 
+// permissions - what an account may do.
+type permissions interface {
+	HasPermission(ctx context.Context, user *modulekit.User, permission string) bool
+}
+
 // NewService creates the Service on repo; users - the accounts the
-// tokens read as.
-func NewService(repo store, users modulekit.UserRepository, logger *slog.Logger) *Service {
-	return &Service{repo: repo, users: users, logger: logger}
+// tokens read as; auth - who may make a token for whom.
+func NewService(repo store, users modulekit.UserRepository, auth permissions, logger *slog.Logger) *Service {
+	return &Service{repo: repo, users: users, auth: auth, logger: logger}
 }
 
 func (s *Service) clock() time.Time {
@@ -93,8 +100,11 @@ func (s *Service) Tokens(ctx context.Context) ([]Token, error) { return s.repo.T
 
 // CreateToken makes token t by account by: the token itself (shown once:
 // only its hash is kept) and the Token. ErrTokenLabel, ErrTokenUser,
-// ErrTokenExpiry, ErrTokenRate - t isn't one to make.
-func (s *Service) CreateToken(ctx context.Context, t NewToken, by int) (string, Token, error) {
+// ErrTokenAccount, ErrTokenExpiry, ErrTokenRate - t isn't one to make.
+// A token reads as its maker, an account whose role they have too, or -
+// an administrator's (full access) - any account: it never sees more than
+// its maker.
+func (s *Service) CreateToken(ctx context.Context, t NewToken, by *modulekit.User) (string, Token, error) {
 	if err := t.check(); err != nil {
 		return "", Token{}, err
 	}
@@ -105,13 +115,16 @@ func (s *Service) CreateToken(ctx context.Context, t NewToken, by int) (string, 
 	if err != nil {
 		return "", Token{}, fmt.Errorf("loading a content API token's account: %w", err)
 	}
+	if !s.mayMakeFor(ctx, by, user) {
+		return "", Token{}, ErrTokenAccount
+	}
 	raw, err := newToken()
 	if err != nil {
 		return "", Token{}, fmt.Errorf("making a content API token: %w", err)
 	}
 	now := s.clock()
 	token := Token{Label: strings.TrimSpace(t.Label), Prefix: raw[:tokenPrefixLen], UserID: t.UserID, RateLimit: t.RateLimit,
-		CreatedBy: by, CreatedAt: now}
+		Unpublished: t.Unpublished, CreatedBy: by.ID, CreatedAt: now}
 	if t.Days > 0 {
 		expires := now.AddDate(0, 0, t.Days)
 		token.ExpiresAt = &expires
@@ -120,6 +133,25 @@ func (s *Service) CreateToken(ctx context.Context, t NewToken, by int) (string, 
 		return "", Token{}, err
 	}
 	return raw, token, nil
+}
+
+// mayMakeFor - whether maker may make a token reading as account: their
+// own, one with no role they haven't (every account has the signed-in
+// one), any - with full access.
+func (s *Service) mayMakeFor(ctx context.Context, maker, account *modulekit.User) bool {
+	if maker == nil {
+		return false
+	}
+	if maker.ID == account.ID || s.auth.HasPermission(ctx, maker, modulekit.PermFullAccess) {
+		return true
+	}
+	own := modulekit.UserRoleNames(maker)
+	for _, role := range modulekit.UserRoleNames(account) {
+		if !slices.Contains(own, role) {
+			return false
+		}
+	}
+	return true
 }
 
 // RevokeToken deletes token id: the token it was (missing -

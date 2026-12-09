@@ -15,11 +15,11 @@ import (
 // why.
 func TestCreateToken(t *testing.T) {
 	st := newMemStore()
-	svc := NewService(st, testUsers, testkit.Logger())
+	svc := NewService(st, testUsers, fakeAuth{}, testkit.Logger())
 	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 	svc.now = func() time.Time { return now }
 	ctx := context.Background()
-	raw, token, err := svc.CreateToken(ctx, NewToken{Label: "  Mobile app ", UserID: 3, Days: 30, RateLimit: 600}, 4)
+	raw, token, err := svc.CreateToken(ctx, NewToken{Label: "  Mobile app ", UserID: 3, Days: 30, RateLimit: 600}, testUser(4))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func TestCreateToken(t *testing.T) {
 			t.Error("the token itself kept")
 		}
 	}
-	if _, forGood, _ := svc.CreateToken(ctx, NewToken{Label: "CI", UserID: 3}, 4); forGood.ExpiresAt != nil {
+	if _, forGood, _ := svc.CreateToken(ctx, NewToken{Label: "CI", UserID: 3}, testUser(4)); forGood.ExpiresAt != nil {
 		t.Errorf("a token for good expires %v", forGood.ExpiresAt)
 	}
 	for _, tc := range []struct {
@@ -56,7 +56,7 @@ func TestCreateToken(t *testing.T) {
 		{NewToken{Label: "x", UserID: 3, RateLimit: -1}, ErrTokenRate},
 		{NewToken{Label: "x", UserID: 3, RateLimit: MaxRate + 1}, ErrTokenRate},
 	} {
-		if _, _, err := svc.CreateToken(ctx, tc.t, 4); !errors.Is(err, tc.want) {
+		if _, _, err := svc.CreateToken(ctx, tc.t, testUser(4)); !errors.Is(err, tc.want) {
 			t.Errorf("%+v: %v, want %v", tc.t, err, tc.want)
 		}
 	}
@@ -67,11 +67,11 @@ func TestCreateToken(t *testing.T) {
 // hour.
 func TestAuthenticate(t *testing.T) {
 	st := newMemStore()
-	svc := NewService(st, testUsers, testkit.Logger())
+	svc := NewService(st, testUsers, fakeAuth{}, testkit.Logger())
 	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 	svc.now = func() time.Time { return now }
 	ctx := context.Background()
-	raw, token, err := svc.CreateToken(ctx, NewToken{Label: "App", UserID: 3, Days: 30}, 4)
+	raw, token, err := svc.CreateToken(ctx, NewToken{Label: "App", UserID: 3, Days: 30}, testUser(4))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestAuthenticate(t *testing.T) {
 		t.Errorf("an hour later: %v, use kept %d times, want twice", err, len(st.touched))
 	}
 
-	blockedRaw, _, err := svc.CreateToken(ctx, NewToken{Label: "Blocked later", UserID: 4}, 4)
+	blockedRaw, _, err := svc.CreateToken(ctx, NewToken{Label: "Blocked later", UserID: 4}, testUser(4))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestBearerToken(t *testing.T) {
 // saved; saved - in effect at once.
 func TestServiceSettings(t *testing.T) {
 	st := newMemStore()
-	svc := NewService(st, testUsers, testkit.Logger())
+	svc := NewService(st, testUsers, fakeAuth{}, testkit.Logger())
 	ctx := context.Background()
 	s, err := svc.Settings(ctx)
 	if err != nil || s.GuestRead || s.TokenRate != 120 || s.GuestRate != 60 {

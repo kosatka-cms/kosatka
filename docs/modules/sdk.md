@@ -192,6 +192,7 @@ that every such module gives the same content in the same shape:
 item, err := d.Content.Node(ctx, id, modulekit.RepresentOptions{
 	BaseURL: modulekit.PublicBaseURL(r), // the addresses are absolute against it
 	User:    user,                       // whose eyes; nil - a guest's
+	// Unpublished: true - their drafts and content on moderation too
 	Exclude: map[string][]string{"article": {"internal_notes"}}, // never given
 })
 if modulekit.IsNotFound(err) {
@@ -206,17 +207,41 @@ if modulekit.IsNotFound(err) {
   name, not per item).
 - `Query(ctx, q, opts)` - a list: the items `q` (a
   `modulekit.ContentQuery`) names, as `Nodes` gives them, and how many
-  there are in all (its `Limit` and `Offset` aside). Only published
-  items not on moderation, of content types (`Types` - of these; none
-  - of every one); `IDs`, `TermIDs` (any of them), `AuthorID`,
+  there are in all (its `Limit` and `Offset` aside). Items of content
+  types (`Types` - of these; none - of every one), published and not on
+  moderation unless `Statuses` asks for others (`ContentStatusDraft`,
+  `ContentStatusModeration`, `ContentStatusPublished`) - which counts
+  only with `opts.Unpublished`, for a visitor with
+  `PermViewUnpublished`; `IDs`, `TermIDs` (any of them), `AuthorID`,
   `Langcode`, `Promote`, `Sticky` and `UpdatedSince` narrow them;
   `Sort` orders them (`modulekit.ContentSort{Field:
   modulekit.ContentSortTitle}`, `Desc` - descending; none - the newest
   first). What the visitor may not view is left out by the query
   itself, so the count is theirs too.
+- `Vocabularies(ctx)` - the taxonomy vocabularies (`ItemVocabulary`:
+  `ID`, `Name`, `Description`, `TermPages` - whether their terms have
+  pages). `Terms(ctx, vocabularyID, opts)` - a vocabulary's terms
+  (`ItemTaxonomyTerm`) in its tree's order: each followed by those under
+  it, siblings by weight, then by name; `Parent` (nil - a root term) and
+  `Depth` place each in the tree, `URL` and `Path` are its page's (nil -
+  none), `Description` is HTML with absolute addresses. `Term(ctx, id,
+  opts)` - one term. In `opts.Lang` (`""` - the site's default
+  language): the names translated, the addresses under its prefix.
+- `Menus(ctx)` - the menus (`ItemMenu`: `Name` - the machine name,
+  `Label`, `Description`). `Menu(ctx, name, opts)` - a menu and its
+  links' tree (`ItemMenuTree`): its enabled links as the site's pages
+  show them in `opts.Lang`, without the links to content `opts.User`
+  may not view, or that is gone, nor those under them. An
+  `ItemMenuLink` has `Title`, `URL` (absolute, or another site's as
+  entered), `Path` (nil - another site's, or none), `Target` - what it
+  leads to (`Type`: `MenuTargetContent`, `MenuTargetTerm`,
+  `MenuTargetView` with an `ID`, or `MenuTargetURL`), and `Children`.
+  A missing vocabulary, term or menu is `ErrEntityNotFound`.
 - **Access is the site's.** An item the visitor may not view - a draft,
   one restricted to roles they don't have, one in the trash - is
-  `ErrEntityNotFound`, as a missing one; `Nodes` leaves it out. So is a
+  `ErrEntityNotFound`, as a missing one. So is an item not published
+  (a draft, on moderation) unless `opts.Unpublished` asks for it, even
+  for a visitor who may view it - a preview's option; `Nodes` leaves it out. So is a
   blocks field's item (it has no page of its own) and an item of a
   module's own node type (a forum topic): only content types' items are
   represented.
@@ -237,7 +262,7 @@ if modulekit.IsNotFound(err) {
   description.
 
 `ContentItem` has `ID`, `Type`, `Title`, `URL` (absolute), `Path`,
-`Langcode`, `Created` and `Updated` (in the site's time zone), `Promote`,
+`Langcode`, `Status` (a `ContentStatus`), `Created` and `Updated` (in the site's time zone), `Promote`,
 `Sticky`, `Author` (`*ItemUser`, nil - the account is gone), `Meta` (the
 page's title and description, the SEO templates applied) and `Fields` -
 the values by the fields' machine names. A field of several values holds
@@ -276,7 +301,9 @@ value objects they use (`Text`, `Date`, `Option`, `Term`, `Reference`,
 `Image`, `ImageStyle`, `File`, `Link`, `User`, `Meta`), by name. A
 content type's item is `Content.<type>`, a field set's
 `Block.<set>`; each field is typed by its field type, a list or
-nullable as `ManyValues` says. A schema names another as `ref` and its
+nullable as `ManyValues` says. The taxonomy's and the menus' are there
+too: `SchemaVocabulary`, `SchemaTaxonomyTerm`, `SchemaMenu`,
+`SchemaMenuTree`, `SchemaMenuLink`, `SchemaMenuTarget`. A schema names another as `ref` and its
 name - `#/components/schemas/` in an OpenAPI document. The content API
 builds its OpenAPI document on it; so can a module giving content in
 the same shape.

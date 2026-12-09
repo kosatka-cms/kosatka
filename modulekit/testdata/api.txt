@@ -293,6 +293,7 @@ package modulekit
 		field URL string
 		field Path string
 		field Langcode string
+		field Status internal/domain/entity.ContentStatus
 		field Created time.Time
 		field Updated time.Time
 		field Promote bool
@@ -302,6 +303,7 @@ package modulekit
 		field Fields map[string]any
 	type ContentQuery = internal/domain/entity.ContentQuery
 		field Types []string
+		field Statuses []internal/domain/entity.ContentStatus
 		field IDs []int
 		field TermIDs []int
 		field AuthorID int
@@ -314,9 +316,14 @@ package modulekit
 		field Offset int
 	type ContentRepresenter interface
 		method ByPath(ctx context.Context, path string, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
+		method Menu(ctx context.Context, name string, opts modulekit.RepresentOptions) (modulekit.ItemMenuTree, error)
+		method Menus(ctx context.Context) ([]modulekit.ItemMenu, error)
 		method Node(ctx context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
 		method Nodes(ctx context.Context, ids []int, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, error)
 		method Query(ctx context.Context, q modulekit.ContentQuery, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, int, error)
+		method Term(ctx context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ItemTaxonomyTerm, error)
+		method Terms(ctx context.Context, vocabularyID int, opts modulekit.RepresentOptions) ([]modulekit.ItemTaxonomyTerm, error)
+		method Vocabularies(ctx context.Context) ([]modulekit.ItemVocabulary, error)
 	const modulekit.ContentSchemaPrefix untyped string
 	func modulekit.ContentSchemas(types []modulekit.SchemaType, sets []modulekit.SchemaType, ref string) map[string]any
 	type ContentSort = internal/domain/entity.ContentSort
@@ -328,6 +335,11 @@ package modulekit
 	const modulekit.ContentSortID internal/domain/entity.ContentSortField
 	const modulekit.ContentSortTitle internal/domain/entity.ContentSortField
 	const modulekit.ContentSortUpdated internal/domain/entity.ContentSortField
+	type ContentStatus = internal/domain/entity.ContentStatus
+	const modulekit.ContentStatusDraft internal/domain/entity.ContentStatus
+	const modulekit.ContentStatusModeration internal/domain/entity.ContentStatus
+	const modulekit.ContentStatusPublished internal/domain/entity.ContentStatus
+	var modulekit.ContentStatuses []internal/domain/entity.ContentStatus
 	type ContentType = internal/domain/entity.ContentType
 		method ToString() string
 	type ContentTypeDef = internal/domain/entity.ContentTypeDef
@@ -674,6 +686,23 @@ package modulekit
 	type ItemLink = internal/domain/entity.ItemLink
 		field URL string
 		field Title string
+	type ItemMenu = internal/domain/entity.ItemMenu
+		field Name string
+		field Label string
+		field Description string
+	type ItemMenuLink = internal/domain/entity.ItemMenuLink
+		field ID int
+		field Title string
+		field URL *string
+		field Path *string
+		field Target internal/domain/entity.ItemMenuTarget
+		field Children []internal/domain/entity.ItemMenuLink
+	type ItemMenuTarget = internal/domain/entity.ItemMenuTarget
+		field Type string
+		field ID *int
+	type ItemMenuTree = internal/domain/entity.ItemMenuTree
+		field ItemMenu internal/domain/entity.ItemMenu
+		field Items []internal/domain/entity.ItemMenuLink
 	type ItemMeta = internal/domain/entity.ItemMeta
 		field Title string
 		field Description string
@@ -685,6 +714,16 @@ package modulekit
 		field Type string
 		field Title string
 		field URL string
+	type ItemTaxonomyTerm = internal/domain/entity.ItemTaxonomyTerm
+		field ID int
+		field Vocabulary int
+		field Name string
+		field Description string
+		field URL *string
+		field Path *string
+		field Parent *int
+		field Depth int
+		field Weight int
 	type ItemTerm = internal/domain/entity.ItemTerm
 		field ID int
 		field Name string
@@ -696,6 +735,11 @@ package modulekit
 		field ID int
 		field Name string
 		field URL string
+	type ItemVocabulary = internal/domain/entity.ItemVocabulary
+		field ID int
+		field Name string
+		field Description string
+		field TermPages bool
 	type Job = internal/domain/service.Job
 		field Name string
 		field Module string
@@ -749,6 +793,10 @@ package modulekit
 		method SendPlain(to string, subject string, body string) error
 	func modulekit.MaintenanceOn(r *net/http.Request) bool
 	const modulekit.MaxMetaDesc untyped int
+	const modulekit.MenuTargetContent untyped string
+	const modulekit.MenuTargetTerm untyped string
+	const modulekit.MenuTargetURL untyped string
+	const modulekit.MenuTargetView untyped string
 	func modulekit.ModuleEnabled(name string) bool
 	func modulekit.ModuleNodeData(ctx context.Context, node modulekit.Node) map[string]any
 	func modulekit.ModuleNodeTypePathPrefix(nodeType string) string
@@ -969,6 +1017,8 @@ package modulekit
 	type RepresentOptions = internal/domain/service.RepresentOptions
 		field BaseURL string
 		field User *internal/domain/entity.User
+		field Unpublished bool
+		field Lang string
 		field Exclude map[string][]string
 	const modulekit.RequestLanguageKey untyped string
 	const modulekit.RequestLocationKey untyped string
@@ -1005,9 +1055,15 @@ package modulekit
 		field Store *github.com/gorilla/sessions.CookieStore
 		field AdminOnly func(net/http.Handler) net/http.Handler
 	func modulekit.SafeRedirectPath(destination string) string
+	const modulekit.SchemaMenu untyped string
+	const modulekit.SchemaMenuLink untyped string
+	const modulekit.SchemaMenuTarget untyped string
+	const modulekit.SchemaMenuTree untyped string
+	const modulekit.SchemaTaxonomyTerm untyped string
 	type SchemaType = internal/domain/service.SchemaType
 		field Def internal/domain/entity.ContentTypeDef
 		field Fields internal/domain/entity.FieldInstanceDefs
+	const modulekit.SchemaVocabulary untyped string
 	func modulekit.SetContentListFilter(module string, fn func(ctx context.Context) func(*entgo.io/ent/dialect/sql.Selector))
 	func modulekit.SetLanguageVisibility(module string, fn func(kind string, ref string, lang string) bool)
 	func modulekit.SetLanguagesSwitch(module string)

@@ -22,7 +22,7 @@ func (r *routes) HandleFunc(pattern string, _ func(http.ResponseWriter, *http.Re
 
 // Every GET address of the API is in its document, and the document has
 // no address the API hasn't (the catch-all answering not_found isn't
-// one).
+// one); each is in one of the document's sections.
 func TestOpenAPIPaths(t *testing.T) {
 	var registered routes
 	RegisterRoutes(&registered, &API{}, &Controller{}, func(h http.Handler) http.Handler { return h })
@@ -40,6 +40,16 @@ func TestOpenAPIPaths(t *testing.T) {
 	slices.Sort(documented)
 	if !slices.Equal(api, documented) {
 		t.Errorf("the API's addresses %v, the document's %v", api, documented)
+	}
+	var sections []any
+	for _, tag := range docTags {
+		sections = append(sections, tag.(map[string]any)["name"])
+	}
+	for path, item := range paths(nil) {
+		tags, _ := item.(map[string]any)["get"].(map[string]any)["tags"].([]any)
+		if len(tags) != 1 || !slices.Contains(sections, tags[0]) {
+			t.Errorf("%s: in sections %v, want one of %v", path, tags, sections)
+		}
 	}
 }
 
