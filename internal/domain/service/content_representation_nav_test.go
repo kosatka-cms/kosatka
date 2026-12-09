@@ -96,6 +96,7 @@ func navFixture() *ContentRepresentation {
 			{ID: 7, Title: "Old list", LinkType: entity.MenuLinkView, TargetID: 9, Broken: true},
 			{ID: 8, Title: "Code", URL: "https://code.example.org/x", LinkType: entity.MenuLinkURL},
 			{ID: 9, Title: "About", URL: "/about", LinkType: entity.MenuLinkURL},
+			node(10, "Draft", "/films/draft", 8),
 		}},
 	}
 	return s
@@ -261,5 +262,13 @@ func TestContentRepresentationMenu(t *testing.T) {
 	}
 	if _, err := s.Menu(ctx, "nope", RepresentOptions{}); !errors.Is(err, entity.ErrEntityNotFound) {
 		t.Errorf("a missing menu: %v", err)
+	}
+	// A link to a draft: only with Unpublished.
+	preview, err := s.Menu(ctx, "main", RepresentOptions{BaseURL: "https://example.com", User: &entity.User{ID: 5}, Unpublished: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := preview.Items[len(preview.Items)-1]; len(preview.Items) != 6 || last.Title != "Draft" {
+		t.Errorf("with Unpublished: %s", asJSON(t, preview))
 	}
 }

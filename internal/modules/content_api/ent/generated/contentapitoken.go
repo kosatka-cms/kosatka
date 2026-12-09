@@ -28,6 +28,8 @@ type ContentAPIToken struct {
 	UserID int `json:"user_id,omitempty"`
 	// RateLimit holds the value of the "rate_limit" field.
 	RateLimit int `json:"rate_limit,omitempty"`
+	// Unpublished holds the value of the "unpublished" field.
+	Unpublished bool `json:"unpublished,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
 	CreatedBy *int `json:"created_by,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -80,6 +82,8 @@ func (*ContentAPIToken) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case contentapitoken.FieldUnpublished:
+			values[i] = new(sql.NullBool)
 		case contentapitoken.FieldID, contentapitoken.FieldUserID, contentapitoken.FieldRateLimit, contentapitoken.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case contentapitoken.FieldLabel, contentapitoken.FieldTokenHash, contentapitoken.FieldTokenPrefix:
@@ -136,6 +140,12 @@ func (_m *ContentAPIToken) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field rate_limit", values[i])
 			} else if value.Valid {
 				_m.RateLimit = int(value.Int64)
+			}
+		case contentapitoken.FieldUnpublished:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field unpublished", values[i])
+			} else if value.Valid {
+				_m.Unpublished = value.Bool
 			}
 		case contentapitoken.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -224,6 +234,9 @@ func (_m *ContentAPIToken) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("rate_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RateLimit))
+	builder.WriteString(", ")
+	builder.WriteString("unpublished=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Unpublished))
 	builder.WriteString(", ")
 	if v := _m.CreatedBy; v != nil {
 		builder.WriteString("created_by=")

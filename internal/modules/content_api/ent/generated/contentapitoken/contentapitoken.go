@@ -22,6 +22,8 @@ const (
 	FieldUserID = "user_id"
 	// FieldRateLimit holds the string denoting the rate_limit field in the database.
 	FieldRateLimit = "rate_limit"
+	// FieldUnpublished holds the string denoting the unpublished field in the database.
+	FieldUnpublished = "unpublished"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
 	FieldCreatedBy = "created_by"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -60,6 +62,7 @@ var Columns = []string{
 	FieldTokenPrefix,
 	FieldUserID,
 	FieldRateLimit,
+	FieldUnpublished,
 	FieldCreatedBy,
 	FieldCreatedAt,
 	FieldExpiresAt,
@@ -83,6 +86,8 @@ var (
 	TokenPrefixValidator func(string) error
 	// DefaultRateLimit holds the default value on creation for the "rate_limit" field.
 	DefaultRateLimit int
+	// DefaultUnpublished holds the default value on creation for the "unpublished" field.
+	DefaultUnpublished bool
 )
 
 // OrderOption defines the ordering options for the ContentAPIToken queries.
@@ -116,6 +121,11 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByRateLimit orders the results by the rate_limit field.
 func ByRateLimit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRateLimit, opts...).ToFunc()
+}
+
+// ByUnpublished orders the results by the unpublished field.
+func ByUnpublished(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUnpublished, opts...).ToFunc()
 }
 
 // ByCreatedBy orders the results by the created_by field.

@@ -269,6 +269,8 @@ func listOperation(types []string) map[string]any {
 	updated["example"] = "2026-12-01T10:00:00Z"
 	params := []any{
 		list("type", "Of these content types (GET /types); none - of every one.", typeName),
+		list("status", "In these statuses: any - every one; none - published. Other than published only for a token reading unpublished content, "+
+			"whose account may view it.", map[string]any{"type": "string", "enum": []any{"published", "draft", "moderation", "any"}}),
 		list("ids", fmt.Sprintf("These items only, at most %d.", MaxLimit), id),
 		list("term", "With any of these taxonomy terms.", id),
 		param("author", "By this account.", id),

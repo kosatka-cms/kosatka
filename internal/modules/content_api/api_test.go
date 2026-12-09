@@ -68,7 +68,7 @@ func (a apiAnswer) errorCode() string {
 // settings').
 func makeToken(t *testing.T, svc *Service, userID, rate int) string {
 	t.Helper()
-	raw, _, err := svc.CreateToken(context.Background(), NewToken{Label: "Test", UserID: userID, RateLimit: rate}, 4)
+	raw, _, err := svc.CreateToken(context.Background(), NewToken{Label: "Test", UserID: userID, RateLimit: rate}, testUser(4))
 	if err != nil {
 		t.Fatal(err)
 	}

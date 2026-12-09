@@ -1,6 +1,7 @@
 package contentapi
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -41,7 +42,7 @@ type listLinks struct {
 }
 
 // listParams - the list's parameters (listQuery reads them).
-var listParams = []string{"type", "ids", "term", "author", "langcode", "promote", "sticky", "updated_since", "sort", "limit", "offset"}
+var listParams = []string{"type", "status", "ids", "term", "author", "langcode", "promote", "sticky", "updated_since", "sort", "limit", "offset"}
 
 // List answers GET /api/v1/content: a part of the list.
 func (a *API) List(w http.ResponseWriter, r *http.Request, rd reader) {
@@ -52,6 +53,9 @@ func (a *API) List(w http.ResponseWriter, r *http.Request, rd reader) {
 		return
 	}
 	q, err := listQuery(r.URL.Query(), types)
+	if err == nil {
+		err = a.mayList(r, rd, q.Statuses)
+	}
 	if err != nil {
 		writeError(w, http.StatusBadRequest, codeBadRequest, err.Error())
 		return
@@ -87,6 +91,46 @@ func limitOffset(v url.Values, def, most int) (limit, offset int, err error) {
 	return limit, offset, nil
 }
 
+// mayList - why rd may not list content in statuses (nil - it may):
+// other than published, only a token reading unpublished content
+// (Unpublished), whose account may view any (PermViewUnpublished) - the
+// list and its total then hold every such item of its types.
+func (a *API) mayList(r *http.Request, rd reader, statuses []modulekit.ContentStatus) error {
+	if !slices.ContainsFunc(statuses, func(s modulekit.ContentStatus) bool { return s != modulekit.ContentStatusPublished }) {
+		return nil
+	}
+	if !rd.unpublished() {
+		return errors.New("status: this token reads published content only (a token reading unpublished content lists the rest)")
+	}
+	if !a.auth.HasPermission(r.Context(), rd.User, modulekit.PermViewUnpublished) {
+		return errors.New("status: the token's account may not view unpublished content")
+	}
+	return nil
+}
+
+// contentStatuses - the statuses v asks for (status, comma-separated;
+// any - every one; none - nil: published).
+func contentStatuses(v url.Values) ([]modulekit.ContentStatus, error) {
+	s := v.Get("status")
+	if s == "" {
+		return nil, nil
+	}
+	if s == "any" {
+		return slices.Clone(modulekit.ContentStatuses), nil
+	}
+	var out []modulekit.ContentStatus
+	for _, one := range strings.Split(s, ",") {
+		status := modulekit.ContentStatus(one)
+		if !slices.Contains(modulekit.ContentStatuses, status) {
+			return nil, fmt.Errorf("status: published, draft, moderation or any, not %q", one)
+		}
+		if !slices.Contains(out, status) {
+			out = append(out, status)
+		}
+	}
+	return out, nil
+}
+
 // listQuery - the query of the list's parameters v, of the content types
 // types (the reader's); a parameter not as the list takes it - an error
 // saying which (a type not among types is unknown).
@@ -106,6 +150,9 @@ func listQuery(v url.Values, types []modulekit.SchemaType) (q modulekit.ContentQ
 			}
 		}
 		q.Types = asked
+	}
+	if q.Statuses, err = contentStatuses(v); err != nil {
+		return q, err
 	}
 	if q.IDs, err = idList(v, "ids"); err != nil {
 		return q, err

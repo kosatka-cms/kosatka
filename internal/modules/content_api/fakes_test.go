@@ -110,11 +110,19 @@ func (u fakeUsers) ByIDs(_ context.Context, ids []int) (map[int]modulekit.User, 
 func (u fakeUsers) UsersWithRoles(context.Context, []int) ([]modulekit.User, error) { return nil, nil }
 
 // testUsers - an active reader, an editor who may use the site in
-// maintenance mode, a blocked account.
+// maintenance mode and view unpublished content, a blocked account, an
+// administrator (full access).
 var testUsers = fakeUsers{
 	3: {ID: 3, Username: "reader", Slug: "users/reader", Status: modulekit.UserStatusActive},
-	4: {ID: 4, Username: "editor", Slug: "users/editor", Status: modulekit.UserStatusActive},
+	4: {ID: 4, Username: "editor", Slug: "users/editor", Status: modulekit.UserStatusActive, Role: &modulekit.Role{Name: "editor"}},
 	5: {ID: 5, Username: "gone-quiet", Slug: "users/gone-quiet", Status: 0},
+	6: {ID: 6, Username: "chief", Slug: "users/chief", Status: modulekit.UserStatusActive, Role: &modulekit.Role{Name: "administrator"}},
+}
+
+// testUser - test user id.
+func testUser(id int) *modulekit.User {
+	u := testUsers[id]
+	return &u
 }
 
 // fakeContent - the content as data: item 7, at /films/whale; the
@@ -240,6 +248,12 @@ func (fakeAuth) CanUseSiteInMaintenanceMode(_ context.Context, u *modulekit.User
 	return u != nil && u.ID == 4
 }
 
+// HasPermission - the administrator (6) may anything; the editor (4)
+// views unpublished content.
+func (fakeAuth) HasPermission(_ context.Context, u *modulekit.User, perm string) bool {
+	return u != nil && (u.ID == 6 || (u.ID == 4 && perm == modulekit.PermViewUnpublished))
+}
+
 func (fakeAuth) ContentVisitor(_ context.Context, u *modulekit.User) (modulekit.ContentVisitor, error) {
 	if u == nil {
 		return modulekit.ContentVisitor{HiddenTypes: []string{"memo"}}, nil
@@ -249,7 +263,7 @@ func (fakeAuth) ContentVisitor(_ context.Context, u *modulekit.User) (modulekit.
 
 // testAPI - the API on a store, the test users and the fake content.
 func testAPI(st *memStore) (*API, *Service, *fakeContent) {
-	svc := NewService(st, testUsers, testkit.Logger())
+	svc := NewService(st, testUsers, fakeAuth{}, testkit.Logger())
 	content := &fakeContent{}
 	return NewAPI(svc, content, fakeTypes{}, fakeAuth{}, testkit.Logger()), svc, content
 }

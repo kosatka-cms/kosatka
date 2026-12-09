@@ -89,13 +89,15 @@ func (s schemaBuilder) item(t SchemaType) map[string]any {
 		"url":      map[string]any{"type": "string", "format": "uri", "description": "The page's absolute address."},
 		"path":     str,
 		"langcode": str,
-		"created":  moment,
-		"updated":  moment,
-		"promote":  map[string]any{"type": "boolean"},
-		"sticky":   map[string]any{"type": "boolean"},
-		"author":   nullable(s.to(SchemaUser)),
-		"meta":     s.to(SchemaMeta),
-		"fields":   s.fields(t.Fields),
+		"status": map[string]any{"enum": []any{string(entity.ContentStatusPublished), string(entity.ContentStatusDraft), string(entity.ContentStatusModeration)},
+			"description": "published; draft and moderation only for a reader who may view them, asked for."},
+		"created": moment,
+		"updated": moment,
+		"promote": map[string]any{"type": "boolean"},
+		"sticky":  map[string]any{"type": "boolean"},
+		"author":  nullable(s.to(SchemaUser)),
+		"meta":    s.to(SchemaMeta),
+		"fields":  s.fields(t.Fields),
 	})
 	if t.Def.Label != "" {
 		out["title"] = t.Def.Label

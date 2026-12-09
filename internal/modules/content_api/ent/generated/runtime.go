@@ -44,4 +44,8 @@ func init() {
 	contentapitokenDescRateLimit := contentapitokenFields[5].Descriptor()
 	// contentapitoken.DefaultRateLimit holds the default value on creation for the rate_limit field.
 	contentapitoken.DefaultRateLimit = contentapitokenDescRateLimit.Default.(int)
+	// contentapitokenDescUnpublished is the schema descriptor for unpublished field.
+	contentapitokenDescUnpublished := contentapitokenFields[6].Descriptor()
+	// contentapitoken.DefaultUnpublished holds the default value on creation for the unpublished field.
+	contentapitoken.DefaultUnpublished = contentapitokenDescUnpublished.Default.(bool)
 }

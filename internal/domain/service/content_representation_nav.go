@@ -182,8 +182,9 @@ func (s *ContentRepresentation) Menus(ctx context.Context) ([]entity.ItemMenu, e
 // Menu - menu name and its links as its pages show them in opts' language
 // (the disabled ones and those hidden in the language left out, the
 // titles translated, the links to content leading to its translation),
-// without its links to content opts' visitor may not view or that is gone
-// - nor the links under them. A missing menu - entity.ErrEntityNotFound.
+// without its links to content opts' visitor may not view (not published,
+// without opts.Unpublished) or that is gone - nor the links under them. A
+// missing menu - entity.ErrEntityNotFound.
 func (s *ContentRepresentation) Menu(ctx context.Context, name string, opts RepresentOptions) (entity.ItemMenuTree, error) {
 	defs, err := s.d.Menus.Menus(ctx)
 	if err != nil {
@@ -207,7 +208,7 @@ func (s *ContentRepresentation) Menu(ctx context.Context, name string, opts Repr
 	tree = LocalizeMenuTree(ctx, tree, n.lang)
 	var ids []int
 	collectMenuNodeIDs(tree, &ids)
-	viewable, err := s.viewable(ctx, ids, opts.User)
+	viewable, err := s.viewable(ctx, ids, opts)
 	if err != nil {
 		return entity.ItemMenuTree{}, err
 	}
@@ -215,9 +216,10 @@ func (s *ContentRepresentation) Menu(ctx context.Context, name string, opts Repr
 	return out, nil
 }
 
-// viewable - which of the content items ids user (nil - a guest) may
-// view.
-func (s *ContentRepresentation) viewable(ctx context.Context, ids []int, user *entity.User) (map[int]bool, error) {
+// viewable - which of the content items ids opts' visitor may view
+// (published ones only without opts.Unpublished).
+func (s *ContentRepresentation) viewable(ctx context.Context, ids []int, opts RepresentOptions) (map[int]bool, error) {
+	user := opts.User
 	out := map[int]bool{}
 	ids = uniqueIDs(ids)
 	if len(ids) == 0 {
@@ -232,7 +234,7 @@ func (s *ContentRepresentation) viewable(ctx context.Context, ids []int, user *e
 		return nil, fmt.Errorf("finding the menu's content items: %w", err)
 	}
 	for id, n := range nodes {
-		if s.d.Auth.CanViewNode(vctx, &n, user) {
+		if (opts.Unpublished || n.IsPublic()) && s.d.Auth.CanViewNode(vctx, &n, user) {
 			out[id] = true
 		}
 	}

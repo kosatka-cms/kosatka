@@ -13,10 +13,10 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
-// A list of content: published items not on moderation, of the types
-// asked for, not a blocks field's, not in the trash, none the visitor may
-// not view - in the count too; each condition narrows it, the sort orders
-// it, the limit and offset page it.
+// A list of content: published items not on moderation (or those in the
+// statuses asked for), of the types asked for, not a blocks field's, not
+// in the trash, none the visitor may not view - in the count too; each
+// condition narrows it, the sort orders it, the limit and offset page it.
 func TestContentIDs(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
@@ -39,6 +39,7 @@ func TestContentIDs(t *testing.T) {
 			d, _ := time.Parse(time.DateOnly, s)
 			return d
 		}
+		ids["Ivan"] = ivan.Node.ID
 		set(`UPDATE nodes SET on_moderation = 1 WHERE id = ?`, ivan.Node.ID)
 		set(`UPDATE nodes SET promote = ?, langcode = 'en', created_at = ?, updated_at = ? WHERE id = ?`, true, day("2026-01-01"), day("2026-03-01"), ids["Solaris"])
 		set(`UPDATE nodes SET sticky = ?, langcode = 'ru', created_at = ?, updated_at = ? WHERE id = ?`, true, day("2026-02-01"), day("2026-02-15"), ids["Stalker"])
@@ -84,6 +85,13 @@ func TestContentIDs(t *testing.T) {
 			{"an editor's", editor, entity.ContentQuery{Types: films}, []string{"Stalker", "Nostalghia", "Solaris"}, 3},
 			{"a hidden type", entity.WithContentVisitor(ctx, entity.ContentVisitor{HiddenTypes: films}), entity.ContentQuery{Types: films}, nil, 0},
 			{"no type", guest, entity.ContentQuery{}, nil, 0},
+			{"drafts", editor, entity.ContentQuery{Types: films, Statuses: []entity.ContentStatus{entity.ContentStatusDraft}}, []string{"Mirror"}, 1},
+			{"on moderation", editor, entity.ContentQuery{Types: films, Statuses: []entity.ContentStatus{entity.ContentStatusModeration}}, []string{"Ivan"}, 1},
+			{"published and drafts, by title", editor, entity.ContentQuery{Types: films, Statuses: []entity.ContentStatus{entity.ContentStatusPublished, entity.ContentStatusDraft},
+				Sort: []entity.ContentSort{{Field: entity.ContentSortTitle}}}, []string{"Mirror", "Nostalghia", "Solaris", "Stalker"}, 4},
+			{"every status but the trash", editor, entity.ContentQuery{Types: films, Statuses: entity.ContentStatuses, Sort: []entity.ContentSort{{Field: entity.ContentSortTitle}}},
+				[]string{"Ivan", "Mirror", "Nostalghia", "Solaris", "Stalker"}, 5},
+			{"an unknown status", editor, entity.ContentQuery{Types: films, Statuses: []entity.ContentStatus{"deleted"}}, nil, 0},
 		} {
 			got, total, err := nodes.ContentIDs(c.ctx, c.q)
 			if err != nil {

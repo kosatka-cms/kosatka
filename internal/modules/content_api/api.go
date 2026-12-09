@@ -57,10 +57,15 @@ type reader struct {
 	Settings Settings
 }
 
-// options - the content represented for rd at the request's site.
+// options - the content represented for rd at the request's site: its
+// unpublished content too for a token that reads it.
 func (rd reader) options(r *http.Request) modulekit.RepresentOptions {
-	return modulekit.RepresentOptions{BaseURL: modulekit.PublicBaseURL(r), User: rd.User, Exclude: rd.Settings.Exclude}
+	return modulekit.RepresentOptions{BaseURL: modulekit.PublicBaseURL(r), User: rd.User, Unpublished: rd.unpublished(), Exclude: rd.Settings.Exclude}
 }
+
+// unpublished - whether rd reads its account's unpublished content too
+// (its token's Unpublished).
+func (rd reader) unpublished() bool { return rd.Token != nil && rd.Token.Unpublished }
 
 // limiters - the rate limiters, one a rate (requests a minute), made as
 // a rate is first asked for: a token and a guest's address of the same

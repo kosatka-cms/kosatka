@@ -75,6 +75,11 @@ func RateLimit(v int) predicate.ContentAPIToken {
 	return predicate.ContentAPIToken(sql.FieldEQ(FieldRateLimit, v))
 }
 
+// Unpublished applies equality check predicate on the "unpublished" field. It's identical to UnpublishedEQ.
+func Unpublished(v bool) predicate.ContentAPIToken {
+	return predicate.ContentAPIToken(sql.FieldEQ(FieldUnpublished, v))
+}
+
 // CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
 func CreatedBy(v int) predicate.ContentAPIToken {
 	return predicate.ContentAPIToken(sql.FieldEQ(FieldCreatedBy, v))
@@ -348,6 +353,16 @@ func RateLimitLT(v int) predicate.ContentAPIToken {
 // RateLimitLTE applies the LTE predicate on the "rate_limit" field.
 func RateLimitLTE(v int) predicate.ContentAPIToken {
 	return predicate.ContentAPIToken(sql.FieldLTE(FieldRateLimit, v))
+}
+
+// UnpublishedEQ applies the EQ predicate on the "unpublished" field.
+func UnpublishedEQ(v bool) predicate.ContentAPIToken {
+	return predicate.ContentAPIToken(sql.FieldEQ(FieldUnpublished, v))
+}
+
+// UnpublishedNEQ applies the NEQ predicate on the "unpublished" field.
+func UnpublishedNEQ(v bool) predicate.ContentAPIToken {
+	return predicate.ContentAPIToken(sql.FieldNEQ(FieldUnpublished, v))
 }
 
 // CreatedByEQ applies the EQ predicate on the "created_by" field.

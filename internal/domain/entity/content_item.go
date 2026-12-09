@@ -41,6 +41,10 @@ type ContentItem struct {
 	URL      string `json:"url"`
 	Path     string `json:"path"`
 	Langcode string `json:"langcode"`
+	// Status - published, a draft or on moderation: other than published
+	// only for a visitor who may view it, asked for (RepresentOptions'
+	// Unpublished).
+	Status ContentStatus `json:"status"`
 	// Created, Updated - in the site's time zone.
 	Created time.Time `json:"created"`
 	Updated time.Time `json:"updated"`

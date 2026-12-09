@@ -293,6 +293,7 @@ package modulekit
 		field URL string
 		field Path string
 		field Langcode string
+		field Status internal/domain/entity.ContentStatus
 		field Created time.Time
 		field Updated time.Time
 		field Promote bool
@@ -302,6 +303,7 @@ package modulekit
 		field Fields map[string]any
 	type ContentQuery = internal/domain/entity.ContentQuery
 		field Types []string
+		field Statuses []internal/domain/entity.ContentStatus
 		field IDs []int
 		field TermIDs []int
 		field AuthorID int
@@ -333,6 +335,11 @@ package modulekit
 	const modulekit.ContentSortID internal/domain/entity.ContentSortField
 	const modulekit.ContentSortTitle internal/domain/entity.ContentSortField
 	const modulekit.ContentSortUpdated internal/domain/entity.ContentSortField
+	type ContentStatus = internal/domain/entity.ContentStatus
+	const modulekit.ContentStatusDraft internal/domain/entity.ContentStatus
+	const modulekit.ContentStatusModeration internal/domain/entity.ContentStatus
+	const modulekit.ContentStatusPublished internal/domain/entity.ContentStatus
+	var modulekit.ContentStatuses []internal/domain/entity.ContentStatus
 	type ContentType = internal/domain/entity.ContentType
 		method ToString() string
 	type ContentTypeDef = internal/domain/entity.ContentTypeDef
@@ -1010,6 +1017,7 @@ package modulekit
 	type RepresentOptions = internal/domain/service.RepresentOptions
 		field BaseURL string
 		field User *internal/domain/entity.User
+		field Unpublished bool
 		field Lang string
 		field Exclude map[string][]string
 	const modulekit.RequestLanguageKey untyped string

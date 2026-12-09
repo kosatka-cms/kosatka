@@ -59,6 +59,20 @@ func (_c *ContentAPITokenCreate) SetNillableRateLimit(v *int) *ContentAPITokenCr
 	return _c
 }
 
+// SetUnpublished sets the "unpublished" field.
+func (_c *ContentAPITokenCreate) SetUnpublished(v bool) *ContentAPITokenCreate {
+	_c.mutation.SetUnpublished(v)
+	return _c
+}
+
+// SetNillableUnpublished sets the "unpublished" field if the given value is not nil.
+func (_c *ContentAPITokenCreate) SetNillableUnpublished(v *bool) *ContentAPITokenCreate {
+	if v != nil {
+		_c.SetUnpublished(*v)
+	}
+	return _c
+}
+
 // SetCreatedBy sets the "created_by" field.
 func (_c *ContentAPITokenCreate) SetCreatedBy(v int) *ContentAPITokenCreate {
 	_c.mutation.SetCreatedBy(v)
@@ -176,6 +190,10 @@ func (_c *ContentAPITokenCreate) defaults() {
 		v := contentapitoken.DefaultRateLimit
 		_c.mutation.SetRateLimit(v)
 	}
+	if _, ok := _c.mutation.Unpublished(); !ok {
+		v := contentapitoken.DefaultUnpublished
+		_c.mutation.SetUnpublished(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -204,6 +222,9 @@ func (_c *ContentAPITokenCreate) check() error {
 	}
 	if _, ok := _c.mutation.RateLimit(); !ok {
 		return &ValidationError{Name: "rate_limit", err: errors.New(`generated: missing required field "ContentAPIToken.rate_limit"`)}
+	}
+	if _, ok := _c.mutation.Unpublished(); !ok {
+		return &ValidationError{Name: "unpublished", err: errors.New(`generated: missing required field "ContentAPIToken.unpublished"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`generated: missing required field "ContentAPIToken.created_at"`)}
@@ -258,6 +279,10 @@ func (_c *ContentAPITokenCreate) createSpec() (*ContentAPIToken, *sqlgraph.Creat
 	if value, ok := _c.mutation.RateLimit(); ok {
 		_spec.SetField(contentapitoken.FieldRateLimit, field.TypeInt, value)
 		_node.RateLimit = value
+	}
+	if value, ok := _c.mutation.Unpublished(); ok {
+		_spec.SetField(contentapitoken.FieldUnpublished, field.TypeBool, value)
+		_node.Unpublished = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(contentapitoken.FieldCreatedAt, field.TypeTime, value)

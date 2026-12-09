@@ -184,6 +184,9 @@ type (
 	// ContentQuery - which content items a list holds and in what order
 	// (ContentRepresenter.Query).
 	ContentQuery = entity.ContentQuery
+	// ContentStatus - a content item's status (ContentItem.Status,
+	// ContentQuery.Statuses).
+	ContentStatus = entity.ContentStatus
 	// ContentSort - a criterion of a list's order.
 	ContentSort = entity.ContentSort
 	// ContentSortField - what a list is sorted by.
@@ -208,6 +211,17 @@ const (
 
 // ContentSortFields - every ContentSortField.
 var ContentSortFields = entity.ContentSortFields
+
+// The content items' statuses: published (not on moderation), a draft,
+// on moderation.
+const (
+	ContentStatusPublished  = entity.ContentStatusPublished
+	ContentStatusDraft      = entity.ContentStatusDraft
+	ContentStatusModeration = entity.ContentStatusModeration
+)
+
+// ContentStatuses - every ContentStatus.
+var ContentStatuses = entity.ContentStatuses
 
 // The JSON Schemas of the content as data (ContentSchemas): a content
 // type's item is ContentSchemaPrefix+its machine name, a field set's
