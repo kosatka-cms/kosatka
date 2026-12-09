@@ -89,8 +89,9 @@ func (r NodeRepository) PageSEO(ctx context.Context, nodeID int) (entity.PageSEO
 	return dao.ToPageSeoEntity(row), nil
 }
 
-// ByIDs - the nodes among ids that exist, by ID: their own columns, no
-// edges.
+// ByIDs - the nodes among ids that exist, by ID: their own columns that
+// say who may view them (status, view roles, the trash, the author's
+// ID), no edges.
 func (r NodeRepository) ByIDs(ctx context.Context, ids []int) (map[int]entity.Node, error) {
 	out := make(map[int]entity.Node, len(ids))
 	if len(ids) == 0 {
@@ -98,17 +99,15 @@ func (r NodeRepository) ByIDs(ctx context.Context, ids []int) (map[int]entity.No
 	}
 	rows, err := GetClient(ctx, r.client).Node.Query().
 		Where(node.IDIn(ids...)).
-		Select(node.FieldID, node.FieldType, node.FieldTitle, node.FieldSlug, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldLangcode, node.FieldCreatedBy).
+		Select(node.FieldID, node.FieldType, node.FieldTitle, node.FieldSlug, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldLangcode,
+			node.FieldViewRoles, node.FieldDeletedAt, node.FieldCreatedBy).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("nodes by id: %w", err)
 	}
 	for _, row := range rows {
-		n := entity.Node{ID: row.ID, Type: entity.ContentType(row.Type), Title: row.Title, Slug: row.Slug, Status: row.Status, OnModeration: row.OnModeration, Langcode: row.Langcode,
-			CreatedBy: entity.User{ID: row.CreatedBy}}
-		if row.ParentID != nil {
-			n.ParentID = *row.ParentID
-		}
+		n := dao.ToNodeEntity(row)
+		n.CreatedBy = entity.User{ID: row.CreatedBy}
 		out[row.ID] = n
 	}
 	return out, nil

@@ -53,7 +53,11 @@ type MenuTreeItem struct {
 	// NodeID - the content item a link to content leads to (0 - none):
 	// on a page in another language, to its translation
 	// (LocalizeMenuTree).
-	NodeID      int
+	NodeID int
+	// LinkType - what the link leads to; TargetID - its content item's,
+	// term's or View's ID (0 - an address).
+	LinkType    entity.MenuLinkType
+	TargetID    int
 	Broken      bool
 	First       bool
 	Last        bool
@@ -438,15 +442,22 @@ func (s *DefaultMenuService) buildMenuTree(links entity.MenuLinkDefs, urls map[i
 		}
 		url, ok := urls[l.ID]
 		children := s.buildMenuTree(links, urls, &l.ID)
-		nodeID := 0
-		if l.LinkType == entity.MenuLinkNode && l.LinkNodeID != nil {
-			nodeID = *l.LinkNodeID
+		nodeID, targetID := 0, 0
+		switch {
+		case l.LinkType == entity.MenuLinkNode && l.LinkNodeID != nil:
+			nodeID, targetID = *l.LinkNodeID, *l.LinkNodeID
+		case l.LinkType == entity.MenuLinkTerm && l.LinkTermID != nil:
+			targetID = *l.LinkTermID
+		case l.LinkType == entity.MenuLinkView && l.LinkViewID != nil:
+			targetID = *l.LinkViewID
 		}
 		items = append(items, MenuTreeItem{
 			ID:          l.ID,
 			Title:       l.Title,
 			URL:         url,
 			NodeID:      nodeID,
+			LinkType:    l.LinkType,
+			TargetID:    targetID,
 			Broken:      !ok,
 			HasChildren: len(children) > 0,
 			Children:    children,

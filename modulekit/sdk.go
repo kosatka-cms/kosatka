@@ -168,6 +168,19 @@ type (
 	// SchemaType - a content type or a field set and its fields given,
 	// for ContentSchemas.
 	SchemaType = service.SchemaType
+	// ItemVocabulary - a taxonomy vocabulary as data.
+	ItemVocabulary = entity.ItemVocabulary
+	// ItemTaxonomyTerm - a taxonomy term as data: its place in its
+	// vocabulary's tree, its page.
+	ItemTaxonomyTerm = entity.ItemTaxonomyTerm
+	// ItemMenu - a menu as data (no links).
+	ItemMenu = entity.ItemMenu
+	// ItemMenuTree - a menu and its links' tree.
+	ItemMenuTree = entity.ItemMenuTree
+	// ItemMenuLink - a menu's link, the links under it.
+	ItemMenuLink = entity.ItemMenuLink
+	// ItemMenuTarget - what a menu link leads to (MenuTarget*).
+	ItemMenuTarget = entity.ItemMenuTarget
 	// ContentQuery - which content items a list holds and in what order
 	// (ContentRepresenter.Query).
 	ContentQuery = entity.ContentQuery
@@ -185,6 +198,14 @@ const (
 	ContentSortID      = entity.ContentSortID
 )
 
+// What a menu link leads to (ItemMenuTarget.Type).
+const (
+	MenuTargetContent = entity.MenuTargetContent
+	MenuTargetTerm    = entity.MenuTargetTerm
+	MenuTargetView    = entity.MenuTargetView
+	MenuTargetURL     = entity.MenuTargetURL
+)
+
 // ContentSortFields - every ContentSortField.
 var ContentSortFields = entity.ContentSortFields
 
@@ -194,6 +215,18 @@ var ContentSortFields = entity.ContentSortFields
 const (
 	ContentSchemaPrefix = service.ContentSchemaPrefix
 	BlockSchemaPrefix   = service.BlockSchemaPrefix
+)
+
+// The JSON Schemas of the taxonomy and the menus as data (ContentSchemas
+// gives them too): ItemVocabulary, ItemTaxonomyTerm, ItemMenu,
+// ItemMenuTree, ItemMenuLink, ItemMenuTarget.
+const (
+	SchemaVocabulary   = service.SchemaVocabulary
+	SchemaTaxonomyTerm = service.SchemaTaxonomyTerm
+	SchemaMenu         = service.SchemaMenu
+	SchemaMenuTree     = service.SchemaMenuTree
+	SchemaMenuLink     = service.SchemaMenuLink
+	SchemaMenuTarget   = service.SchemaMenuTarget
 )
 
 // ContentSchemas - the JSON Schemas (draft 2020-12, as OpenAPI 3.1 takes

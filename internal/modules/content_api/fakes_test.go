@@ -2,6 +2,7 @@ package contentapi
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"time"
 
@@ -154,6 +155,54 @@ func (f *fakeContent) Query(ctx context.Context, q modulekit.ContentQuery, opts 
 		items = append(items, item)
 	}
 	return items, f.total, nil
+}
+
+// The taxonomy as data: vocabulary 2 of 250 terms (term i - ID 100+i), the
+// term 101; the menu "main" (a guest - without the link to content 8).
+func (f *fakeContent) Vocabularies(context.Context) ([]modulekit.ItemVocabulary, error) {
+	return []modulekit.ItemVocabulary{{ID: 2, Name: "Heroes", TermPages: true}}, nil
+}
+
+func (f *fakeContent) Terms(_ context.Context, id int, opts modulekit.RepresentOptions) ([]modulekit.ItemTaxonomyTerm, error) {
+	f.last = opts
+	if id != 2 {
+		return nil, modulekit.ErrEntityNotFound
+	}
+	terms := make([]modulekit.ItemTaxonomyTerm, 250)
+	for i := range terms {
+		terms[i] = modulekit.ItemTaxonomyTerm{ID: 100 + i, Vocabulary: 2, Name: fmt.Sprintf("term %d", i)}
+	}
+	return terms, nil
+}
+
+func (f *fakeContent) Term(_ context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ItemTaxonomyTerm, error) {
+	f.last = opts
+	if id != 101 {
+		return modulekit.ItemTaxonomyTerm{}, modulekit.ErrEntityNotFound
+	}
+	name := "Marvel"
+	if opts.Lang == "de" {
+		name = "Marvel (de)"
+	}
+	return modulekit.ItemTaxonomyTerm{ID: 101, Vocabulary: 2, Name: name}, nil
+}
+
+func (f *fakeContent) Menus(context.Context) ([]modulekit.ItemMenu, error) {
+	return []modulekit.ItemMenu{{Name: "main", Label: "Main"}}, nil
+}
+
+func (f *fakeContent) Menu(_ context.Context, name string, opts modulekit.RepresentOptions) (modulekit.ItemMenuTree, error) {
+	f.last = opts
+	if name != "main" {
+		return modulekit.ItemMenuTree{}, modulekit.ErrEntityNotFound
+	}
+	id := 7
+	links := []modulekit.ItemMenuLink{{ID: 1, Title: "Whale", Target: modulekit.ItemMenuTarget{Type: modulekit.MenuTargetContent, ID: &id}, Children: []modulekit.ItemMenuLink{}}}
+	if opts.User != nil {
+		id8 := 8
+		links = append(links, modulekit.ItemMenuLink{ID: 2, Title: "Memo", Target: modulekit.ItemMenuTarget{Type: modulekit.MenuTargetContent, ID: &id8}, Children: []modulekit.ItemMenuLink{}})
+	}
+	return modulekit.ItemMenuTree{ItemMenu: modulekit.ItemMenu{Name: "main", Label: "Main"}, Items: links}, nil
 }
 
 // fakeTypes - a content type "film" (its fields: a body, a group, a cast)

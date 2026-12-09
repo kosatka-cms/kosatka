@@ -120,6 +120,20 @@ type ContentRepresenter interface {
 	// limit and offset aside). What the visitor may not view is in
 	// neither.
 	Query(ctx context.Context, q ContentQuery, opts RepresentOptions) ([]ContentItem, int, error)
+	// Vocabularies - the taxonomy vocabularies, by their weight.
+	Vocabularies(ctx context.Context) ([]ItemVocabulary, error)
+	// Terms - a vocabulary's terms in its tree's order (each followed by
+	// those under it), in opts.Lang; a missing vocabulary -
+	// ErrEntityNotFound.
+	Terms(ctx context.Context, vocabularyID int, opts RepresentOptions) ([]ItemTaxonomyTerm, error)
+	// Term - a term, as Terms gives it; a missing one - ErrEntityNotFound.
+	Term(ctx context.Context, id int, opts RepresentOptions) (ItemTaxonomyTerm, error)
+	// Menus - the menus (no links).
+	Menus(ctx context.Context) ([]ItemMenu, error)
+	// Menu - a menu and its links' tree as its pages show it in
+	// opts.Lang, without its links to content opts' visitor may not view
+	// (nor those under them); a missing menu - ErrEntityNotFound.
+	Menu(ctx context.Context, name string, opts RepresentOptions) (ItemMenuTree, error)
 }
 
 // ImageStyleService - the image styles (Deps.ImageStyles).

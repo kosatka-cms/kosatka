@@ -31,6 +31,10 @@ type RepresentOptions struct {
 	// User - whose eyes: the content they may view, the e-mail addresses
 	// hidden from harvesters shown to them (nil - a guest's).
 	User *entity.User
+	// Lang - the language of what has none of its own: the terms' names
+	// and descriptions, the menus' titles and links ("" - the site's
+	// default); a content item is in its own.
+	Lang string
 	// Exclude - the fields left out, by type: a content type's machine
 	// name, or a field set's (the type of a blocks field's items) - the
 	// machine names of its fields that aren't given. A field left out
@@ -106,6 +110,19 @@ type ContentRepresentationDeps struct {
 	// SEO - the page titles and descriptions of the SEO templates; nil -
 	// the items' own.
 	SEO *SEOService
+	// Taxonomy - the vocabularies and their terms.
+	Taxonomy interface {
+		Vocabularies(ctx context.Context) (entity.TaxonomyVocabularies, error)
+		VocabularyByID(ctx context.Context, id int) (*entity.TaxonomyVocabulary, error)
+		TermByID(ctx context.Context, id int) (*entity.TaxonomyTerm, error)
+		TermsByVocabularyID(ctx context.Context, vocabularyID int) (entity.TaxonomyTerms, error)
+	}
+	// Menus - the menus and their links' trees, as the site's pages show
+	// them.
+	Menus interface {
+		Menus(ctx context.Context) (entity.MenuDefs, error)
+		ResolvedTree(ctx context.Context, machineName string) ([]MenuTreeItem, error)
+	}
 }
 
 // ContentRepresentation - the content representation (see above).

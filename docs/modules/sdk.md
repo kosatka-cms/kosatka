@@ -214,6 +214,25 @@ if modulekit.IsNotFound(err) {
   modulekit.ContentSortTitle}`, `Desc` - descending; none - the newest
   first). What the visitor may not view is left out by the query
   itself, so the count is theirs too.
+- `Vocabularies(ctx)` - the taxonomy vocabularies (`ItemVocabulary`:
+  `ID`, `Name`, `Description`, `TermPages` - whether their terms have
+  pages). `Terms(ctx, vocabularyID, opts)` - a vocabulary's terms
+  (`ItemTaxonomyTerm`) in its tree's order: each followed by those under
+  it, siblings by weight, then by name; `Parent` (nil - a root term) and
+  `Depth` place each in the tree, `URL` and `Path` are its page's (nil -
+  none), `Description` is HTML with absolute addresses. `Term(ctx, id,
+  opts)` - one term. In `opts.Lang` (`""` - the site's default
+  language): the names translated, the addresses under its prefix.
+- `Menus(ctx)` - the menus (`ItemMenu`: `Name` - the machine name,
+  `Label`, `Description`). `Menu(ctx, name, opts)` - a menu and its
+  links' tree (`ItemMenuTree`): its enabled links as the site's pages
+  show them in `opts.Lang`, without the links to content `opts.User`
+  may not view, or that is gone, nor those under them. An
+  `ItemMenuLink` has `Title`, `URL` (absolute, or another site's as
+  entered), `Path` (nil - another site's, or none), `Target` - what it
+  leads to (`Type`: `MenuTargetContent`, `MenuTargetTerm`,
+  `MenuTargetView` with an `ID`, or `MenuTargetURL`), and `Children`.
+  A missing vocabulary, term or menu is `ErrEntityNotFound`.
 - **Access is the site's.** An item the visitor may not view - a draft,
   one restricted to roles they don't have, one in the trash - is
   `ErrEntityNotFound`, as a missing one; `Nodes` leaves it out. So is a
@@ -276,7 +295,9 @@ value objects they use (`Text`, `Date`, `Option`, `Term`, `Reference`,
 `Image`, `ImageStyle`, `File`, `Link`, `User`, `Meta`), by name. A
 content type's item is `Content.<type>`, a field set's
 `Block.<set>`; each field is typed by its field type, a list or
-nullable as `ManyValues` says. A schema names another as `ref` and its
+nullable as `ManyValues` says. The taxonomy's and the menus' are there
+too: `SchemaVocabulary`, `SchemaTaxonomyTerm`, `SchemaMenu`,
+`SchemaMenuTree`, `SchemaMenuLink`, `SchemaMenuTarget`. A schema names another as `ref` and its
 name - `#/components/schemas/` in an OpenAPI document. The content API
 builds its OpenAPI document on it; so can a module giving content in
 the same shape.

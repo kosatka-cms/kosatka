@@ -14,9 +14,11 @@ import (
 // represented (representFieldTypes): a new field type needs both
 // (TestContentSchemaFieldTypes).
 
-// The schemas' names (ContentSchemas): the field values' objects; a
-// content type's item is ContentSchemaPrefix+its machine name, a field
-// set's item BlockSchemaPrefix+its.
+// The schemas' names (ContentSchemas): the field values' objects, the
+// taxonomy's and the menus' (entity.ItemVocabulary, ItemTaxonomyTerm,
+// ItemMenu, ItemMenuTree…); a content type's item is
+// ContentSchemaPrefix+its machine name, a field set's item
+// BlockSchemaPrefix+its.
 const (
 	SchemaText          = "Text"
 	SchemaDate          = "Date"
@@ -29,6 +31,12 @@ const (
 	SchemaLink          = "Link"
 	SchemaUser          = "User"
 	SchemaMeta          = "Meta"
+	SchemaVocabulary    = "Vocabulary"
+	SchemaTaxonomyTerm  = "TaxonomyTerm"
+	SchemaMenu          = "Menu"
+	SchemaMenuTree      = "MenuTree"
+	SchemaMenuLink      = "MenuLink"
+	SchemaMenuTarget    = "MenuTarget"
 	ContentSchemaPrefix = "Content."
 	BlockSchemaPrefix   = "Block."
 )
@@ -215,6 +223,32 @@ func valueSchemas(to func(string) map[string]any) map[string]any {
 		SchemaLink: object(map[string]any{"url": uri, "title": str}),
 		SchemaUser: described(object(map[string]any{"id": integer, "name": str, "url": uri}), "An account: its name and its profile's address."),
 		SchemaMeta: described(object(map[string]any{"title": str, "description": str}), "The page's title and description, the SEO templates applied."),
+		SchemaVocabulary: described(object(map[string]any{"id": integer, "name": str, "description": str,
+			"term_pages": described(map[string]any{"type": "boolean"}, "Whether its terms have pages on the site.")}),
+			"A taxonomy vocabulary."),
+		SchemaTaxonomyTerm: described(object(map[string]any{
+			"id": integer, "vocabulary": described(integer, "Its vocabulary's ID."), "name": str,
+			"description": described(str, "HTML, its addresses absolute; empty - none."),
+			"url":         map[string]any{"type": []any{"string", "null"}, "format": "uri", "description": "Its page; null - its vocabulary's terms have none."},
+			"path":        map[string]any{"type": []any{"string", "null"}},
+			"parent":      described(map[string]any{"type": []any{"integer", "null"}}, "The term it is under; null - a root term."),
+			"depth":       described(integer, "Its parents: 0 - a root term."),
+			"weight":      described(integer, "Its order among its siblings."),
+		}), "A taxonomy term, in the language asked for."),
+		SchemaMenu: described(object(map[string]any{"name": described(str, "The machine name."), "label": str, "description": str}), "A menu."),
+		SchemaMenuTree: described(object(map[string]any{"name": str, "label": str, "description": str,
+			"items": map[string]any{"type": "array", "items": to(SchemaMenuLink)}}), "A menu and its links' tree."),
+		SchemaMenuLink: described(object(map[string]any{
+			"id": integer, "title": str,
+			"url":      map[string]any{"type": []any{"string", "null"}, "description": "The absolute address, or one elsewhere as entered; null - its term or View is gone."},
+			"path":     map[string]any{"type": []any{"string", "null"}, "description": "Its path on the site; null - an address elsewhere, or none."},
+			"target":   to(SchemaMenuTarget),
+			"children": map[string]any{"type": "array", "items": to(SchemaMenuLink)},
+		}), "A menu's link, the links under it."),
+		SchemaMenuTarget: described(object(map[string]any{
+			"type": map[string]any{"enum": []any{entity.MenuTargetContent, entity.MenuTargetTerm, entity.MenuTargetView, entity.MenuTargetURL}},
+			"id":   described(map[string]any{"type": []any{"integer", "null"}}, "The content item's, term's or View's ID; null - an address."),
+		}), "What a menu link leads to."),
 	}
 }
 

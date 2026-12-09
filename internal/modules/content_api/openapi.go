@@ -14,13 +14,42 @@ import (
 // The API's OpenAPI document (3.1): its addresses, parameters, answers
 // and errors, and the content's schemas - each content type's item with
 // its fields typed (modulekit.ContentSchemas) - of the types a reader
-// may view, the fields given. GET /api/v1/openapi.json gives it to a
+// may view, the fields given; the taxonomy's and the menus'. GET /api/v1/openapi.json gives it to a
 // reader of the API; the module's reference page (Swagger UI) shows it
 // to an administrator. Every GET address of the API is in it
 // (TestOpenAPIPaths).
 
 // schemaRef - how the document names a schema of its own.
 const schemaRef = "#/components/schemas/"
+
+// The document's sections (its tags), in the order Swagger UI shows
+// them; pathTags - each address's.
+const (
+	tagContent  = "Content"
+	tagTaxonomy = "Taxonomy"
+	tagMenus    = "Menus"
+	tagAPI      = "API"
+)
+
+var docTags = []any{
+	map[string]any{"name": tagContent, "description": "Content items, lists of them, the content types and their fields."},
+	map[string]any{"name": tagTaxonomy, "description": "The taxonomy vocabularies and their terms."},
+	map[string]any{"name": tagMenus, "description": "The menus and their links."},
+	map[string]any{"name": tagAPI, "description": "This description of the API."},
+}
+
+var pathTags = map[string]string{
+	"/content":                 tagContent,
+	"/content/{id}":            tagContent,
+	"/content/by-path":         tagContent,
+	"/types":                   tagContent,
+	"/vocabularies":            tagTaxonomy,
+	"/vocabularies/{id}/terms": tagTaxonomy,
+	"/terms/{id}":              tagTaxonomy,
+	"/menus":                   tagMenus,
+	"/menus/{name}":            tagMenus,
+	"/openapi.json":            tagAPI,
+}
 
 // OpenAPI answers GET /api/v1/openapi.json: the document itself (not in
 // {"data"}: tools read it as it is).
@@ -47,14 +76,14 @@ func (a *API) document(ctx context.Context, base string, rd reader) (map[string]
 	schemas := modulekit.ContentSchemas(types, sets, schemaRef)
 	schemas["Content"] = contentSchema(types)
 	schemas["ListMeta"] = described(object(map[string]any{
-		"page":     map[string]any{"type": "integer"},
-		"per_page": map[string]any{"type": "integer"},
-		"total":    described(map[string]any{"type": "integer"}, "The items of the list in all."),
-		"pages":    map[string]any{"type": "integer"},
-	}, nil), "Where the page is in the list.")
+		"limit":  described(map[string]any{"type": "integer"}, "The items asked for."),
+		"offset": described(map[string]any{"type": "integer"}, "The items skipped."),
+		"count":  described(map[string]any{"type": "integer"}, "The items given: limit, or fewer at the list's end."),
+		"total":  described(map[string]any{"type": "integer"}, "The items of the whole list."),
+	}, nil), "Where the part is in the list.")
 	uriOrNull := map[string]any{"type": []any{"string", "null"}, "format": "uri"}
 	schemas["ListLinks"] = described(object(map[string]any{"next": uriOrNull, "prev": uriOrNull}, nil),
-		"The next and the previous page's addresses; null - none.")
+		"The next and the previous part's addresses, as many items each; null - none.")
 	names := make([]string, 0, len(types))
 	for _, t := range types {
 		names = append(names, t.Def.MachineName)
@@ -92,6 +121,7 @@ func (a *API) document(ctx context.Context, base string, rd reader) (map[string]
 				"This document has the content types and fields its reader may view.",
 		},
 		"servers":  []any{map[string]any{"url": strings.TrimSuffix(base, "/") + strings.TrimSuffix(manifest.APIPath, "/")}},
+		"tags":     docTags,
 		"security": security,
 		"paths":    paths(names),
 		"components": map[string]any{
@@ -126,11 +156,44 @@ func contentSchema(types []modulekit.SchemaType) map[string]any {
 	return map[string]any{"oneOf": of, "discriminator": map[string]any{"propertyName": "type", "mapping": mapping}}
 }
 
-// paths - the API's addresses: the operations and their answers; types -
-// the content types the reader may view.
+// paths - the API's addresses: the operations and their answers, each in
+// its section (pathTags); types - the content types the reader may view.
 func paths(types []string) map[string]any {
+	out := operations(types)
+	for path, item := range out {
+		item.(map[string]any)["get"].(map[string]any)["tags"] = []any{pathTags[path]}
+	}
+	return out
+}
+
+// operations - the API's addresses and their operations.
+func operations(types []string) map[string]any {
 	content := []string{"Unauthorized", "NotFound", "RateLimited", "Maintenance", "Internal"}
+	badOrMissing := append([]string{"BadRequest"}, content...)
+	listed := []string{"Unauthorized", "RateLimited", "Maintenance", "Internal"}
+	lang := langcodeParam()
+	pathID := func(description string) map[string]any {
+		return map[string]any{"name": "id", "in": "path", "required": true, "description": description,
+			"schema": map[string]any{"type": "integer", "minimum": 1}}
+	}
 	return map[string]any{
+		"/vocabularies": map[string]any{"get": operation("listVocabularies", "The taxonomy vocabularies",
+			"The vocabularies, by their weight.", nil, map[string]any{"type": "array", "items": ref(modulekit.SchemaVocabulary)}, listed...)},
+		"/vocabularies/{id}/terms": map[string]any{"get": listBody(operation("listTerms", "A vocabulary's terms",
+			"The vocabulary's terms in its tree's order: each followed by the terms under it (parent, depth), siblings by weight, then by name; a part of them. "+
+				"Names, descriptions and addresses in the language asked for.",
+			append([]any{pathID("The vocabulary's ID.")}, append([]any{lang}, limitOffsetParams(DefaultTermsLimit, MaxTermsLimit)...)...),
+			nil, badOrMissing...), ref(modulekit.SchemaTaxonomyTerm))},
+		"/terms/{id}": map[string]any{"get": operation("getTerm", "A taxonomy term",
+			"The term in the language asked for, its depth in its vocabulary's tree.",
+			[]any{pathID("The term's ID."), lang}, ref(modulekit.SchemaTaxonomyTerm), badOrMissing...)},
+		"/menus": map[string]any{"get": operation("listMenus", "The menus",
+			"The menus, without their links.", nil, map[string]any{"type": "array", "items": ref(modulekit.SchemaMenu)}, listed...)},
+		"/menus/{name}": map[string]any{"get": operation("getMenu", "A menu and its links",
+			"The menu's enabled links as the site's pages show them in the language asked for, a tree; "+
+				"without the links to content the reader may not view, nor the links under them.",
+			[]any{map[string]any{"name": "name", "in": "path", "required": true, "description": "The menu's machine name.", "schema": str(), "example": "main"}, lang},
+			ref(modulekit.SchemaMenuTree), badOrMissing...)},
 		"/content": map[string]any{"get": listOperation(types)},
 		"/types": map[string]any{"get": operation("listTypes", "The content types",
 			"The content types the reader may view and their fields, in their order: what a content item's fields hold.",
@@ -142,7 +205,7 @@ func paths(types []string) map[string]any {
 		"/content/by-path": map[string]any{"get": operation("getContentByPath", "A content item by its page's address",
 			"The content item whose page is at path: its path (/news/an-article, with a language's prefix too), /node/<id>, or the page's full address.",
 			[]any{map[string]any{"name": "path", "in": "query", "required": true, "schema": str(), "example": "/news/an-article"}},
-			ref("Content"), append([]string{"BadRequest"}, content...)...)},
+			ref("Content"), badOrMissing...)},
 		"/openapi.json": map[string]any{"get": map[string]any{
 			"operationId": "getOpenAPI", "summary": "This document",
 			"description": "The OpenAPI document of the API for the reader: the content types and fields they may view. Not in data.",
@@ -179,7 +242,7 @@ func operation(id, summary, description string, params []any, data map[string]an
 }
 
 // listOperation - GET /content: its parameters (listParams, the reader's
-// types) and a page of the list.
+// types) and a part of the list.
 func listOperation(types []string) map[string]any {
 	typeName := str()
 	if len(types) > 0 {
@@ -206,7 +269,7 @@ func listOperation(types []string) map[string]any {
 	updated["example"] = "2026-12-01T10:00:00Z"
 	params := []any{
 		list("type", "Of these content types (GET /types); none - of every one.", typeName),
-		list("ids", fmt.Sprintf("These items only, at most %d.", MaxPerPage), id),
+		list("ids", fmt.Sprintf("These items only, at most %d.", MaxLimit), id),
 		list("term", "With any of these taxonomy terms.", id),
 		param("author", "By this account.", id),
 		param("langcode", "In this language.", str()),
@@ -214,19 +277,48 @@ func listOperation(types []string) map[string]any {
 		param("sticky", "Sticky at the top of lists, or not.", map[string]any{"type": "boolean"}),
 		updated,
 		list("sort", "The order: by the first criterion, then the next; with - descending. Default: -created.", map[string]any{"type": "string", "enum": sorts}),
-		param("page", "The page, from 1.", map[string]any{"type": "integer", "minimum": 1, "default": 1}),
-		param("per_page", "Items on a page.", map[string]any{"type": "integer", "minimum": 1, "maximum": MaxPerPage, "default": DefaultPerPage}),
 	}
+	params = append(params, limitOffsetParams(DefaultLimit, MaxLimit)...)
 	op := operation("listContent", "A list of content",
-		"The published content the reader may view, of every content type or those asked for, narrowed by the parameters, sorted, a page of it. "+
-			"total counts it all; links.next is null on the last page.",
+		"The published content the reader may view, of every content type or those asked for, narrowed by the parameters, sorted, a part of it. "+
+			"total counts it all; links.next is null at its end.",
 		params, nil, "BadRequest", "Unauthorized", "RateLimited", "Maintenance", "Internal")
-	page := object(map[string]any{
-		"data":  map[string]any{"type": "array", "items": ref("Content")},
+	return listBody(op, ref("Content"))
+}
+
+// langcodeParam - the language asked for: one of the site's.
+func langcodeParam() map[string]any {
+	schema := str()
+	if codes := siteLanguages(); len(codes) > 0 {
+		enum := make([]any, 0, len(codes))
+		for _, c := range codes {
+			enum = append(enum, c)
+		}
+		schema = map[string]any{"type": "string", "enum": enum, "default": codes[0]}
+	}
+	return map[string]any{"name": "langcode", "in": "query", "description": "The language: one of the site's; none - its default.", "schema": schema}
+}
+
+// limitOffsetParams - a list's limit (def when none, at most most) and
+// offset.
+func limitOffsetParams(def, most int) []any {
+	return []any{
+		map[string]any{"name": "limit", "in": "query", "description": "The items asked for.",
+			"schema": map[string]any{"type": "integer", "minimum": 1, "maximum": most, "default": def}},
+		map[string]any{"name": "offset", "in": "query", "description": "The items skipped, from the list's start.",
+			"schema": map[string]any{"type": "integer", "minimum": 0, "default": 0}},
+	}
+}
+
+// listBody - op answering with a part of a list of item: data, meta,
+// links.
+func listBody(op map[string]any, item map[string]any) map[string]any {
+	body := object(map[string]any{
+		"data":  map[string]any{"type": "array", "items": item},
 		"meta":  ref("ListMeta"),
 		"links": ref("ListLinks"),
 	}, nil)
-	op["responses"].(map[string]any)["200"].(map[string]any)["content"] = map[string]any{"application/json": map[string]any{"schema": page}}
+	op["responses"].(map[string]any)["200"].(map[string]any)["content"] = map[string]any{"application/json": map[string]any{"schema": body}}
 	return op
 }
 
@@ -251,9 +343,9 @@ func errorResponses() map[string]any {
 		return out
 	}
 	return map[string]any{
-		"BadRequest":   answer("bad_request: a required parameter is missing."),
+		"BadRequest":   answer("bad_request: a parameter is missing or wrong; the message says which."),
 		"Unauthorized": answer("unauthorized: no token, and the site isn't read without one; invalid_token: the token is unknown, revoked or expired, or its account is blocked or deleted."),
-		"NotFound":     answer("not_found: no such content for this reader."),
+		"NotFound":     answer("not_found: no such content for this reader, or no such vocabulary, term or menu."),
 		"RateLimited":  answer("rate_limited: over the reader's rate.", "Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining"),
 		"Maintenance":  answer("maintenance: the site is in maintenance mode.", "Retry-After"),
 		"Internal":     answer("internal: something went wrong on the site."),
