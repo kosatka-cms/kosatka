@@ -2,7 +2,7 @@
 title: Several sites on one server
 description: One engine for any number of sites, each with its own database, files and theme; one command updates them all.
 sidebar:
-  order: 19
+  order: 20
 ---
 
 Kosatka is multisite: one engine on a server serves any number of sites.

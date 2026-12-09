@@ -213,6 +213,11 @@ function verify(secret, headers, body) {
 }
 ```
 
+The guide [Telling other services of changes](../../guides/webhooks.md)
+has whole receivers - in JavaScript, Python, Go and PHP, with and
+without the libraries - and recipes: a post in Telegram through n8n, a
+static site rebuilt by its host's deploy hook, a CDN's cache cleared.
+
 ## Delivery
 
 - **When.** The events are queued in the save's own transaction: a

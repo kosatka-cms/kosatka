@@ -39,13 +39,16 @@ A typical order:
 16. [Content for apps and other sites](./content-api.md) - the content
     as JSON for a frontend of its own, an app or a static site: an
     account and a token for the reader, a preview of drafts.
-17. [Running in production](./production.md) - a server, a web server in
+17. [Telling other services of changes](./webhooks.md) - webhooks: a
+    post in Telegram, a static site rebuilt, a CDN's cache cleared when
+    content is published or changed; checking the requests' signature.
+18. [Running in production](./production.md) - a server, a web server in
     front, updates and backups.
-18. [Monitoring](./monitoring.md) - the site's log and metrics in
+19. [Monitoring](./monitoring.md) - the site's log and metrics in
     Grafana or another monitoring system.
-19. [Several sites on one server](./multisite.md) - one engine for many
+20. [Several sites on one server](./multisite.md) - one engine for many
     sites, each with its own database; one command updates them all.
-20. [Security](./security.md) - what the site protects by itself and
+21. [Security](./security.md) - what the site protects by itself and
     what is up to you.
 
 The look of the site belongs to its [theme](../themes/index.md), and

@@ -185,7 +185,7 @@ Generate the types again when a content type or a field changes.
 
 Answers to a token aren't cached anywhere on the way
 (`Cache-Control: private, no-store`): the reader decides how long to
-keep what it got. Two common ways:
+keep what it got. Three common ways:
 
 - **Render on request, keep for a while.** A frontend rendering pages
   on its server keeps each answer for a minute or more, then asks
@@ -196,6 +196,10 @@ keep what it got. Two common ways:
   Content unpublished or deleted since isn't in that list: compare the
   IDs, or ask for each one by its ID - *404* means it's gone for the
   reader.
+- **Be told.** With the [Webhooks](../modules/builtin/webhooks.md)
+  module the site itself tells the reader - or its host's build - when
+  content is published, changed or deleted: see [Telling other services
+  of changes](./webhooks.md#a-static-site-rebuilt).
 
 A token makes 120 requests a minute by default. A build making more
 needs a rate of its own on its token; it also takes fewer requests
