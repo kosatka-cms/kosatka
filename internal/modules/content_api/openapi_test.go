@@ -33,7 +33,7 @@ func TestOpenAPIPaths(t *testing.T) {
 		}
 	}
 	var documented []string
-	for path := range paths() {
+	for path := range paths(nil) {
 		documented = append(documented, path)
 	}
 	slices.Sort(api)
@@ -81,6 +81,20 @@ func TestOpenAPIDocument(t *testing.T) {
 		t.Errorf("security with guest reading: %v", security)
 	}
 	checkRefs(t, guest.json)
+	list := guest.json["paths"].(map[string]any)["/content"].(map[string]any)["get"].(map[string]any)
+	var params []string
+	for _, p := range list["parameters"].([]any) {
+		p := p.(map[string]any)
+		params = append(params, p["name"].(string))
+		if p["name"] == "type" {
+			if enum := p["schema"].(map[string]any)["items"].(map[string]any)["enum"]; len(enum.([]any)) != 1 || enum.([]any)[0] != "film" {
+				t.Errorf("the list's types for a guest: %v", enum)
+			}
+		}
+	}
+	if !slices.Equal(params, listParams) {
+		t.Errorf("the list's parameters documented %v, taken %v", params, listParams)
+	}
 
 	reader := get(t, mux, "/api/v1/openapi.json", "Bearer "+makeToken(t, svc, 3, 0))
 	if reader.json["components"].(map[string]any)["schemas"].(map[string]any)["Content.memo"] == nil {

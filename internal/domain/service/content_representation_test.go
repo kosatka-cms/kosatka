@@ -84,13 +84,29 @@ func (r reprTerms) TermsByIDs(ctx context.Context, ids []int) (map[int]entity.Ta
 }
 
 // reprSlugs - the content items by their addresses.
-type reprSlugs map[string]entity.Node
+// reprNodes - the items by their addresses (slugs) and a list's IDs
+// (list, total), keeping the list's query asked and its visitor.
+type reprNodes struct {
+	slugs   map[string]entity.Node
+	list    []int
+	total   int
+	query   *entity.ContentQuery
+	visitor *entity.ContentVisitor
+}
 
-func (r reprSlugs) BySlug(_ context.Context, slug string) (*entity.Node, error) {
-	if n, ok := r[slug]; ok {
+func (r *reprNodes) BySlug(_ context.Context, slug string) (*entity.Node, error) {
+	if n, ok := r.slugs[slug]; ok {
 		return &n, nil
 	}
 	return nil, entity.ErrEntityNotFound
+}
+
+func (r *reprNodes) ContentIDs(ctx context.Context, q entity.ContentQuery) ([]int, int, error) {
+	r.query = &q
+	if v, ok := entity.VisitorOf(ctx); ok {
+		r.visitor = &v
+	}
+	return r.list, r.total, nil
 }
 
 type reprFormats struct{}
@@ -191,7 +207,7 @@ func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicCon
 		Dynamic: func(def entity.ContentTypeDef, _ entity.FieldInstanceDefs) entity.DynamicContentRepository {
 			return reprItems{def: def, dcs: dcs}
 		},
-		Nodes: reprSlugs{"films/whale": whale},
+		Nodes: &reprNodes{slugs: map[string]entity.Node{"films/whale": whale}},
 		Refs: FieldRefSources{
 			Files: byIDs[entity.File]{
 				100: {ID: 100, URI: "public://films/cover.jpg", MimeType: "image/jpeg", Width: 1200, Height: 800, Alt: "A whale"},
@@ -422,6 +438,39 @@ func TestContentRepresentationAccess(t *testing.T) {
 	}
 	if items, err := s.Nodes(ctx, nil, RepresentOptions{}); err != nil || items == nil || len(items) != 0 {
 		t.Errorf("Nodes of none: %v %v, want an empty list", items, err)
+	}
+}
+
+// A list: the IDs of the content types' items (not the field sets', of
+// those asked for only) the visitor's query gives, its count as it is;
+// the items as Nodes gives them (one CanViewNode hides, a blocks field's
+// left out). No content type asked for - nothing asked.
+func TestContentRepresentationQuery(t *testing.T) {
+	s, _ := representationFixture()
+	s.d.ContentTypes = reprTypes{defs: append(s.d.ContentTypes.(reprTypes).defs, entity.ContentTypeDef{ID: 2, MachineName: "quote", Embedded: true}),
+		fields: s.d.ContentTypes.(reprTypes).fields}
+	nodes := &reprNodes{list: []int{12, 11, 7, 9}, total: 30}
+	s.d.Nodes = nodes
+	ctx := context.Background()
+	items, total, err := s.Query(ctx, entity.ContentQuery{Types: []string{"film", "quote", "forum"}, Limit: 4, Offset: 8}, RepresentOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 30 || len(items) != 2 || items[0].ID != 12 || items[1].ID != 7 {
+		t.Errorf("%d items %+v, want 30, [12 7]", total, items)
+	}
+	if q := nodes.query; q == nil || !slices.Equal(q.Types, []string{"film"}) || q.Limit != 4 || q.Offset != 8 {
+		t.Errorf("asked %+v", nodes.query)
+	}
+	if nodes.visitor == nil {
+		t.Error("the list asked without the visitor")
+	}
+	if _, _, err := s.Query(ctx, entity.ContentQuery{}, RepresentOptions{}); err != nil || !slices.Equal(nodes.query.Types, []string{"film"}) {
+		t.Errorf("every type: %v %v", nodes.query.Types, err)
+	}
+	nodes.query = nil
+	if items, total, err := s.Query(ctx, entity.ContentQuery{Types: []string{"quote"}}, RepresentOptions{}); err != nil || total != 0 || items == nil || len(items) != 0 || nodes.query != nil {
+		t.Errorf("a field set's: %v %d %v, asked %+v", items, total, err, nodes.query)
 	}
 }
 

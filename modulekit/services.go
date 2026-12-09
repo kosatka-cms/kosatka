@@ -114,6 +114,12 @@ type ContentRepresenter interface {
 	// Nodes - Node of each of ids, in their order, read together; one
 	// Node wouldn't give is left out.
 	Nodes(ctx context.Context, ids []int, opts RepresentOptions) ([]ContentItem, error)
+	// Query - a list: the content items q names (published, not on
+	// moderation, of content types; q's conditions, order, limit and
+	// offset), as Nodes gives them, and how many there are in all (q's
+	// limit and offset aside). What the visitor may not view is in
+	// neither.
+	Query(ctx context.Context, q ContentQuery, opts RepresentOptions) ([]ContentItem, int, error)
 }
 
 // ImageStyleService - the image styles (Deps.ImageStyles).

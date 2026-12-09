@@ -12,6 +12,7 @@ import (
 // page checks its own).
 func RegisterRoutes(r modulekit.Mux, api *API, c *Controller, admin func(http.Handler) http.Handler) {
 	r.Handle("GET "+manifest.APIPath+"types", api.endpoint(api.Types))
+	r.Handle("GET "+manifest.APIPath+"content", api.endpoint(api.List))
 	r.Handle("GET "+manifest.APIPath+"content/by-path", api.endpoint(api.ContentByPath))
 	r.Handle("GET "+manifest.APIPath+"content/{id}", api.endpoint(api.Content))
 	r.Handle("GET "+manifest.APIPath+"openapi.json", api.endpoint(api.OpenAPI))

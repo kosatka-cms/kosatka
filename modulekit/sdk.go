@@ -168,7 +168,25 @@ type (
 	// SchemaType - a content type or a field set and its fields given,
 	// for ContentSchemas.
 	SchemaType = service.SchemaType
+	// ContentQuery - which content items a list holds and in what order
+	// (ContentRepresenter.Query).
+	ContentQuery = entity.ContentQuery
+	// ContentSort - a criterion of a list's order.
+	ContentSort = entity.ContentSort
+	// ContentSortField - what a list is sorted by.
+	ContentSortField = entity.ContentSortField
 )
+
+// What a list of content is sorted by (ContentSort.Field).
+const (
+	ContentSortCreated = entity.ContentSortCreated
+	ContentSortUpdated = entity.ContentSortUpdated
+	ContentSortTitle   = entity.ContentSortTitle
+	ContentSortID      = entity.ContentSortID
+)
+
+// ContentSortFields - every ContentSortField.
+var ContentSortFields = entity.ContentSortFields
 
 // The JSON Schemas of the content as data (ContentSchemas): a content
 // type's item is ContentSchemaPrefix+its machine name, a field set's

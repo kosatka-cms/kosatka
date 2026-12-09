@@ -2,6 +2,7 @@ package contentapi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -45,6 +46,19 @@ func (a *API) document(ctx context.Context, base string, rd reader) (map[string]
 	}
 	schemas := modulekit.ContentSchemas(types, sets, schemaRef)
 	schemas["Content"] = contentSchema(types)
+	schemas["ListMeta"] = described(object(map[string]any{
+		"page":     map[string]any{"type": "integer"},
+		"per_page": map[string]any{"type": "integer"},
+		"total":    described(map[string]any{"type": "integer"}, "The items of the list in all."),
+		"pages":    map[string]any{"type": "integer"},
+	}, nil), "Where the page is in the list.")
+	uriOrNull := map[string]any{"type": []any{"string", "null"}, "format": "uri"}
+	schemas["ListLinks"] = described(object(map[string]any{"next": uriOrNull, "prev": uriOrNull}, nil),
+		"The next and the previous page's addresses; null - none.")
+	names := make([]string, 0, len(types))
+	for _, t := range types {
+		names = append(names, t.Def.MachineName)
+	}
 	schemas["ContentType"] = object(map[string]any{
 		"type":        described(str(), "The machine name: a content item's type."),
 		"label":       str(),
@@ -79,7 +93,7 @@ func (a *API) document(ctx context.Context, base string, rd reader) (map[string]
 		},
 		"servers":  []any{map[string]any{"url": strings.TrimSuffix(base, "/") + strings.TrimSuffix(manifest.APIPath, "/")}},
 		"security": security,
-		"paths":    paths(),
+		"paths":    paths(names),
 		"components": map[string]any{
 			"securitySchemes": map[string]any{"token": map[string]any{
 				"type": "http", "scheme": "bearer",
@@ -112,10 +126,12 @@ func contentSchema(types []modulekit.SchemaType) map[string]any {
 	return map[string]any{"oneOf": of, "discriminator": map[string]any{"propertyName": "type", "mapping": mapping}}
 }
 
-// paths - the API's addresses: the operations and their answers.
-func paths() map[string]any {
+// paths - the API's addresses: the operations and their answers; types -
+// the content types the reader may view.
+func paths(types []string) map[string]any {
 	content := []string{"Unauthorized", "NotFound", "RateLimited", "Maintenance", "Internal"}
 	return map[string]any{
+		"/content": map[string]any{"get": listOperation(types)},
 		"/types": map[string]any{"get": operation("listTypes", "The content types",
 			"The content types the reader may view and their fields, in their order: what a content item's fields hold.",
 			nil, map[string]any{"type": "array", "items": ref("ContentType")}, "Unauthorized", "RateLimited", "Maintenance", "Internal")},
@@ -160,6 +176,58 @@ func operation(id, summary, description string, params []any, data map[string]an
 		out["parameters"] = params
 	}
 	return out
+}
+
+// listOperation - GET /content: its parameters (listParams, the reader's
+// types) and a page of the list.
+func listOperation(types []string) map[string]any {
+	typeName := str()
+	if len(types) > 0 {
+		enum := make([]any, 0, len(types))
+		for _, t := range types {
+			enum = append(enum, t)
+		}
+		typeName = map[string]any{"type": "string", "enum": enum}
+	}
+	var sorts []any
+	for _, f := range modulekit.ContentSortFields {
+		sorts = append(sorts, string(f), "-"+string(f))
+	}
+	id := map[string]any{"type": "integer", "minimum": 1}
+	param := func(name, description string, schema map[string]any) map[string]any {
+		return map[string]any{"name": name, "in": "query", "description": description, "schema": schema}
+	}
+	list := func(name, description string, items map[string]any) map[string]any {
+		p := param(name, description, map[string]any{"type": "array", "items": items})
+		p["style"], p["explode"] = "form", false
+		return p
+	}
+	updated := param("updated_since", "Changed at or after it: a moment (RFC 3339), or a date - its start in the site's time zone.", str())
+	updated["example"] = "2026-12-01T10:00:00Z"
+	params := []any{
+		list("type", "Of these content types (GET /types); none - of every one.", typeName),
+		list("ids", fmt.Sprintf("These items only, at most %d.", MaxPerPage), id),
+		list("term", "With any of these taxonomy terms.", id),
+		param("author", "By this account.", id),
+		param("langcode", "In this language.", str()),
+		param("promote", "Promoted to the front page, or not.", map[string]any{"type": "boolean"}),
+		param("sticky", "Sticky at the top of lists, or not.", map[string]any{"type": "boolean"}),
+		updated,
+		list("sort", "The order: by the first criterion, then the next; with - descending. Default: -created.", map[string]any{"type": "string", "enum": sorts}),
+		param("page", "The page, from 1.", map[string]any{"type": "integer", "minimum": 1, "default": 1}),
+		param("per_page", "Items on a page.", map[string]any{"type": "integer", "minimum": 1, "maximum": MaxPerPage, "default": DefaultPerPage}),
+	}
+	op := operation("listContent", "A list of content",
+		"The published content the reader may view, of every content type or those asked for, narrowed by the parameters, sorted, a page of it. "+
+			"total counts it all; links.next is null on the last page.",
+		params, nil, "BadRequest", "Unauthorized", "RateLimited", "Maintenance", "Internal")
+	page := object(map[string]any{
+		"data":  map[string]any{"type": "array", "items": ref("Content")},
+		"meta":  ref("ListMeta"),
+		"links": ref("ListLinks"),
+	}, nil)
+	op["responses"].(map[string]any)["200"].(map[string]any)["content"] = map[string]any{"application/json": map[string]any{"schema": page}}
+	return op
 }
 
 func ref401() map[string]any { return map[string]any{"$ref": "#/components/responses/Unauthorized"} }
