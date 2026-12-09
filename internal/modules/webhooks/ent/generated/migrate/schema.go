@@ -27,6 +27,7 @@ var (
 		{Name: "events", Type: field.TypeString, Size: 2147483647, SchemaType: map[string]string{"mysql": "text"}},
 		{Name: "content_types", Type: field.TypeString, Size: 2147483647, SchemaType: map[string]string{"mysql": "text"}},
 		{Name: "secret", Type: field.TypeString, Size: 255},
+		{Name: "headers", Type: field.TypeString, Size: 2147483647, Default: "", SchemaType: map[string]string{"mysql": "mediumtext"}},
 		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "failing_since", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "auto_disabled_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
@@ -42,7 +43,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "webhooks_users_creator",
-				Columns:    []*schema.Column{WebhooksColumns[11]},
+				Columns:    []*schema.Column{WebhooksColumns[12]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -51,7 +52,7 @@ var (
 			{
 				Name:    "idx_webhooks_creator",
 				Unique:  false,
-				Columns: []*schema.Column{WebhooksColumns[11]},
+				Columns: []*schema.Column{WebhooksColumns[12]},
 			},
 		},
 	}

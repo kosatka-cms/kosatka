@@ -75,6 +75,11 @@ func Secret(v string) predicate.Webhook {
 	return predicate.Webhook(sql.FieldEQ(FieldSecret, v))
 }
 
+// Headers applies equality check predicate on the "headers" field. It's identical to HeadersEQ.
+func Headers(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEQ(FieldHeaders, v))
+}
+
 // Enabled applies equality check predicate on the "enabled" field. It's identical to EnabledEQ.
 func Enabled(v bool) predicate.Webhook {
 	return predicate.Webhook(sql.FieldEQ(FieldEnabled, v))
@@ -428,6 +433,71 @@ func SecretEqualFold(v string) predicate.Webhook {
 // SecretContainsFold applies the ContainsFold predicate on the "secret" field.
 func SecretContainsFold(v string) predicate.Webhook {
 	return predicate.Webhook(sql.FieldContainsFold(FieldSecret, v))
+}
+
+// HeadersEQ applies the EQ predicate on the "headers" field.
+func HeadersEQ(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEQ(FieldHeaders, v))
+}
+
+// HeadersNEQ applies the NEQ predicate on the "headers" field.
+func HeadersNEQ(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldNEQ(FieldHeaders, v))
+}
+
+// HeadersIn applies the In predicate on the "headers" field.
+func HeadersIn(vs ...string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldIn(FieldHeaders, vs...))
+}
+
+// HeadersNotIn applies the NotIn predicate on the "headers" field.
+func HeadersNotIn(vs ...string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldNotIn(FieldHeaders, vs...))
+}
+
+// HeadersGT applies the GT predicate on the "headers" field.
+func HeadersGT(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldGT(FieldHeaders, v))
+}
+
+// HeadersGTE applies the GTE predicate on the "headers" field.
+func HeadersGTE(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldGTE(FieldHeaders, v))
+}
+
+// HeadersLT applies the LT predicate on the "headers" field.
+func HeadersLT(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldLT(FieldHeaders, v))
+}
+
+// HeadersLTE applies the LTE predicate on the "headers" field.
+func HeadersLTE(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldLTE(FieldHeaders, v))
+}
+
+// HeadersContains applies the Contains predicate on the "headers" field.
+func HeadersContains(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldContains(FieldHeaders, v))
+}
+
+// HeadersHasPrefix applies the HasPrefix predicate on the "headers" field.
+func HeadersHasPrefix(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldHasPrefix(FieldHeaders, v))
+}
+
+// HeadersHasSuffix applies the HasSuffix predicate on the "headers" field.
+func HeadersHasSuffix(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldHasSuffix(FieldHeaders, v))
+}
+
+// HeadersEqualFold applies the EqualFold predicate on the "headers" field.
+func HeadersEqualFold(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEqualFold(FieldHeaders, v))
+}
+
+// HeadersContainsFold applies the ContainsFold predicate on the "headers" field.
+func HeadersContainsFold(v string) predicate.Webhook {
+	return predicate.Webhook(sql.FieldContainsFold(FieldHeaders, v))
 }
 
 // EnabledEQ applies the EQ predicate on the "enabled" field.

@@ -17,22 +17,26 @@ import (
 // Webhook - an address told of the site's changes (the webhooks table):
 // Events - the events, ContentTypes - the content types they are of
 // (none - every type), Secret - the signing secret, opened ("" - the
-// site's key doesn't open it: the requests aren't sent), Enabled - on,
+// site's key doesn't open it: the requests aren't sent), Headers - its
+// own sent with the requests, opened (HeadersUnreadable - the site's key
+// doesn't open them: the requests aren't sent), Enabled - on,
 // FailingSince - since when every delivery has failed (nil - the last
 // one went), AutoDisabledAt - when the site turned it off itself.
 type Webhook struct {
-	ID             int
-	Label          string
-	URL            string
-	Events         []string
-	ContentTypes   []string
-	Secret         string
-	Enabled        bool
-	FailingSince   *time.Time
-	AutoDisabledAt *time.Time
-	CreatedBy      int
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID                int
+	Label             string
+	URL               string
+	Events            []string
+	ContentTypes      []string
+	Secret            string
+	Headers           []Header
+	HeadersUnreadable bool
+	Enabled           bool
+	FailingSince      *time.Time
+	AutoDisabledAt    *time.Time
+	CreatedBy         int
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 // Listens - whether w is told of event about an item of contentType.
@@ -106,11 +110,12 @@ func namesJSON(list []string) string {
 	return string(b)
 }
 
-// webhookOf - a row as a Webhook, its secret opened.
+// webhookOf - a row as a Webhook, its secret and headers opened.
 func webhookOf(row *generated.Webhook) Webhook {
 	w := Webhook{ID: row.ID, Label: row.Label, URL: row.URL, Events: names(row.Events), ContentTypes: names(row.ContentTypes),
 		Secret: modulekit.OpenSecret(row.Secret), Enabled: row.Enabled, FailingSince: row.FailingSince, AutoDisabledAt: row.AutoDisabledAt,
 		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
+	w.Headers, w.HeadersUnreadable = openHeaders(row.Headers)
 	if row.CreatedBy != nil {
 		w.CreatedBy = *row.CreatedBy
 	}
@@ -152,14 +157,19 @@ func (r *Repo) Webhook(ctx context.Context, id int) (Webhook, error) {
 	return webhookOf(row), nil
 }
 
-// AddWebhook stores w, its secret sealed: its id.
+// AddWebhook stores w, its secret and headers sealed: its id.
 func (r *Repo) AddWebhook(ctx context.Context, w Webhook) (int, error) {
 	secret, err := modulekit.SealSecret(w.Secret)
 	if err != nil {
 		return 0, err
 	}
+	headers, err := sealHeaders(w.Headers)
+	if err != nil {
+		return 0, err
+	}
 	c := r.client(ctx).Webhook.Create().SetLabel(w.Label).SetURL(w.URL).SetEvents(namesJSON(w.Events)).
-		SetContentTypes(namesJSON(w.ContentTypes)).SetSecret(secret).SetEnabled(w.Enabled).SetCreatedAt(w.CreatedAt).SetUpdatedAt(w.UpdatedAt)
+		SetContentTypes(namesJSON(w.ContentTypes)).SetSecret(secret).SetHeaders(headers).SetEnabled(w.Enabled).
+		SetCreatedAt(w.CreatedAt).SetUpdatedAt(w.UpdatedAt)
 	if w.CreatedBy > 0 {
 		c.SetCreatedBy(w.CreatedBy)
 	}
@@ -170,12 +180,16 @@ func (r *Repo) AddWebhook(ctx context.Context, w Webhook) (int, error) {
 	return row.ID, nil
 }
 
-// UpdateWebhook stores w's name, address, events, types and state;
-// afresh - turned on: it starts anew (not failing, not turned off by the
-// site).
+// UpdateWebhook stores w's name, address, events, types, headers
+// (sealed) and state; afresh - turned on: it starts anew (not failing,
+// not turned off by the site).
 func (r *Repo) UpdateWebhook(ctx context.Context, w Webhook, afresh bool) error {
+	headers, err := sealHeaders(w.Headers)
+	if err != nil {
+		return err
+	}
 	u := r.client(ctx).Webhook.UpdateOneID(w.ID).SetLabel(w.Label).SetURL(w.URL).SetEvents(namesJSON(w.Events)).
-		SetContentTypes(namesJSON(w.ContentTypes)).SetEnabled(w.Enabled).SetUpdatedAt(w.UpdatedAt)
+		SetContentTypes(namesJSON(w.ContentTypes)).SetHeaders(headers).SetEnabled(w.Enabled).SetUpdatedAt(w.UpdatedAt)
 	if afresh {
 		u.ClearFailingSince().ClearAutoDisabledAt()
 	}

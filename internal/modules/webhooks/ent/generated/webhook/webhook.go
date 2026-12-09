@@ -22,6 +22,8 @@ const (
 	FieldContentTypes = "content_types"
 	// FieldSecret holds the string denoting the secret field in the database.
 	FieldSecret = "secret"
+	// FieldHeaders holds the string denoting the headers field in the database.
+	FieldHeaders = "headers"
 	// FieldEnabled holds the string denoting the enabled field in the database.
 	FieldEnabled = "enabled"
 	// FieldFailingSince holds the string denoting the failing_since field in the database.
@@ -64,6 +66,7 @@ var Columns = []string{
 	FieldEvents,
 	FieldContentTypes,
 	FieldSecret,
+	FieldHeaders,
 	FieldEnabled,
 	FieldFailingSince,
 	FieldAutoDisabledAt,
@@ -89,6 +92,8 @@ var (
 	URLValidator func(string) error
 	// SecretValidator is a validator for the "secret" field. It is called by the builders before save.
 	SecretValidator func(string) error
+	// DefaultHeaders holds the default value on creation for the "headers" field.
+	DefaultHeaders string
 	// DefaultEnabled holds the default value on creation for the "enabled" field.
 	DefaultEnabled bool
 )
@@ -124,6 +129,11 @@ func ByContentTypes(opts ...sql.OrderTermOption) OrderOption {
 // BySecret orders the results by the secret field.
 func BySecret(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSecret, opts...).ToFunc()
+}
+
+// ByHeaders orders the results by the headers field.
+func ByHeaders(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHeaders, opts...).ToFunc()
 }
 
 // ByEnabled orders the results by the enabled field.

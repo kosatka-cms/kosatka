@@ -108,6 +108,9 @@ func (s *Service) Create(ctx context.Context, w Webhook, user *modulekit.User) (
 	if err := validate(&w); err != nil {
 		return w, err
 	}
+	if err := resolveHeaders(&w, nil); err != nil {
+		return w, err
+	}
 	now := s.clock()
 	w.Secret, w.CreatedAt, w.UpdatedAt = NewSecret(), now, now
 	if user != nil {
@@ -122,14 +125,18 @@ func (s *Service) Create(ctx context.Context, w Webhook, user *modulekit.User) (
 	return w, nil
 }
 
-// Update stores webhook w's name, address, events, types and state;
-// turned off, its pending deliveries are given up.
+// Update stores webhook w's name, address, events, types, headers (a
+// value left empty - the one kept, on the same host) and state; turned
+// off, its pending deliveries are given up.
 func (s *Service) Update(ctx context.Context, w Webhook) (Webhook, error) {
 	before, err := s.repo.Webhook(ctx, w.ID)
 	if err != nil {
 		return w, err
 	}
 	if err := validate(&w); err != nil {
+		return w, err
+	}
+	if err := resolveHeaders(&w, &before); err != nil {
 		return w, err
 	}
 	w.UpdatedAt = s.clock()

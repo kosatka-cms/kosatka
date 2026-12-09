@@ -311,6 +311,7 @@ type WebhookMutation struct {
 	events            *string
 	content_types     *string
 	secret            *string
+	headers           *string
 	enabled           *bool
 	failing_since     *time.Time
 	auto_disabled_at  *time.Time
@@ -609,6 +610,42 @@ func (m *WebhookMutation) OldSecret(ctx context.Context) (v string, err error) {
 // ResetSecret resets all changes to the "secret" field.
 func (m *WebhookMutation) ResetSecret() {
 	m.secret = nil
+}
+
+// SetHeaders sets the "headers" field.
+func (m *WebhookMutation) SetHeaders(s string) {
+	m.headers = &s
+}
+
+// Headers returns the value of the "headers" field in the mutation.
+func (m *WebhookMutation) Headers() (r string, exists bool) {
+	v := m.headers
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeaders returns the old "headers" field's value of the Webhook entity.
+// If the Webhook object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookMutation) OldHeaders(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeaders is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeaders requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeaders: %w", err)
+	}
+	return oldValue.Headers, nil
+}
+
+// ResetHeaders resets all changes to the "headers" field.
+func (m *WebhookMutation) ResetHeaders() {
+	m.headers = nil
 }
 
 // SetEnabled sets the "enabled" field.
@@ -994,7 +1031,7 @@ func (m *WebhookMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WebhookMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.label != nil {
 		fields = append(fields, webhook.FieldLabel)
 	}
@@ -1009,6 +1046,9 @@ func (m *WebhookMutation) Fields() []string {
 	}
 	if m.secret != nil {
 		fields = append(fields, webhook.FieldSecret)
+	}
+	if m.headers != nil {
+		fields = append(fields, webhook.FieldHeaders)
 	}
 	if m.enabled != nil {
 		fields = append(fields, webhook.FieldEnabled)
@@ -1046,6 +1086,8 @@ func (m *WebhookMutation) Field(name string) (ent.Value, bool) {
 		return m.ContentTypes()
 	case webhook.FieldSecret:
 		return m.Secret()
+	case webhook.FieldHeaders:
+		return m.Headers()
 	case webhook.FieldEnabled:
 		return m.Enabled()
 	case webhook.FieldFailingSince:
@@ -1077,6 +1119,8 @@ func (m *WebhookMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldContentTypes(ctx)
 	case webhook.FieldSecret:
 		return m.OldSecret(ctx)
+	case webhook.FieldHeaders:
+		return m.OldHeaders(ctx)
 	case webhook.FieldEnabled:
 		return m.OldEnabled(ctx)
 	case webhook.FieldFailingSince:
@@ -1132,6 +1176,13 @@ func (m *WebhookMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSecret(v)
+		return nil
+	case webhook.FieldHeaders:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeaders(v)
 		return nil
 	case webhook.FieldEnabled:
 		v, ok := value.(bool)
@@ -1262,6 +1313,9 @@ func (m *WebhookMutation) ResetField(name string) error {
 		return nil
 	case webhook.FieldSecret:
 		m.ResetSecret()
+		return nil
+	case webhook.FieldHeaders:
+		m.ResetHeaders()
 		return nil
 	case webhook.FieldEnabled:
 		m.ResetEnabled()

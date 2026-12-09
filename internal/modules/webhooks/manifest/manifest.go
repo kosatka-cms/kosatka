@@ -29,7 +29,10 @@ func Module() manifestkit.Module {
 		Category:    manifestkit.CategoryIntegrations,
 		Tables:      []string{"webhooks", "webhook_deliveries"},
 		Data:        []manifestkit.ModuleData{{Label: i18n.N("Webhooks"), Table: "webhooks"}},
-		Secrets:     []manifestkit.ModuleSecret{{Table: "webhooks", Key: "id", Column: "secret", Label: i18n.N("Webhooks: signing secrets")}},
+		Secrets: []manifestkit.ModuleSecret{
+			{Table: "webhooks", Key: "id", Column: "secret", Label: i18n.N("Webhooks: signing secrets")},
+			{Table: "webhooks", Key: "id", Column: "headers", Label: i18n.N("Webhooks: headers")},
+		},
 		Permissions: []manifestkit.ModulePermission{{Key: PermAdminister, Label: i18n.N("Administer webhooks (a webhook sends the content's changes to the address it names, published content's text included)")}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
 			Item: manifestkit.AdminMenuItem{Label: i18n.N("Webhooks"), Path: AdminPath, Group: manifestkit.AdminGroupModules, Permission: PermAdminister}}},

@@ -52,6 +52,20 @@ func (_c *WebhookCreate) SetSecret(v string) *WebhookCreate {
 	return _c
 }
 
+// SetHeaders sets the "headers" field.
+func (_c *WebhookCreate) SetHeaders(v string) *WebhookCreate {
+	_c.mutation.SetHeaders(v)
+	return _c
+}
+
+// SetNillableHeaders sets the "headers" field if the given value is not nil.
+func (_c *WebhookCreate) SetNillableHeaders(v *string) *WebhookCreate {
+	if v != nil {
+		_c.SetHeaders(*v)
+	}
+	return _c
+}
+
 // SetEnabled sets the "enabled" field.
 func (_c *WebhookCreate) SetEnabled(v bool) *WebhookCreate {
 	_c.mutation.SetEnabled(v)
@@ -195,6 +209,10 @@ func (_c *WebhookCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *WebhookCreate) defaults() {
+	if _, ok := _c.mutation.Headers(); !ok {
+		v := webhook.DefaultHeaders
+		_c.mutation.SetHeaders(v)
+	}
 	if _, ok := _c.mutation.Enabled(); !ok {
 		v := webhook.DefaultEnabled
 		_c.mutation.SetEnabled(v)
@@ -232,6 +250,9 @@ func (_c *WebhookCreate) check() error {
 		if err := webhook.SecretValidator(v); err != nil {
 			return &ValidationError{Name: "secret", err: fmt.Errorf(`generated: validator failed for field "Webhook.secret": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Headers(); !ok {
+		return &ValidationError{Name: "headers", err: errors.New(`generated: missing required field "Webhook.headers"`)}
 	}
 	if _, ok := _c.mutation.Enabled(); !ok {
 		return &ValidationError{Name: "enabled", err: errors.New(`generated: missing required field "Webhook.enabled"`)}
@@ -293,6 +314,10 @@ func (_c *WebhookCreate) createSpec() (*Webhook, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Secret(); ok {
 		_spec.SetField(webhook.FieldSecret, field.TypeString, value)
 		_node.Secret = value
+	}
+	if value, ok := _c.mutation.Headers(); ok {
+		_spec.SetField(webhook.FieldHeaders, field.TypeString, value)
+		_node.Headers = value
 	}
 	if value, ok := _c.mutation.Enabled(); ok {
 		_spec.SetField(webhook.FieldEnabled, field.TypeBool, value)

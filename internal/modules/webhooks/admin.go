@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/modules/webhooks/manifest"
 	"github.com/kosatka-cms/kosatka/modulekit"
@@ -124,11 +125,43 @@ func eventGroups() []eventGroup {
 	return groups
 }
 
-// formState - the form as typed (a new webhook: ID 0) and why it wasn't
-// saved (error - the code of admin_alerts).
+// formState - the form of Webhook (a new one: ID 0) and why it wasn't
+// saved (error - the code of admin_alerts). Typed - Webhook's headers
+// are as typed (their values shown again), else as stored (never shown);
+// Kept - the headers stored, whose values an empty one keeps.
 type formState struct {
 	Webhook Webhook
 	Error   string
+	Typed   bool
+	Kept    []Header
+}
+
+// headerRow - a header on the form: its name, the value typed (a kept
+// one is never shown) and whether one is kept for the name.
+type headerRow struct {
+	Name, Value string
+	Kept        bool
+}
+
+// headerRows - the form's rows of st's headers and a couple of empty ones
+// after them, up to maxHeaders.
+func headerRows(st formState) []headerRow {
+	rows := make([]headerRow, 0, maxHeaders)
+	for _, h := range st.Webhook.Headers {
+		if strings.TrimSpace(h.Name) == "" && strings.TrimSpace(h.Value) == "" {
+			continue
+		}
+		row := headerRow{Name: h.Name}
+		_, row.Kept = findHeader(st.Kept, h.Name)
+		if st.Typed {
+			row.Value = h.Value
+		}
+		rows = append(rows, row)
+	}
+	for n := len(rows) + 2; len(rows) < n && len(rows) < maxHeaders; {
+		rows = append(rows, headerRow{})
+	}
+	return rows
 }
 
 // renderForm renders the form of st.Webhook.
@@ -148,10 +181,11 @@ func (c *Controller) renderForm(w http.ResponseWriter, r *http.Request, st formS
 		data["error"] = st.Error
 	}
 	data["webhook"] = st.Webhook
+	data["headerRows"] = headerRows(st)
 	data["eventGroups"] = eventGroups()
 	data["types"] = types
 	data["privateAllowed"] = modulekit.OutboundPrivateAllowed()
-	// The secret is on the page: never cached.
+	// The secret is on the page (a header's value typed, too): never cached.
 	w.Header().Set("Cache-Control", "no-store")
 	c.RenderOrFail(w, r, "admin/webhook_edit.html", data)
 }
@@ -174,7 +208,7 @@ func (c *Controller) Edit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	c.renderForm(w, r, formState{Webhook: hook})
+	c.renderForm(w, r, formState{Webhook: hook, Kept: hook.Headers})
 }
 
 // webhook - the webhook of the path's {id}; answers 404 when there is
@@ -204,31 +238,48 @@ var formErrorCodes = map[error]string{
 	ErrURL:          "url",
 	ErrURLForbidden: "url-forbidden",
 	ErrEvents:       "events",
+	ErrHeaders:      "headers",
+	ErrHeaderValue:  "header-value",
+	ErrHeaderHost:   "header-host",
 }
 
 // typed - the webhook as the form typed it (its id, secret and times as
-// they were: from).
+// they were: from); a header's value left empty - the one kept.
 func typed(r *http.Request, from Webhook) Webhook {
 	from.Label, from.URL = r.FormValue("label"), r.FormValue("url")
 	from.Events, from.ContentTypes = r.Form["events"], r.Form["content_types"]
 	from.Enabled = r.FormValue("enabled") == "1"
+	names, values := r.Form["header_name"], r.Form["header_value"]
+	from.Headers = make([]Header, 0, len(names))
+	for i, name := range names {
+		h := Header{Name: name}
+		if i < len(values) {
+			h.Value = values[i]
+		}
+		from.Headers = append(from.Headers, h)
+	}
 	return from
 }
 
-// saved answers a save of hook: its page, or the form again with why.
-func (c *Controller) saved(w http.ResponseWriter, r *http.Request, hook Webhook, err error, done string) {
+// saved answers a save of hook: its page, or the form again with why -
+// with the headers as typed (in), not as resolved (kept values filled
+// in: never shown); kept - the headers stored before.
+func (c *Controller) saved(w http.ResponseWriter, r *http.Request, hook, in Webhook, kept []Header, err error, done string) {
 	if err == nil {
 		http.Redirect(w, r, editPath(hook.ID)+"?success="+done, http.StatusSeeOther)
 		return
 	}
+	hook.Headers = in.Headers
+	st := formState{Webhook: hook, Error: "save", Typed: true, Kept: kept}
 	for e, code := range formErrorCodes {
 		if errors.Is(err, e) {
-			c.renderForm(w, r, formState{Webhook: hook, Error: code})
+			st.Error = code
+			c.renderForm(w, r, st)
 			return
 		}
 	}
 	c.LogFailure(err, "saving a webhook", "webhook", hook.ID)
-	c.renderForm(w, r, formState{Webhook: hook, Error: "save"})
+	c.renderForm(w, r, st)
 }
 
 // Create handles POST /admin/config/webhooks: the new webhook made, its
@@ -242,8 +293,9 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 		c.RenderBadForm(w, r)
 		return
 	}
-	hook, err := c.service.Create(r.Context(), typed(r, Webhook{}), user)
-	c.saved(w, r, hook, err, "created")
+	in := typed(r, Webhook{})
+	hook, err := c.service.Create(r.Context(), in, user)
+	c.saved(w, r, hook, in, nil, err, "created")
 }
 
 // Update handles POST /admin/config/webhooks/{id}.
@@ -259,8 +311,9 @@ func (c *Controller) Update(w http.ResponseWriter, r *http.Request) {
 		c.RenderBadForm(w, r)
 		return
 	}
-	hook, err := c.service.Update(r.Context(), typed(r, hook))
-	c.saved(w, r, hook, err, "saved")
+	in := typed(r, hook)
+	saved, err := c.service.Update(r.Context(), in)
+	c.saved(w, r, saved, in, hook.Headers, err, "saved")
 }
 
 // Delete handles POST /admin/config/webhooks/{id}/delete.
