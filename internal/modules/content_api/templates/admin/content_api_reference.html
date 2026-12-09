@@ -1,0 +1,24 @@
+{{/* admin/content_api_reference.html - the API's reference
+     (Controller.Reference): its OpenAPI document as the administrator
+     reads the site, in Swagger UI (static/swagger-ui/, the
+     vendored library; static/reference.js starts it). Authorize takes a
+     token: Try it out sends the request with it. */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t "Every address of the API, its parameters and answers, and the fields of the content types. A reader gets the same document at @url, with the types its account may view. To try a request, Authorize with a token." "@url" .apiURL}}</span>
+{{end}}
+
+{{define "page_actions"}}
+<a href="/admin/config/content-api" class="btn btn-outline-secondary">{{t "Tokens and settings"}}</a>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+<link rel="stylesheet" href="{{moduleCSS "content_api" "swagger-ui/swagger-ui"}}">
+<link rel="stylesheet" href="{{moduleCSS "content_api" "reference"}}">
+<div id="content-api-reference" class="content-api-reference" data-openapi-url="{{.openapiURL}}"></div>
+<script src="{{moduleJS "content_api" "swagger-ui/swagger-ui-bundle"}}"></script>
+<script src="{{moduleJS "content_api" "reference"}}"></script>
+{{end}}

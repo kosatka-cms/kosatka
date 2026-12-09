@@ -165,7 +165,28 @@ type (
 	ItemUser = entity.ItemUser
 	// ItemBlock - an item of a blocks field.
 	ItemBlock = entity.ItemBlock
+	// SchemaType - a content type or a field set and its fields given,
+	// for ContentSchemas.
+	SchemaType = service.SchemaType
 )
+
+// The JSON Schemas of the content as data (ContentSchemas): a content
+// type's item is ContentSchemaPrefix+its machine name, a field set's
+// BlockSchemaPrefix+its.
+const (
+	ContentSchemaPrefix = service.ContentSchemaPrefix
+	BlockSchemaPrefix   = service.BlockSchemaPrefix
+)
+
+// ContentSchemas - the JSON Schemas (draft 2020-12, as OpenAPI 3.1 takes
+// them) of the content of types and the items of the field sets sets,
+// with the value objects they use (Text, Image, User, …), by name; a
+// schema names another as ref+its name ("#/components/schemas/"). The
+// fields are typed by their field types: a client generates its types
+// from them.
+func ContentSchemas(types, sets []SchemaType, ref string) map[string]any {
+	return service.ContentSchemas(types, sets, ref)
+}
 
 // The field types a module looks for (ContentTypeFieldType).
 const (

@@ -26,8 +26,10 @@ answered *401 Unauthorized*.
 ## Where it is
 
 **Configuration → Content API** (`/admin/config/content-api`): the
-tokens and the settings. The page needs the *Administer the content API*
-permission (an administrator with full access has it anyway).
+tokens and the settings. **API reference** on it opens the API's
+reference (see [The API's description](#the-apis-description)). Both
+pages need the *Administer the content API* permission (an administrator
+with full access has it anyway).
 
 :::caution
 A token reads the site as any account its maker chooses, an
@@ -166,6 +168,12 @@ field type; the value of each is in the table below. `multiple: true`
 means the value is a list. `html: true` marks a text with HTML, whose
 value is `{"html", "format"}` rather than a string.
 
+### GET /api/v1/openapi.json
+
+The API's description, an OpenAPI 3.1 document - see
+[The API's description](#the-apis-description). It is the document
+itself, not in `data`.
+
 ### GET /api/v1/content/{id}
 
 The content item `id`.
@@ -237,3 +245,31 @@ Both give the content item:
 | link | `{"url", "title"}`, `url` absolute |
 | user | `{"id", "name", "url"}`: the name and the profile, nothing else of the account |
 | blocks | A list of `{"id", "type", "fields"}`: `type` is the field set, `fields` as an item's |
+
+## The API's description
+
+`GET /api/v1/openapi.json` gives the API as an
+[OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) document: the
+endpoints, their parameters and answers, the errors, the token's
+scheme, and the schema of each content type's item with every field
+typed by its field type (the table above). It is made for its reader: it
+has the content types the reader may view and the fields the API gives.
+Like any request it needs a token, unless the settings allow reading
+without one.
+
+Tools read it: generate a typed client from it (for example
+`openapi-typescript https://example.com/api/v1/openapi.json -H
+"Authorization: Bearer kapi_…"`), or import it into an API client. The
+schemas are named `Content.<type>` (an item of the type), `Content`
+(an item of any type, told apart by `type`), `Block.<field set>` (an
+item of a blocks field) and `Text`, `Image`, `User`… for the values.
+
+**API reference** on the module's page
+(`/admin/config/content-api/reference`) shows the document in
+[Swagger UI](https://swagger.io/tools/swagger-ui/), as the administrator
+would read the site: every endpoint, its parameters and answers, and
+the fields of each content type. To try a request there, press
+**Authorize**, paste a token and use **Try it out**: the request goes
+to the API with that token, and the answer is what the token's account
+gets. The page loads nothing from other servers; Swagger UI comes with
+the module.

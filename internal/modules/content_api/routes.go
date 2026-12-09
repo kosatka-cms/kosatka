@@ -14,6 +14,7 @@ func RegisterRoutes(r modulekit.Mux, api *API, c *Controller, admin func(http.Ha
 	r.Handle("GET "+manifest.APIPath+"types", api.endpoint(api.Types))
 	r.Handle("GET "+manifest.APIPath+"content/by-path", api.endpoint(api.ContentByPath))
 	r.Handle("GET "+manifest.APIPath+"content/{id}", api.endpoint(api.Content))
+	r.Handle("GET "+manifest.APIPath+"openapi.json", api.endpoint(api.OpenAPI))
 	r.HandleFunc("OPTIONS "+manifest.APIPath, api.Preflight)
 	// Any other address of the API: a JSON 404. GET only - a pattern of
 	// every method would conflict with the site's own GET /; the API is
@@ -21,6 +22,8 @@ func RegisterRoutes(r modulekit.Mux, api *API, c *Controller, admin func(http.Ha
 	r.HandleFunc("GET "+manifest.APIPath, api.NotFound)
 
 	r.Handle("GET "+manifest.AdminPath, admin(http.HandlerFunc(c.Page)))
+	r.Handle("GET "+manifest.AdminPath+"/reference", admin(http.HandlerFunc(c.Reference)))
+	r.Handle("GET "+manifest.AdminPath+"/openapi.json", admin(http.HandlerFunc(c.OpenAPI)))
 	r.Handle("POST "+manifest.AdminPath, admin(http.HandlerFunc(c.SaveSettings)))
 	r.Handle("POST "+manifest.AdminPath+"/tokens", admin(http.HandlerFunc(c.CreateToken)))
 	r.Handle("POST "+manifest.AdminPath+"/tokens/{id}/revoke", admin(http.HandlerFunc(c.RevokeToken)))

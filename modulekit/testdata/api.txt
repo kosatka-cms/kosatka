@@ -230,6 +230,7 @@ package modulekit
 		method VisibilityContentTypes() []string
 		method VisibleToRoles(roles []string) bool
 	const modulekit.BlockPlacementPlugin internal/domain/entity.BlockPlacementType
+	const modulekit.BlockSchemaPrefix untyped string
 	const modulekit.BlockVisibilityAll internal/domain/entity.BlockVisibilityScope
 	type BreadcrumbItem = internal/domain/entity.BreadcrumbItem
 		field URL string
@@ -303,6 +304,8 @@ package modulekit
 		method ByPath(ctx context.Context, path string, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
 		method Node(ctx context.Context, id int, opts modulekit.RepresentOptions) (modulekit.ContentItem, error)
 		method Nodes(ctx context.Context, ids []int, opts modulekit.RepresentOptions) ([]modulekit.ContentItem, error)
+	const modulekit.ContentSchemaPrefix untyped string
+	func modulekit.ContentSchemas(types []modulekit.SchemaType, sets []modulekit.SchemaType, ref string) map[string]any
 	type ContentType = internal/domain/entity.ContentType
 		method ToString() string
 	type ContentTypeDef = internal/domain/entity.ContentTypeDef
@@ -980,6 +983,9 @@ package modulekit
 		field Store *github.com/gorilla/sessions.CookieStore
 		field AdminOnly func(net/http.Handler) net/http.Handler
 	func modulekit.SafeRedirectPath(destination string) string
+	type SchemaType = internal/domain/service.SchemaType
+		field Def internal/domain/entity.ContentTypeDef
+		field Fields internal/domain/entity.FieldInstanceDefs
 	func modulekit.SetContentListFilter(module string, fn func(ctx context.Context) func(*entgo.io/ent/dialect/sql.Selector))
 	func modulekit.SetLanguageVisibility(module string, fn func(kind string, ref string, lang string) bool)
 	func modulekit.SetLanguagesSwitch(module string)
