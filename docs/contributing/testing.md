@@ -51,9 +51,13 @@ go test ./...                 # unit and render tests
 `dbintegration` tag. `./scripts/test_db.sh` starts MySQL and PostgreSQL
 in Docker (`docker-compose.test.yml`), runs
 `go test -tags dbintegration` on the packages given (all of them by
-default, and then `examples/hello`'s), and stops the servers. Extra
-flags for `go test` go in `GOTESTFLAGS`, for example
-`GOTESTFLAGS="-run TestAdminFormsResave"`.
+default, and then `examples/hello`'s), and stops the servers. It runs
+the two servers' tests at once, a `go test` of its own each, with each
+line marked `mysql` or `postgres`: a package's tests run one after
+another, and `internal/app`'s take minutes on each server. Each
+`go test` has 20 minutes. Extra flags for `go test` go in `GOTESTFLAGS`,
+for example `GOTESTFLAGS="-run TestAdminFormsResave"` (a `-timeout`
+there replaces the 20 minutes).
 
 The integration tests find their servers through two variables:
 
