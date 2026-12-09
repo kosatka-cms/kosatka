@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -21,6 +22,29 @@ import (
 func (c *Controller) canEditBaseURL(r *http.Request) bool {
 	user, _ := c.GetCurrentUser(r)
 	return user != nil && service.HasGrant(user.Role, service.PermFullAccess)
+}
+
+// moveSiteLanguages - the site's other languages once lang is its
+// language instead of existing's: on a site of several, the old one keeps
+// its addresses under its code (entity.MoveDefaultLanguage), stored.
+func (c *Controller) moveSiteLanguages(ctx context.Context, existing *entity.SiteInformation, lang string) ([]entity.SiteLanguage, error) {
+	languages := existing.Languages
+	if len(languages) == 0 || lang == existing.DefaultLanguage {
+		return languages, nil
+	}
+	languages = entity.MoveDefaultLanguage(languages, existing.DefaultLanguage, lang)
+	return languages, c.siteInformationRepo.SetLanguages(ctx, languages)
+}
+
+// applySiteLanguage - lang the interface's language from the next
+// request on, with the site's other languages; changed from another one,
+// the blocks' cache - rendered in it, with its addresses - built again.
+func (c *Controller) applySiteLanguage(lang string, languages []entity.SiteLanguage, changed bool) {
+	i18n.SetDefault(lang)
+	entity.SetSiteLanguages(i18n.Default(), languages)
+	if changed && c.cacheService != nil {
+		c.cacheService.ForceUpdate()
+	}
 }
 
 // SiteInformationSettings handles GET and POST
@@ -124,16 +148,11 @@ func (c *Controller) SiteInformationSettings(w http.ResponseWriter, r *http.Requ
 			http.Redirect(w, r, "/admin/config/system/site-information?error=1", http.StatusSeeOther)
 			return
 		}
-		// A new default language on a site of several: the old one keeps
-		// its addresses under its code (entity.MoveDefaultLanguage).
-		languages := existing.Languages
-		if len(languages) > 0 && si.DefaultLanguage != existing.DefaultLanguage {
-			languages = entity.MoveDefaultLanguage(languages, existing.DefaultLanguage, si.DefaultLanguage)
-			if err := c.siteInformationRepo.SetLanguages(ctx, languages); err != nil {
-				c.LogFailure(err, "site languages update (a new default language)")
-				http.Redirect(w, r, "/admin/config/system/site-information?error=1", http.StatusSeeOther)
-				return
-			}
+		languages, err := c.moveSiteLanguages(ctx, existing, si.DefaultLanguage)
+		if err != nil {
+			c.LogFailure(err, "site languages update (a new default language)")
+			http.Redirect(w, r, "/admin/config/system/site-information?error=1", http.StatusSeeOther)
+			return
 		}
 		if err := c.siteInformationRepo.SetSchemaOrg(ctx, schemaOrgFromForm(r)); err != nil {
 			c.LogFailure(err, "who runs the site update")
@@ -141,8 +160,7 @@ func (c *Controller) SiteInformationSettings(w http.ResponseWriter, r *http.Requ
 			return
 		}
 		_ = sitetime.Set(si.Timezone)
-		i18n.SetDefault(si.DefaultLanguage)
-		entity.SetSiteLanguages(i18n.Default(), languages)
+		c.applySiteLanguage(si.DefaultLanguage, languages, si.DefaultLanguage != existing.DefaultLanguage)
 		service.SetSiteIcon(si.Icon.URI)
 		if c.siteURL != nil {
 			c.siteURL.Apply(si.BaseURL)

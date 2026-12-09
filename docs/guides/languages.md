@@ -23,10 +23,13 @@ page's View, the main menu, the names of roles, text and date formats
 and image styles, and, with `-demo`, the demo content.
 
 Later you change it in *Site information*
-(`/admin/config/system/site-information`), *Interface language*. The
-list has English and every language the site has a translation catalog
-for: built into the engine, or [downloaded](#downloading-a-language). A new language takes effect on the next page load, `<html lang>`
-included.
+(`/admin/config/system/site-information`), *Interface language*, or
+with **Make it the site's language** beside a language on the
+*Languages* tab of *Interface translations*
+(`/admin/config/translations`). Either offers English and every language
+the site has a translation catalog for: built into the engine, or
+[downloaded](#downloading-a-language). A new language takes effect on
+the next page load, `<html lang>` included.
 
 Changing the language later translates the interface, not the starter
 data: those names were written once, at install, and are now ordinary
@@ -97,8 +100,10 @@ interface is in English.
 The tab lists the catalog's languages with how much of the site's
 interface each translates (from the command line - [`app
 translations`](../reference/cli.md#app-translations)); a draft, machine translated and not yet
-reviewed, is marked so. *Download* installs a language: it is then a
-choice of *Interface language* in *Site information*, and on a site of
+reviewed, is marked so. *Download* installs a language: **Make it the site's language**,
+in the message saying it is installed or beside it in the list, makes
+the interface the site's in it (so does *Interface language* in *Site
+information*), and on a site of
 [several languages](#several-languages) that language's pages have
 their interface in it. The
 catalog is read again an hour later or with *Check for updates*; a

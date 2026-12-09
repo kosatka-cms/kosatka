@@ -41,8 +41,9 @@ interface in English; its content is shown as written.
   *Translations* tab (below). None at first.
 - **Make default.** For a language the interface is translated into.
   Its addresses lose the prefix; the old default's get its code as the
-  prefix (`/en/…`). Changing *Interface language* in *Site information*
-  does the same.
+  prefix (`/en/…`). Changing *Interface language* in *Site information*,
+  or *Make it the site's language* on the *Languages* tab of *Interface
+  translations*, does the same.
 
 The page needs the *Access administration (/admin)* permission.
 

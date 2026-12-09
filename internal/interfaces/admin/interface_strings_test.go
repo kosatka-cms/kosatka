@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/interfaces"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
@@ -98,6 +100,8 @@ func TestInterfacePackRedirect(t *testing.T) {
 		"unknown":       "The catalog has no Deutsch translation to download.",
 		"checksum":      "The Deutsch translation's file isn't what the catalog says (its checksum differs): nothing was installed.",
 		"in_use":        "Deutsch is the site's interface language: choose another one in Site information first.",
+		"not_available": "The interface can't be shown in Deutsch: download its translation first.",
+		"site_language": "Deutsch couldn't be made the site's language. Try again later.",
 		"not_installed": "Deutsch isn't a downloaded language.",
 		"catalog":       "The translations catalog couldn't be read. Try again later.",
 		"delete":        "The Deutsch translation couldn't be removed. Try again later.",
@@ -106,5 +110,47 @@ func TestInterfacePackRedirect(t *testing.T) {
 		if got := c.interfacePackError(r, code, "Deutsch"); got != want {
 			t.Errorf("%q: %q, want %q", code, got, want)
 		}
+	}
+}
+
+// TestInterfaceSiteLanguage - the Languages tab makes a language the
+// site's as Site information does: stored, the interface's from then on,
+// on a site of several the old one's addresses moved under its code; a
+// language the interface can't be shown in - refused, nothing changed.
+func TestInterfaceSiteLanguage(t *testing.T) {
+	t.Cleanup(func() {
+		i18n.SetDefault(i18n.SourceLanguage)
+		entity.SetSiteLanguages(i18n.SourceLanguage, nil)
+	})
+	site := &stubSiteInformation{site: entity.SiteInformation{DefaultLanguage: "en",
+		Languages: []entity.SiteLanguage{{Code: "ru", Prefix: "ru"}}}}
+	c := testController(interfaces.BaseDeps{}, func(c *Controller) { c.siteInformationRepo = site })
+	post := func(lang string) string {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodPost, "/admin/config/translations/site-language", strings.NewReader(url.Values{"lang": {lang}}.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		c.InterfaceSiteLanguage(w, r)
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("%s: %d", lang, w.Code)
+		}
+		return w.Header().Get("Location")
+	}
+
+	if loc := post("xx"); loc != "/admin/config/translations?error=not_available&lang=xx" || site.site.DefaultLanguage != "en" || i18n.Default() != "en" {
+		t.Errorf("a language the interface hasn't: %s, stored %q, the interface's %q", loc, site.site.DefaultLanguage, i18n.Default())
+	}
+	if loc := post("ru"); loc != "/admin/config/translations?done=site_language&lang=ru" {
+		t.Fatalf("ru: %s", loc)
+	}
+	if site.site.DefaultLanguage != "ru" || i18n.Default() != "ru" {
+		t.Errorf("stored %q, the interface's %q", site.site.DefaultLanguage, i18n.Default())
+	}
+	if got := site.site.Languages; len(got) != 1 || got[0].Code != "en" || got[0].Prefix != "en" {
+		t.Errorf("the other languages: %+v, want English under /en/", got)
+	}
+	r := httptest.NewRequest(http.MethodGet, "/admin/config/translations?done=site_language&lang=ru", nil)
+	if msg := i18n.T(r.Context(), "@language is the site's language now.", "@language", i18n.NativeName("ru")); !strings.Contains(msg, "Русский") {
+		t.Errorf("the message: %s", msg)
 	}
 }

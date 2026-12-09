@@ -17,16 +17,18 @@ import (
 // language's share translated as a bar and its figures (linked to its
 // untranslated strings when it has some, a draft marked), how many the
 // site changed (linked to them); the state of each and what can be done:
-// a built-in one - nothing, a downloaded one - removed (not the site's
-// language), updated when the catalog has another version, the catalog's
-// others - downloaded; the catalog's address, when it was read, "Check
-// for updates"; what came of an action.
+// the site's language - nothing, marked so; English, a built-in or a
+// downloaded one - made the site's, a downloaded one also removed,
+// updated when the catalog has another version; the catalog's others -
+// downloaded; the catalog's address, when it was read, "Check for
+// updates"; what came of an action, a language just downloaded - made
+// the site's right there.
 func TestInterfaceLanguagesPageRender(t *testing.T) {
 	checked := time.Date(2026, 11, 4, 15, 10, 0, 0, time.UTC)
 	out := renderMailPage(t, "admin/config/translations.html", map[string]any{
 		"siteLanguage": "fr",
 		"done":         "The Deutsch translation is installed: 10 strings.",
-		"downloaded":   true,
+		"downloaded":   "de",
 		"dropped":      "2 strings of the file were left out.",
 		"page": service.InterfaceLanguagesPage{
 			CatalogURL:     "https://example.com/translations/index.json",
@@ -47,7 +49,7 @@ func TestInterfaceLanguagesPageRender(t *testing.T) {
 	for _, want := range []string{
 		`<a class="nav-link active" aria-current="page" href="/admin/config/translations">Languages</a>`,
 		`<a class="nav-link" href="/admin/config/translations/strings">Strings</a>`,
-		`<div class="alert alert-success" role="status">The Deutsch translation is installed: 10 strings. It can be chosen as the interface language in <a href="/admin/config/system/site-information">Site information</a>.</div>`,
+		`<div class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="status"><span>The Deutsch translation is installed: 10 strings.</span><form method="post" action="/admin/config/translations/site-language" class="d-inline"> <input type="hidden" name="lang" value="de"> <button type="submit" class="btn btn-sm btn-outline-primary">Make it the site's language</button> </form></div>`,
 		`<div class="alert alert-warning" role="status">2 strings of the file were left out.</div>`,
 		`<span class="admin-table-muted">the source strings</span>`,
 		`<span class="admin-pill">Built in</span>`,
@@ -62,6 +64,7 @@ func TestInterfaceLanguagesPageRender(t *testing.T) {
 		`<span class="admin-pill">Available</span>`,
 		`<input type="hidden" name="lang" value="es"> <button type="submit" class="btn btn-sm btn-primary">Download</button>`,
 		`<code>https://example.com/translations/index.json</code>`,
+		`<p class="admin-table-muted mt-2">Strings without a translation are shown in English.</p>`,
 		`04.11.2026`,
 	} {
 		if !strings.Contains(out, want) {
@@ -70,6 +73,18 @@ func TestInterfaceLanguagesPageRender(t *testing.T) {
 	}
 	if strings.Contains(out, `name="lang" value="fr"> <button type="submit" class="btn btn-sm btn-outline-secondary">Remove`) {
 		t.Error("the site's language can be removed")
+	}
+	makeIt := func(code string) string {
+		return `<input type="hidden" name="lang" value="` + code + `"> <button type="submit" class="btn btn-sm btn-outline-primary">Make it the site's language</button>`
+	}
+	for code, want := range map[string]bool{"en": true, "ru": true, "de": true, "fr": false, "es": false} {
+		if n := strings.Count(out, makeIt(code)); (n > 0) != want {
+			t.Errorf("%s made the site's language: %d buttons, want %v", code, n, want)
+		}
+	}
+	if done := renderMailPage(t, "admin/config/translations.html", map[string]any{"siteLanguage": "de", "done": "Installed.", "downloaded": "de",
+		"page": service.InterfaceLanguagesPage{}}); strings.Contains(done, "Make it the site") {
+		t.Error("the site's language downloaded again: made the site's")
 	}
 	if actions := renderTranslationsActions(t, map[string]any{}); !strings.Contains(actions, `<form method="post" action="/admin/config/translations/check"><button type="submit" class="btn btn-outline-primary">Check for updates</button></form>`) {
 		t.Errorf("no Check for updates in %s", actions)

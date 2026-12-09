@@ -19,9 +19,10 @@ import (
 
 // TestInterfacePacks - a site with a translations catalog (a local
 // index.json, TRANSLATIONS_CATALOG_URL): the Languages tab offers its
-// German; downloaded, German is a language of the site, chosen in Site
-// information a guest sees the login page in it; the site's language
-// can't be removed; English again, it is removed and the page is English.
+// German; downloaded, German is a language of the site - the tab offers
+// to make it the site's - chosen in Site information a guest sees the
+// login page in it; the site's language can't be removed; English made
+// the site's again on the tab, German is removed and the page is English.
 func TestInterfacePacks(t *testing.T) {
 	dir := t.TempDir()
 	pack := `{"strings": {"Forgot your password?": "Passwort vergessen?", "Create an account": "Konto erstellen", "Not a string of the site": "Nein"}}`
@@ -45,6 +46,9 @@ func TestInterfacePacks(t *testing.T) {
 		resp := s.post(page+"/download", url.Values{"csrf_token": {s.csrf(page)}, "lang": {"de"}})
 		if loc := resp.Header.Get("Location"); resp.StatusCode != http.StatusSeeOther || loc != page+"?done=downloaded&dropped=1&kept=2&lang=de" {
 			t.Fatalf("downloading: %d → %s\n%s", resp.StatusCode, loc, s.log.String())
+		}
+		if _, body := s.get(page + "?done=downloaded&dropped=1&kept=2&lang=de"); !strings.Contains(body, `action="/admin/config/translations/site-language"`) {
+			t.Error("German downloaded: not offered as the site's language")
 		}
 
 		setLanguage := func(lang string) {
@@ -76,7 +80,14 @@ func TestInterfacePacks(t *testing.T) {
 			t.Errorf("removing the site's language: %s", loc)
 		}
 
-		setLanguage("en")
+		resp = s.post(page+"/site-language", url.Values{"csrf_token": {s.csrf(page)}, "lang": {"en"}})
+		if loc := resp.Header.Get("Location"); loc != page+"?done=site_language&lang=en" {
+			t.Fatalf("English made the site's language: %s\n%s", loc, s.log.String())
+		}
+		var stored string
+		if err := db.DB.QueryRow(`SELECT default_language FROM site_information`).Scan(&stored); err != nil || stored != "en" {
+			t.Errorf("the stored language: %q (%v)", stored, err)
+		}
 		resp = s.post(page+"/delete", url.Values{"csrf_token": {s.csrf(page)}, "lang": {"de"}})
 		if loc := resp.Header.Get("Location"); loc != page+"?done=deleted&lang=de" {
 			t.Fatalf("removing: %s\n%s", loc, s.log.String())

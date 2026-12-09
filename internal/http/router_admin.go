@@ -173,6 +173,7 @@ func registerAdminConfigRoutes(a adminRoutes, ac *admin.Controller, sg *interfac
 	a.with(service.PermFullAccess, "POST /admin/config/translations/download", ac.InterfacePackDownload)
 	a.with(service.PermFullAccess, "POST /admin/config/translations/delete", ac.InterfacePackDelete)
 	a.with(service.PermFullAccess, "POST /admin/config/translations/check", ac.InterfaceCatalogCheck)
+	a.with(service.PermFullAccess, "POST /admin/config/translations/site-language", ac.InterfaceSiteLanguage)
 	a.with(service.PermFullAccess, "GET /admin/config/translations/strings", ac.InterfaceStringsPage)
 	a.with(service.PermFullAccess, "POST /admin/config/translations/strings", ac.InterfaceStringSave)
 	a.with(service.PermFullAccess, "POST /admin/config/translations/strings/reset", ac.InterfaceStringReset)

@@ -52,6 +52,10 @@ type SiteInformationRepository interface {
 	Get(ctx context.Context) (*SiteInformation, error)
 	Update(ctx context.Context, s *SiteInformation) error
 	SetTheme(ctx context.Context, theme string) error
+	// SetDefaultLanguage stores the site's interface language alone
+	// (SiteInformation.DefaultLanguage), as the Languages tab of
+	// Interface translations makes one the site's.
+	SetDefaultLanguage(ctx context.Context, lang string) error
 	SetRobotsExtra(ctx context.Context, rules string) error
 	SetLanguages(ctx context.Context, languages []SiteLanguage) error
 	// SetSchemaOrg stores who runs the site (SiteInformation.SchemaOrg).
