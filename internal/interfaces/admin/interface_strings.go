@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -51,7 +52,7 @@ func (c *Controller) InterfaceLanguages(w http.ResponseWriter, r *http.Request) 
 	dropped, _ := strconv.Atoi(q.Get("dropped"))
 	switch q.Get("done") {
 	case "downloaded":
-		data["downloaded"] = true
+		data["downloaded"] = q.Get("lang")
 		data["done"] = i18n.Plural(ctx, kept, "The @language translation is installed: @count string.", "The @language translation is installed: @count strings.", "@language", name)
 	case "updated":
 		data["done"] = i18n.Plural(ctx, kept, "The @language translation is updated: @count string.", "The @language translation is updated: @count strings.", "@language", name)
@@ -59,6 +60,8 @@ func (c *Controller) InterfaceLanguages(w http.ResponseWriter, r *http.Request) 
 		data["done"] = i18n.T(ctx, "The @language translation is removed.", "@language", name)
 	case "checked":
 		data["done"] = i18n.T(ctx, "The catalog is checked.")
+	case "site_language":
+		data["done"] = i18n.T(ctx, "@language is the site's language now.", "@language", name)
 	}
 	if dropped > 0 {
 		data["dropped"] = i18n.Plural(ctx, dropped, "@count string of the file was left out: not a string of the site, or it fails the checks of a translation.", "@count strings of the file were left out: not strings of the site, or they fail the checks of a translation.")
@@ -66,6 +69,10 @@ func (c *Controller) InterfaceLanguages(w http.ResponseWriter, r *http.Request) 
 	data["error"] = c.interfacePackError(r, q.Get("error"), name)
 	c.RenderOrFail(w, r, "admin/config/translations.html", data)
 }
+
+// errNotInterfaceLanguage - a language the interface can't be shown in
+// (no translation of it on the site) made the site's.
+var errNotInterfaceLanguage = errors.New("not a language of the interface")
 
 // interfacePackErrors - the error codes of the Languages tab's address
 // by the service's errors.
@@ -75,6 +82,7 @@ var interfacePackErrors = map[error]string{
 	service.ErrPackChecksum:          "checksum",
 	service.ErrPackInUse:             "in_use",
 	service.ErrPackNotInstalled:      "not_installed",
+	errNotInterfaceLanguage:          "not_available",
 }
 
 // interfacePackError - the message of an error code of the Languages
@@ -92,6 +100,10 @@ func (c *Controller) interfacePackError(r *http.Request, code, language string) 
 		return i18n.T(ctx, "The @language translation's file isn't what the catalog says (its checksum differs): nothing was installed.", "@language", language)
 	case "not_installed":
 		return i18n.T(ctx, "@language isn't a downloaded language.", "@language", language)
+	case "not_available":
+		return i18n.T(ctx, "The interface can't be shown in @language: download its translation first.", "@language", language)
+	case "site_language":
+		return i18n.T(ctx, "@language couldn't be made the site's language. Try again later.", "@language", language)
 	case "in_use":
 		return i18n.T(ctx, "@language is the site's interface language: choose another one in Site information first.", "@language", language)
 	case "catalog":
@@ -153,6 +165,42 @@ func (c *Controller) InterfacePackDelete(w http.ResponseWriter, r *http.Request)
 	lang := r.PostForm.Get("lang")
 	err := c.interfaceStrings.DeletePack(r.Context(), lang)
 	c.interfacePackRedirect(w, r, lang, url.Values{"done": {"deleted"}}, err, "delete")
+}
+
+// InterfaceSiteLanguage handles POST /admin/config/translations/site-language:
+// a language the interface can be shown in (English, a built-in or a
+// downloaded one) made the site's - as Site information's Interface
+// language does, from the next request on.
+func (c *Controller) InterfaceSiteLanguage(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Redirect(w, r, interfaceStringsURL, http.StatusSeeOther)
+		return
+	}
+	lang := r.PostForm.Get("lang")
+	c.interfacePackRedirect(w, r, lang, url.Values{"done": {"site_language"}}, c.setSiteLanguage(r.Context(), lang), "site_language")
+}
+
+// setSiteLanguage - lang stored as the site's language and applied.
+func (c *Controller) setSiteLanguage(ctx context.Context, lang string) error {
+	if !i18n.Current().Available(lang) {
+		return errNotInterfaceLanguage
+	}
+	if c.siteInformationRepo == nil {
+		return errors.New("no site information")
+	}
+	existing, err := c.siteInformationRepo.Get(ctx)
+	if err != nil {
+		return err
+	}
+	if err := c.siteInformationRepo.SetDefaultLanguage(ctx, lang); err != nil {
+		return err
+	}
+	languages, err := c.moveSiteLanguages(ctx, existing, lang)
+	if err != nil {
+		return err
+	}
+	c.applySiteLanguage(lang, languages, lang != existing.DefaultLanguage)
+	return nil
 }
 
 // InterfaceCatalogCheck handles POST /admin/config/translations/check: the

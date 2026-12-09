@@ -5,8 +5,11 @@
      the catalog; removed unless it is the site's language), the
      translations catalog's others (downloaded here); how many of the
      site's strings each translates (its untranslated ones a link to the
-     "Strings" tab), how many the site changed. Under it the catalog: its
-     address, when it was read, how a file is checked. */}}
+     "Strings" tab), how many the site changed; the site's language marked,
+     another one the interface can be shown in made the site's
+     (InterfaceSiteLanguage) - here, or right after it is downloaded.
+     Under it the catalog: its address, when it was read, how a file is
+     checked. */}}
 {{template "layout.html" .}}
 
 {{define "page_meta"}}{{template "admin_translations_meta"}}{{end}}
@@ -17,8 +20,15 @@
 
 {{define "page_body"}}{{template "admin_translations_tabs" "languages"}}{{template "content" .}}{{end}}
 
+{{/* site_language_button - the language whose code it is made the
+     site's (the interface's language). */}}
+{{define "site_language_button"}}<form method="post" action="/admin/config/translations/site-language" class="d-inline">
+    <input type="hidden" name="lang" value="{{.}}">
+    <button type="submit" class="btn btn-sm btn-outline-primary">{{t "Make it the site's language"}}</button>
+</form>{{end}}
+
 {{define "content"}}
-{{with .done}}<div class="alert alert-success" role="status">{{.}}{{if $.downloaded}} {{t "It can be chosen as the interface language in <a href=\"@url\">Site information</a>." "@url" "/admin/config/system/site-information"}}{{end}}</div>{{end}}
+{{with .done}}<div class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="status"><span>{{.}}</span>{{with $.downloaded}}{{if ne . $.siteLanguage}}{{template "site_language_button" .}}{{end}}{{end}}</div>{{end}}
 {{with .dropped}}<div class="alert alert-warning" role="status">{{.}}</div>{{end}}
 {{with .error}}<div class="alert alert-danger" role="alert">{{.}}</div>{{end}}
 
@@ -71,9 +81,10 @@
                             <button type="submit" class="btn btn-sm btn-primary">{{if eq .State "update"}}{{t "Update"}}{{else}}{{t "Download"}}{{end}}</button>
                         </form>
                         {{end}}
-                        {{if eq .State "installed" "update"}}
                         {{if eq .Code $.siteLanguage}}<span class="admin-table-muted small">{{t "the site's language"}}</span>
-                        {{else}}
+                        {{else if ne .State "available"}}
+                        {{template "site_language_button" .Code}}
+                        {{if eq .State "installed" "update"}}
                         <form method="post" action="/admin/config/translations/delete" class="d-inline" data-confirm="{{t "Remove the @language translation? The site's own changes of its strings stay." "@language" .Name}}">
                             <input type="hidden" name="lang" value="{{.Code}}">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">{{t "Remove"}}</button>
@@ -87,7 +98,7 @@
         </table>
     </div>
 </div>
-<p class="admin-table-muted mt-2">{{t "Strings without a translation are shown in English. The site's language is chosen in <a href=\"@url\">Site information</a>." "@url" "/admin/config/system/site-information"}}</p>
+<p class="admin-table-muted mt-2">{{t "Strings without a translation are shown in English."}}</p>
 
 <section class="admin-settings-group mt-4">
     <h2 class="admin-settings-title">{{t "Translations catalog"}}</h2>

@@ -137,6 +137,13 @@ func (r *SiteInformationRepository) SetRobotsExtra(ctx context.Context, rules st
 	return GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetRobotsExtra(rules).Exec(ctx)
 }
 
+// SetDefaultLanguage stores the site's interface language alone; the
+// rest stays.
+func (r *SiteInformationRepository) SetDefaultLanguage(ctx context.Context, lang string) error {
+	defer afterWrite(ctx, r.forget)
+	return GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetDefaultLanguage(lang).Exec(ctx)
+}
+
 // SetTheme stores the active theme (Appearance page); Update leaves it as is.
 func (r *SiteInformationRepository) SetTheme(ctx context.Context, theme string) error {
 	defer afterWrite(ctx, r.forget)

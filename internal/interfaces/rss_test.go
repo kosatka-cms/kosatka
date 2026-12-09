@@ -137,6 +137,8 @@ func (s *stubSiteInformation) SetRobotsExtra(_ context.Context, rules string) er
 	return nil
 }
 
+func (s *stubSiteInformation) SetDefaultLanguage(context.Context, string) error { return nil }
+
 func (s *stubSiteInformation) SetLanguages(context.Context, []entity.SiteLanguage) error { return nil }
 
 func (s *stubSiteInformation) SetSchemaOrg(context.Context, entity.SiteSchemaOrg) error { return nil }
