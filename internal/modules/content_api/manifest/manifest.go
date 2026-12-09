@@ -32,7 +32,7 @@ func Module() manifestkit.Module {
 		Category:    manifestkit.CategoryIntegrations,
 		Tables:      []string{"content_api_tokens", "content_api_settings"},
 		Data:        []manifestkit.ModuleData{{Label: i18n.N("Content API tokens"), Table: "content_api_tokens"}},
-		Permissions: []manifestkit.ModulePermission{{Key: PermAdminister, Label: i18n.N("Administer the content API: its settings and tokens (a token reads the site as any account)")}},
+		Permissions: []manifestkit.ModulePermission{{Key: PermAdminister, Label: i18n.N("Administer the content API: its settings and tokens (a token reads the site as its account: the maker's own, or one whose role the maker has)")}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
 			Item: manifestkit.AdminMenuItem{Label: i18n.N("Content API"), Path: AdminPath, Group: manifestkit.AdminGroupModules, Permission: PermAdminister}}},
 		// The API answers maintenance mode itself: its own error, an

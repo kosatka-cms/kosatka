@@ -375,7 +375,7 @@
   {"source":"Administer comments: edit and delete any"},
   {"source":"Administer content: URL, meta, status and author in the form, \"staff only\" blocks"},
   {"source":"Administer roles and permissions (lets a role grant itself any permission)"},
-  {"source":"Administer the content API: its settings and tokens (a token reads the site as any account)","module":"content_api"},
+  {"source":"Administer the content API: its settings and tokens (a token reads the site as its account: the maker's own, or one whose role the maker has)","module":"content_api"},
   {"source":"Administer users' files: view and manage any user's files"},
   {"source":"Administer users: accounts, user fields, account settings"},
   {"source":"Administrative settings"},

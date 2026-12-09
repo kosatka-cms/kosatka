@@ -2,7 +2,7 @@
 title: Monitoring
 description: Sending a site's log and metrics to Grafana, Elasticsearch or another monitoring system - the JSON log, request ids, the Prometheus metrics, and Grafana Cloud with Alloy step by step.
 sidebar:
-  order: 17
+  order: 18
 ---
 
 Kosatka keeps no graphs or alerts of its own. It writes what a

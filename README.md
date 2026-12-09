@@ -47,6 +47,10 @@
   [SEO](https://kosatka-cms.github.io/kosatka/guides/urls-and-seo/)** - search with live
   results, URL aliases and redirects, title and description templates,
   schema.org markup, a sitemap, RSS.
+- **[Content API](https://kosatka-cms.github.io/kosatka/guides/content-api/)** -
+  the content, taxonomy and menus as JSON for a frontend of its own, a
+  mobile app or a static site: read-only, with tokens for accounts of
+  their own, an OpenAPI description and previews of drafts.
 - **[Media](https://kosatka-cms.github.io/kosatka/guides/files-and-images/)** - image
   styles, a media library, files on disk or, with a storage package, in
   [S3-compatible storage or Azure Blob Storage](https://kosatka-cms.github.io/kosatka/guides/file-storage/).

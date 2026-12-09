@@ -23,7 +23,9 @@ gets what that account sees on the site, and nothing more:
 The module starts disabled, and a new site doesn't install it. Enable
 it on the **Modules** page (see [Using modules](../using-modules.md)).
 Until you make a token or allow reading without one, every request is
-answered *401 Unauthorized*.
+answered *401 Unauthorized*. Setting it up for a frontend, step by
+step, is in the guide
+[Content for apps and other sites](../../guides/content-api.md).
 
 ## Where it is
 
@@ -424,9 +426,10 @@ has the content types the reader may view and the fields the API gives.
 Like any request it needs a token, unless the settings allow reading
 without one.
 
-Tools read it: generate a typed client from it (for example
-`openapi-typescript https://example.com/api/v1/openapi.json -H
-"Authorization: Bearer kapi_…"`), or import it into an API client. The
+Tools read it: generate a typed client from it (for example, save it
+with `curl -H "Authorization: Bearer kapi_…" -o api.json
+https://example.com/api/v1/openapi.json`, then `npx openapi-typescript
+api.json -o api.d.ts`), or import it into an API client. The
 schemas are named `Content.<type>` (an item of the type), `Content`
 (an item of any type, told apart by `type`), `Block.<field set>` (an
 item of a blocks field), `Text`, `Image`, `User`… for the values, and
