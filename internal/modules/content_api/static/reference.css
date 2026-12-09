@@ -9,3 +9,9 @@
 .content-api-reference .swagger-ui .information-container .info {
   margin: 1rem 0;
 }
+/* The highlighted blocks - the curl command, the examples, the answer's
+   body - are light text on Swagger UI's dark ground: their code takes
+   the block's colour, not the admin's dark one of code. */
+.content-api-reference .swagger-ui pre code {
+  color: inherit;
+}
