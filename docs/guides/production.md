@@ -2,7 +2,7 @@
 title: Running in production
 description: Run a Kosatka site on a Linux server behind nginx, update it and back it up.
 sidebar:
-  order: 16
+  order: 17
 ---
 
 This guide sets up a Kosatka site on a Linux server (Debian or Ubuntu):
