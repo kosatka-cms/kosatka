@@ -8,6 +8,10 @@
 <span class="admin-page-meta">{{t "The site's content as JSON at @url: read with a token made here for one of the site's accounts - it sees what that account sees - or, if the settings allow, by anyone, as a guest." "@url" .apiURL}}</span>
 {{end}}
 
+{{define "page_actions"}}
+<a href="/admin/config/content-api/reference" class="btn btn-outline-secondary">{{t "API reference"}}</a>
+{{end}}
+
 {{define "page_body"}}{{template "content" .}}{{end}}
 
 {{define "content"}}

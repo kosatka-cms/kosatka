@@ -23,7 +23,8 @@ func testController(t *testing.T, st *memStore, allowed bool) (*Controller, *Ser
 		Auth:  testkit.Auth{UserID: 1, Permissions: map[string]bool{manifest.PermAdminister: allowed}},
 		Users: testkit.Users{Known: map[int]*modulekit.User{1: {ID: 1, Username: "admin"}}}}
 	svc := NewService(st, testUsers, testkit.Logger())
-	return NewController(modulekit.NewBaseController(deps), svc, fakeTypes{}, testUsers), svc, cookies
+	api := NewAPI(svc, &fakeContent{}, fakeTypes{}, fakeAuth{}, testkit.Logger())
+	return NewController(modulekit.NewBaseController(deps), svc, api, fakeTypes{}, testUsers), svc, cookies
 }
 
 // A token made: the page with it, once, never cached; the action

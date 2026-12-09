@@ -22,14 +22,15 @@ import (
 type Controller struct {
 	*modulekit.BaseController
 	service *Service
+	api     *API
 	types   modulekit.ContentTypeService
 	users   modulekit.UserRepository
 }
 
 // NewController creates the module's page on base.
-func NewController(base *modulekit.BaseController, service *Service, types modulekit.ContentTypeService, users modulekit.UserRepository) *Controller {
+func NewController(base *modulekit.BaseController, service *Service, api *API, types modulekit.ContentTypeService, users modulekit.UserRepository) *Controller {
 	base.SetLogger(base.Logger().With("component", "content_api.handler"))
-	return &Controller{BaseController: base, service: service, types: types, users: users}
+	return &Controller{BaseController: base, service: service, api: api, types: types, users: users}
 }
 
 // allowed - whether the request's user may administer the API; answers
@@ -151,6 +152,47 @@ func (c *Controller) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.render(w, r, pageState{Error: r.URL.Query().Get("error")})
+}
+
+// Reference renders GET /admin/config/content-api/reference: the API's
+// reference - its OpenAPI document in Swagger UI, which sends requests
+// with a token typed into its Authorize.
+func (c *Controller) Reference(w http.ResponseWriter, r *http.Request) {
+	if _, ok := c.allowed(w, r); !ok {
+		return
+	}
+	ctx := r.Context()
+	data := c.AdminPageData(r)
+	data["title"] = i18n.T(ctx, "API reference")
+	data["pageSEO"] = modulekit.PageSEO{Title: i18n.T(ctx, "@title - Admin panel", "@title", data["title"])}
+	data["openapiURL"] = manifest.AdminPath + "/openapi.json"
+	data["apiURL"] = strings.TrimSuffix(modulekit.PublicBaseURL(r), "/") + manifest.APIPath + "openapi.json"
+	c.RenderOrFail(w, r, "admin/content_api_reference.html", data)
+}
+
+// OpenAPI answers GET /admin/config/content-api/openapi.json: the API's
+// OpenAPI document as the administrator reads the site (every type they
+// may view), for the reference page.
+func (c *Controller) OpenAPI(w http.ResponseWriter, r *http.Request) {
+	user, ok := c.allowed(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	settings, err := c.service.Settings(ctx)
+	if err != nil {
+		c.LogFailure(err, "loading the content API settings")
+		httputil.InternalServerError(w)
+		return
+	}
+	doc, err := c.api.document(ctx, modulekit.PublicBaseURL(r), reader{User: user, Settings: settings})
+	if err != nil {
+		c.LogFailure(err, "building the content API's OpenAPI document")
+		httputil.InternalServerError(w)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, doc)
 }
 
 // render renders the page in state st.

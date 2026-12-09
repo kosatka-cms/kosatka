@@ -258,6 +258,19 @@ these types are the content API's format: `json.Marshal(item)` gives an
 item as the API does (a date as `2006-01-02`, with a time as RFC 3339; an
 absent value as `null`).
 
+`modulekit.ContentSchemas(types, sets, ref)` describes that JSON: the
+JSON Schemas (draft 2020-12, the dialect of OpenAPI 3.1) of the items of
+the content types `types` and of the field sets `sets` (each a
+`modulekit.SchemaType`: the type and the fields it gives), with the
+value objects they use (`Text`, `Date`, `Option`, `Term`, `Reference`,
+`Image`, `ImageStyle`, `File`, `Link`, `User`, `Meta`), by name. A
+content type's item is `Content.<type>`, a field set's
+`Block.<set>`; each field is typed by its field type, a list or
+nullable as `ManyValues` says. A schema names another as `ref` and its
+name - `#/components/schemas/` in an OpenAPI document. The content API
+builds its OpenAPI document on it; so can a module giving content in
+the same shape.
+
 ## What Wire returns
 
 Every field of `modulekit.Parts` is optional:

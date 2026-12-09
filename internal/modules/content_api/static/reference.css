@@ -1,0 +1,11 @@
+/* The content API's reference page: Swagger UI has light colours only -
+   on a light panel of its own in the admin's dark scheme too. */
+.content-api-reference {
+  background: #fff;
+  color: #3b4151;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem 1rem;
+}
+.content-api-reference .swagger-ui .information-container .info {
+  margin: 1rem 0;
+}
