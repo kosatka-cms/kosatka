@@ -16,6 +16,8 @@ type postCommentRepo struct {
 	saved *entity.Comment
 	// status - the status SetStatus last gave.
 	status int8
+	// deleted - the comments Delete deleted.
+	deleted []int
 }
 
 func (r *postCommentRepo) SetStatus(_ context.Context, _ int, status int8, _ string) error {
@@ -35,6 +37,11 @@ func (r *postCommentRepo) ByID(_ context.Context, id int) (*entity.Comment, erro
 func (r *postCommentRepo) Update(_ context.Context, _ int, c *entity.Comment) (*entity.Comment, error) {
 	r.saved = c
 	return c, nil
+}
+
+func (r *postCommentRepo) Delete(_ context.Context, id int) error {
+	r.deleted = append(r.deleted, id)
+	return nil
 }
 
 // TestCommentPost - a comment is posted sanitized, with the start of its
@@ -119,5 +126,38 @@ func TestCommentRevise(t *testing.T) {
 	repo.status = 0
 	if _, err := s.Revise(ctx, open, 3, "a moderator's spam link", false); err != nil || repo.status != 0 {
 		t.Errorf("a moderator's edit judged: %v, status %d", err, repo.status)
+	}
+}
+
+// TestCommentDeletedHooks - a deleted comment is told, as it was, to the
+// enabled modules' hooks; a hook's error is logged, the deletion stands.
+func TestCommentDeletedHooks(t *testing.T) {
+	SetModules(map[string]bool{"comments_test_off": false})
+	t.Cleanup(func() { SetModules(map[string]bool{"comments_test_off": true}) })
+	repo := &postCommentRepo{}
+	var logs strings.Builder
+	s := NewCommentsService(repo, slog.New(slog.NewTextHandler(&logs, nil)))
+	var told, off []entity.Comment
+	s.OnCommentDeleted("", func(_ context.Context, c entity.Comment) error { return errors.New("hook failed") })
+	s.OnCommentDeleted("", func(_ context.Context, c entity.Comment) error {
+		told = append(told, c)
+		return nil
+	})
+	s.OnCommentDeleted("comments_test_off", func(_ context.Context, c entity.Comment) error {
+		off = append(off, c)
+		return nil
+	})
+
+	if err := s.Delete(context.Background(), 12); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.deleted) != 1 || repo.deleted[0] != 12 {
+		t.Fatalf("deleted %v", repo.deleted)
+	}
+	if len(told) != 1 || told[0].ID != 12 || told[0].Nid != 5 || told[0].CreatedBy != 7 || len(off) != 0 {
+		t.Errorf("told %+v, the disabled module %+v", told, off)
+	}
+	if !strings.Contains(logs.String(), "hook failed") {
+		t.Errorf("the failed hook isn't logged: %s", logs.String())
 	}
 }

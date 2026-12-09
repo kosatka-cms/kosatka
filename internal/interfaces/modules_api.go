@@ -518,9 +518,9 @@ func AddSitemapPaths(fn func(ctx context.Context) ([]string, error)) {
 // AddNodeFormSaved, AddFormSection, SetNodeWorkflow, AddCreateLinks,
 // AddSitemapPaths, AddProfileTab, the modules' View criteria, the action
 // listeners, the 404 hooks, the dashboard blocks, the published-node
-// hooks). The app's wiring calls it before the modules register theirs,
-// so wiring the app again (a test serving another database) doesn't keep
-// hooks bound to the previous one.
+// and content-change hooks). The app's wiring calls it before the
+// modules register theirs, so wiring the app again (a test serving
+// another database) doesn't keep hooks bound to the previous one.
 func ResetModuleHooks() {
 	pageDataHooks = nil
 	termPageHooks = nil
@@ -528,6 +528,7 @@ func ResetModuleHooks() {
 	service.ResetNotFoundHooks()
 	service.ResetDashboardBlocks()
 	service.ResetNodePublished()
+	service.ResetContentChanged()
 	profileTabs = nil
 	entity.ResetProfileTabPaths()
 	nodePageHooks = nil

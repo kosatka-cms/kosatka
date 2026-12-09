@@ -74,11 +74,17 @@ type CommentsService interface {
 	NodeCommentsChanged(ctx context.Context, nodeID int)
 	// NodeIDsCommentedBy - the nodes the user has comments on.
 	NodeIDsCommentedBy(ctx context.Context, userID int) ([]int, error)
-	// OnCommentPosted registers module's fn, called after a published
-	// comment is created (a reply too: its ParentID) while the module is
-	// enabled: a module telling of it (the subscriptions). Its error is
-	// logged; the comment stands.
+	// OnCommentPosted registers module's fn, called after a comment is
+	// published - created so, or approved (a reply too: its ParentID) -
+	// while the module is enabled: a module telling of it (the
+	// subscriptions). Its error is logged; the comment stands.
 	OnCommentPosted(module string, fn func(ctx context.Context, c entity.Comment) error)
+	// OnCommentDeleted registers module's fn, called after a comment is
+	// deleted (Delete; its replies, deleted with it, aren't told of, nor
+	// are the comments deleted with their node or their author's account)
+	// while the module is enabled. c - the comment as it was. Its error is
+	// logged; the deletion stands.
+	OnCommentDeleted(module string, fn func(ctx context.Context, c entity.Comment) error)
 }
 
 // DefaultCommentsService - the CommentsService on the comments repository.
@@ -87,6 +93,7 @@ type DefaultCommentsService struct {
 	logger     *slog.Logger
 	changed    []func(ctx context.Context, nodeID int) error
 	posted     []func(ctx context.Context, c entity.Comment) error
+	deleted    []func(ctx context.Context, c entity.Comment) error
 	checks     []CommentCheck
 }
 
@@ -103,6 +110,16 @@ func (s *DefaultCommentsService) OnNodeCommentsChanged(module string, fn func(ct
 // OnCommentPosted - see CommentsService.OnCommentPosted.
 func (s *DefaultCommentsService) OnCommentPosted(module string, fn func(ctx context.Context, c entity.Comment) error) {
 	s.posted = append(s.posted, func(ctx context.Context, c entity.Comment) error {
+		if !ModuleEnabled(module) {
+			return nil
+		}
+		return fn(ctx, c)
+	})
+}
+
+// OnCommentDeleted - see CommentsService.OnCommentDeleted.
+func (s *DefaultCommentsService) OnCommentDeleted(module string, fn func(ctx context.Context, c entity.Comment) error) {
+	s.deleted = append(s.deleted, func(ctx context.Context, c entity.Comment) error {
 		if !ModuleEnabled(module) {
 			return nil
 		}
@@ -394,6 +411,9 @@ func (s *DefaultCommentsService) Delete(ctx context.Context, id int) error {
 	}
 	s.NodeCommentsChanged(ctx, existing.Nid)
 	audit.Record(ctx, audit.Action{Type: audit.CommentDelete, Object: commentObject(ctx, *existing)})
+	for _, fn := range s.deleted {
+		LogFallback(s.logger, fn(ctx, *existing), "error telling of a deleted comment", "comment_id", id, "nid", existing.Nid)
+	}
 
 	return nil
 }

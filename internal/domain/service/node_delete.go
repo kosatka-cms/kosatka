@@ -55,7 +55,8 @@ func (s *NodeDeleteService) TrashDays() int { return s.trashDays }
 // Remove takes nodeID out of sight as user's action: a content type's
 // node into the trash (restored or deleted for good later), a module's
 // type's node - they have no trash - deleted for good (Delete). trashed -
-// which of the two.
+// which of the two. Either way the content's listeners are told it was
+// deleted (RegisterContentChanged).
 func (s *NodeDeleteService) Remove(ctx context.Context, nodeID int, user *entity.User) (trashed bool, err error) {
 	n, err := s.nodeRepo.ByID(ctx, nodeID)
 	if err != nil {
@@ -72,6 +73,7 @@ func (s *NodeDeleteService) Remove(ctx context.Context, nodeID int, user *entity
 		return false, err
 	}
 	audit.Record(ctx, audit.Action{Type: audit.NodeTrash, Object: nodeObject(*n, false)})
+	tellContentChanged(ctx, s.logger, ContentChange{Kind: ContentDeleted, Node: *n})
 	if s.onDeleted != nil {
 		s.onDeleted()
 	}
@@ -79,7 +81,8 @@ func (s *NodeDeleteService) Remove(ctx context.Context, nodeID int, user *entity
 	return true, nil
 }
 
-// Restore takes nodeID out of the trash.
+// Restore takes nodeID out of the trash; the content's listeners are
+// told (RegisterContentChanged).
 func (s *NodeDeleteService) Restore(ctx context.Context, nodeID int) error {
 	n, err := s.trashed(ctx, nodeID)
 	if err != nil {
@@ -89,6 +92,13 @@ func (s *NodeDeleteService) Restore(ctx context.Context, nodeID int) error {
 		return err
 	}
 	audit.Record(ctx, audit.Action{Type: audit.NodeRestore, Object: nodeObject(*n, true)})
+	restored, err := s.nodeRepo.ByID(ctx, nodeID)
+	if err != nil {
+		LogFallback(s.logger, err, "the restored node for its listeners", "nodeID", nodeID)
+		restored = n
+		restored.DeletedAt, restored.DeletedBy = time.Time{}, 0
+	}
+	tellContentChanged(ctx, s.logger, ContentChange{Kind: ContentRestored, Node: *restored})
 	if s.onDeleted != nil {
 		s.onDeleted()
 	}
@@ -199,7 +209,9 @@ func NewNodeDeleteService(nodeRepo entity.NodesRepository, deleteRepo entity.Nod
 }
 
 // Delete deletes nodeID with everything attached to it, for good -
-// whether it is in the trash or not.
+// whether it is in the trash or not. One not in the trash: the content's
+// listeners are told it was deleted (RegisterContentChanged); one in it
+// they were told of when it went there.
 func (s *NodeDeleteService) Delete(ctx context.Context, nodeID int) error {
 	ctx = entity.WithTrashed(ctx)
 	n, err := s.nodeRepo.ByID(ctx, nodeID)
@@ -220,6 +232,9 @@ func (s *NodeDeleteService) Delete(ctx context.Context, nodeID int) error {
 		fn(ctx, *n)
 	}
 	audit.Record(ctx, audit.Action{Type: audit.NodeDelete, Object: nodeObject(*n, false)})
+	if !n.InTrash() {
+		tellContentChanged(ctx, s.logger, ContentChange{Kind: ContentDeleted, Node: *n})
+	}
 	if s.onDeleted != nil {
 		s.onDeleted()
 	}

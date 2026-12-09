@@ -659,16 +659,23 @@ func ActionActorFrom(ctx context.Context) ActionActor { return audit.ActorFrom(c
 // log it costs nothing.
 func RecordAction(ctx context.Context, a Action) { audit.Record(ctx, a) }
 
-// RecordNodeCreated records for the action log that the module's own save
-// created the content n ("Content created"). The core's content form
-// records it itself; a module type saved by the module's code calls it.
-func RecordNodeCreated(ctx context.Context, n Node) { service.AuditNodeCreated(ctx, n) }
+// RecordNodeCreated tells that the module's own save created the content
+// n: the action log ("Content created") and the content's listeners
+// (OnContentChanged: created, and published when n is public). The
+// core's content form tells it itself; a module type saved by the
+// module's code calls it with the item as saved (its status counts).
+func RecordNodeCreated(ctx context.Context, n Node) {
+	service.AuditNodeCreated(ctx, n)
+	service.TellNodeCreated(ctx, slog.Default(), n)
+}
 
-// RecordNodeSaved records what the module's own save changed of the
-// content (before and after it): published or unpublished, a new author,
-// a new address - as the core's content form does.
+// RecordNodeSaved tells what the module's own save changed of the content
+// (before and after it): the action log (published or unpublished, a new
+// author, a new address) and the content's listeners (OnContentChanged:
+// published, unpublished or updated) - as the core's content form does.
 func RecordNodeSaved(ctx context.Context, before, after Node) {
 	service.AuditNodeChange(ctx, before, after)
+	service.TellNodeSaved(ctx, slog.Default(), before, after)
 }
 
 // NodeActionObject - the content n as the object of a module's action
@@ -772,6 +779,42 @@ func ContextUserID(ctx context.Context) (int, bool) { return middleware.GetUserI
 // from Wire.
 func OnNodePublished(module string, fn func(ctx context.Context, node Node) error) {
 	service.RegisterNodePublished(module, fn)
+}
+
+// ContentChange - a change of a content item (OnContentChanged): its Kind
+// (ContentCreated ... ContentRestored), the item after it (Node; for
+// ContentDeleted - as it was) and, for a save of an existing item, the
+// item before it (Before; nil otherwise).
+type ContentChange = service.ContentChange
+
+// The kinds of a content item's change (ContentChange.Kind).
+const (
+	// ContentCreated - created, whatever its status; one created public
+	// is ContentPublished too, told right after.
+	ContentCreated = service.ContentCreated
+	// ContentUpdated - a save that left it public, or not public, as it
+	// was.
+	ContentUpdated = service.ContentUpdated
+	// ContentPublished - it became public: created so, or saved so.
+	ContentPublished = service.ContentPublished
+	// ContentUnpublished - a save made it stop being public.
+	ContentUnpublished = service.ContentUnpublished
+	// ContentDeleted - it left the site: put in the trash, or deleted for
+	// good when it wasn't there.
+	ContentDeleted = service.ContentDeleted
+	// ContentRestored - taken out of the trash.
+	ContentRestored = service.ContentRestored
+)
+
+// OnContentChanged registers fn, called on every change of a content item
+// (ContentChange) while module is enabled, whichever way it was made: the
+// content form, the bulk actions, the schedule, the trash and deleting,
+// a module's own save it tells of (RecordNodeCreated, RecordNodeSaved).
+// The core's saves call it in their transaction (what fn writes with ctx
+// stands or falls with the save); fn's error is logged, the change
+// stands. Called once, from Wire.
+func OnContentChanged(module string, fn func(ctx context.Context, c ContentChange) error) {
+	service.RegisterContentChanged(module, fn)
 }
 
 // AddSitemapPaths registers fn adding the module's pages to the sitemap:
@@ -1243,7 +1286,8 @@ func SetNodeWorkflow(w NodeWorkflow) { interfaces.SetNodeWorkflow(w) }
 
 // ChangeNode runs change of the node nodeID by user (its publishing, say)
 // in one transaction, recorded in its history - a revision, the action
-// log, OnNodePublished - as the bulk actions' changes are.
+// log, OnNodePublished, OnContentChanged - as the bulk actions' changes
+// are.
 func ChangeNode(ctx context.Context, nodeID int, user *User, change func(ctx context.Context) error) error {
 	return interfaces.ChangeNode(ctx, nodeID, user, change)
 }

@@ -191,3 +191,60 @@ func TestNodeTrash(t *testing.T) {
 		t.Error("the cache wasn't refreshed")
 	}
 }
+
+// TestNodeTrashContentEvents - the content's listeners are told a node
+// was deleted when it goes to the trash (as it was there: public) and
+// when a module's type's node - no trash - is deleted for good, restored
+// when it is taken out; deleting from the trash - by hand or by the job -
+// tells nothing more.
+func TestNodeTrashContentEvents(t *testing.T) {
+	entity.Modules = append(entity.Modules, entity.Module{Name: "events_test", NodeTypes: []entity.ModuleNodeType{{Name: "events_test_topic"}}})
+	t.Cleanup(func() { entity.Modules = entity.Modules[:len(entity.Modules)-1] })
+	nodes := &fakeDeleteNodesRepo{nodes: map[int]entity.Node{1: {ID: 1, Type: "article", Status: 1}, 2: {ID: 2, Type: "article"}, 3: {ID: 3, Type: "events_test_topic"}}}
+	s := NewNodeDeleteService(nodes, &fakeNodeDeleteRepo{}, &fakeNodeFileCleaner{}, &fakeFileRemover{}, nil, slog.New(slog.DiscardHandler))
+	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	s.SetTrash(fakeTrash{nodes}, 30)
+	var got []ContentChange
+	RegisterContentChanged("", func(_ context.Context, c ContentChange) error {
+		got = append(got, c)
+		return nil
+	})
+	t.Cleanup(ResetContentChanged)
+	ctx := context.Background()
+
+	if _, err := s.Remove(ctx, 1, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Kind != ContentDeleted || got[0].Node.ID != 1 || !got[0].Node.IsPublic() || got[0].Node.InTrash() {
+		t.Fatalf("to the trash: told %+v", got)
+	}
+	if err := s.Restore(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[1].Kind != ContentRestored || got[1].Node.ID != 1 || got[1].Node.InTrash() {
+		t.Fatalf("restored: told %+v", got)
+	}
+	if _, err := s.Remove(ctx, 3, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got[2].Kind != ContentDeleted || got[2].Node.ID != 3 {
+		t.Fatalf("a module's type's node deleted: told %+v", got)
+	}
+
+	_, _ = s.Remove(ctx, 1, nil)
+	_, _ = s.Remove(ctx, 2, nil)
+	if len(got) != 5 {
+		t.Fatalf("two to the trash: told %+v", got)
+	}
+	if err := s.Purge(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	now = now.AddDate(0, 0, 31)
+	if err := s.TrashJob().Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 5 {
+		t.Errorf("deleting from the trash told %+v", got[5:])
+	}
+}
