@@ -19,7 +19,7 @@ RUN ./scripts/minify_css.sh && ./scripts/minify_js.sh
 RUN mkdir -p /out && (git rev-parse --short HEAD 2>/dev/null || date +%s) > /out/STATIC_ASSET_VERSION
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-X github.com/kosatka-cms/kosatka/internal/buildinfo.Version=$(git describe --tags --match 'v[0-9]*' --abbrev=8 2>/dev/null || true)" -o /out/kosatka ./cmd/app
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -H -u 10001 kosatka
 WORKDIR /app
 COPY --from=build /out/kosatka /out/STATIC_ASSET_VERSION /app/
