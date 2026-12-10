@@ -1,11 +1,18 @@
 #!/bin/sh
-# The container's start: a new site on an empty database (app install,
-# its administrator's password printed once in the log), the pending
-# updates on an existing one (app migrate -apply), then the site.
+# The container's start. With SITE_NAME a new site is installed on an
+# empty database (app install, its administrator's password printed once
+# in the log); without it the server serves the web installer there (its
+# link and code in the log). An existing site gets its pending updates
+# (app migrate -apply). Then the site.
 set -e
 cd /app
 : "${STATIC_ASSET_VERSION:=$(cat /app/STATIC_ASSET_VERSION 2>/dev/null || echo dev)}"
 export STATIC_ASSET_VERSION
+if [ -z "${SITE_NAME:-}" ]; then
+  # The web installer on an empty database; the updates on a site.
+  ./kosatka migrate -apply -if-installed
+  exec ./kosatka
+fi
 # DEMO_CONTENT=1 - a new site gets the demo content (install -demo):
 # DEMO_SET's (install -demo-set; empty - the blog). SITE_THEME - its theme
 # (install -theme; empty - the demo set's, else the starter's).
@@ -19,7 +26,7 @@ theme=""
 # Exit 3 - the database has a site already; any other failure (the
 # database unreachable, a wrong flag) stops the container.
 code=0
-./kosatka install $demo $theme -modules "${MODULES:-}" -site-name "${SITE_NAME:-Kosatka}" -admin-name "${ADMIN_NAME:-admin}" \
+./kosatka install $demo $theme -modules "${MODULES:-}" -site-name "${SITE_NAME}" -admin-name "${ADMIN_NAME:-admin}" \
   -admin-email "${ADMIN_EMAIL:-admin@example.com}" -language "${SITE_LANGUAGE:-en}" || code=$?
 case $code in
   0) echo "kosatka: new site installed - the administrator's password is above" ;;

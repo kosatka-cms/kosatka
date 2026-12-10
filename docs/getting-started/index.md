@@ -43,6 +43,8 @@ in the admin from the parts below; modules and themes extend it.
 - [Run Kosatka in Docker](./docker.md) - the quickest way to look around:
   one command, a site with demo content.
 - [Run it from source](./from-source.md) - Go and a database of your own.
+- [Install in the browser](./web-installer.md) - the web installer:
+  start the server, open the link from its log, answer a few steps.
 - [After installation](./first-steps.md) - signing in, the admin, the
   first settings.
 - The reference: [the `app` commands](../reference/cli.md),

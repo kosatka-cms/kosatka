@@ -7,11 +7,11 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -27,7 +27,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/role"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 	"github.com/kosatka-cms/kosatka/internal/modules"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -47,20 +46,21 @@ const exitInstalledAlready = 3
 // core already (exitInstalledAlready).
 func runInstall(args []string) int {
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
-	siteName := fs.String("site-name", "", "the site name (required)")
-	adminName := fs.String("admin-name", "", "the administrator's username (required)")
-	adminEmail := fs.String("admin-email", "", "the administrator's e-mail, also the site e-mail (required)")
-	language := fs.String("language", "en", "the site's language: its default language and that of the starter content (en, a built-in language, or one of the translations catalog)")
-	translationsURL := fs.String("translations", "", "the translations catalog a -language that isn't built in is downloaded from (default: translations_catalog_url)")
-	demo := fs.Bool("demo", false, "add demo content: articles with covers on the front page and an About page in the main menu")
-	demoSet := fs.String("demo-set", "", "the demo content's set (implies -demo): "+strings.Join(demoSetNames(), ", ")+"; empty - "+defaultDemoSet)
-	theme := fs.String("theme", "", "the site's theme (a directory of themes/); empty - the demo set's, else the starter's")
-	moduleList := fs.String("modules", "", "the modules the site has, comma-separated, \"all\" or \"none\" (empty - the standard ones); the others are installed when enabled on the Modules page")
+	var req installRequest
+	fs.StringVar(&req.SiteName, "site-name", "", "the site name (required)")
+	fs.StringVar(&req.AdminName, "admin-name", "", "the administrator's username (required)")
+	fs.StringVar(&req.AdminEmail, "admin-email", "", "the administrator's e-mail, also the site e-mail (required)")
+	fs.StringVar(&req.Language, "language", "en", "the site's language: its default language and that of the starter content (en, a built-in language, or one of the translations catalog)")
+	fs.StringVar(&req.TranslationsURL, "translations", "", "the translations catalog a -language that isn't built in is downloaded from (default: translations_catalog_url)")
+	fs.BoolVar(&req.Demo, "demo", false, "add demo content: articles with covers on the front page and an About page in the main menu")
+	fs.StringVar(&req.DemoSet, "demo-set", "", "the demo content's set (implies -demo): "+strings.Join(demoSetNames(), ", ")+"; empty - "+defaultDemoSet)
+	fs.StringVar(&req.Theme, "theme", "", "the site's theme (a directory of themes/); empty - the demo set's, else the starter's")
+	fs.StringVar(&req.Modules, "modules", "", "the modules the site has, comma-separated, \"all\" or \"none\" (empty - the standard ones); the others are installed when enabled on the Modules page")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	name, admin, email := strings.TrimSpace(*siteName), strings.TrimSpace(*adminName), strings.TrimSpace(*adminEmail)
-	if name == "" || admin == "" || email == "" {
+	req = trimRequest(req)
+	if req.SiteName == "" || req.AdminName == "" || req.AdminEmail == "" {
 		fmt.Fprintln(os.Stderr, "install: -site-name, -admin-name and -admin-email are required")
 		return 2
 	}
@@ -74,120 +74,50 @@ func runInstall(args []string) int {
 	// An installed site first: its container runs install on every start,
 	// and the flags of a new site (a demo set's language, say) don't
 	// matter to it.
-	r := migrations.Runner{DB: db, Dialect: sqldialect.Dialect(cfg.DB.Dialect())}
-	installed, err := r.Installed(context.Background(), migrations.CoreSet)
+	ctx := context.Background()
+	plan, err := planInstall(ctx, cfg, db, req)
 	if err != nil {
+		var input *installInputError
+		switch {
+		case errors.Is(err, errInstalledAlready):
+			fmt.Fprintln(os.Stderr, "install:", err)
+			return exitInstalledAlready
+		case errors.As(err, &input):
+			fmt.Fprintf(os.Stderr, "install: -%s: %s\n", input.Field, input.Msg(ctx))
+			return 2
+		}
 		fmt.Fprintln(os.Stderr, "install:", err)
 		return 1
 	}
-	if installed {
-		fmt.Fprintln(os.Stderr, "install: the site is installed already (the core is in schema_migrations); updates go through \"migrate\"")
-		return exitInstalledAlready
+	for _, name := range plan.Skipped {
+		fmt.Printf("install: the demo set's content for the %s module skipped: the site isn't built with it\n", name)
 	}
-
-	lang := strings.ToLower(strings.TrimSpace(*language))
-	// A language that isn't built in comes from the translations catalog:
-	// checked there before anything is installed, downloaded after the
-	// schema, before the starter content written in it.
-	var packs *service.InterfaceStrings
-	if langs := builtInLanguages(); !slices.Contains(langs, lang) {
-		catalogURL := cmp.Or(*translationsURL, cfg.TranslationsCatalogURL)
-		if catalogURL == "" {
-			fmt.Fprintf(os.Stderr, "install: -language %q isn't built in (%s): give the translations catalog (-translations <url> or translations_catalog_url)\n", lang, strings.Join(langs, ", "))
-			return 2
+	res, err := plan.run(ctx, cfg, db, drv, func(step installStep) {
+		switch step.Kind {
+		case stepSkipped:
+			fmt.Printf("%s: not installed (enabling it on the Modules page installs it)\n", step.Name)
+		case stepSchema:
+			fmt.Printf("%s: installed (%d steps)\n", step.Name, step.Count)
+		case stepTranslation:
+			fmt.Printf("translations: %s installed (%d strings)\n", step.Name, step.Count)
 		}
-		packs = installTranslations(db, catalogURL)
-		index, _, err := packs.Catalog(context.Background(), false)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "install: -language:", err)
-			return 1
-		}
-		if _, ok := index.Language(lang); !ok {
-			fmt.Fprintf(os.Stderr, "install: unknown -language %q: not built in (%s), not in the translations catalog\n", lang, strings.Join(langs, ", "))
-			return 2
-		}
-	}
-	opts := siteOptions{theme: strings.TrimSpace(*theme)}
-	var setModules []string
-	if *demo || *demoSet != "" {
-		opts.demoSet = strings.TrimSpace(*demoSet)
-		if opts.demoSet == "" {
-			opts.demoSet = defaultDemoSet
-		}
-		var (
-			skipped []string
-			err     error
-		)
-		if setModules, skipped, err = demoSetModules(opts.demoSet, lang); err != nil {
-			fmt.Fprintln(os.Stderr, "install: -demo-set:", err)
-			return 2
-		}
-		for _, name := range skipped {
-			fmt.Printf("install: the demo set's content for the %s module skipped: the site isn't built with it\n", name)
-		}
-	}
-	chosen, err := installModules(*moduleList, setModules)
+	})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "install: -modules:", err)
-		return 2
-	}
-	if opts.theme != "" {
-		if _, err := themes.LoadInfoFor(opts.theme); err != nil {
-			fmt.Fprintf(os.Stderr, "install: -theme %q: %v\n", opts.theme, err)
-			return 2
-		}
-	}
-
-	// The demo covers go to the public files' store.
-	if err := setupFiles(cfg.Files); err != nil {
-		fmt.Fprintln(os.Stderr, "install:", err)
-		return 1
-	}
-	// In the site's language: the starter's and the demo's nodes get it.
-	ctx := i18n.WithLang(context.Background(), lang)
-	for _, set := range migrations.Sets() {
-		if set.Name != migrations.CoreSet && !chosen[set.Name] {
-			fmt.Printf("%s: not installed (enabling it on the Modules page installs it)\n", set.Name)
-			continue
-		}
-		steps, err := r.Install(ctx, set.Name)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "install:", set.Name+":", err)
-			return 1
-		}
-		fmt.Printf("%s: installed (%d steps)\n", set.Name, len(steps))
-	}
-	if packs != nil {
-		res, err := packs.Download(ctx, lang)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "install: the", lang, "translation:", err)
-			fmt.Fprintln(os.Stderr, "install: the database is installed only in part: start again on an empty one")
-			return 1
-		}
-		fmt.Printf("translations: %s installed (%d strings)\n", lang, res.Kept)
-	}
-
-	client := generated.NewClient(generated.Driver(drv))
-	password, err := createSite(ctx, r, client, name, admin, email, lang, opts)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "install:", err)
-		if password != "" {
+		fmt.Fprintln(os.Stderr, "install:", strings.Replace(err.Error(), errPartialInstall.Error()+": ", "", 1))
+		if res.Password != "" {
 			// The site and its administrator are saved, the modules' rows
 			// aren't all there.
-			fmt.Printf("install: the administrator %q has the password (shown once): %s\n", admin, password)
+			fmt.Printf("install: the administrator %q has the password (shown once): %s\n", req.AdminName, res.Password)
 		}
-		fmt.Fprintln(os.Stderr, "install: the database is installed only in part: start again on an empty one")
+		if errors.Is(err, errPartialInstall) {
+			fmt.Fprintln(os.Stderr, "install:", errPartialInstall)
+		}
 		return 1
 	}
-	fmt.Printf("install: done - %q (%s), administrator %q\n", name, lang, admin)
-	fmt.Printf("install: the administrator's password (shown once, change it after signing in): %s\n", password)
-	if strings.TrimSpace(cfg.SecretsKey) == "" {
-		key, err := newSecretsKey()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "install:", err)
-			return 1
-		}
-		fmt.Printf("install: SECRETS_KEY is not set - put this one in the site's env file and keep a copy with the backups (it seals the keys saved in the admin and the two-factor secrets): SECRETS_KEY=%s\n", key)
+	fmt.Printf("install: done - %q (%s), administrator %q\n", req.SiteName, plan.lang, req.AdminName)
+	fmt.Printf("install: the administrator's password (shown once, change it after signing in): %s\n", res.Password)
+	if res.SecretsKey != "" {
+		fmt.Printf("install: SECRETS_KEY is not set - put this one in the site's env file and keep a copy with the backups (it seals the keys saved in the admin and the two-factor secrets): SECRETS_KEY=%s\n", res.SecretsKey)
 	}
 	return 0
 }
@@ -309,14 +239,21 @@ func labeler(ctx context.Context, client *generated.Client, lang string) (func(s
 
 // siteOptions - what app install makes of a new site beyond its name,
 // language and administrator: its demo content's set ("" - none) and
-// theme ("" - the demo set's, else the starter's).
+// theme ("" - the demo set's, else the starter's), the administrator's
+// password ("" - a generated one), the site's e-mail ("" - the
+// administrator's), address and time zone ("" - not set, UTC).
 type siteOptions struct {
-	demoSet string
-	theme   string
+	demoSet   string
+	theme     string
+	password  string
+	siteEmail string
+	baseURL   string
+	timezone  string
 }
 
 // createSite names the site, sets its language and theme, creates its
-// administrator with a generated password, which it returns, and the
+// administrator with the given password or a generated one (returned
+// either way), and the
 // starter content (with a demo set - and the demo content in lang, the
 // installed modules' too) - all of it in one transaction. Then the
 // installed modules' rows are localized and their blocks placed; the
@@ -348,11 +285,14 @@ func createSite(ctx context.Context, r migrations.Runner, client *generated.Clie
 	if opts.theme != "" {
 		set.Site.Theme = opts.theme
 	}
-	secret := make([]byte, 18)
-	if _, err := rand.Read(secret); err != nil {
-		return "", err
+	password := opts.password
+	if password == "" {
+		secret := make([]byte, 18)
+		if _, err := rand.Read(secret); err != nil {
+			return "", err
+		}
+		password = base64.RawURLEncoding.EncodeToString(secret)
 	}
-	password := base64.RawURLEncoding.EncodeToString(secret)
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return "", err
@@ -364,10 +304,16 @@ func createSite(ctx context.Context, r migrations.Runner, client *generated.Clie
 	c := tx.Client()
 	demo := installDemo{set: opts.demoSet, lang: lang, data: demoSet}
 	err = func() error {
-		if err := c.SiteInformation.UpdateOneID(1).
-			SetSiteName(siteName).SetSiteEmail(adminEmail).SetDefaultLanguage(lang).
-			SetTheme(set.Site.Theme).
-			Exec(ctx); err != nil {
+		info := c.SiteInformation.UpdateOneID(1).
+			SetSiteName(siteName).SetSiteEmail(cmp.Or(opts.siteEmail, adminEmail)).SetDefaultLanguage(lang).
+			SetTheme(set.Site.Theme)
+		if opts.baseURL != "" {
+			info.SetBaseURL(opts.baseURL)
+		}
+		if opts.timezone != "" {
+			info.SetTimezone(opts.timezone)
+		}
+		if err := info.Exec(ctx); err != nil {
 			return fmt.Errorf("site information: %w", err)
 		}
 		adminRole, err := c.Role.Query().Where(role.Name(entity.RoleAdmin)).Only(ctx)

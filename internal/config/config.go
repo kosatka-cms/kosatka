@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ilyakaznacheev/cleanenv"
@@ -46,6 +47,10 @@ type Config struct {
 	// while replacing it - the old one still opens what it sealed. Empty -
 	// they are kept unsealed.
 	SecretsKey string `yaml:"secrets_key" env:"SECRETS_KEY"`
+	// InstallCode - the code that opens the web installer of a site not
+	// installed yet (at least 8 characters); empty - a random one, written
+	// to the log when the server starts.
+	InstallCode string `yaml:"install_code" env:"INSTALL_CODE"`
 	// PublicBaseURL - the site's canonical origin (e.g. https://www.example.com);
 	// when set, it overrides the one saved in Site information (service.SiteURL),
 	// so a copy of the production database keeps this site's URL. Empty - the
@@ -396,13 +401,49 @@ type TimeoutConfig struct {
 // Seconds - n seconds as a duration (a timeout setting).
 func Seconds(n int) time.Duration { return time.Duration(n) * time.Second }
 
-// Load - the config at -config (before a command) or CONFIG_PATH.
+// DefaultPath - the config read when neither -config nor CONFIG_PATH
+// names one: config.yaml in the working directory, where the web
+// installer writes the one it makes.
+const DefaultPath = "config.yaml"
+
+// DefaultPort - the port a config that gives none serves on.
+const DefaultPort = 3333
+
+// Load - the config at -config (before a command), CONFIG_PATH or
+// DefaultPath.
 func Load() (*Config, error) {
-	configPath := fetchConfigPath()
-	if configPath == "" {
-		return nil, errors.New("no config: give -config <file> or CONFIG_PATH")
+	configPath, given := Path()
+	if !given {
+		if _, err := os.Stat(configPath); err != nil {
+			return nil, errors.New("no config: give -config <file> or CONFIG_PATH, or put " + DefaultPath + " in the working directory")
+		}
 	}
 	return LoadPath(configPath)
+}
+
+// Path - the config's path: -config, CONFIG_PATH (given), else
+// DefaultPath (whether there or not).
+func Path() (path string, given bool) {
+	pathOnce.Do(func() { configPath = fetchConfigPath() })
+	if configPath == "" {
+		return DefaultPath, false
+	}
+	return configPath, true
+}
+
+var (
+	pathOnce   sync.Once
+	configPath string
+)
+
+// LoadEnv - a config of the environment's values and the defaults alone:
+// a server with no config file yet (the web installer asks for the rest).
+func LoadEnv() (*Config, error) {
+	var cfg Config
+	if err := cleanenv.ReadEnv(&cfg); err != nil {
+		return nil, fmt.Errorf("reading the environment: %w", err)
+	}
+	return &cfg, applyDefaults(&cfg)
 }
 
 // LoadPath - the config at configPath, with the environment's values over
@@ -415,16 +456,34 @@ func LoadPath(configPath string) (*Config, error) {
 	if err := cleanenv.ReadConfig(configPath, &cfg); err != nil {
 		return nil, fmt.Errorf("reading the config %s: %w", configPath, err)
 	}
-	if err := applyEnv(&cfg); err != nil {
+	if err := applyDefaults(&cfg); err != nil {
 		return nil, err
 	}
-	if err := applyLogFormat(&cfg); err != nil {
-		return nil, err
-	}
-	applyDBTLSDefault(&cfg)
-	applyDBPortDefault(&cfg)
-	applyCatalogsOff(&cfg)
 	return &cfg, nil
+}
+
+// applyDefaults - cfg checked, with the defaults that depend on its
+// other values.
+func applyDefaults(cfg *Config) error {
+	if err := applyEnv(cfg); err != nil {
+		return err
+	}
+	if err := applyLogFormat(cfg); err != nil {
+		return err
+	}
+	if cfg.Port == 0 {
+		cfg.Port = DefaultPort
+	}
+	cfg.ApplyDBDefaults()
+	applyCatalogsOff(cfg)
+	return nil
+}
+
+// ApplyDBDefaults - the database's port and TLS when unset: the driver's
+// usual port, TLS for a remote server (applyDBTLSDefault).
+func (c *Config) ApplyDBDefaults() {
+	applyDBTLSDefault(c)
+	applyDBPortDefault(c)
 }
 
 // applyLogFormat - log.format in its canonical form, empty - text; any

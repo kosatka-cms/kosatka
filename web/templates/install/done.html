@@ -1,0 +1,16 @@
+{{define "content"}}
+<h1>{{t "The site is installed"}}</h1>
+<p class="install-lead">{{t "@site is ready. Sign in as @name to set it up." "@site" .siteName "@name" .adminName}}</p>
+{{with .secretsKey}}
+<div class="alert alert-warning">
+    <p><strong>{{t "Keep the site's secrets key"}}</strong></p>
+    <p>{{t "The config has no secrets_key: put this one in it (or SECRETS_KEY in the environment) and start the server again. Keep a copy with the backups: it seals the keys saved in the admin and the two-factor secrets, and a site restored from a backup needs it. It is shown only here."}}</p>
+    <code class="install-key">{{.}}</code>
+</div>
+{{end}}
+{{with .wrote}}<p class="text-muted">{{t "The site's config: @path. Keep it private and keep a copy with the backups." "@path" .}}</p>{{end}}
+<div class="install-actions">
+    <a href="/login" class="btn btn-primary btn-lg">{{t "Sign in"}}</a>
+    <a href="/" class="btn btn-outline-secondary btn-lg">{{t "Open the site"}}</a>
+</div>
+{{end}}

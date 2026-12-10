@@ -1,6 +1,7 @@
 # Kept out of the image's build context (Dockerfile). .git stays: the
 # build reads the release tag and commit from it.
 config/local.yaml
+config.yaml
 *.env
 *.env.local
 /app

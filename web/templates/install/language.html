@@ -1,0 +1,21 @@
+{{define "content"}}
+<h1>{{t "Language"}}</h1>
+<p class="install-lead">{{t "The site's language: of its interface and of the content it starts with. More languages can be added later in the admin."}}</p>
+{{if .noCatalog}}<div class="alert alert-secondary">{{t "The translations catalog is off (translations_catalog_url): English only."}}</div>{{end}}
+{{with .catalogError}}<div class="alert alert-warning">{{t "The translations catalog can't be read, so only English is offered: @error" "@error" .}}</div>{{end}}
+<form method="post" action="/install/language" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <fieldset class="install-choices install-languages">
+        <legend class="visually-hidden">{{t "Language"}}</legend>
+        {{range .languages}}
+        <label class="install-choice">
+            <input type="radio" name="language" value="{{.Code}}"{{if eq .Code $.chosen}} checked{{end}}>
+            <span class="install-choice-title">{{.Name}}</span>
+            <span class="install-choice-help">{{.Code}}{{if .Draft}} · {{t "machine translated"}}{{end}}</span>
+        </label>
+        {{end}}
+    </fieldset>
+    {{with .errors}}{{with .language}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}{{end}}
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Continue"}}</button></div>
+</form>
+{{end}}

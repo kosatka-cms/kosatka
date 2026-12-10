@@ -24,8 +24,8 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/config"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
-	"github.com/kosatka-cms/kosatka/internal/interfaces/middleware"
-	"github.com/kosatka-cms/kosatka/internal/lib/dbwatch"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
 	"github.com/kosatka-cms/kosatka/internal/lib/requestid"
 	"github.com/kosatka-cms/kosatka/internal/lib/slogquiet"
@@ -66,7 +66,9 @@ func Main() {
 	if code, ok := dispatch(os.Args[1:], os.Stderr); ok {
 		os.Exit(code)
 	}
-	cfg := loadConfig()
+	// The site's config; with no config file, the environment's, and the
+	// installer writes the file (writeTo).
+	cfg, writeTo := serveConfig()
 	entity.SetSiteDomain(cfg.PublicBaseURL)
 	paths.SetTheme(cfg.Theme)
 	if err := setupFiles(cfg.Files); err != nil {
@@ -83,42 +85,56 @@ func Main() {
 	slog.SetDefault(log)
 	log.Info("Starting server...")
 
-	log.Info("Connecting DB...")
-	dbConn, drv, err := NewEntConn(&cfg.DB)
-	if err != nil {
-		log.Error("failed to connect to database", "error", err)
-		panic(err)
-	}
-	log.Info("DB connected")
-
-	if err = drv.DB().Ping(); err != nil {
-		log.Error("failed to ping database", "error", err)
-
-		panic(err)
-	}
-
-	log.Info("DB pinged")
-
-	setupSecrets(context.Background(), cfg, drv.DB(), log)
-
-	mux := http.NewServeMux()
-
 	// The process's life: the background loops (the cache's refresh, the
 	// scheduler) run until it ends.
 	ctx, cancelCtx := context.WithCancel(context.Background())
 	defer cancelCtx()
-	// Whether the database answers, pinged every few seconds: while it
-	// doesn't, the site answers 503 at once and the background work waits.
-	watch := dbwatch.New(drv.DB().PingContext, log.With("component", "dbwatch"))
-	watch.Start(ctx)
-	reg := newMetricsRegistry(cfg, drv.DB(), watch)
-	observer := middleware.NewHTTPObserver(reg, requestLogger(cfg, log))
-	handler, jobs := buildHandler(ctx, mux, drv, cfg, log, observer, watch)
-	metricsServer := startMetricsServer(cfg.Metrics.Listen, reg, log)
+	srv := &siteServer{ctx: ctx, log: log}
+
+	// No database named (no config file, none in the environment): the
+	// installer asks for it. A database named that doesn't answer stops
+	// the process, as a site's would.
+	var (
+		dbConn *coreSQL.DB
+		drv    *sql.Driver
+	)
+	if writeTo == "" || cfg.DB.Scheme != "" {
+		writeTo = ""
+		log.Info("Connecting DB...")
+		if dbConn, drv, err = NewEntConn(&cfg.DB); err != nil {
+			log.Error("failed to connect to database", "error", err)
+			panic(err)
+		}
+		log.Info("DB connected")
+		if err = drv.DB().Ping(); err != nil {
+			log.Error("failed to ping database", "error", err)
+			panic(err)
+		}
+		log.Info("DB pinged")
+		srv.useDB(dbConn)
+	}
+	installed := false
+	if dbConn != nil {
+		r := migrations.Runner{DB: dbConn, Dialect: sqldialect.Dialect(cfg.DB.Dialect())}
+		if installed, err = r.Installed(ctx, migrations.CoreSet); err != nil {
+			log.Error("failed to read the installed migrations", "error", err)
+			panic(err)
+		}
+	}
+	if installed {
+		srv.serve(srv.start(cfg, dbConn, drv))
+	} else {
+		inst, err := newInstaller(srv, cfg, writeTo, dbConn, drv)
+		if err != nil {
+			log.Error("failed to start the installer", "error", err)
+			panic(err)
+		}
+		srv.serve(inst)
+	}
 
 	serverOne := &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.Port),
-		Handler: handler,
+		Handler: srv,
 		BaseContext: func(l net.Listener) context.Context {
 			return ctx
 		},
@@ -153,20 +169,10 @@ func Main() {
 		log.Error("server forced to shutdown", "error", err)
 		exitCode = 1
 	}
-	if metricsServer != nil {
-		if err := metricsServer.Shutdown(shutdownCtx); err != nil {
-			log.Warn("the metrics server forced to shutdown", "error", err)
-		}
-	}
 	// The background loops end before the database closes.
 	cancelCtx()
-	if !jobs.Wait(shutdownCtx) {
-		log.Warn("the background jobs didn't end in time")
-	}
-	if err := dbConn.Close(); err != nil {
-		log.Error("error closing database connection", "error", err)
-	} else {
-		log.Info("Database connection closed")
+	if !srv.stop(shutdownCtx) {
+		exitCode = 1
 	}
 	if exitCode != 0 {
 		os.Exit(exitCode)

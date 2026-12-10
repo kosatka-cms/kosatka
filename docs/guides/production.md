@@ -249,7 +249,9 @@ Without `SECRETS_KEY` in the environment it also prints a generated one:
 add it to `/opt/kosatka/kosatka.env` and restart the site.
 `-language`, `-demo` and `-modules` are in
 [`app install`](../reference/cli.md#app-install). On a database that has
-a site already it refuses.
+a site already it refuses. Or skip this step: the service started on the
+empty database serves the [web installer](../getting-started/web-installer.md),
+its link and code in its log (`journalctl -u kosatka@kosatka`).
 
 If you added `-demo`, its images were written to the public files
 directory as root; give them to the service user:
@@ -607,10 +609,11 @@ the visitor's address. Keep the list of ranges up to date.
 The repository's `Dockerfile` builds an image with the binary (the
 minified files and the release number in it), `web/` and `themes/`. It
 runs as an unprivileged user on port 3333, configured by environment
-variables (`deploy/docker/config.yaml` names them). On start it installs
-a new site on an empty database (the administrator's password is in the
-log) and otherwise applies the pending migrations (`app migrate -apply`)
-before serving. See [Run in Docker](../getting-started/docker.md). Each
+variables (`deploy/docker/config.yaml` names them). On start, with
+`SITE_NAME` set, it installs a new site on an empty database (the
+administrator's password is in the log); without it, it serves the
+[web installer](../getting-started/web-installer.md) there. On a site it
+applies the pending migrations (`app migrate -apply`) before serving. See [Run in Docker](../getting-started/docker.md). Each
 release publishes the image as `ghcr.io/kosatka-cms/kosatka`, tagged
 with its version (`1.2.0`), its minor line (`1.2`) and `latest` (see
 [Releasing](../contributing/releasing.md)); or build it yourself:

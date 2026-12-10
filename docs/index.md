@@ -34,13 +34,17 @@ printed once in the log:
 docker compose logs app | grep password
 ```
 
-More in [Run in Docker](./getting-started/docker.md).
+To set the site up in the browser instead - its language, name,
+administrator and content - start it with `SITE_NAME= docker compose up
+--build` and open the link from the log:
+[Install in the browser](./getting-started/web-installer.md). More in
+[Run in Docker](./getting-started/docker.md).
 
 ## What is here
 
 - [Getting started](./getting-started/index.md) - what a site is made
-  of, running Kosatka in Docker or from source, the first steps in the
-  admin.
+  of, running Kosatka in Docker or from source, installing a site in the
+  browser, the first steps in the admin.
 - [Building a site](./guides/index.md) - content types, taxonomy, Views,
   blocks, menus, addresses and SEO, search, users, files, languages, and
   running a site in production.

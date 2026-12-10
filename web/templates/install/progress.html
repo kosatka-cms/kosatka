@@ -1,0 +1,26 @@
+{{define "content"}}
+<h1>{{if .running}}{{t "Installing…"}}{{else}}{{t "The install stopped"}}{{end}}</h1>
+{{if .running}}<p class="install-lead">{{t "Keep this page open: it follows the install and opens the site when it is done."}}</p>{{end}}
+<ol class="install-progress">
+    {{range .rows}}
+    <li class="is-{{.State}}">
+        <span class="install-check-mark" aria-hidden="true">{{if eq .State "done"}}✓{{else if eq .State "failed"}}×{{else if eq .State "running"}}…{{end}}</span>
+        <span>{{.Label}}</span>
+    </li>
+    {{end}}
+</ol>
+{{with .error}}
+<div class="alert alert-danger" role="alert">{{.}}</div>
+{{if $.installed}}
+<p>{{t "The site is installed, but the server couldn't start it. Fix what the error says and start the server again: it serves the site then."}}</p>
+{{else if $.partial}}
+<p>{{t "The database holds a part of the site now. Empty it (drop its tables), then start the server again to install afresh."}}</p>
+{{else}}
+<form method="post" action="/install/retry" class="install-form">
+    <input type="hidden" name="csrf" value="{{$.csrf}}">
+    <p>{{t "Nothing is written to the database yet."}}</p>
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Back"}}</button></div>
+</form>
+{{end}}
+{{end}}
+{{end}}

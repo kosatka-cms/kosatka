@@ -4,6 +4,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -89,6 +90,8 @@ type site struct {
 	// other commands (s.app).
 	bin string
 	env []string
+	// dir - the server's working directory ("" - the repository's).
+	dir string
 }
 
 // installSite runs "app install" on the empty database, then beforeServe
@@ -173,7 +176,7 @@ func (s *site) serve() {
 	s.log = &syncBuffer{}
 	ctx, cancel := context.WithCancel(context.Background())
 	server := exec.CommandContext(ctx, s.bin)
-	server.Dir, server.Env = repoRoot(s.t), s.env
+	server.Dir, server.Env = cmp.Or(s.dir, repoRoot(s.t)), s.env
 	server.Stdout, server.Stderr = s.log, s.log
 	if err := server.Start(); err != nil {
 		s.t.Fatal(err)

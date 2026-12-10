@@ -23,12 +23,14 @@ import (
 // older binary still running is fine with, before its restart);
 // -baseline records every file as applied without running it - once, for
 // a database whose schema already matches them (scripts/schema_drift.sh
-// shows whether it does).
+// shows whether it does). -if-installed: nothing on a database with no
+// site yet (the web installer's to make).
 func runMigrate(args []string) int {
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	apply := fs.Bool("apply", false, "apply the pending migrations")
 	additive := fs.Bool("additive", false, "with -apply: per set, only the steps before its first schema file that drops or changes something (an older binary still running is fine with them)")
 	baseline := fs.Bool("baseline", false, "record the migrations as applied without running them (a database that already has the schema)")
+	ifInstalled := fs.Bool("if-installed", false, "do nothing on a database with no site yet (the web installer makes it): a container's start runs migrate before the server")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -53,6 +55,17 @@ func runMigrate(args []string) int {
 	defer func() { _ = db.Close() }()
 	ctx := context.Background()
 	r := migrations.Runner{DB: db, Dialect: sqldialect.Dialect(cfg.DB.Dialect())}
+	if *ifInstalled {
+		installed, err := r.Installed(ctx, migrations.CoreSet)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "migrate:", err)
+			return 1
+		}
+		if !installed {
+			fmt.Println("migrate: no site in the database yet - nothing to do (the server's web installer makes it)")
+			return 0
+		}
+	}
 	if err := r.EnsureTable(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "migrate:", err)
 		return 1

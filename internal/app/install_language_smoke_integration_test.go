@@ -39,12 +39,12 @@ func TestInstallDownloadedLanguage(t *testing.T) {
 		refused := exec.Command(bin, "install", "-site-name", "X", "-admin-name", "admin", "-admin-email", "admin@example.com",
 			"-language", "fr", "-translations", index)
 		refused.Dir, refused.Env = repoRoot(t), siteEnv(t, db, freePort(t))
-		if out, err := refused.CombinedOutput(); err == nil || !strings.Contains(string(out), `unknown -language "fr": not built in`) {
+		if out, err := refused.CombinedOutput(); err == nil || !strings.Contains(string(out), `-language: unknown language "fr": not built in`) {
 			t.Errorf("-language fr: %v\n%s", err, out)
 		}
 		noCatalog := exec.Command(bin, "install", "-site-name", "X", "-admin-name", "admin", "-admin-email", "admin@example.com", "-language", "de")
 		noCatalog.Dir, noCatalog.Env = repoRoot(t), siteEnv(t, db, freePort(t))
-		if out, err := noCatalog.CombinedOutput(); err == nil || !strings.Contains(string(out), `-language "de" isn't built in (en): give the translations catalog`) {
+		if out, err := noCatalog.CombinedOutput(); err == nil || !strings.Contains(string(out), `-language: "de" isn't built in (en): give the translations catalog`) {
 			t.Errorf("-language de without a catalog: %v\n%s", err, out)
 		}
 		// The bookkeeping table is made by the check for an installed

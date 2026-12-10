@@ -8,9 +8,17 @@ sidebar:
 The server and the commands that use the site read a YAML file: the
 path from the `-config <file>` flag (before a command:
 `app -config site.yaml migrate`) or the `CONFIG_PATH` environment
-variable. `config/local.yaml.example` is a starting point for local
-work; `deploy/docker/config.yaml` is the container's, with the variable
-of each of its settings.
+variable, else `config.yaml` in the working directory.
+`config/local.yaml.example` is a starting point for local work;
+`deploy/docker/config.yaml` is the container's, with the variable of
+each of its settings.
+
+With no file there, the server runs on the environment's values and the
+defaults, and when they name no database it serves the
+[web installer](../getting-started/web-installer.md): it asks for the
+database and writes the file (at the `-config` or `CONFIG_PATH` path,
+else `config.yaml` in the working directory). The commands need the
+file.
 
 An environment variable overrides the file's value; a setting with no
 variable is set in the file only. A setting not in the file and not in the
@@ -28,7 +36,7 @@ set).
 | Key | Variable | Default | |
 |---|---|---|---|
 | `env` | `APP_ENV` | `prod` | `prod` - a live site: templates cached, the modules' templates and static files the binary's, `session.secret_key` required, a remote database encrypted by default, the log from INFO. `local` - development: templates are read again on every request, the modules' templates and static files come from their source directories, a remote database gets no TLS by default, the log has DEBUG lines. Any other value - the site doesn't start: a typo would turn a live site's checks off |
-| `port` | `APP_PORT` | - | the HTTP port (the container: 3333) |
+| `port` | `APP_PORT` | `3333` | the HTTP port |
 | `public_base_url` | `PUBLIC_BASE_URL` | empty | the site's canonical origin (`https://www.example.com`) for absolute links. Overrides the address in Site information, so a copy of the production database keeps the address of the site it runs on. Empty - the admin's. With neither, the sitemap, feeds and `robots.txt` take the request's host, and canonical links are relative |
 | `page_cache_max_age` | `PAGE_CACHE_MAX_AGE` | `0` | seconds a shared cache (a CDN in front of the site) may keep a guest's page: `Cache-Control: public, max-age=0, s-maxage=…` on guests' HTML pages, `private, no-store` on the other HTML. `0` - off |
 | `trusted_proxies` | `TRUSTED_PROXIES` | loopback | the proxies in front of the site, addresses or networks (`10.0.0.5`, `172.16.0.0/12`; the variable - separated by commas). Only a request from one of them has its `X-Forwarded-For` (read from the right, past the trusted hops) or `X-Real-IP` believed for the visitor's address, and its `X-Forwarded-Proto` for HTTPS; any other request's address and scheme are its connection's. Empty - `127.0.0.0/8` and `::1`, a web server on the same host |
@@ -37,6 +45,7 @@ set).
 | `translations_catalog_url` | `TRANSLATIONS_CATALOG_URL` | `https://kosatka-cms.github.io/translations/index.json` | the translations catalog on the *Languages* tab of *Interface translations* and for `app install -language`: the address of an `index.json` (`https://`, or a file path), the languages' files next to it. `off` (or the variable set empty) - English only (see [Downloading a language](../guides/languages.md#downloading-a-language)) |
 | `templates_debug` | `TEMPLATES_DEBUG` | `false` | HTML comments in the pages naming the template files that rendered them and the names tried; for a theme's author, not a live site |
 | `secrets_key` | `SECRETS_KEY` | empty | the key the secrets kept in the database are sealed with: the keys and passwords of mail, CAPTCHA and social sign-in saved in the admin, the users' two-factor secrets, the modules' secrets (the webhooks' signing secrets). A long random string (at least 16 characters; `openssl rand -base64 32`). `new,old` while replacing it: the old key still opens what it sealed, and the site seals it again with the new one at start. Empty - they are kept unsealed. The status report warns about that, and about a guessable key (an example value, too few different characters). See [Secrets in the database](../guides/security.md#secrets-in-the-database) |
+| `install_code` | `INSTALL_CODE` | empty | the code that opens the [web installer](../getting-started/web-installer.md) of a site not installed yet, at least 8 characters (case, spaces and dashes don't count). Empty - a random one, written to the log when the server starts |
 | `engine_dir` | `ENGINE_DIR` | empty | the engine's directory when several sites share it ([Several sites on one server](../guides/multisite.md)): the engine's templates and static files are its `web/templates` and `web/static`, the themes it ships its `themes/`; the site's own config, themes and files are in the working directory. Empty - the working directory has them all |
 
 ## The database: `db`

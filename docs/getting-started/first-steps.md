@@ -2,13 +2,14 @@
 title: After installation
 description: Signing in, the admin and the first settings of a new site.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 ## Sign in
 
-Open `/login` and sign in as the administrator with the password
-`app install` printed. Then change it: your profile's *Edit* page
+Open `/login` and sign in as the administrator: with the password you
+chose in the [web installer](./web-installer.md), or the one
+`app install` printed - change that one: your profile's *Edit* page
 (`/me/edit`) asks for the current password and takes a new one.
 
 ## The admin

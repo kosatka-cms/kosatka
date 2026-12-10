@@ -1,0 +1,77 @@
+{{define "content"}}
+<h1>{{t "Content"}}</h1>
+<p class="install-lead">{{t "What the site starts with. Content, the theme and the modules can all be changed in the admin later."}}</p>
+<form method="post" action="/install/content" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+
+    <h2 class="h5">{{t "Demo content"}}</h2>
+    <fieldset class="install-choices">
+        <legend class="visually-hidden">{{t "Demo content"}}</legend>
+        {{range .demos}}
+        <label class="install-choice">
+            <input type="radio" name="demo" value="{{.Name}}"{{if eq .Name $.ans.Demo}} checked{{end}}>
+            <span class="install-choice-title">{{.Label}}</span>
+            <span class="install-choice-help">{{.Help}}</span>
+        </label>
+        {{end}}
+    </fieldset>
+    {{with .errors}}{{with .demo}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}{{end}}
+
+    <h2 class="h5">{{t "Theme"}}</h2>
+    <fieldset class="install-choices install-themes">
+        <legend class="visually-hidden">{{t "Theme"}}</legend>
+        <label class="install-choice">
+            <input type="radio" name="theme" value=""{{if eq "" $.ans.Theme}} checked{{end}}>
+            <span class="install-choice-title">{{t "Default"}}</span>
+            <span class="install-choice-help">{{t "The demo content's theme, else @theme" "@theme" .defaultTheme}}</span>
+        </label>
+        {{range .themes}}
+        <label class="install-choice">
+            <input type="radio" name="theme" value="{{.Dir}}"{{if eq .Dir $.ans.Theme}} checked{{end}}>
+            {{with .Screenshot}}<img src="{{.}}" alt="" class="install-theme-shot" loading="lazy">{{end}}
+            <span class="install-choice-title">{{.Name}}</span>
+            {{with .Description}}<span class="install-choice-help">{{.}}</span>{{end}}
+        </label>
+        {{end}}
+    </fieldset>
+    {{with .errors}}{{with .theme}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}{{end}}
+
+    <h2 class="h5">{{t "Modules"}}</h2>
+    <fieldset class="install-choices" data-install-modules-mode>
+        <legend class="visually-hidden">{{t "Modules"}}</legend>
+        <label class="install-choice">
+            <input type="radio" name="modules" value=""{{if eq "" $.ans.Modules}} checked{{end}}>
+            <span class="install-choice-title">{{t "The standard ones"}}</span>
+            <span class="install-choice-help">{{t "What most sites use; the demo content's modules too"}}</span>
+        </label>
+        <label class="install-choice">
+            <input type="radio" name="modules" value="all"{{if eq "all" $.ans.Modules}} checked{{end}}>
+            <span class="install-choice-title">{{t "All of them"}}</span>
+        </label>
+        <label class="install-choice">
+            <input type="radio" name="modules" value="choose"{{if eq "choose" $.ans.Modules}} checked{{end}}>
+            <span class="install-choice-title">{{t "Choose"}}</span>
+        </label>
+    </fieldset>
+    <div class="install-modules" data-install-modules>
+        <p class="form-text">{{t "The modules they need come along. The ones left out can be turned on later on the Modules page."}}</p>
+        {{range .moduleGroups}}
+        <fieldset class="install-module-group">
+            <legend>{{.Label}}</legend>
+            {{range .Modules}}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="module" value="{{.Name}}" id="module-{{.Name}}"{{if .Chosen}} checked{{end}}>
+                <label class="form-check-label" for="module-{{.Name}}">
+                    {{.Label}}{{if .Standard}} <span class="badge text-bg-light">{{t "standard"}}</span>{{end}}
+                    <span class="install-module-help">{{.Description}}{{with .Requires}} {{t "Needs: @modules." "@modules" (join . ", ")}}{{end}}</span>
+                </label>
+            </div>
+            {{end}}
+        </fieldset>
+        {{end}}
+    </div>
+    {{with .errors}}{{with .modules}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}{{end}}
+
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Continue"}}</button></div>
+</form>
+{{end}}

@@ -1,0 +1,11 @@
+{{define "content"}}
+<h1>{{t "Install the site"}}</h1>
+<p class="install-lead">{{t "The site isn't installed yet. To begin, give the installation code: the server wrote it to its log when it started, with a link that gives it for you."}}</p>
+<p class="text-muted small">{{t "The code can also be set beforehand in the install_code setting (INSTALL_CODE in the environment)."}}</p>
+{{with .error}}<div class="alert alert-danger" role="alert">{{t .}}</div>{{end}}
+<form method="post" action="/install/code" class="install-form install-code">
+    <label for="code" class="form-label">{{t "Installation code"}}</label>
+    <input type="text" id="code" name="code" class="form-control form-control-lg" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus placeholder="XXXX-XXXX-XXXX-XXXX">
+    <button type="submit" class="btn btn-primary btn-lg">{{t "Continue"}}</button>
+</form>
+{{end}}

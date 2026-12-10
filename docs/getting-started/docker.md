@@ -36,6 +36,19 @@ docker compose logs app | grep password
 Sign in at http://localhost:8080/login (see
 [After installation](./first-steps.md)).
 
+To make the site in the browser instead, start it with `SITE_NAME`
+empty:
+
+```bash
+SITE_NAME= docker compose up --build
+docker compose logs app | grep install
+```
+
+and open the link the log gives (http://localhost:8080/install with its
+code; the compose file runs the site on 8080 inside the container too, so
+the link is the one to open): the [web installer](./web-installer.md) asks for the language, the
+site's name, the administrator and the content, and installs the site.
+
 On the next starts the container applies the database updates
 (`app migrate -apply`) and starts the site. If installing fails for
 another reason (the database can't be reached, a wrong `MODULES` value),
@@ -54,14 +67,14 @@ container's config file, `deploy/docker/config.yaml`, names the
 variable of each setting; all of them are in
 [the configuration reference](../reference/configuration.md).
 
-These are read when the container installs a new site. `SITE_LANGUAGE`,
-`DEMO_CONTENT`, `DEMO_SET`, `SITE_THEME` and `MODULES` can be set in the
-shell, as below; `SITE_NAME`, `ADMIN_NAME` and `ADMIN_EMAIL` have their
-values written in `docker-compose.yml`: change them there.
+These are read when the container installs a new site. `SITE_NAME`,
+`SITE_LANGUAGE`, `DEMO_CONTENT`, `DEMO_SET`, `SITE_THEME` and `MODULES`
+can be set in the shell, as below; `ADMIN_NAME` and `ADMIN_EMAIL` have
+their values written in `docker-compose.yml`: change them there.
 
 | Variable | Default | What it sets |
 |---|---|---|
-| `SITE_NAME` | `Kosatka` | the site's name |
+| `SITE_NAME` | `Kosatka` | the site's name; empty - no `app install`: the container serves the [web installer](./web-installer.md), and the other variables of this table aren't read |
 | `SITE_LANGUAGE` | `en` | the site's language and that of the starter content: `en`, or a language of the translations catalog (`TRANSLATIONS_CATALOG_URL`), such as `ru` or `de` |
 | `ADMIN_NAME`, `ADMIN_EMAIL` | `admin`, `admin@example.com` | the administrator |
 | `DEMO_CONTENT` | `1` | `1` - with the demo content (`app install -demo`), `0` - without it |
@@ -70,8 +83,11 @@ values written in `docker-compose.yml`: change them there.
 | `MODULES` | `all` | the site's modules (`app install -modules`): names separated by commas, `all` or `none`; set but empty (`MODULES=`) - the standard ones (forms, private messages, subscriptions, video embeds, the action log and the 404 log), the others installed when enabled on the Modules page |
 
 The defaults are the compose file's. Run without it (`docker run`), the
-image installs no demo content and the standard modules unless
-`DEMO_CONTENT` and `MODULES` are set.
+image installs nothing unless `SITE_NAME` is set: it serves the web
+installer on the empty database (set `SESSION_SECRET_KEY` for it, the
+container's site is a live one). With `SITE_NAME` it installs no demo
+content and the standard modules unless `DEMO_CONTENT` and `MODULES` are
+set.
 
 For example:
 

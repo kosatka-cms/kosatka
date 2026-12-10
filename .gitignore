@@ -34,6 +34,8 @@ web/static/js/*.min.js
 *.env.local
 # Local config with real secrets (config/local.yaml.example is the template)
 /config/local.yaml
+# The config the web installer writes when none is given (docs/getting-started/web-installer.md)
+/config.yaml
 
 # Runtime user-uploaded files
 web/uploads/

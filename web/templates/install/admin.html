@@ -1,0 +1,30 @@
+{{define "content"}}
+<h1>{{t "Administrator"}}</h1>
+<p class="install-lead">{{t "The first account of the site: it may do everything. Others are added in the admin."}}</p>
+<form method="post" action="/install/admin" class="install-form" autocomplete="off">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <div class="mb-3">
+        <label for="admin_name" class="form-label">{{t "Username"}}</label>
+        <input type="text" id="admin_name" name="admin_name" class="form-control{{with .errors}}{{if index . "admin-name"}} is-invalid{{end}}{{end}}" value="{{.ans.AdminName}}" autocomplete="username" required autofocus>
+        {{with .errors}}{{with index . "admin-name"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+    </div>
+    <div class="mb-3">
+        <label for="admin_email" class="form-label">{{t "E-mail"}}</label>
+        <input type="email" id="admin_email" name="admin_email" class="form-control{{with .errors}}{{if index . "admin-email"}} is-invalid{{end}}{{end}}" value="{{.ans.AdminEmail}}" autocomplete="email" required>
+        {{with .errors}}{{with index . "admin-email"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+    </div>
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label for="password" class="form-label">{{t "Password"}}</label>
+            <input type="password" id="password" name="password" class="form-control{{with .errors}}{{if index . "admin-password"}} is-invalid{{end}}{{end}}" autocomplete="new-password" required>
+            {{with .errors}}{{with index . "admin-password"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+        </div>
+        <div class="col-sm-6">
+            <label for="password_confirm" class="form-label">{{t "Confirm password"}}</label>
+            <input type="password" id="password_confirm" name="password_confirm" class="form-control{{with .errors}}{{if index . "password-confirm"}} is-invalid{{end}}{{end}}" autocomplete="new-password" required>
+            {{with .errors}}{{with index . "password-confirm"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+        </div>
+    </div>
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Continue"}}</button></div>
+</form>
+{{end}}
