@@ -74,6 +74,18 @@ type CommentsService interface {
 	// comments deleted with their material or their author's account. Its
 	// error is logged; the deletion stands. Called once, from Wire.
 	OnCommentDeleted(module string, fn func(ctx context.Context, c Comment) error)
+	// OnCommentUpdated registers the module's fn, called after a
+	// published comment's text is changed and it stays published, while
+	// the module is enabled. Its error is logged; the change stands.
+	// Called once, from Wire.
+	OnCommentUpdated(module string, fn func(ctx context.Context, c Comment) error)
+	// OnCommentUnpublished registers the module's fn, called after a
+	// published comment stops being shown - taken back to waiting for
+	// approval (Hold, or its author's change held by a check) or marked as
+	// spam - while the module is enabled; c - the comment as it is now.
+	// Approved again, it is told of as posted (OnCommentPosted). Its
+	// error is logged; the change stands. Called once, from Wire.
+	OnCommentUnpublished(module string, fn func(ctx context.Context, c Comment) error)
 	// OnNodeCommentsChanged registers the module's fn, called after a
 	// comment of a material is created, updated or deleted while the
 	// module is enabled: a module keeping its own counts of a material's

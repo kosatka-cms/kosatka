@@ -16,6 +16,8 @@ const (
 	EventContentDeleted     = "content.deleted"
 	EventContentRestored    = "content.restored"
 	EventCommentPublished   = "comment.published"
+	EventCommentUpdated     = "comment.updated"
+	EventCommentUnpublished = "comment.unpublished"
 	EventCommentDeleted     = "comment.deleted"
 	// EventPing - the request of the webhook page's test: no event of the
 	// site's, every webhook may get it.
@@ -44,6 +46,8 @@ var Events = []EventDef{
 	{EventContentDeleted, i18n.N("Deleted"), i18n.N("Content put in the trash, or deleted for good when it wasn't there."), groupContent},
 	{EventContentRestored, i18n.N("Restored"), i18n.N("Content taken out of the trash."), groupContent},
 	{EventCommentPublished, i18n.N("Comment published"), i18n.N("A comment posted published, or approved later."), groupComments},
+	{EventCommentUpdated, i18n.N("Comment updated"), i18n.N("A published comment's text changed, and it stays published."), groupComments},
+	{EventCommentUnpublished, i18n.N("Comment unpublished"), i18n.N("A published comment stopped being shown: sent back to approval, or marked as spam."), groupComments},
 	{EventCommentDeleted, i18n.N("Comment deleted"), i18n.N("A comment deleted (its replies go with it, untold)."), groupComments},
 }
 

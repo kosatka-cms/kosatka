@@ -204,6 +204,18 @@ func (s *Service) CommentPublished(ctx context.Context, c modulekit.Comment) err
 	return s.commentEvent(ctx, EventCommentPublished, c)
 }
 
+// CommentUpdated queues a published comment's change for the webhooks
+// told of it.
+func (s *Service) CommentUpdated(ctx context.Context, c modulekit.Comment) error {
+	return s.commentEvent(ctx, EventCommentUpdated, c)
+}
+
+// CommentUnpublished queues a published comment hidden for the webhooks
+// told of it.
+func (s *Service) CommentUnpublished(ctx context.Context, c modulekit.Comment) error {
+	return s.commentEvent(ctx, EventCommentUnpublished, c)
+}
+
 // CommentDeleted queues a comment deleted for the webhooks told of it.
 func (s *Service) CommentDeleted(ctx context.Context, c modulekit.Comment) error {
 	return s.commentEvent(ctx, EventCommentDeleted, c)
@@ -312,9 +324,10 @@ func (s *Service) contentData(ctx context.Context, c modulekit.ContentChange) an
 	return ref
 }
 
-// commentMessage - a comment as a message gives it: published, on
-// content a guest may view - its text, author, address, content item;
-// else (deleted, on content not public) - its id and its item's.
+// commentMessage - a comment as a message gives it: published or
+// updated, on content a guest may view - its text, author, address,
+// content item; else (unpublished, deleted, on content not public) - its
+// id and its item's.
 type commentMessage struct {
 	ID       int                 `json:"id"`
 	ParentID *int                `json:"parent_id,omitempty"`
@@ -333,7 +346,7 @@ type commentBody struct {
 // commentData - what the message of event about c gives.
 func (s *Service) commentData(ctx context.Context, event string, c modulekit.Comment) commentMessage {
 	msg := commentMessage{ID: c.ID, Content: map[string]any{"id": c.Nid}}
-	if event != EventCommentPublished {
+	if event != EventCommentPublished && event != EventCommentUpdated {
 		return msg
 	}
 	item, err := s.content.Node(ctx, c.Nid, modulekit.RepresentOptions{BaseURL: modulekit.MailBaseURL()})

@@ -91,6 +91,8 @@ func (s *DefaultCommentsService) Hold(ctx context.Context, id int, reason string
 		return err
 	}
 	s.NodeCommentsChanged(ctx, c.Nid)
+	c.Status, c.HoldReason = entity.CommentPending, reason
+	s.tell(ctx, s.unpublished, *c, "error telling of an unpublished comment")
 	return nil
 }
 
@@ -112,6 +114,10 @@ func (s *DefaultCommentsService) MarkSpam(ctx context.Context, id int) error {
 	}
 	s.NodeCommentsChanged(ctx, c.Nid)
 	audit.Record(ctx, audit.Action{Type: audit.CommentSpam, Object: commentObject(ctx, *c)})
+	if c.Status == entity.CommentPublished {
+		c.Status, c.HoldReason = entity.CommentSpam, reason
+		s.tell(ctx, s.unpublished, *c, "error telling of an unpublished comment")
+	}
 	return nil
 }
 

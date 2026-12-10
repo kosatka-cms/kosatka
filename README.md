@@ -53,8 +53,8 @@
   their own, an OpenAPI description and previews of drafts.
 - **[Webhooks](https://kosatka-cms.github.io/kosatka/guides/webhooks/)** -
   the site tells other services when content is published, changed or
-  deleted, or a comment is posted: a signed POST with JSON, tried again
-  until delivered. A post in Telegram through n8n, a static site
+  deleted, or a comment is posted, edited or hidden: a signed POST with
+  JSON, tried again until delivered. A post in Telegram through n8n, a static site
   rebuilt, a CDN's cache cleared - with the *Webhooks* module.
 - **[Media](https://kosatka-cms.github.io/kosatka/guides/files-and-images/)** - image
   styles, a media library, files on disk or, with a storage package, in

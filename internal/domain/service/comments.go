@@ -85,16 +85,28 @@ type CommentsService interface {
 	// while the module is enabled. c - the comment as it was. Its error is
 	// logged; the deletion stands.
 	OnCommentDeleted(module string, fn func(ctx context.Context, c entity.Comment) error)
+	// OnCommentUpdated registers module's fn, called after a published
+	// comment's text is changed (Revise) and it stays published, while
+	// the module is enabled. Its error is logged; the change stands.
+	OnCommentUpdated(module string, fn func(ctx context.Context, c entity.Comment) error)
+	// OnCommentUnpublished registers module's fn, called after a
+	// published comment stops being shown - taken back to waiting for
+	// approval (Hold, or its author's revision held by a check) or marked
+	// as spam - while the module is enabled; c - the comment as it is now.
+	// Its error is logged; the change stands.
+	OnCommentUnpublished(module string, fn func(ctx context.Context, c entity.Comment) error)
 }
 
 // DefaultCommentsService - the CommentsService on the comments repository.
 type DefaultCommentsService struct {
-	repository entity.CommentsRepository
-	logger     *slog.Logger
-	changed    []func(ctx context.Context, nodeID int) error
-	posted     []func(ctx context.Context, c entity.Comment) error
-	deleted    []func(ctx context.Context, c entity.Comment) error
-	checks     []CommentCheck
+	repository  entity.CommentsRepository
+	logger      *slog.Logger
+	changed     []func(ctx context.Context, nodeID int) error
+	posted      []func(ctx context.Context, c entity.Comment) error
+	deleted     []func(ctx context.Context, c entity.Comment) error
+	updated     []func(ctx context.Context, c entity.Comment) error
+	unpublished []func(ctx context.Context, c entity.Comment) error
+	checks      []CommentCheck
 }
 
 // OnNodeCommentsChanged - see CommentsService.OnNodeCommentsChanged.
@@ -109,22 +121,41 @@ func (s *DefaultCommentsService) OnNodeCommentsChanged(module string, fn func(ct
 
 // OnCommentPosted - see CommentsService.OnCommentPosted.
 func (s *DefaultCommentsService) OnCommentPosted(module string, fn func(ctx context.Context, c entity.Comment) error) {
-	s.posted = append(s.posted, func(ctx context.Context, c entity.Comment) error {
-		if !ModuleEnabled(module) {
-			return nil
-		}
-		return fn(ctx, c)
-	})
+	s.posted = append(s.posted, whileEnabled(module, fn))
 }
 
 // OnCommentDeleted - see CommentsService.OnCommentDeleted.
 func (s *DefaultCommentsService) OnCommentDeleted(module string, fn func(ctx context.Context, c entity.Comment) error) {
-	s.deleted = append(s.deleted, func(ctx context.Context, c entity.Comment) error {
+	s.deleted = append(s.deleted, whileEnabled(module, fn))
+}
+
+// OnCommentUpdated - see CommentsService.OnCommentUpdated.
+func (s *DefaultCommentsService) OnCommentUpdated(module string, fn func(ctx context.Context, c entity.Comment) error) {
+	s.updated = append(s.updated, whileEnabled(module, fn))
+}
+
+// OnCommentUnpublished - see CommentsService.OnCommentUnpublished.
+func (s *DefaultCommentsService) OnCommentUnpublished(module string, fn func(ctx context.Context, c entity.Comment) error) {
+	s.unpublished = append(s.unpublished, whileEnabled(module, fn))
+}
+
+// whileEnabled - module's comment hook fn, called only while the module
+// is enabled.
+func whileEnabled(module string, fn func(ctx context.Context, c entity.Comment) error) func(ctx context.Context, c entity.Comment) error {
+	return func(ctx context.Context, c entity.Comment) error {
 		if !ModuleEnabled(module) {
 			return nil
 		}
 		return fn(ctx, c)
-	})
+	}
+}
+
+// tell runs the comment hooks for c, logging an error as what (the
+// change stands).
+func (s *DefaultCommentsService) tell(ctx context.Context, hooks []func(ctx context.Context, c entity.Comment) error, c entity.Comment, what string) {
+	for _, fn := range hooks {
+		LogFallback(s.logger, fn(ctx, c), what, "comment_id", c.ID, "nid", c.Nid)
+	}
 }
 
 // NodeIDsCommentedBy - see CommentsService.NodeIDsCommentedBy.
@@ -284,9 +315,7 @@ func (s *DefaultCommentsService) Create(ctx context.Context, c *entity.Comment) 
 
 // tellPosted runs the OnCommentPosted hooks for the published comment c.
 func (s *DefaultCommentsService) tellPosted(ctx context.Context, c entity.Comment) {
-	for _, fn := range s.posted {
-		LogFallback(s.logger, fn(ctx, c), "error telling of a posted comment", "comment_id", c.ID, "nid", c.Nid)
-	}
+	s.tell(ctx, s.posted, c, "error telling of a posted comment")
 }
 
 // What a comment can't be posted with.
@@ -370,14 +399,21 @@ func (s *DefaultCommentsService) Revise(ctx context.Context, node entity.Node, i
 	}
 	subject := commentSubject(content)
 	comment, err := s.Update(ctx, id, &entity.Comment{Subject: &subject, Content: content})
-	if err != nil || !hold.Hold {
+	if err != nil {
 		return comment, err
+	}
+	if !hold.Hold {
+		if comment.Status == entity.CommentPublished {
+			s.tell(ctx, s.updated, *comment, "error telling of an updated comment")
+		}
+		return comment, nil
 	}
 	if err := s.repository.SetStatus(ctx, id, entity.CommentPending, hold.Reason); err != nil {
 		return nil, fmt.Errorf("holding revised comment (id %v): %w", id, err)
 	}
 	comment.Status, comment.HoldReason = entity.CommentPending, hold.Reason
 	s.NodeCommentsChanged(ctx, node.ID)
+	s.tell(ctx, s.unpublished, *comment, "error telling of an unpublished comment")
 	return comment, nil
 }
 
@@ -411,9 +447,7 @@ func (s *DefaultCommentsService) Delete(ctx context.Context, id int) error {
 	}
 	s.NodeCommentsChanged(ctx, existing.Nid)
 	audit.Record(ctx, audit.Action{Type: audit.CommentDelete, Object: commentObject(ctx, *existing)})
-	for _, fn := range s.deleted {
-		LogFallback(s.logger, fn(ctx, *existing), "error telling of a deleted comment", "comment_id", id, "nid", existing.Nid)
-	}
+	s.tell(ctx, s.deleted, *existing, "error telling of a deleted comment")
 
 	return nil
 }

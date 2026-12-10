@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: The site's changes told to other services - content published, changed, deleted, comments posted - as signed POST requests with JSON, sent in the background with retries.
+description: The site's changes told to other services - content published, changed, deleted, comments posted, edited or hidden - as signed POST requests with JSON, sent in the background with retries.
 sidebar:
   order: 18
 ---
@@ -8,7 +8,8 @@ sidebar:
 The *Webhooks* module (`webhooks`) tells other services what changes on
 the site. A webhook is an address and the events it wants. When one of
 them happens, the site sends a `POST` request with JSON to that address:
-content published, changed, unpublished, deleted, a comment posted.
+content published, changed, unpublished, deleted, a comment posted,
+edited or hidden.
 Typical receivers:
 
 - an automation service (n8n, Zapier, Make): a post to Telegram, a
@@ -77,6 +78,8 @@ the address answered. It isn't tried again.
 | `content.deleted` | Content put in the trash, or deleted for good when it wasn't there (deleting it from the trash later sends nothing) |
 | `content.restored` | Content taken out of the trash |
 | `comment.published` | A comment posted published, or approved later |
+| `comment.updated` | A published comment's text changed - by its author or a moderator - and it stays published |
+| `comment.unpublished` | A published comment stopped being shown: sent back to approval (by a moderator, a complaint, or a check of its author's edit) or marked as spam. Approved again, it is `comment.published` |
 | `comment.deleted` | A comment deleted (its replies go with it, without events of their own) |
 | `ping` | The test of the webhook's page |
 
@@ -182,7 +185,8 @@ added: the address whose cached copy to clear.
 
 ### Comments' data
 
-`comment.published` of a comment on content a guest may view:
+`comment.published` and `comment.updated` of a comment on content a
+guest may view:
 
 ```json
 {
@@ -197,8 +201,9 @@ added: the address whose cached copy to clear.
 ```
 
 `parent_id` - the comment it replies to, left out for one that replies
-to none. `comment.deleted`, and a comment on content a guest can't see:
-`{"id": 7, "content": {"id": 42}}`.
+to none. `comment.unpublished`, `comment.deleted`, and a comment on
+content a guest can't see: `{"id": 7, "content": {"id": 42}}` - a
+receiver showing the comment removes it.
 
 ### The test's data
 
