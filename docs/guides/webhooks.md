@@ -6,9 +6,9 @@ sidebar:
 ---
 
 When content is published, changed or deleted, or a comment is posted,
-the site can tell other programs at once: an automation service posts
-the news to Telegram, a static site rebuilds, a CDN clears the page from
-its cache. It does it with *webhooks*: a `POST` request with JSON,
+edited or hidden, the site can tell other programs at once: an
+automation service posts the news to Telegram, a static site rebuilds,
+a CDN clears the page from its cache. It does it with *webhooks*: a `POST` request with JSON,
 signed, to an address you give.
 
 This guide sets a webhook up, writes a receiver that checks the

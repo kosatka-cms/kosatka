@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,6 +29,13 @@ func (r *moderationRepo) ByID(_ context.Context, id int) (*entity.Comment, error
 func (r *moderationRepo) SetStatus(_ context.Context, _ int, status int8, reason string) error {
 	r.comment.Status, r.comment.HoldReason = status, reason
 	return nil
+}
+
+func (r *moderationRepo) Update(_ context.Context, id int, c *entity.Comment) (*entity.Comment, error) {
+	r.comment.Subject, r.comment.Content = c.Subject, c.Content
+	saved := r.comment
+	saved.ID = id
+	return &saved, nil
 }
 
 func (r *moderationRepo) TotalCount(_ context.Context, f entity.CommentsFilter) (int, error) {
@@ -105,6 +114,81 @@ func TestCommentApproveAndSpam(t *testing.T) {
 	if err := s.MarkSpam(ctx, 9); err != nil || repo.comment.HoldReason != entity.CommentReasonMarked {
 		t.Errorf("a published one marked: %+v, %v", repo.comment, err)
 	}
+}
+
+// TestCommentChangeHooks - a published comment is told of to the enabled
+// modules' hooks when its text changes and it stays published (updated),
+// and when it stops being shown (unpublished: held - by a moderator, or
+// its author's edit held by a check - or marked as spam), as it is now;
+// a comment not shown is told of neither way.
+func TestCommentChangeHooks(t *testing.T) {
+	SetModules(map[string]bool{"comments_test_off": false})
+	t.Cleanup(func() { SetModules(map[string]bool{"comments_test_off": true}) })
+	ctx := context.Background()
+	open := entity.Node{ID: 5, CommentMode: entity.CommentModeOpen}
+	repo := &moderationRepo{comment: entity.Comment{Nid: 5, CreatedBy: 7, Status: entity.CommentPublished}}
+	s := NewCommentsService(repo, slog.Default())
+	var told []string
+	record := func(kind string) func(context.Context, entity.Comment) error {
+		return func(_ context.Context, c entity.Comment) error {
+			told = append(told, fmt.Sprintf("%s %d %d %s", kind, c.ID, c.Status, c.Content))
+			return nil
+		}
+	}
+	s.OnCommentUpdated("", record("updated"))
+	s.OnCommentUnpublished("", record("unpublished"))
+	s.OnCommentUpdated("comments_test_off", record("off"))
+	s.OnCommentUnpublished("comments_test_off", record("off"))
+	s.AddCheck(func(_ context.Context, d CommentDraft) (CommentVerdict, error) {
+		return CommentVerdict{Hold: strings.Contains(d.Content, "link"), Reason: "links"}, nil
+	})
+	expect := func(step string, want ...string) {
+		t.Helper()
+		if strings.Join(told, "; ") != strings.Join(want, "; ") {
+			t.Errorf("%s: told %q, want %q", step, told, want)
+		}
+		told = nil
+	}
+
+	if _, err := s.Revise(ctx, open, 3, "Edited", false); err != nil {
+		t.Fatal(err)
+	}
+	expect("a moderator's edit", "updated 3 1 Edited")
+	if _, err := s.Revise(ctx, open, 3, "Edited by its author", true); err != nil {
+		t.Fatal(err)
+	}
+	expect("the author's edit", "updated 3 1 Edited by its author")
+	if _, err := s.Revise(ctx, open, 3, "now a link", true); err != nil {
+		t.Fatal(err)
+	}
+	expect("the author's edit held", "unpublished 3 0 now a link")
+	if _, err := s.Revise(ctx, open, 3, "a link still", false); err != nil {
+		t.Fatal(err)
+	}
+	expect("a waiting comment edited")
+	if err := s.Hold(ctx, 3, "reported"); err != nil {
+		t.Fatal(err)
+	}
+	expect("a waiting comment held")
+	if err := s.MarkSpam(ctx, 3); err != nil {
+		t.Fatal(err)
+	}
+	expect("a waiting comment marked as spam")
+
+	if err := s.Approve(ctx, 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Hold(ctx, 3, "reported"); err != nil {
+		t.Fatal(err)
+	}
+	expect("a published comment held", "unpublished 3 0 a link still")
+	if err := s.Approve(ctx, 3); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MarkSpam(ctx, 3); err != nil {
+		t.Fatal(err)
+	}
+	expect("a published comment marked as spam", "unpublished 3 2 a link still")
 }
 
 // commentSettingsStub - fixed comment settings.

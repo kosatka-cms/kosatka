@@ -124,7 +124,7 @@ func TestWebhooks(t *testing.T) {
 		const list = "/admin/config/webhooks"
 		const token = "t0ken-of-the-receiver"
 		hook := url.Values{"csrf_token": {s.csrf(list + "/new")}, "label": {"Receiver"}, "url": {recv.URL + "/hook"}, "enabled": {"1"},
-			"events": {"content.created", "content.published", "content.updated", "comment.published"}, "content_types": {"article"},
+			"events": {"content.created", "content.published", "content.updated", "comment.published", "comment.updated", "comment.unpublished"}, "content_types": {"article"},
 			"header_name": {"X-Webhook-Token", ""}, "header_value": {token, ""}}
 		resp := s.post(list, hook)
 		where := resp.Header.Get("Location")
@@ -219,6 +219,24 @@ func TestWebhooks(t *testing.T) {
 		content, _ := c["content"].(map[string]any)
 		if !strings.Contains(fmt.Sprint(c["body"]), "A first comment.") || content["id"] != float64(id) || c["author"] == nil {
 			t.Errorf("comment: %v", c)
+		}
+		commentID := int(c["id"].(float64))
+
+		// Its edit: updated, with the new text; marked as spam:
+		// unpublished, its text not given.
+		editPath := fmt.Sprintf("/comment/%d/edit", commentID)
+		if resp := s.post(editPath, url.Values{"csrf_token": {s.csrf(editPath)}, "content": {"The comment, edited."}}); resp.StatusCode >= 400 {
+			t.Fatalf("editing the comment: %d", resp.StatusCode)
+		}
+		if upd := wait("comment.updated")[0].Data; !strings.Contains(fmt.Sprint(upd["body"]), "The comment, edited.") || upd["id"] != float64(commentID) {
+			t.Errorf("comment updated: %v", upd)
+		}
+		spam := fmt.Sprintf("/admin/content/comment/%d/spam", commentID)
+		if resp := s.post(spam, url.Values{"csrf_token": {s.csrf("/admin/content/comment")}}); resp.StatusCode != http.StatusSeeOther {
+			t.Fatalf("marking the comment as spam: %d", resp.StatusCode)
+		}
+		if gone := wait("comment.unpublished")[0].Data; gone["id"] != float64(commentID) || gone["body"] != nil || gone["author"] != nil {
+			t.Errorf("comment unpublished: %v", gone)
 		}
 
 		// The receiver failing: pending, in the log.

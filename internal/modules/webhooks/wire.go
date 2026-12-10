@@ -14,6 +14,8 @@ func Wire(d modulekit.Deps) modulekit.Parts {
 	registerActions()
 	modulekit.OnContentChanged(manifest.Name, service.ContentChanged)
 	d.Comments.OnCommentPosted(manifest.Name, service.CommentPublished)
+	d.Comments.OnCommentUpdated(manifest.Name, service.CommentUpdated)
+	d.Comments.OnCommentUnpublished(manifest.Name, service.CommentUnpublished)
 	d.Comments.OnCommentDeleted(manifest.Name, service.CommentDeleted)
 	for _, j := range service.Jobs() {
 		modulekit.AddJob(manifest.Name, j)

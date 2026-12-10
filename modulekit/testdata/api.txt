@@ -288,6 +288,8 @@ package modulekit
 		method MarkSpam(ctx context.Context, id int) error
 		method OnCommentDeleted(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnCommentPosted(module string, fn func(ctx context.Context, c modulekit.Comment) error)
+		method OnCommentUnpublished(module string, fn func(ctx context.Context, c modulekit.Comment) error)
+		method OnCommentUpdated(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnNodeCommentsChanged(module string, fn func(ctx context.Context, nodeID int) error)
 	type ContentChange = internal/domain/service.ContentChange
 		field Kind string
