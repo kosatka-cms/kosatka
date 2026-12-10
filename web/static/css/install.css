@@ -1,0 +1,400 @@
+/* The web installer's pages (web/templates/install), over Bootstrap
+   (bootswatch-cosmo) in the admin's colours. */
+:root {
+    --install-ink: #17171c;
+    --install-muted: #5d6b74;
+    --install-ground: #f2f6f8;
+    --install-line: #e1e8ec;
+    --install-brand: #062033;
+    --install-brand-line: #1d4560;
+    --install-accent: #0e7490;
+    --install-accent-dark: #0b5f75;
+    --install-accent-soft: #e6f4f6;
+    --bs-body-font-family: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bs-link-color: var(--install-accent);
+    --bs-link-hover-color: var(--install-accent-dark);
+}
+
+body.install {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--install-ground);
+    color: var(--install-ink);
+    font-family: var(--bs-body-font-family);
+}
+
+.install-header {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1.5rem;
+    background: var(--install-brand);
+    color: #fff;
+}
+
+/* The engine's logo (images/kosatka-logo.svg, as in the admin's menu):
+   its tile is the header's colour, so a thin line outlines it. */
+.install-brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.install-brand img {
+    display: block;
+    flex: none;
+    border-radius: 9px;
+    box-shadow: 0 0 0 1px var(--install-brand-line);
+}
+
+.install-sub {
+    color: rgba(255, 255, 255, .7);
+}
+
+.install-wrap {
+    display: flex;
+    gap: 2rem;
+    max-width: 960px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.install-steps {
+    flex: 0 0 200px;
+}
+
+.install-steps ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.install-steps li {
+    margin-bottom: .25rem;
+    border-radius: .5rem;
+    color: var(--install-muted);
+}
+
+.install-step {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .4rem .5rem;
+    border-radius: .5rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.install-steps a:hover {
+    background: var(--install-accent-soft);
+}
+
+.install-steps li.is-current {
+    background: #fff;
+    color: var(--install-ink);
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(6, 32, 51, .08);
+}
+
+.install-steps li.is-done {
+    color: var(--install-ink);
+}
+
+.install-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    border: 1px solid var(--install-line);
+    background: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.install-steps li.is-current .install-step-num {
+    border-color: var(--install-accent);
+    background: var(--install-accent);
+    color: #fff;
+}
+
+.install-steps li.is-done .install-step-num {
+    border-color: var(--install-accent);
+    color: var(--install-accent);
+}
+
+.install-main {
+    flex: 1;
+    min-width: 0;
+    padding: 2rem;
+    border: 1px solid var(--install-line);
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.install-main h1 {
+    margin-bottom: .75rem;
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+.install-main h2 {
+    margin-top: 1.5rem;
+    font-weight: 700;
+}
+
+.install-lead {
+    color: var(--install-muted);
+}
+
+.install-form .form-label {
+    font-weight: 600;
+}
+
+.install-form legend.form-label {
+    font-size: 1rem;
+}
+
+.install-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 1.5rem;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--install-accent);
+    --bs-btn-border-color: var(--install-accent);
+    --bs-btn-hover-bg: var(--install-accent-dark);
+    --bs-btn-hover-border-color: var(--install-accent-dark);
+    --bs-btn-active-bg: var(--install-accent-dark);
+    --bs-btn-active-border-color: var(--install-accent-dark);
+}
+
+.install-code {
+    max-width: 24rem;
+}
+
+.install-code input {
+    margin-bottom: 1rem;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.install-choices {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.install-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    padding: .85rem 1rem .85rem 2.4rem;
+    border: 1px solid var(--install-line);
+    border-radius: .6rem;
+    cursor: pointer;
+}
+
+.install-choice:hover {
+    border-color: var(--install-accent);
+}
+
+.install-choice:has(input:checked) {
+    border-color: var(--install-accent);
+    background: var(--install-accent-soft);
+}
+
+.install-choice input {
+    position: absolute;
+    top: 1.05rem;
+    left: .9rem;
+    accent-color: var(--install-accent);
+}
+
+.install-choice-title {
+    font-weight: 700;
+}
+
+.install-choice-help,
+.install-module-help,
+.install-check-detail {
+    color: var(--install-muted);
+    font-size: .875rem;
+}
+
+.install-theme-shot {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    margin-bottom: .4rem;
+    border-radius: .35rem;
+    border: 1px solid var(--install-line);
+}
+
+.install-modules {
+    margin-top: 1rem;
+}
+
+.install-modules[hidden] {
+    display: none;
+}
+
+.install-module-group {
+    margin-bottom: 1rem;
+}
+
+.install-module-group legend {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.install-module-help {
+    display: block;
+}
+
+.install-more {
+    margin-top: 1.25rem;
+}
+
+.install-more summary {
+    margin-bottom: .5rem;
+    color: var(--install-accent);
+    cursor: pointer;
+}
+
+.install-checks,
+.install-progress {
+    list-style: none;
+    margin: 1rem 0;
+    padding: 0;
+}
+
+.install-checks li,
+.install-progress li {
+    display: flex;
+    gap: .75rem;
+    padding: .6rem 0;
+    border-bottom: 1px solid var(--install-line);
+}
+
+.install-check-body {
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+}
+
+.install-check-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--install-line);
+    font-weight: 700;
+    font-size: .85rem;
+}
+
+.is-ok .install-check-mark,
+.is-done .install-check-mark {
+    background: #d1f2e0;
+    color: #146c43;
+}
+
+.is-warning .install-check-mark {
+    background: #fff1c2;
+    color: #8a6100;
+}
+
+.is-error .install-check-mark,
+.is-failed .install-check-mark {
+    background: #f8d7da;
+    color: #b02a37;
+}
+
+.is-running .install-check-mark {
+    background: var(--install-accent-soft);
+    color: var(--install-accent);
+}
+
+.install-progress li.is-pending {
+    color: var(--install-muted);
+}
+
+.install-summary {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .5rem 1.5rem;
+    margin: 1.25rem 0;
+}
+
+.install-summary dt {
+    color: var(--install-muted);
+    font-weight: 600;
+}
+
+.install-summary dd {
+    margin: 0;
+}
+
+.install-summary a {
+    margin-left: .5rem;
+    font-size: .875rem;
+}
+
+.install-config,
+.install-key {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: .85rem;
+}
+
+.install-key {
+    display: block;
+    padding: .5rem .75rem;
+    border-radius: .35rem;
+    background: #fff;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+@media (max-width: 720px) {
+    .install-wrap {
+        flex-direction: column;
+        gap: 1rem;
+        margin: 1rem auto;
+    }
+
+    .install-steps {
+        flex: none;
+    }
+
+    .install-steps ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem;
+    }
+
+    .install-step-label {
+        display: none;
+    }
+
+    .install-steps li.is-current .install-step-label {
+        display: inline;
+    }
+
+    .install-main {
+        padding: 1.25rem;
+    }
+}

@@ -1,0 +1,19 @@
+{{define "content"}}
+<h1>{{t "Requirements"}}</h1>
+<p class="install-lead">{{t "What the site needs from the server."}}</p>
+<ul class="install-checks">
+    {{range .checks}}
+    <li class="install-check is-{{.Level}}">
+        <span class="install-check-mark" aria-hidden="true">{{if eq .Level "ok"}}✓{{else if eq .Level "warning"}}!{{else}}×{{end}}</span>
+        <span class="install-check-body">
+            <strong>{{.Label}}</strong>
+            <span class="install-check-detail">{{.Detail}}</span>
+        </span>
+    </li>
+    {{end}}
+</ul>
+<form method="post" action="/install/check" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Continue"}}</button></div>
+</form>
+{{end}}

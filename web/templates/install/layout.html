@@ -1,0 +1,44 @@
+{{/* The web installer's pages (internal/app/installer.go): the layout,
+     each page's "content" in its own file. It uses neither a theme nor
+     the admin's templates: there is no site yet. */}}
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    {{if .running}}<meta http-equiv="refresh" content="2">{{end}}
+    <title>{{t "Install Kosatka"}}</title>
+    <link rel="icon" href="{{static "images/kosatka-icon.svg"}}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{static "css/admin-fonts.css"}}">
+    <link rel="stylesheet" href="{{static "css/bootswatch-cosmo.min.css"}}">
+    <link rel="stylesheet" href="{{static "css/install.css"}}">
+    <script src="{{static "js/install.js"}}" defer></script>
+</head>
+<body class="install">
+<header class="install-header">
+    <span class="install-brand"><img src="{{static "images/kosatka-logo.svg"}}" alt="" width="36" height="36">Kosatka</span>
+    <span class="install-sub">{{t "Installation"}}</span>
+</header>
+<div class="install-wrap">
+    {{with .nav}}
+    <nav class="install-steps" aria-label="{{t "Installation steps"}}">
+        <ol>
+            {{range .}}
+            <li class="{{if .Current}}is-current{{else if .Done}}is-done{{end}}"{{if .Current}} aria-current="step"{{end}}>
+                {{if and .Open (not .Current)}}<a class="install-step" href="/install/{{.Key}}">{{else}}<span class="install-step">{{end}}
+                <span class="install-step-num">{{if and .Done (not .Current)}}✓{{else}}{{.Number}}{{end}}</span>
+                <span class="install-step-label">{{t .Label}}</span>
+                {{if and .Open (not .Current)}}</a>{{else}}</span>{{end}}
+            </li>
+            {{end}}
+        </ol>
+    </nav>
+    {{end}}
+    <main class="install-main">
+        {{with .errors}}{{with .form}}<div class="alert alert-danger" role="alert">{{.}}</div>{{end}}{{end}}
+        {{template "content" .}}
+    </main>
+</div>
+</body>
+</html>

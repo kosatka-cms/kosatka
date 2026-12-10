@@ -1,0 +1,17 @@
+{{define "content"}}
+<h1>{{t "Ready to install"}}</h1>
+<p class="install-lead">{{t "Check what the site is made with, then install it: it takes from a few seconds to a minute."}}</p>
+<dl class="install-summary">
+    <dt>{{t "Language"}}</dt><dd>{{.languageName}} <a href="/install/language">{{t "Change"}}</a></dd>
+    <dt>{{t "Database"}}</dt><dd>{{.database}}</dd>
+    <dt>{{t "Site"}}</dt><dd>{{.ans.SiteName}}{{with .ans.BaseURL}} · {{.}}{{end}}{{with .ans.Zone}} · {{.}}{{end}} <a href="/install/site">{{t "Change"}}</a></dd>
+    <dt>{{t "Administrator"}}</dt><dd>{{.ans.AdminName}} · {{.ans.AdminEmail}} <a href="/install/admin">{{t "Change"}}</a></dd>
+    <dt>{{t "Demo content"}}</dt><dd>{{.demoLabel}} <a href="/install/content">{{t "Change"}}</a></dd>
+    <dt>{{t "Theme"}}</dt><dd>{{if .themeLabel}}{{.themeLabel}}{{else}}{{t "Default"}}{{end}}</dd>
+    <dt>{{t "Modules"}}</dt><dd>{{if .modules}}{{join .modules ", "}}{{else}}{{t "None"}}{{end}}</dd>
+</dl>
+<form method="post" action="/install/run" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <div class="install-actions"><button type="submit" class="btn btn-primary btn-lg">{{t "Install the site"}}</button></div>
+</form>
+{{end}}

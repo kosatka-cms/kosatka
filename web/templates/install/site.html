@@ -1,0 +1,32 @@
+{{define "content"}}
+<h1>{{t "Site"}}</h1>
+<p class="install-lead">{{t "Everything here can be changed later in the admin, under Site information."}}</p>
+<form method="post" action="/install/site" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <div class="mb-3">
+        <label for="site_name" class="form-label">{{t "Site name"}}</label>
+        <input type="text" id="site_name" name="site_name" maxlength="255" class="form-control{{with .errors}}{{if index . "site-name"}} is-invalid{{end}}{{end}}" value="{{.ans.SiteName}}" required autofocus>
+        {{with .errors}}{{with index . "site-name"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+    </div>
+    <div class="mb-3">
+        <label for="site_email" class="form-label">{{t "Site e-mail"}} <span class="text-muted fw-normal">{{t "(optional)"}}</span></label>
+        <input type="email" id="site_email" name="site_email" class="form-control{{with .errors}}{{if index . "site-email"}} is-invalid{{end}}{{end}}" value="{{.ans.SiteEmail}}">
+        <div class="form-text">{{t "The address the site's mail comes from; empty - the administrator's."}}</div>
+        {{with .errors}}{{with index . "site-email"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+    </div>
+    <div class="mb-3">
+        <label for="base_url" class="form-label">{{t "Site address"}}</label>
+        <input type="url" id="base_url" name="base_url" class="form-control{{with .errors}}{{if index . "base-url"}} is-invalid{{end}}{{end}}" value="{{.ans.BaseURL}}" placeholder="https://example.com">
+        <div class="form-text">{{t "The address visitors open the site at: links in e-mails, the sitemap and feeds use it. Empty - the address of each request."}}</div>
+        {{with .errors}}{{with index . "base-url"}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+    </div>
+    <div class="mb-3">
+        <label for="timezone" class="form-label">{{t "Time zone"}}</label>
+        <select id="timezone" name="timezone" class="form-select{{with .errors}}{{if .timezone}} is-invalid{{end}}{{end}}" data-install-zone="{{if not .ans.Zone}}detect{{end}}">
+            {{$group := "-"}}{{range .zones}}{{if ne .Group $group}}{{if and (ne $group "-") (ne $group "")}}</optgroup>{{end}}{{if .Group}}<optgroup label="{{.Group}}">{{end}}{{$group = .Group}}{{end}}<option value="{{.Name}}"{{if eq .Name $.ans.Zone}} selected{{end}}>{{.Label}}</option>{{end}}{{if and (ne $group "-") (ne $group "")}}</optgroup>{{end}}
+        </select>
+        {{with .errors}}{{with .timezone}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+    </div>
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Continue"}}</button></div>
+</form>
+{{end}}

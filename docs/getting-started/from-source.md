@@ -29,6 +29,12 @@ CREATE USER kosatka PASSWORD 'a-password';
 CREATE DATABASE kosatka OWNER kosatka;
 ```
 
+With the styles and scripts built (step 3), the steps 2 and 4 can be
+left to the browser: run the server (`go run ./cmd/app`) with no config
+and open the link from its log - the
+[web installer](./web-installer.md) asks for the database, writes
+`config.yaml` and installs the site. Or, by hand:
+
 ## 2. The config
 
 ```bash
@@ -68,7 +74,8 @@ go run ./cmd/app install -site-name "My site" -admin-name admin \
 `-language ru` makes a Russian site, `-demo` adds the demo content and
 `-modules polls,forms` (or `all`) chooses the modules; see
 [`app install`](../reference/cli.md#app-install). The command prints the
-administrator's password once.
+administrator's password once. Or skip it: the server started on the
+empty database serves the [web installer](./web-installer.md).
 
 ## 5. Serve it
 

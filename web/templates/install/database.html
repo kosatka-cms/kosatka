@@ -1,0 +1,74 @@
+{{define "content"}}
+<h1>{{t "Database"}}</h1>
+{{if .connected}}
+<div class="alert alert-success">{{t "Connected: @database." "@database" .connected}}</div>
+{{with .wrote}}<p>{{t "The site's config is written to @path: it holds the database password and the site's keys, keep it private." "@path" .}}</p>{{end}}
+<form method="post" action="/install/database" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Continue"}}</button></div>
+</form>
+{{else if .configContent}}
+<p class="install-lead">{{t "The database answers, but the installer can't write the site's config: @error" "@error" .configError}}</p>
+<p>{{t "Save the text below as @path (readable by the server, by no one else), then go on." "@path" .writeTo}}</p>
+<textarea class="form-control install-config" rows="18" readonly>{{.configContent}}</textarea>
+<form method="post" action="/install/database/saved" class="install-form">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "I saved it, continue"}}</button></div>
+</form>
+{{else}}
+<p class="install-lead">{{t "The database the site keeps its content in: an empty one, made beforehand on a MySQL or PostgreSQL server, with a user that may create tables in it."}}</p>
+<p class="text-muted small">{{t "The installer writes the site's config to @path with it." "@path" .writeTo}}</p>
+<form method="post" action="/install/database" class="install-form" autocomplete="off">
+    <input type="hidden" name="csrf" value="{{.csrf}}">
+    <fieldset class="mb-3">
+        <legend class="form-label">{{t "Database server"}}</legend>
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="driver" id="driver-mysql" value="mysql"{{if eq .db.Driver "mysql"}} checked{{end}}>
+            <label class="form-check-label" for="driver-mysql">MySQL / MariaDB</label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="driver" id="driver-postgres" value="postgres"{{if eq .db.Driver "postgres"}} checked{{end}}>
+            <label class="form-check-label" for="driver-postgres">PostgreSQL</label>
+        </div>
+        {{with .errors}}{{with .driver}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}{{end}}
+    </fieldset>
+    <div class="row g-3">
+        <div class="col-sm-8">
+            <label for="host" class="form-label">{{t "Server address"}}</label>
+            <input type="text" id="host" name="host" class="form-control{{with .errors}}{{if .host}} is-invalid{{end}}{{end}}" value="{{.db.Host}}" placeholder="localhost" required>
+            {{with .errors}}{{with .host}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+        </div>
+        <div class="col-sm-4">
+            <label for="port" class="form-label">{{t "Port"}}</label>
+            <input type="text" id="port" name="port" inputmode="numeric" class="form-control{{with .errors}}{{if .port}} is-invalid{{end}}{{end}}" value="{{.db.Port}}" placeholder="{{t "the usual one"}}">
+            {{with .errors}}{{with .port}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+        </div>
+        <div class="col-sm-12">
+            <label for="name" class="form-label">{{t "Database name"}}</label>
+            <input type="text" id="name" name="name" class="form-control{{with .errors}}{{if .name}} is-invalid{{end}}{{end}}" value="{{.db.Name}}" required>
+            {{with .errors}}{{with .name}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+        </div>
+        <div class="col-sm-6">
+            <label for="user" class="form-label">{{t "User"}}</label>
+            <input type="text" id="user" name="user" class="form-control{{with .errors}}{{if .user}} is-invalid{{end}}{{end}}" value="{{.db.User}}" required>
+            {{with .errors}}{{with .user}}<div class="invalid-feedback">{{.}}</div>{{end}}{{end}}
+        </div>
+        <div class="col-sm-6">
+            <label for="password" class="form-label">{{t "Password"}}</label>
+            <input type="password" id="password" name="password" class="form-control" autocomplete="new-password"{{if .hasPassword}} placeholder="{{t "unchanged"}}"{{end}}>
+        </div>
+    </div>
+    <details class="install-more">
+        <summary>{{t "Encryption"}}</summary>
+        <label for="tls" class="form-label">{{t "The connection to the database server"}}</label>
+        <select id="tls" name="tls" class="form-select">
+            <option value=""{{if eq .db.TLS ""}} selected{{end}}>{{t "Default: encrypted to a remote server, plain to this one"}}</option>
+            <option value="off"{{if eq .db.TLS "off"}} selected{{end}}>{{t "Not encrypted"}}</option>
+            <option value="on"{{if eq .db.TLS "on"}} selected{{end}}>{{t "Encrypted, the certificate not checked"}}</option>
+            <option value="verify"{{if eq .db.TLS "verify"}} selected{{end}}>{{t "Encrypted, the certificate checked"}}</option>
+        </select>
+    </details>
+    <div class="install-actions"><button type="submit" class="btn btn-primary">{{t "Connect"}}</button></div>
+</form>
+{{end}}
+{{end}}

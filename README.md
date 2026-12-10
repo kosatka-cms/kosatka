@@ -94,6 +94,9 @@
 
 - **MySQL or PostgreSQL** - the schema migrations are built into the
   binary (`app migrate`).
+- **[Web installer](https://kosatka-cms.github.io/kosatka/getting-started/web-installer/)** -
+  a new site set up in the browser, without commands: its language, the
+  database, the site, the administrator and the content, step by step.
 - **Releases** - Linux archives (amd64, arm64) and a Docker image,
   `ghcr.io/kosatka-cms/kosatka`
   ([Running in production](https://kosatka-cms.github.io/kosatka/guides/production/)).
@@ -116,6 +119,10 @@ Sign in as `admin` with the password printed once in the log:
 docker compose logs app | grep password
 ```
 
+To set the site up in the browser instead - its language, name,
+administrator and content - start it with `SITE_NAME= docker compose up
+--build` and open the link from the log
+([Install in the browser](https://kosatka-cms.github.io/kosatka/getting-started/web-installer/)).
 Other options, such as a site without the demo content:
 [Run in Docker](https://kosatka-cms.github.io/kosatka/getting-started/docker/).
 Without Docker:

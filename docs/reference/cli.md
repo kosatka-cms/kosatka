@@ -11,10 +11,12 @@ which has the same commands). Without a command it serves the site; with
 one it runs the command and exits. `app help` lists them.
 
 The server and the commands take their config file from `-config <file>`
-before the command (`app -config site.yaml migrate`) or from
-`CONFIG_PATH` (see [the configuration](./configuration.md)); its
-`engine_dir` applies to the commands too. Without one, the server and
-the commands that need it say so and exit with code 1.
+before the command (`app -config site.yaml migrate`), from
+`CONFIG_PATH`, else `config.yaml` in the working directory (see
+[the configuration](./configuration.md)); its `engine_dir` applies to
+the commands too. Without one, the commands that need it say so and
+exit with code 1; the server runs on the environment's settings (see
+below).
 
 ## `app`
 
@@ -32,6 +34,13 @@ closing the database, within `timeouts.shutdown`. If it can't serve -
 its port taken, say - it exits with code 1, so its service manager sees
 it. A request whose handler panics gets a 500, and the log gets the
 panic with its stack.
+
+On a database with no site yet - or with no config file and no database
+in the environment - it serves the
+[web installer](../getting-started/web-installer.md) in place of the
+site, its link and code in the log, and serves the site once it is
+installed, without a restart. A database named that doesn't answer
+stops it, as before.
 
 ## `app install`
 
@@ -74,6 +83,7 @@ app migrate                    # list what would run
 app migrate -apply             # run it
 app migrate -apply -additive   # run what the binary still running is fine with
 app migrate -baseline          # record everything as applied, running nothing
+app migrate -apply -if-installed   # nothing on a database with no site yet
 ```
 
 The schema migrations of the core and of every module that is enabled or
@@ -98,6 +108,10 @@ is listed.
 
 `-baseline` is for a database that already has the schema but no record
 of it (for example one moved from another installation); run it once.
+
+`-if-installed` does nothing (exit code 0) on a database with no site
+yet: a start script runs migrate before the server, and the server's web
+installer makes the site (the container's start does).
 
 A database whose recorded migrations the binary doesn't know, without
 its first one (the baseline) - set up by an engine whose migrations were
