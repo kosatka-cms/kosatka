@@ -450,6 +450,19 @@ example `translations/ru.json`:
 In Go, `i18n.T(ctx, "…")` translates for the request's language; in
 templates, `{{t "…"}}`.
 
+The strings your catalogs translate are the module's strings for the
+site: *Interface translations* lists them on its *Strings* tab (*From*:
+the module), counts them in each language's share and lets an
+administrator change them, like the engine's. A string none of the
+catalogs has stays out of that list, so give every language the same
+keys. Its English plural isn't known there: a plural string is changed
+in English as one text.
+
+A language the module has a catalog for and the site hasn't downloaded
+is listed on the *Languages* tab too: with *Download* when the
+translations catalog has it, else as *Not downloaded* - only the
+module's own strings are in it then.
+
 ## 8. Wire it
 
 `Wire` is called once at startup. It gets the core's services

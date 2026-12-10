@@ -19,8 +19,10 @@ import (
 // site changed (linked to them); the state of each and what can be done:
 // the site's language - nothing, marked so; English, a built-in or a
 // downloaded one - made the site's, a downloaded one also removed,
-// updated when the catalog has another version; the catalog's others -
-// downloaded; the catalog's address, when it was read, "Check for
+// updated when the catalog has another version; one only modules or the
+// theme translate, the catalog without it - marked not downloaded, made
+// the site's, nothing to remove; the catalog's others - downloaded; the
+// catalog's address, when it was read, "Check for
 // updates"; what came of an action, a language just downloaded - made
 // the site's right there.
 func TestInterfaceLanguagesPageRender(t *testing.T) {
@@ -43,6 +45,7 @@ func TestInterfaceLanguagesPageRender(t *testing.T) {
 					Pack: &entity.InterfacePack{Lang: "fr", Version: "0.1.0"}},
 				{Code: "es", Name: "Español", Total: 10, Translated: 8, State: service.PackAvailable,
 					Catalog: &service.CatalogLanguage{Code: "es", Version: "0.2.0"}},
+				{Code: "it", Name: "Italiano", Total: 10, Translated: 2, Untranslated: 8, State: service.PackPartial},
 			},
 		},
 	})
@@ -63,6 +66,8 @@ func TestInterfaceLanguagesPageRender(t *testing.T) {
 		`<span class="admin-table-muted small">the site's language</span>`,
 		`<span class="admin-pill">Available</span>`,
 		`<input type="hidden" name="lang" value="es"> <button type="submit" class="btn btn-sm btn-primary">Download</button>`,
+		`<a href="/admin/config/translations/strings?lang=it&amp;show=untranslated" title="Untranslated: 8">20% - 2 of 10</a> <span class="admin-table-sub">Only modules' and the theme's own strings: no translation downloaded</span>`,
+		`<span class="admin-pill">Not downloaded</span>`,
 		`<code>https://example.com/translations/index.json</code>`,
 		`<p class="admin-table-muted mt-2">Strings without a translation are shown in English.</p>`,
 		`04.11.2026`,
@@ -71,13 +76,15 @@ func TestInterfaceLanguagesPageRender(t *testing.T) {
 			t.Errorf("no %s in %s", want, out)
 		}
 	}
-	if strings.Contains(out, `name="lang" value="fr"> <button type="submit" class="btn btn-sm btn-outline-secondary">Remove`) {
-		t.Error("the site's language can be removed")
+	for _, code := range []string{"fr", "it"} {
+		if strings.Contains(out, `name="lang" value="`+code+`"> <button type="submit" class="btn btn-sm btn-outline-secondary">Remove`) {
+			t.Errorf("%s can be removed", code)
+		}
 	}
 	makeIt := func(code string) string {
 		return `<input type="hidden" name="lang" value="` + code + `"> <button type="submit" class="btn btn-sm btn-outline-primary">Make it the site's language</button>`
 	}
-	for code, want := range map[string]bool{"en": true, "ru": true, "de": true, "fr": false, "es": false} {
+	for code, want := range map[string]bool{"en": true, "ru": true, "de": true, "fr": false, "es": false, "it": true} {
 		if n := strings.Count(out, makeIt(code)); (n > 0) != want {
 			t.Errorf("%s made the site's language: %d buttons, want %v", code, n, want)
 		}

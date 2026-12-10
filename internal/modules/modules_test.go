@@ -4,7 +4,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/kosatka-cms/kosatka/internal/modules/manifests"
 )
@@ -57,5 +59,33 @@ func TestAssetsEmbedded(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+	}
+}
+
+// TestCatalogSources - the strings the modules' catalogs translate, each
+// once and with its module's name: those of every language's file (a
+// plural one, one in a context, one only one language has), sorted by
+// module; a module without catalogs gives none; one whose catalogs can't
+// be read is left out, its error told.
+func TestCatalogSources(t *testing.T) {
+	sources, err := catalogSources(map[string]module{
+		"zz_quotes": {catalog: fstest.MapFS{
+			"de.json": {Data: []byte(`{"strings": {"Quote": "Zitat", "@count quote": ["@count Zitat", "@count Zitate"]}, "contexts": {"menu": {"Quotes": "Zitate"}}}`)},
+			"ru.json": {Data: []byte(`{"strings": {"Quote": "Цитата", "Only in Russian": "Только по-русски"}}`)},
+		}},
+		"zz_bare":   {},
+		"zz_broken": {catalog: fstest.MapFS{"de.json": {Data: []byte(`{`)}}},
+		"aa_hello":  {catalog: fstest.MapFS{"ru.json": {Data: []byte(`{"strings": {"Hello": "Привет"}}`)}}},
+	})
+	if err == nil || !strings.Contains(err.Error(), "zz_broken") {
+		t.Errorf("the broken module's error: %v", err)
+	}
+	var got []string
+	for _, s := range sources {
+		got = append(got, s.Module+"|"+s.Context+"|"+s.Source+"|"+s.Plural)
+	}
+	want := "aa_hello||Hello| zz_quotes||@count quote| zz_quotes||Only in Russian| zz_quotes||Quote| zz_quotes|menu|Quotes|"
+	if strings.Join(got, " ") != want {
+		t.Errorf("sources = %s", strings.Join(got, " "))
 	}
 }

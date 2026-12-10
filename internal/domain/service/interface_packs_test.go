@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -306,6 +307,63 @@ func TestInterfaceLanguagesPage(t *testing.T) {
 	s.SetPacks(packs, "", []string{"en", "ru"})
 	if page, _ := s.LanguagesPage(ctx, false); !errors.Is(page.CatalogErr, ErrNoTranslationsCatalog) || page.CatalogURL != "" {
 		t.Errorf("no catalog: %v", page.CatalogErr)
+	}
+}
+
+// TestInterfaceLanguagesPageModules - a language no translation of which
+// is downloaded, yet a module's (or the theme's) catalogs translate:
+// available when the catalog has it (counted as the catalog has it, never
+// below what the module translates already), partial when it hasn't or
+// the catalog can't be read - never installed (nothing to remove).
+func TestInterfaceLanguagesPageModules(t *testing.T) {
+	s, _ := testInterfaceStrings(t)
+	tr, err := i18n.Load(fstest.MapFS{
+		"es.json": {Data: []byte(`{"strings": {"Polls": "Encuestas"}}`)},
+		"it.json": {Data: []byte(`{"strings": {"Polls": "Sondaggi", "Comments": "Commenti"}}`)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	i18n.SetTranslator(tr)
+	dir := t.TempDir()
+	writeCatalog(t, dir, map[string]string{"es": `{}`}, map[string]string{"es": "0.1.0"})
+	s.SetPacks(&memPacks{}, filepath.Join(dir, "index.json"), []string{"en"})
+	ctx := context.Background()
+	langs := func() (string, map[string]InterfaceLanguage) {
+		t.Helper()
+		page, err := s.LanguagesPage(ctx, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		states, byCode := "", map[string]InterfaceLanguage{}
+		for _, l := range page.Languages {
+			states += l.Code + ":" + string(l.State) + " "
+			byCode[l.Code] = l
+		}
+		return states, byCode
+	}
+	states, got := langs()
+	if states != "en:source it:partial es:available " {
+		t.Errorf("states = %s", states)
+	}
+	if es := got["es"]; es.Pack != nil || es.Catalog == nil || es.Catalog.Version != "0.1.0" || es.Total != 5 || es.Translated != 4 || es.Untranslated != 1 {
+		t.Errorf("es = %+v", es)
+	}
+	if it := got["it"]; it.Pack != nil || it.Catalog != nil || it.Translated != 2 || it.Untranslated != 3 {
+		t.Errorf("it = %+v", it)
+	}
+	if err := s.DeletePack(ctx, "it"); !errors.Is(err, ErrPackNotInstalled) {
+		t.Errorf("removing it: %v", err)
+	}
+
+	writeCatalog(t, dir, map[string]string{"es": `{}`, "it": `{}`}, map[string]string{"es": "0.1.0", "it": "0.1.0"})
+	s.SetPacks(&memPacks{}, filepath.Join(dir, "index.json"), []string{"en"})
+	if _, got := langs(); got["it"].State != PackAvailable || got["it"].Translated != 4 {
+		t.Errorf("it in the catalog = %+v", got["it"])
+	}
+	s.SetPacks(&memPacks{}, filepath.Join(dir, "missing.json"), []string{"en"})
+	if states, _ := langs(); states != "en:source es:partial it:partial " {
+		t.Errorf("a catalog that can't be read: %s", states)
 	}
 }
 

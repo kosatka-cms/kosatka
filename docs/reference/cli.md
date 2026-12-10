@@ -224,7 +224,7 @@ scripts and sites run without the admin.
 
 | Command | What it does |
 |---|---|
-| `list` | the languages: English (the source strings), the built-in ones, the downloaded ones (their version; `0.1.0 -> 0.2.0` - an update in the catalog), the catalog's others; how much of the site's interface each translates, a draft marked |
+| `list` | the languages: English (the source strings), the built-in ones, the downloaded ones (their version; `0.1.0 -> 0.2.0` - an update in the catalog), one only a module's or a theme's catalogs translate (`available` when the catalog has it, else `partial`), the catalog's others; how much of the site's interface each translates, a draft marked |
 | `add <lang>` | downloads the language and installs it: its file checked against the catalog's checksum, each string checked, the ones that don't pass left out (the output says how many) |
 | `update [<lang>]` | moves the downloaded languages with an update in the catalog (or the one given) to the catalog's version |
 | `remove <lang>` | removes a downloaded language; the site's own changes of its strings stay. The site's interface language isn't removed |

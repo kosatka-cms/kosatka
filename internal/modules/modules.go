@@ -7,6 +7,8 @@
 package modules
 
 import (
+	"errors"
+	"fmt"
 	"io/fs"
 	"sort"
 
@@ -42,6 +44,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/modules/webhooks"
 	webhooksm "github.com/kosatka-cms/kosatka/internal/modules/webhooks/manifest"
 	"github.com/kosatka-cms/kosatka/modulekit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // module - what a module gives the core: its catalogs (a module from
@@ -132,6 +135,36 @@ func Assets() map[string]fs.FS {
 
 // Catalog - a module's catalogs (nil - it has none).
 func Catalog(name string) fs.FS { return all()[name].catalog }
+
+// CatalogSources - the strings the modules' catalogs translate, each with
+// its module's name: the strings of the modules from outside the engine,
+// which the engine's sources list hasn't (pkg/i18n CatalogSources: their
+// plural forms unknown in English). A module whose catalogs can't be read
+// is left out, its error returned with the others' strings.
+func CatalogSources() ([]i18n.Source, error) { return catalogSources(all()) }
+
+// catalogSources - CatalogSources of mods, by the modules' names.
+func catalogSources(mods map[string]module) ([]i18n.Source, error) {
+	names := make([]string, 0, len(mods))
+	for name := range mods {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var out []i18n.Source
+	var errs []error
+	for _, name := range names {
+		sources, err := i18n.CatalogSources(mods[name].catalog)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("module %s: %w", name, err))
+			continue
+		}
+		for _, src := range sources {
+			src.Module = name
+			out = append(out, src)
+		}
+	}
+	return out, errors.Join(errs...)
+}
 
 // Names - the listed modules (the engine's and those from outside it),
 // sorted.

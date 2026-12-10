@@ -62,7 +62,8 @@ The *Languages* tab lists the interface's languages, how many of the
 site's strings each translates (the untranslated ones a link to them)
 and how many the site has changed. The *Strings* tab lists the strings
 of the engine, of the enabled modules and of the active theme in a
-language, filtered by a text (in English or in the translation),
+language (a module or a theme from its own repository: the strings its
+catalogs translate), filtered by a text (in English or in the translation),
 untranslated or changed only, and where they come from. *Edit* (or
 *Translate*) opens a string's translation in place; a plural string has
 a field for each plural form of the language, labelled with numbers it
@@ -109,6 +110,11 @@ their interface in it. The
 catalog is read again an hour later or with *Check for updates*; a
 language whose catalog version changed shows *Update*. *Remove* takes a
 downloaded language away, except the site's interface language.
+
+A module or a theme from its own repository can bring languages of its
+own (its `translations/<code>.json`): the tab lists such a language,
+which only that module's or theme's strings are in, with *Download*
+when the catalog has it, else as *Not downloaded*.
 
 A downloaded file is checked before anything is installed: its
 checksum must be the catalog's, and each string is checked like a

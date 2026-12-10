@@ -351,17 +351,22 @@ func (s *InterfaceStrings) DeletePack(ctx context.Context, lang string) error {
 // PackState - where a language stands on the Languages tab.
 type PackState string
 
-// The states of a language.
+// The states of a language. A language no translation of which is
+// downloaded, yet a theme's or a module's catalogs translate (a module
+// from outside the engine brings its own <lang>.json): available when the
+// catalog has it, partial when it hasn't (or can't be read).
 const (
 	PackSource    PackState = "source"
 	PackBuiltIn   PackState = "builtin"
 	PackInstalled PackState = "installed"
 	PackUpdate    PackState = "update"
 	PackAvailable PackState = "available"
+	PackPartial   PackState = "partial"
 )
 
 // InterfaceLanguagesPage - the Languages tab: the languages (the source
-// language, the built-in ones, the downloaded ones, the catalog's others),
+// language, the built-in ones, the downloaded ones, those only a theme's
+// or modules' catalogs translate, the catalog's others),
 // the catalog's address and when it was read, why it couldn't be read
 // (CatalogErr; ErrNoTranslationsCatalog - none configured).
 type InterfaceLanguagesPage struct {
@@ -394,17 +399,28 @@ func (s *InterfaceStrings) LanguagesPage(ctx context.Context, refresh bool) (Int
 		case slices.Contains(s.builtIn, l.Code):
 			l.State = PackBuiltIn
 		default:
-			l.State = PackInstalled
 			for j := range packs {
 				if packs[j].Lang == l.Code {
 					l.Pack = &packs[j]
 				}
 			}
-			if c, ok := index.Language(l.Code); ok {
+			c, inCatalog := index.Language(l.Code)
+			if inCatalog {
 				l.Catalog = &c
-				if l.Pack != nil && c.SHA256 != l.Pack.SHA256 {
-					l.State = PackUpdate
-				}
+			}
+			switch {
+			case l.Pack == nil && inCatalog:
+				// Counted as the catalog's other languages, never
+				// below what the site's catalogs translate already.
+				l.State = PackAvailable
+				l.Translated = max(l.Translated, min(c.Strings, l.Total))
+				l.Untranslated = l.Total - l.Translated
+			case l.Pack == nil:
+				l.State = PackPartial
+			case inCatalog && c.SHA256 != l.Pack.SHA256:
+				l.State = PackUpdate
+			default:
+				l.State = PackInstalled
 			}
 		}
 	}
@@ -416,7 +432,7 @@ func (s *InterfaceStrings) LanguagesPage(ctx context.Context, refresh bool) (Int
 		langs = append(langs, InterfaceLanguage{Code: c.Code, Name: i18n.NativeName(c.Code), Total: total,
 			Translated: min(c.Strings, total), State: PackAvailable, Catalog: &c})
 	}
-	order := map[PackState]int{PackSource: 0, PackBuiltIn: 1, PackInstalled: 2, PackUpdate: 2, PackAvailable: 3}
+	order := map[PackState]int{PackSource: 0, PackBuiltIn: 1, PackInstalled: 2, PackUpdate: 2, PackPartial: 2, PackAvailable: 3}
 	slices.SortStableFunc(langs, func(a, b InterfaceLanguage) int {
 		if d := order[a.State] - order[b.State]; d != 0 {
 			return d
