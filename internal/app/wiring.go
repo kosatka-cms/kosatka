@@ -38,7 +38,6 @@ import (
 	"github.com/kosatka-cms/kosatka/pkg/csrf"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/imagestyle"
-	"github.com/kosatka-cms/kosatka/translations"
 )
 
 // imageStack bundles the pieces used to store, style, and resize uploaded images.
@@ -516,7 +515,7 @@ func (s *wiring) wirePresentation() {
 	// The site's own interface translations over the catalogs, changed
 	// on the Interface translations page, and the languages downloaded
 	// there from the translations catalog.
-	sources, err := i18n.ParseSources(translations.Sources)
+	sources, err := interfaceSources()
 	if err != nil {
 		s.baseLogger.Error("error reading the interface strings' list", "error", err)
 	}

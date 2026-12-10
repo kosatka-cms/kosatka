@@ -30,7 +30,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 	"github.com/kosatka-cms/kosatka/internal/modules"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
-	"github.com/kosatka-cms/kosatka/translations"
 )
 
 // exitInstalledAlready - app install's exit code on a database with a
@@ -275,7 +274,7 @@ func installedModules(ctx context.Context, r migrations.Runner) (map[string]bool
 // installTranslations - the service that downloads a language from the
 // translations catalog at catalogURL into db (as the Languages tab does).
 func installTranslations(db *sql.DB, catalogURL string) *service.InterfaceStrings {
-	sources, _ := i18n.ParseSources(translations.Sources)
+	sources, _ := interfaceSources()
 	s := service.NewInterfaceStrings(database.NewInterfaceStringRepository(db), sources)
 	s.SetPacks(database.NewInterfacePackRepository(db), catalogURL, builtInLanguages())
 	return s

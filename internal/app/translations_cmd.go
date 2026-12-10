@@ -17,6 +17,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/i18npack"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
+	"github.com/kosatka-cms/kosatka/internal/modules"
 	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/translations"
@@ -109,15 +110,32 @@ func translationsCommand(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
+// interfaceSources - the site's interface strings: the engine's sources
+// list, then the strings of the modules from outside the engine (their
+// catalogs', modules.CatalogSources); a module whose catalogs can't be
+// read is left out, its error returned with the rest (nil - the engine's
+// list can't be read).
+func interfaceSources() ([]i18n.Source, error) {
+	sources, err := i18n.ParseSources(translations.Sources)
+	if err != nil {
+		return nil, err
+	}
+	mods, err := modules.CatalogSources()
+	return append(sources, mods...), err
+}
+
 // translationsService - the interface strings' service of the site as it
 // boots: its theme (whose catalogs' strings a pack may translate) and
 // interface language (not removed), the module states, the downloaded
 // languages in the translator (the list's figures); the catalog at
 // catalogURL.
 func translationsService(ctx context.Context, db *sql.DB, cfg *config.Config, catalogURL string, stderr io.Writer) (*service.InterfaceStrings, error) {
-	sources, err := i18n.ParseSources(translations.Sources)
-	if err != nil {
+	sources, err := interfaceSources()
+	switch {
+	case sources == nil:
 		return nil, err
+	case err != nil:
+		_, _ = fmt.Fprintln(stderr, "translations:", err)
 	}
 	info, err := database.NewSiteInformationRepository(db).Get(ctx)
 	if err != nil {
@@ -194,6 +212,9 @@ func (c translationsCLI) list(ctx context.Context) int {
 		translated := "the source strings"
 		if !l.Source {
 			translated = fmt.Sprintf("%d%% (%d of %d)", l.Percent(), l.Translated, l.Total)
+			if l.State == service.PackPartial {
+				translated += ", the modules' and the theme's own strings"
+			}
 			if l.Catalog != nil && l.Catalog.Draft {
 				translated += ", a draft"
 			}

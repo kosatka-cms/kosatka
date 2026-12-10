@@ -2,7 +2,9 @@
      "Languages" tab (InterfaceLanguages): the interface's languages
      (.page.Languages, service.InterfaceLanguage) - English (the source),
      the built-in ones, the downloaded ones (their version; an update in
-     the catalog; removed unless it is the site's language), the
+     the catalog; removed unless it is the site's language), those only
+     a theme's or modules' own catalogs translate (downloaded here when
+     the catalog has them - "available", else "partial"), the
      translations catalog's others (downloaded here); how many of the
      site's strings each translates (its untranslated ones a link to the
      "Strings" tab), how many the site changed; the site's language marked,
@@ -60,6 +62,7 @@
                         {{else if .Untranslated}}<a href="/admin/config/translations/strings?lang={{.Code}}&amp;show=untranslated" title="{{t "Untranslated: @count" "@count" .Untranslated}}">{{$done}}</a>
                         {{else}}{{$done}}{{end}}
                         {{end}}
+                        {{if eq .State "partial"}}<span class="admin-table-sub">{{t "Only modules' and the theme's own strings: no translation downloaded"}}</span>{{end}}
                         {{with .Catalog}}{{if .Draft}}<span class="admin-table-sub">{{t "a draft (machine translated)"}}</span>{{end}}{{end}}
                         {{if .Edited}}<span class="admin-table-sub"><a href="/admin/config/translations/strings?lang={{.Code}}&amp;show=edited">{{t "Changed on the site: @count" "@count" .Edited}}</a></span>{{end}}
                     </td>
@@ -72,6 +75,7 @@
                         {{if eq .State "source" "builtin"}}<span class="admin-pill">{{t "Built in"}}</span>
                         {{else if eq .State "update"}}<span class="admin-pill admin-pill--warn">{{t "Update available"}}</span>
                         {{else if eq .State "available"}}<span class="admin-pill">{{t "Available"}}</span>
+                        {{else if eq .State "partial"}}<span class="admin-pill">{{t "Not downloaded"}}</span>
                         {{else}}<span class="admin-pill admin-pill--ok">{{t "Installed"}}</span>{{end}}
                     </td>
                     <td class="text-end text-nowrap"><div class="d-inline-flex align-items-center gap-2">
