@@ -80,6 +80,12 @@ type Config struct {
 	// The Kosatka catalog by default; "off" (or TRANSLATIONS_CATALOG_URL
 	// set empty) - no catalog.
 	TranslationsCatalogURL string `yaml:"translations_catalog_url" env:"TRANSLATIONS_CATALOG_URL" env-default:"https://kosatka-cms.github.io/translations/index.json"`
+	// UpdatesURL - the engine's releases, a list in GitHub's format (its
+	// API's /repos/<owner>/<repo>/releases): a release build checks it once
+	// a day for newer ones (service.EngineUpdates - the status report, the
+	// Overview). Kosatka's releases by default; "off" (or UPDATES_URL set
+	// empty) - no check.
+	UpdatesURL string `yaml:"updates_url" env:"UPDATES_URL" env-default:"https://api.github.com/repos/kosatka-cms/kosatka/releases?per_page=30"`
 	// TemplatesDebug - HTML comments in the pages naming the template
 	// files that rendered them and the suggestions tried (like Twig debug,
 	// service.DefaultTemplateService.SetDebug); for a theme's author, not
@@ -501,10 +507,11 @@ func applyLogFormat(cfg *Config) error {
 	return nil
 }
 
-// applyCatalogsOff - "off" as a catalog's address is no catalog (an
-// empty value in the file means the default one).
+// applyCatalogsOff - "off" as a catalog's address (or the releases', for
+// the update check) is none (an empty value in the file means the default
+// one).
 func applyCatalogsOff(cfg *Config) {
-	for _, url := range []*string{&cfg.ThemesCatalogURL, &cfg.TranslationsCatalogURL} {
+	for _, url := range []*string{&cfg.ThemesCatalogURL, &cfg.TranslationsCatalogURL, &cfg.UpdatesURL} {
 		if strings.EqualFold(strings.TrimSpace(*url), "off") {
 			*url = ""
 		}

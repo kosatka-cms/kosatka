@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/gorilla/sessions"
+	"github.com/kosatka-cms/kosatka/internal/buildinfo"
 	"github.com/kosatka-cms/kosatka/internal/config"
 	"github.com/kosatka-cms/kosatka/internal/domain/accounts"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -915,13 +916,18 @@ func (s *wiring) wireModuleLifecycle() {
 	// The background jobs (after the modules are wired: their jobs too):
 	// the scheduled publishing, every minute; emptying the trash of what
 	// stayed there long enough, the spam, the old views by day and the old
-	// mail log, every hour.
+	// mail log, every hour; the engine's update check, once a day (a
+	// release build with updates_url only).
 	s.scheduler = service.NewScheduler(s.baseLogger)
 	s.scheduler.Add(service.NewScheduledPublishing(s.nodeRepo, s.nodeRepo, s.nodeRevisions).Job())
 	s.scheduler.Add(s.nodeDeleteService.TrashJob())
 	s.scheduler.Add(service.SpamPurgeJob(s.commentSettingsRepo, s.commentsRepo, s.commentsService, time.Now))
 	s.scheduler.Add(s.viewCountingService.ViewDaysPurgeJob(time.Now))
 	s.scheduler.Add(s.emailSender.LogPurgeJob(time.Now))
+	engineUpdates := service.NewEngineUpdates(s.cfg.UpdatesURL, buildinfo.Get().Release(), s.baseLogger)
+	if engineUpdates.Enabled() {
+		s.scheduler.Add(engineUpdates.Job())
+	}
 	s.scheduler.SetPaused(s.dbWatch.Down)
 	s.scheduler.Start(s.ctx)
 
@@ -933,6 +939,7 @@ func (s *wiring) wireModuleLifecycle() {
 		Cache:     s.cacheService,
 		Scheduler: s.scheduler,
 		Schedule:  s.nodeRepo,
+		Updates:   engineUpdates,
 		Modules:   s.wiredModules,
 	})
 }

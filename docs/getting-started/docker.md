@@ -108,6 +108,9 @@ These matter later too:
 - `TRANSLATIONS_CATALOG_URL` - the translations catalog: the interface's
   languages to download besides English (the address of an `index.json`;
   Kosatka's by default, set empty for none).
+- `UPDATES_URL` - the engine's releases, which the site checks once a
+  day for a newer one ([New releases](../guides/production.md#new-releases);
+  Kosatka's by default, set empty for none).
 - `SESSION_SECRET_KEY`, `SECRETS_KEY` - the compose file holds values for
   a local site only. A real site needs its own long random keys.
 - `DB_*` - the database. The compose file runs MySQL (the `db` service)

@@ -68,3 +68,22 @@ func TestFromBuild(t *testing.T) {
 		t.Error("ReleaseURL of a build past a tag or of none")
 	}
 }
+
+// TestRelease - the release a build is of: a tag, a git describe past
+// one, a pre-release; none for a build without a version.
+func TestRelease(t *testing.T) {
+	for version, want := range map[string]string{
+		"v1.2.0":             "v1.2.0",
+		"v1.2.0-3-g1a2b3c4d": "v1.2.0",
+		"v1.3.0-rc.1":        "v1.3.0-rc.1",
+		"v1.3.0-rc.1-2-gabc": "v1.3.0-rc.1",
+		"":                   "",
+		"devel":              "",
+		"v1.2":               "",
+		"v1.2.0+meta":        "",
+	} {
+		if got := (Info{Version: version}).Release(); got != want {
+			t.Errorf("Release of %q = %q, want %q", version, got, want)
+		}
+	}
+}

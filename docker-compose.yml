@@ -39,6 +39,9 @@ services:
       # default, none when set empty.
       THEMES_CATALOG_URL: ${THEMES_CATALOG_URL-https://kosatka-cms.github.io/themes/index.json}
       TRANSLATIONS_CATALOG_URL: ${TRANSLATIONS_CATALOG_URL-https://kosatka-cms.github.io/translations/index.json}
+      # The engine's releases, checked once a day for a newer one; none
+      # when set empty.
+      UPDATES_URL: ${UPDATES_URL-https://api.github.com/repos/kosatka-cms/kosatka/releases?per_page=30}
       ADMIN_NAME: admin
       ADMIN_EMAIL: admin@example.com
       # The image's port is 3333; here the host's 8080 inside too, so the

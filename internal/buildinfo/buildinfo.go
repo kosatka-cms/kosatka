@@ -6,6 +6,7 @@
 package buildinfo
 
 import (
+	"regexp"
 	"runtime"
 	"runtime/debug"
 	"sync"
@@ -137,6 +138,23 @@ func short(commit string) string {
 		return commit[:8]
 	}
 	return commit
+}
+
+// describeRe - git describe's part after the tag: the commits past it
+// and the commit ("-3-g1a2b3c4d").
+var describeRe = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+$`)
+
+// Release - the engine's release the build is of: Version less git
+// describe's commits past the tag ("v1.2.0-3-g1a2b3c4d" - "v1.2.0"; a
+// pre-release, "v1.3.0-rc.1", stays one); "" - not a release build
+// (no Version, or not a version).
+func (i Info) Release() string {
+	v := describeRe.ReplaceAllString(i.Version, "")
+	// Canonical: valid, all three numbers, no build metadata.
+	if v == "" || semver.Canonical(v) != v {
+		return ""
+	}
+	return v
 }
 
 // ReleaseURL - the page of the engine's release Version ("" - Version

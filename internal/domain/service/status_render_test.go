@@ -65,6 +65,31 @@ func TestStatusReportPageRender(t *testing.T) {
 	if strings.Count(out, "Commit time") != 1 {
 		t.Error("a release's commit time shown (unknown)")
 	}
+	if strings.Contains(out, " is out") {
+		t.Error("a newer release marked without the update check's")
+	}
+
+	// A newer release (the update check): marked by the version, linking
+	// its notes; red when one of the newer fixes security issues.
+	for _, c := range []struct {
+		updates EngineUpdateStatus
+		want    string
+	}{
+		{EngineUpdateStatus{Current: "v0.1.2", Newer: []EngineRelease{{Version: "v0.1.3", URL: "https://example.com/v0.1.3"}}},
+			`<a href="https://example.com/v0.1.3" target="_blank" rel="noopener" class="admin-pill admin-pill--warn">v0.1.3 is out</a>`},
+		{EngineUpdateStatus{Current: "v0.1.2", Newer: []EngineRelease{{Version: "v0.1.4"}, {Version: "v0.1.3", Security: true}}},
+			`<span class="admin-pill admin-pill--danger">v0.1.4 is out</span>`},
+	} {
+		data["updates"] = c.updates
+		buf.Reset()
+		if err := set.ExecuteTemplate(&buf, "content", data); err != nil {
+			t.Fatal(err)
+		}
+		if out := buf.String(); !strings.Contains(out, c.want) {
+			t.Errorf("an update: no %s", c.want)
+		}
+	}
+	delete(data, "updates")
 
 	// A site's binary built outside a git checkout: no commit, no Site
 	// section.

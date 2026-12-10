@@ -99,7 +99,10 @@
   database, the site, the administrator and the content, step by step.
 - **Releases** - Linux archives (amd64, arm64) and a Docker image,
   `ghcr.io/kosatka-cms/kosatka`
-  ([Running in production](https://kosatka-cms.github.io/kosatka/guides/production/)).
+  ([Running in production](https://kosatka-cms.github.io/kosatka/guides/production/));
+  the admin tells when a
+  [newer release](https://kosatka-cms.github.io/kosatka/guides/production/#new-releases)
+  is out, a security one first.
 - **[Multisite](https://kosatka-cms.github.io/kosatka/guides/multisite/)** - one engine
   serves any number of sites, each with its own database, files and
   theme; one command updates them all, site by site, with a dump and a

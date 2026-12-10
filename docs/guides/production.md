@@ -462,8 +462,9 @@ Notes:
    the public files directory (or bucket) is writable, that the site
    address is set (e-mails with links aren't sent without it), the mail
    transport, the MySQL `sql_mode`, the in-memory caches' refresh, the
-   background jobs, and the modules' own checks. A warning or an error
-   also shows as a bar on the admin's pages.
+   background jobs, whether a newer release of the engine is out (see
+   [New releases](#new-releases)), and the modules' own checks. A
+   warning or an error also shows as a bar on the admin's pages.
 
    ![The Status report's checks: the database updates, the public files, the site address, the mail, the SQL mode, the secrets, the background jobs and the private files, all OK](../assets/screens/status-report.webp)
 3. Upload an image and check it shows.
@@ -524,6 +525,34 @@ During a long update you can turn on **Maintenance mode**
 (`/admin/config/maintenance`): visitors get a maintenance page, while
 users with the *Access the site in maintenance mode* permission
 (administrators) can still sign in and work.
+
+### New releases
+
+A release build of the engine (the release archives, the image, a
+binary built by `scripts/build_linux_release.sh` - anything whose status
+report shows a version) checks once a day whether a newer release is
+out: the first time a minute after it starts, again an hour after a
+check that failed. It reads the list of releases on GitHub; the request
+carries nothing about the site. When there is a newer one,
+administrators see it:
+
+- on the status report: the line *Kosatka updates* - a warning, with how
+  many releases came out since the site's and a link to the newest
+  one's notes (they say how to update from the release before), and a
+  mark by the engine's version;
+- as the warning bar on the admin's pages;
+- on the **Overview**, in *Needs attention*.
+
+When one of the newer releases fixes security issues (its notes have a
+*Security* section), the line is an error and the bar red: update soon.
+Pre-releases and drafts don't count. A build that isn't a release (a
+plain `go build`) has nothing to compare and doesn't check.
+
+The check reads `updates_url` (`UPDATES_URL`): Kosatka's releases by
+default. `off` (or the variable set empty) turns it off - a server that
+can't reach the internet, say. A fork can point it at its own
+releases: a list in the format of GitHub's API
+(`https://api.github.com/repos/<owner>/<repo>/releases`).
 
 ## 10. Backups
 

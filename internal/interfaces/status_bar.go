@@ -9,10 +9,12 @@ import (
 )
 
 // StatusSources - what the status report shows besides its checks:
-// the modules' state and the database (wiring).
+// the modules' state, the database, the engine's update check (also on
+// the Overview) (wiring).
 type StatusSources struct {
 	Modules  func(ctx context.Context) ([]entity.StatusModule, error)
 	Database func(ctx context.Context) (driver, version string, err error)
+	Updates  func() service.EngineUpdateStatus
 }
 
 var (
