@@ -46,7 +46,7 @@ func Module() manifestkit.Module {
 		Tables:       []string{"rating_settings", "rating_content_types", "rating_votes"},
 		Data:         []manifestkit.ModuleData{{Label: i18n.N("Star votes"), Table: "rating_votes"}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Ratings"), Path: SettingsPath, Group: manifestkit.AdminGroupModules}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Ratings"), Path: SettingsPath, Group: manifestkit.AdminGroupModules, Keywords: i18n.N("votes, stars, likes")}}},
 		OffByDefault: true,
 	}
 }

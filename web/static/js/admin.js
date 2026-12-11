@@ -62,6 +62,12 @@
  *   the server to render the next page with (interfaces/admin_sidebar.go).
  *   Collapsed, a section opened shows its pages beside the menu: one at a
  *   time, closed by a click elsewhere, Escape or the focus leaving it.
+ * - .admin-search-open, #admin-search - the admin's search: the menu's
+ *   pages (as the user sees them) found by their names (data-search-label
+ *   - the English one too), their sections' and groups' names and their
+ *   keywords (data-search-words: the English ones and their translation),
+ *   in a dialog opened by the button or Ctrl+K (⌘K); arrows choose, Enter
+ *   opens (with Ctrl or ⌘ - in a new tab).
  */
 (function () {
     function showWhen() {
@@ -641,5 +647,201 @@
         if (collapsed() && !wide.matches) resetSections();
         wide.addEventListener('change', resetSections);
         sync();
+    })();
+
+    // The admin's search.
+    (function () {
+        var dialog = document.getElementById('admin-search');
+        var opener = document.querySelector('.admin-search-open');
+        var sidebar = document.getElementById('admin-sidebar');
+        if (!dialog || !opener || !sidebar || typeof dialog.showModal !== 'function') return;
+        var input = dialog.querySelector('.admin-search-input');
+        var list = dialog.querySelector('.admin-search-results');
+        var hint = dialog.querySelector('[data-search-hint]');
+        var none = dialog.querySelector('[data-search-none]');
+        var pages = null, shown = [], selected = -1;
+        if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+            opener.querySelector('.admin-search-key').textContent = '\u2318K';
+        }
+
+        // Lower case, no accents (ё - е, é - e), words apart.
+        function norm(s) {
+            return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        }
+        function textOf(el) {
+            var copy = el.cloneNode(true);
+            copy.querySelectorAll('.admin-nav-count, .admin-nav-dot').forEach(function (x) { x.remove(); });
+            return copy.textContent.replace(/\s+/g, ' ').trim();
+        }
+        // The menu's pages: the label, where it is (section › group or
+        // "Create content"), its section's icon, its count, the words.
+        function index() {
+            var out = [];
+            sidebar.querySelectorAll('.admin-nav a[href]').forEach(function (a) {
+                var where = [], whereSource = [], icon = a.querySelector('.admin-nav-icon');
+                var section = a.closest('details.admin-nav-section');
+                if (section) {
+                    var summary = section.querySelector(':scope > summary');
+                    where.push(textOf(summary.querySelector('.admin-nav-label')));
+                    whereSource.push(summary.getAttribute('data-search-label') || '');
+                    icon = summary.querySelector('.admin-nav-icon');
+                    var create = a.closest('details.admin-nav-create');
+                    if (create) {
+                        where.push(textOf(create.querySelector(':scope > summary')));
+                    } else {
+                        for (var p = a.previousElementSibling; p; p = p.previousElementSibling) {
+                            if (p.classList.contains('admin-nav-group')) {
+                                where.push(textOf(p));
+                                whereSource.push(p.getAttribute('data-search-label') || '');
+                                break;
+                            }
+                        }
+                    }
+                }
+                var label = textOf(a.querySelector('.admin-nav-label') || a);
+                var count = a.querySelector('.admin-nav-count');
+                out.push({
+                    href: a.getAttribute('href'), label: label, where: where.join(' \u203a '), icon: icon,
+                    count: count ? count.textContent : '',
+                    name: norm(label), source: norm(a.getAttribute('data-search-label')),
+                    words: norm(where.concat(whereSource).join(' ') + ' ' + (a.getAttribute('data-search-words') || ''))
+                });
+            });
+            return out;
+        }
+        function startsWord(s, t) {
+            return s.indexOf(t) === 0 || s.indexOf(' ' + t) !== -1;
+        }
+        // A word of the query in a page: in its name - the more, the
+        // nearer its start; in its English name a little less; else in
+        // the other words. 0 - not found.
+        function scoreWord(page, t) {
+            if (page.name.indexOf(t) === 0) return 100;
+            if (page.source.indexOf(t) === 0) return 70;
+            if (startsWord(page.name, t)) return 60;
+            if (startsWord(page.source, t)) return 45;
+            if (page.name.indexOf(t) !== -1) return 40;
+            if (startsWord(page.words, t)) return 25;
+            if (page.words.indexOf(t) !== -1 || page.source.indexOf(t) !== -1) return 10;
+            return 0;
+        }
+        // Each word of the query must be found; a long one also without
+        // its last one or two letters (an ending: "статью" - "статья"),
+        // as a word's start, for less.
+        function score(page, tokens) {
+            var total = 0;
+            for (var i = 0; i < tokens.length; i++) {
+                var t = tokens[i], s = scoreWord(page, t);
+                for (var cut = 1; !s && cut <= 2 && t.length - cut >= 4; cut++) {
+                    var stem = t.slice(0, -cut);
+                    if (startsWord(page.name, stem)) s = 30;
+                    else if (startsWord(page.source, stem)) s = 20;
+                    else if (startsWord(page.words, stem)) s = 8;
+                }
+                if (!s) return 0;
+                total += s;
+            }
+            return total;
+        }
+        function select(i) {
+            selected = i;
+            Array.prototype.forEach.call(list.children, function (li, j) {
+                li.setAttribute('aria-selected', j === i ? 'true' : 'false');
+            });
+            if (i < 0) {
+                input.removeAttribute('aria-activedescendant');
+                return;
+            }
+            input.setAttribute('aria-activedescendant', list.children[i].id);
+            list.children[i].scrollIntoView({block: 'nearest'});
+        }
+        function go(i, newTab) {
+            var page = shown[i];
+            if (!page) return;
+            if (newTab) window.open(page.href, '_blank');
+            else window.location.href = page.href;
+        }
+        function render() {
+            var tokens = norm(input.value).split(' ').filter(Boolean);
+            shown = [];
+            if (tokens.length) {
+                if (!pages) pages = index();
+                shown = pages.map(function (page, i) { return {page: page, score: score(page, tokens), i: i}; })
+                    .filter(function (r) { return r.score > 0; })
+                    .sort(function (a, b) { return b.score - a.score || a.i - b.i; })
+                    .slice(0, 10)
+                    .map(function (r) { return r.page; });
+            }
+            list.textContent = '';
+            shown.forEach(function (page, i) {
+                var li = document.createElement('li');
+                li.id = 'admin-search-option-' + i;
+                li.className = 'admin-search-option';
+                li.setAttribute('role', 'option');
+                if (page.icon) li.appendChild(page.icon.cloneNode(true));
+                var text = document.createElement('span');
+                text.className = 'admin-search-text';
+                var name = document.createElement('span');
+                name.className = 'admin-search-name';
+                name.textContent = page.label;
+                text.appendChild(name);
+                if (page.where) {
+                    var where = document.createElement('span');
+                    where.className = 'admin-search-where';
+                    where.textContent = page.where;
+                    text.appendChild(where);
+                }
+                li.appendChild(text);
+                if (page.count) {
+                    var count = document.createElement('span');
+                    count.className = 'admin-nav-count';
+                    count.textContent = page.count;
+                    li.appendChild(count);
+                }
+                li.addEventListener('click', function (e) { go(i, e.ctrlKey || e.metaKey); });
+                li.addEventListener('mousemove', function () { if (selected !== i) select(i); });
+                list.appendChild(li);
+            });
+            hint.hidden = tokens.length > 0;
+            none.hidden = !tokens.length || shown.length > 0;
+            input.setAttribute('aria-expanded', shown.length ? 'true' : 'false');
+            select(shown.length ? 0 : -1);
+        }
+        function open() {
+            if (dialog.open) {
+                input.select();
+                return;
+            }
+            pages = null; // the menu as it is now
+            dialog.showModal();
+            input.select();
+            render();
+        }
+
+        opener.addEventListener('click', open);
+        input.addEventListener('input', render);
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (!shown.length) return;
+                e.preventDefault();
+                select((selected + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length);
+            } else if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault();
+                go(selected, e.ctrlKey || e.metaKey);
+            }
+        });
+        // A click on the backdrop closes it.
+        dialog.addEventListener('click', function (e) {
+            if (e.target === dialog) dialog.close();
+        });
+        // Ctrl+K, ⌘K (any keyboard layout) - unless an editor took it
+        // (a link there).
+        document.addEventListener('keydown', function (e) {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== 'KeyK') return;
+            if (e.defaultPrevented || (e.target && e.target.isContentEditable)) return;
+            e.preventDefault();
+            open();
+        });
     })();
 })();

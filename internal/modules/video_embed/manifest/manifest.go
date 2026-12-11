@@ -32,7 +32,7 @@ func Module() manifestkit.Module {
 		JS:          []string{"video_embed"},
 		Tables:      []string{"video_embeds", "video_embed_settings"},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Video embeds"), Path: AdminPath, Group: manifestkit.AdminGroupTexts}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Video embeds"), Path: AdminPath, Group: manifestkit.AdminGroupTexts, Keywords: i18n.N("YouTube, Vimeo, Rutube, VK Video, video, embed")}}},
 		InstallByDefault: true,
 		OffByDefault:     true,
 	}

@@ -34,7 +34,7 @@ func Module() manifestkit.Module {
 		Tables:       []string{"node_translations", "language_settings", "text_translations", "language_visibility"},
 		PluginBlocks: []manifestkit.ModulePluginBlock{{ID: PluginBlockSwitcher, Label: i18n.N("Language switcher"), Region: "header"}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Languages"), Path: AdminPath, Group: manifestkit.AdminGroupSite}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Languages"), Path: AdminPath, Group: manifestkit.AdminGroupSite, Keywords: i18n.N("multilingual, content translation, language switcher")}}},
 		OffByDefault: true,
 	}
 }

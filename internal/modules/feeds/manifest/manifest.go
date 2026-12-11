@@ -18,7 +18,7 @@ func Module() manifestkit.Module {
 		Tables:   []string{"feeds", "feed_field_maps"},
 		Data:     []manifestkit.ModuleData{{Label: i18n.N("Feeds"), Table: "feeds"}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Feeds"), Path: "/admin/config/feeds", Group: manifestkit.AdminGroupModules}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Feeds"), Path: "/admin/config/feeds", Group: manifestkit.AdminGroupModules, Keywords: i18n.N("RSS, Atom, syndication")}}},
 	}
 }
 

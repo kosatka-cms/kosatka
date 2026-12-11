@@ -10,11 +10,12 @@ import (
 // AdminMenuSection - a section of the admin toolbar: a link (Path set, no
 // Items) or a dropdown of Items. Icon - its icon's name (admin_nav_icon,
 // admin/icons.html): the menu shows it by the label, and alone when
-// collapsed.
+// collapsed. Keywords - as AdminMenuItem's, for a section that is a link.
 type AdminMenuSection struct {
-	Label string
-	Path  string
-	Icon  string
+	Label    string
+	Path     string
+	Icon     string
+	Keywords string
 	// Exact - the section is current on its Path only, not the pages
 	// under it (the Overview, /admin).
 	Exact bool
@@ -30,7 +31,10 @@ type AdminMenuSection struct {
 // number shown by it (what waits there, e.g. new reports): set for each
 // page from its counter (service.RegisterAdminMenuCount), 0 - none;
 // CountLabel - what the number counts where the Overview lists it ("" -
-// the item's Label).
+// the item's Label). Keywords - what else finds the page in the admin's
+// search (admin/header.html, admin.js) besides its label: what's on it,
+// other names for it - comma-separated, an i18n.N source (translated, the
+// translation may name more; the English words find it too).
 type AdminMenuItem struct {
 	Label      string
 	Path       string
@@ -40,6 +44,7 @@ type AdminMenuItem struct {
 	Permission string
 	Count      int
 	CountLabel string
+	Keywords   string
 }
 
 // Admin menu groups (AdminMenuItem.Group) of the Configuration section;
@@ -102,58 +107,58 @@ func insertInGroup(items []AdminMenuItem, item AdminMenuItem) []AdminMenuItem {
 
 // adminMenu - the core's admin toolbar.
 var adminMenu = []AdminMenuSection{
-	{Label: i18n.N("Overview"), Path: "/admin", Icon: "overview", Exact: true},
+	{Label: i18n.N("Overview"), Path: "/admin", Icon: "overview", Exact: true, Keywords: i18n.N("dashboard, home, summary, needs attention")},
 	{Label: AdminSectionContent, Icon: "content", CreateContent: true, Items: []AdminMenuItem{
-		{Label: i18n.N("Content"), Path: "/admin/content"},
-		{Label: i18n.N("Changes"), Path: "/admin/content/changes", Permission: "view content revisions"},
-		{Label: i18n.N("Pending moderation"), Path: "/admin/moderation"},
-		{Label: i18n.N("Comments"), Path: "/admin/content/comment"},
-		{Label: i18n.N("Media library"), Path: "/admin/content/media", Permission: "administer content"},
-		{Label: i18n.N("Users' files"), Path: "/admin/content/files", Permission: "administer user files"},
-		{Label: i18n.N("Trash"), Path: "/admin/content/trash", Permission: "administer content"},
+		{Label: i18n.N("Content"), Path: "/admin/content", Keywords: i18n.N("articles, pages, posts, publish, unpublish, edit, delete")},
+		{Label: i18n.N("Changes"), Path: "/admin/content/changes", Permission: "view content revisions", Keywords: i18n.N("revisions, history, versions, recent changes, who changed")},
+		{Label: i18n.N("Pending moderation"), Path: "/admin/moderation", Keywords: i18n.N("moderation, approve, review, queue, unpublished")},
+		{Label: i18n.N("Comments"), Path: "/admin/content/comment", Keywords: i18n.N("replies, approve, spam")},
+		{Label: i18n.N("Media library"), Path: "/admin/content/media", Permission: "administer content", Keywords: i18n.N("images, pictures, photos, files, uploads, media")},
+		{Label: i18n.N("Users' files"), Path: "/admin/content/files", Permission: "administer user files", Keywords: i18n.N("uploads, documents, attachments")},
+		{Label: i18n.N("Trash"), Path: "/admin/content/trash", Permission: "administer content", Keywords: i18n.N("deleted, restore, recycle bin")},
 	}},
 	{Label: AdminSectionStructure, Icon: "structure", Items: []AdminMenuItem{
-		{Label: i18n.N("Content types"), Path: "/admin/config/content-types"},
-		{Label: i18n.N("Field sets"), Path: "/admin/config/field-sets"},
-		{Label: i18n.N("Taxonomy"), Path: "/admin/config/taxonomy"},
-		{Label: i18n.N("Views (lists)"), Path: "/admin/config/views"},
-		{Label: i18n.N("Menus"), Path: "/admin/config/menus"},
-		{Label: i18n.N("Blocks"), Path: "/admin/config/blocks"},
-		{Label: i18n.N("Breadcrumbs"), Path: "/admin/config/breadcrumbs"},
+		{Label: i18n.N("Content types"), Path: "/admin/config/content-types", Keywords: i18n.N("fields, form, display, detail page, types")},
+		{Label: i18n.N("Field sets"), Path: "/admin/config/field-sets", Keywords: i18n.N("field groups, shared fields")},
+		{Label: i18n.N("Taxonomy"), Path: "/admin/config/taxonomy", Keywords: i18n.N("vocabularies, terms, tags, categories")},
+		{Label: i18n.N("Views (lists)"), Path: "/admin/config/views", Keywords: i18n.N("lists, listings, queries, filters, sorting, pages, blocks")},
+		{Label: i18n.N("Menus"), Path: "/admin/config/menus", Keywords: i18n.N("navigation, links, main menu, footer")},
+		{Label: i18n.N("Blocks"), Path: "/admin/config/blocks", Keywords: i18n.N("regions, sidebar, widgets, layout")},
+		{Label: i18n.N("Breadcrumbs"), Path: "/admin/config/breadcrumbs", Keywords: i18n.N("navigation trail, path")},
 	}},
-	{Label: i18n.N("Appearance"), Path: "/admin/config/appearance", Icon: "appearance"},
-	{Label: i18n.N("Modules"), Path: "/admin/config/modules", Icon: "modules"},
+	{Label: i18n.N("Appearance"), Path: "/admin/config/appearance", Icon: "appearance", Keywords: i18n.N("themes, design, colours, colors, styles, templates, themes catalog")},
+	{Label: i18n.N("Modules"), Path: "/admin/config/modules", Icon: "modules", Keywords: i18n.N("extensions, plugins, features, enable, disable, install, uninstall, versions, updates")},
 	{Label: AdminSectionConfiguration, Icon: "configuration", Items: []AdminMenuItem{
-		{Label: i18n.N("Site information"), Path: "/admin/config/system/site-information", Group: AdminGroupSite},
-		{Label: i18n.N("Date formats"), Path: "/admin/config/date-formats", Group: AdminGroupSite},
-		{Label: i18n.N("Interface translations"), Path: "/admin/config/translations", Group: AdminGroupSite},
-		{Label: i18n.N("Maintenance mode"), Path: "/admin/config/maintenance", Group: AdminGroupSite},
-		{Label: i18n.N("Performance"), Path: "/admin/config/performance", Group: AdminGroupSite},
-		{Label: i18n.N("Statistics"), Path: "/admin/config/statistics", Group: AdminGroupSite},
-		{Label: i18n.N("Mail"), Path: "/admin/config/mail", Group: AdminGroupSite, Permission: "full_access"},
-		{Label: i18n.N("Text formats"), Path: "/admin/config/text-formats", Group: AdminGroupTexts},
-		{Label: i18n.N("File upload policy"), Path: "/admin/config/upload-settings", Group: AdminGroupTexts},
-		{Label: i18n.N("Image styles"), Path: "/admin/config/image-styles", Group: AdminGroupTexts},
-		{Label: i18n.N("Search"), Path: "/admin/config/search", Group: adminGroupSearch},
-		{Label: "SEO", Path: "/admin/config/seo", Group: adminGroupSearch},
-		{Label: i18n.N("URL aliases"), Path: "/admin/config/url-aliases", Group: adminGroupSearch},
-		{Label: i18n.N("Redirects"), Path: "/admin/config/redirects", Group: adminGroupSearch},
-		{Label: i18n.N("Counters and codes"), Path: "/admin/config/integrations", Group: adminGroupSearch},
-		{Label: i18n.N("Comments"), Path: "/admin/config/comments", Group: adminGroupSecurity, Permission: "administer comments"},
-		{Label: i18n.N("Access blocking"), Path: "/admin/config/robots", Group: adminGroupSecurity},
-		{Label: i18n.N("Spam protection (reCAPTCHA)"), Path: "/admin/config/captcha", Group: adminGroupSecurity, Permission: "full_access"},
+		{Label: i18n.N("Site information"), Path: "/admin/config/system/site-information", Group: AdminGroupSite, Keywords: i18n.N("site name, slogan, site address, URL, e-mail, language, time zone, front page, 404 page, 403 page, logo, icon, favicon, organization")},
+		{Label: i18n.N("Date formats"), Path: "/admin/config/date-formats", Group: AdminGroupSite, Keywords: i18n.N("dates, time, format")},
+		{Label: i18n.N("Interface translations"), Path: "/admin/config/translations", Group: AdminGroupSite, Keywords: i18n.N("languages, translation, localization, strings, language packs")},
+		{Label: i18n.N("Maintenance mode"), Path: "/admin/config/maintenance", Group: AdminGroupSite, Keywords: i18n.N("offline, closed, downtime")},
+		{Label: i18n.N("Performance"), Path: "/admin/config/performance", Group: AdminGroupSite, Keywords: i18n.N("cache, clear cache, speed, thumbnails")},
+		{Label: i18n.N("Statistics"), Path: "/admin/config/statistics", Group: AdminGroupSite, Keywords: i18n.N("views, view counts, counters")},
+		{Label: i18n.N("Mail"), Path: "/admin/config/mail", Group: AdminGroupSite, Permission: "full_access", Keywords: i18n.N("e-mail, email, SMTP, sender, test email, mail log, email templates")},
+		{Label: i18n.N("Text formats"), Path: "/admin/config/text-formats", Group: AdminGroupTexts, Keywords: i18n.N("HTML, editor, allowed tags, filters")},
+		{Label: i18n.N("File upload policy"), Path: "/admin/config/upload-settings", Group: AdminGroupTexts, Keywords: i18n.N("uploads, file size, image size, extensions, formats, limits")},
+		{Label: i18n.N("Image styles"), Path: "/admin/config/image-styles", Group: AdminGroupTexts, Keywords: i18n.N("thumbnails, resize, crop, image sizes")},
+		{Label: i18n.N("Search"), Path: "/admin/config/search", Group: adminGroupSearch, Keywords: i18n.N("site search, live search, results")},
+		{Label: "SEO", Path: "/admin/config/seo", Group: adminGroupSearch, Keywords: i18n.N("meta tags, title, description, og:image, Open Graph, schema.org, structured data")},
+		{Label: i18n.N("URL aliases"), Path: "/admin/config/url-aliases", Group: adminGroupSearch, Keywords: i18n.N("paths, addresses, URLs, slugs")},
+		{Label: i18n.N("Redirects"), Path: "/admin/config/redirects", Group: adminGroupSearch, Keywords: i18n.N("301, old addresses, moved pages")},
+		{Label: i18n.N("Counters and codes"), Path: "/admin/config/integrations", Group: adminGroupSearch, Keywords: i18n.N("analytics, Yandex.Metrica, Google Analytics, site verification, custom code, cookie banner, consent")},
+		{Label: i18n.N("Comments"), Path: "/admin/config/comments", Group: adminGroupSecurity, Permission: "administer comments", Keywords: i18n.N("comment settings, spam, bots, stop words, approval")},
+		{Label: i18n.N("Access blocking"), Path: "/admin/config/robots", Group: adminGroupSecurity, Keywords: i18n.N("bots, crawlers, robots.txt, IP, block, ban, User-Agent")},
+		{Label: i18n.N("Spam protection (reCAPTCHA)"), Path: "/admin/config/captcha", Group: adminGroupSecurity, Permission: "full_access", Keywords: i18n.N("captcha, recaptcha, Google, spam, bots")},
 	}},
 	{Label: i18n.N("Users"), Icon: "users", Items: []AdminMenuItem{
-		{Label: i18n.N("User list"), Path: "/admin/users", Permission: "administer users"},
-		{Label: i18n.N("Roles"), Path: "/admin/users/roles", Permission: "administer permissions"},
-		{Label: i18n.N("Permissions"), Path: "/admin/users/permissions", Permission: "administer permissions"},
-		{Label: i18n.N("User fields"), Path: "/admin/users/fields", Permission: "administer users"},
-		{Label: i18n.N("Account settings"), Path: "/admin/config/account", Permission: "administer users"},
-		{Label: i18n.N("Social login"), Path: "/admin/config/oauth", Permission: "full_access"},
+		{Label: i18n.N("User list"), Path: "/admin/users", Permission: "administer users", Keywords: i18n.N("users, accounts, people, members, block, registrations")},
+		{Label: i18n.N("Roles"), Path: "/admin/users/roles", Permission: "administer permissions", Keywords: i18n.N("administrator, editor, groups")},
+		{Label: i18n.N("Permissions"), Path: "/admin/users/permissions", Permission: "administer permissions", Keywords: i18n.N("access, rights, roles")},
+		{Label: i18n.N("User fields"), Path: "/admin/users/fields", Permission: "administer users", Keywords: i18n.N("profile fields, profile")},
+		{Label: i18n.N("Account settings"), Path: "/admin/config/account", Permission: "administer users", Keywords: i18n.N("registration, sign up, profiles, avatar, two-factor, 2FA, delete account")},
+		{Label: i18n.N("Social login"), Path: "/admin/config/oauth", Permission: "full_access", Keywords: i18n.N("OAuth, Google, VK, Yandex, sign in with")},
 	}},
 	{Label: AdminSectionReports, Icon: "reports", Items: []AdminMenuItem{
-		{Label: i18n.N("Status report"), Path: "/admin/reports/status"},
-		{Label: i18n.N("Popular content"), Path: "/admin/reports/popular"},
+		{Label: i18n.N("Status report"), Path: "/admin/reports/status", Keywords: i18n.N("status, health, version, database, migrations, updates, checks")},
+		{Label: i18n.N("Popular content"), Path: "/admin/reports/popular", Keywords: i18n.N("most viewed, views, top")},
 	}},
 }
 

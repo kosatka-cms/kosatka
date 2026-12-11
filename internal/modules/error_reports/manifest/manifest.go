@@ -30,7 +30,7 @@ func Module() manifestkit.Module {
 		// Under Content: the editors' queue, like moderation (the number of
 		// new ones by it - AddAdminMenuCount).
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionContent,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Error reports"), Path: "/admin/error-reports"}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Error reports"), Path: "/admin/error-reports", Keywords: i18n.N("typos, mistakes, Ctrl+Shift+E")}}},
 		CaptchaForms: []manifestkit.ModuleCaptchaForm{{Key: CaptchaForm, Label: i18n.N("Error report (Ctrl+Shift+E)"), Default: true}},
 	}
 }

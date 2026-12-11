@@ -66,6 +66,13 @@
         <img src="/static/images/kosatka-logo.svg" alt="" width="30" height="30">
         <span>{{if .siteName}}{{.siteName}}{{else}}Kosatka{{end}}</span>
     </a>
+    {{/* The admin's search (admin.js): the menu's pages below by their
+         names (data-search-label - the English one too), sections, groups
+         and keywords (data-search-words - the English ones and their
+         translation); Ctrl+K (⌘K) opens it too. */}}
+    {{if .isAdmin}}
+    <button type="button" class="admin-nav-link admin-search-open" aria-haspopup="dialog" aria-controls="admin-search">{{template "admin_nav_icon" "search"}}<span class="admin-nav-label">{{t "Search"}}</span><kbd class="admin-search-key" aria-hidden="true">Ctrl K</kbd></button>
+    {{end}}
     <nav class="admin-nav">
     {{if .isAdmin}}
         {{$active := ""}}{{with .adminItem}}{{$active = .Path}}{{end}}
@@ -77,22 +84,23 @@
              waits there) and the page's section isn't open at first. */}}
         {{range .adminMenu}}
         {{if .Path}}
-        <a href="{{.Path}}" class="admin-nav-link{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}}>{{template "admin_nav_icon" .Icon}}<span class="admin-nav-label">{{t .Label}}</span></a>
+        <a href="{{.Path}}" class="admin-nav-link{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}} data-search-label="{{.Label}}"{{with .Keywords}} data-search-words="{{.}}, {{t .}}"{{end}}>{{template "admin_nav_icon" .Icon}}<span class="admin-nav-label">{{t .Label}}</span></a>
         {{else}}
         {{$waiting := false}}{{range .Items}}{{if .Count}}{{$waiting = true}}{{end}}{{end}}
         <details class="admin-nav-section{{if eq .Label $open}} is-current{{end}}"{{if and (eq .Label $open) (not $collapsed)}} open{{end}}>
-            <summary class="admin-nav-link">{{template "admin_nav_icon" .Icon}}<span class="admin-nav-label">{{t .Label}}</span>{{if $waiting}}<span class="admin-nav-dot"></span>{{end}}</summary>
+            <summary class="admin-nav-link" data-search-label="{{.Label}}">{{template "admin_nav_icon" .Icon}}<span class="admin-nav-label">{{t .Label}}</span>{{if $waiting}}<span class="admin-nav-dot"></span>{{end}}</summary>
             <div class="admin-nav-items">
                 <div class="admin-nav-flyout-title" aria-hidden="true">{{t .Label}}</div>
                 {{$group := ""}}
                 {{range .Items}}
-                {{if and .Group (ne .Group $group)}}{{$group = .Group}}<div class="admin-nav-group">{{t .Group}}</div>{{end}}
-                <a href="{{.Path}}" class="admin-nav-item{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}}>{{t .Label}}{{if .Count}} <span class="admin-nav-count">{{.Count}}</span>{{end}}</a>
+                {{if and .Group (ne .Group $group)}}{{$group = .Group}}<div class="admin-nav-group" data-search-label="{{.Group}}">{{t .Group}}</div>{{end}}
+                <a href="{{.Path}}" class="admin-nav-item{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}} data-search-label="{{.Label}}"{{with .Keywords}} data-search-words="{{.}}, {{t .}}"{{end}}>{{t .Label}}{{if .Count}} <span class="admin-nav-count">{{.Count}}</span>{{end}}</a>
                 {{end}}
                 {{if and .CreateContent $user $creatable}}
                 <details class="admin-nav-create">
                     <summary class="admin-nav-item">{{t "Create content"}}</summary>
-                    {{range $creatable}}<a href="{{.URL}}" class="admin-nav-item admin-nav-subitem">{{.Label}}</a>{{end}}
+                    {{$createWords := (t "new, add, create")}}
+                    {{range $creatable}}<a href="{{.URL}}" class="admin-nav-item admin-nav-subitem" data-search-words="new add create {{$createWords}}">{{.Label}}</a>{{end}}
                 </details>
                 {{end}}
             </div>
@@ -113,6 +121,22 @@
     </button>
     <div class="admin-sidebar-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="admin-sidebar" aria-label="{{t "Resize the menu"}}" aria-valuemin="64" aria-valuemax="400" aria-valuenow="{{if $collapsed}}64{{else}}{{with .adminSidebar}}{{with .Width}}{{.}}{{else}}232{{end}}{{else}}232{{end}}{{end}}"></div>
 </aside>
+{{if .isAdmin}}
+{{/* The admin's search (admin.js fills the results). */}}
+<dialog class="admin-search" id="admin-search" aria-labelledby="admin-search-title">
+    <div class="admin-search-box">
+        <h2 class="visually-hidden" id="admin-search-title">{{t "Search the admin's pages"}}</h2>
+        <div class="admin-search-field">
+            {{template "admin_nav_icon" "search"}}
+            <input type="text" class="admin-search-input" role="combobox" aria-expanded="false" aria-controls="admin-search-results" aria-autocomplete="list" aria-labelledby="admin-search-title" autocomplete="off" spellcheck="false" placeholder="{{t "A page's name or what's on it"}}">
+            <kbd class="admin-search-key" aria-hidden="true">Esc</kbd>
+        </div>
+        <ul class="admin-search-results" id="admin-search-results" role="listbox" aria-labelledby="admin-search-title"></ul>
+        <p class="admin-search-note" data-search-hint>{{t "For example: time zone, SMTP, robots.txt, cache."}}</p>
+        <p class="admin-search-note" data-search-none hidden>{{t "No page found."}}</p>
+    </div>
+</dialog>
+{{end}}
 
 <div class="admin-app-main">
 <header class="admin-topbar" role="banner">

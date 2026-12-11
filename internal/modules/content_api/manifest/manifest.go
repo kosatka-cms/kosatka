@@ -34,7 +34,7 @@ func Module() manifestkit.Module {
 		Data:        []manifestkit.ModuleData{{Label: i18n.N("Content API tokens"), Table: "content_api_tokens"}},
 		Permissions: []manifestkit.ModulePermission{{Key: PermAdminister, Label: i18n.N("Administer the content API: its settings and tokens (a token reads the site as its account: the maker's own, or one whose role the maker has)")}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Content API"), Path: AdminPath, Group: manifestkit.AdminGroupModules, Permission: PermAdminister}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Content API"), Path: AdminPath, Group: manifestkit.AdminGroupModules, Permission: PermAdminister, Keywords: i18n.N("API, REST, JSON, tokens, headless")}}},
 		// The API answers maintenance mode itself: its own error, an
 		// account that may use the site then reading on.
 		MaintenancePaths: []string{APIPath},
