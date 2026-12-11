@@ -25,6 +25,9 @@ func (c *Controller) StatusReportPage(w http.ResponseWriter, r *http.Request) {
 		c.LogFailure(err, "status report: database version")
 		data["dbDriver"], data["dbVersion"] = driver, version
 	}
+	if statusSources.Updates != nil {
+		data["updates"] = statusSources.Updates()
+	}
 	if statusSources.Modules != nil {
 		modules, err := statusSources.Modules(ctx)
 		c.LogFailure(err, "status report: modules")

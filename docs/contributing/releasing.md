@@ -40,7 +40,11 @@ section, the site's module and the commit it was built from.
 3. Watch the *release* workflow in the repository's *Actions*. When it
    finishes, edit the release's notes on GitHub if they need more than
    the list of merged pull requests - what a site has to do when
-   updating, above all.
+   updating, above all. A release that fixes security issues says so
+   under a `## Security` heading: the sites' update check
+   ([New releases](../guides/production.md#new-releases)) then shows
+   it as a security update - an error on the status report - to every
+   site on an older release.
 
 The workflow starts only on a tag of three numbers
 (`v[0-9]+.[0-9]+.[0-9]+`): `v0.3.0` does, `v0.3.0-rc1` doesn't.

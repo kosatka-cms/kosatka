@@ -32,7 +32,9 @@ type statusDeps struct {
 	// publishing waits for.
 	Scheduler *service.Scheduler
 	Schedule  entity.NodeScheduleRepository
-	Modules   []modules.Wired
+	// Updates - the engine's update check (its last result).
+	Updates *service.EngineUpdates
+	Modules []modules.Wired
 }
 
 // setupStatusReport - the status report (Reports → Status report and the
@@ -57,6 +59,7 @@ func setupStatusReport(d statusDeps) {
 	}))
 	report.Add(service.CheckCacheRefresh(func() time.Time { return d.Cache.GetSidebarData().LastUpdated }, d.Cache.UpdateInterval()))
 	report.Add(service.CheckScheduler(d.Scheduler.LastTick, d.Schedule.Schedule))
+	report.Add(service.CheckEngineUpdates(d.Updates.Status))
 	for _, m := range d.Modules {
 		if m.Requirements != nil {
 			report.AddModule(m.Name, m.Requirements)
@@ -69,6 +72,7 @@ func setupStatusReport(d statusDeps) {
 		Database: func(ctx context.Context) (string, string, error) {
 			return databaseVersion(ctx, d.DB, d.Config.DB.Dialect())
 		},
+		Updates: d.Updates.Status,
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/interfaces"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/sitetime"
 )
@@ -36,7 +37,8 @@ type dashboardBlock struct {
 
 // Dashboard renders GET /admin, the Overview: the figures (the content,
 // the comments, the users for who manages them, the views while they are
-// counted); what waits (every admin menu item with a count); the recent
+// counted); what waits (every admin menu item with a count; for
+// administrators, a newer release of the engine); the recent
 // changes (for who may see the history), today's popular content, the
 // latest comments; the modules' blocks (DashboardBlocks), each for who
 // has its permission. A part that can't load is left out (logged).
@@ -69,6 +71,13 @@ func (c *Controller) Dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	data["waiting"] = dashboardWaiting(data["adminMenu"])
+	// A newer release of the engine, for those who may open the status
+	// report (as its warning bar).
+	if _, sources := interfaces.StatusReportSources(); sources.Updates != nil && data["isAdmin"] == true {
+		if st := sources.Updates(); st.Available() {
+			data["engineUpdate"] = st
+		}
+	}
 	if c.revisions != nil && user != nil && has(service.PermViewRevisions) {
 		if f, err := c.revisions.RecentScope(ctx, user.ID, has); err != nil {
 			c.LogFailure(err, "the Overview's changes scope")

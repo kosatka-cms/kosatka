@@ -104,4 +104,23 @@ func TestDashboardPage(t *testing.T) {
 	if out := buf.String(); !strings.Contains(out, "Nothing is waiting.") || strings.Contains(out, "dash-changes") || strings.Contains(out, "dash-popular") {
 		t.Errorf("an empty Overview: %s", out)
 	}
+
+	// A newer release of the engine: a line to the status report, the
+	// only one - not "nothing waits"; a security one says so.
+	for _, security := range []bool{false, true} {
+		update := service.EngineUpdateStatus{Current: "v0.2.3", Newer: []service.EngineRelease{{Version: "v0.2.5"}, {Version: "v0.2.4", Security: security}}}
+		buf.Reset()
+		if err := ts.RenderPageBlock(&buf, "admin/dashboard.html", "content", map[string]any{"engineUpdate": update}); err != nil {
+			t.Fatal(err)
+		}
+		out := strings.Join(strings.Fields(buf.String()), " ")
+		title := "Kosatka v0.2.5 is out"
+		if security {
+			title = "Security update: " + title
+		}
+		want := `<a href="/admin/reports/status" class="admin-dash-row admin-dash-waiting"> <span class="admin-dash-grow">` + title + `<span class="admin-dash-sub">This site runs v0.2.3.</span></span>`
+		if !strings.Contains(out, want) || strings.Contains(out, "Nothing is waiting.") {
+			t.Errorf("an update (security %v): %s", security, out)
+		}
+	}
 }

@@ -39,7 +39,15 @@
     <div class="admin-table-card">
         <table class="table admin-table">
             <tbody>
-                <tr><th style="width:30%;">{{t "Version"}}</th><td>{{if .build.Version}}{{.build.Version}}{{else}}<span class="admin-table-muted">{{t "not a release build"}}</span>{{end}}</td></tr>
+                {{/* A newer release (the update check, service.EngineUpdates):
+                     marked, linking its notes. */}}
+                <tr><th style="width:30%;">{{t "Version"}}</th><td>
+                    {{if .build.Version}}{{.build.Version}}{{else}}<span class="admin-table-muted">{{t "not a release build"}}</span>{{end}}
+                    {{with .updates}}{{if .Available}}
+                    {{$pill := "admin-pill admin-pill--warn"}}{{if .Security}}{{$pill = "admin-pill admin-pill--danger"}}{{end}}
+                    {{with .Newest}}{{if .URL}}<a href="{{.URL}}" target="_blank" rel="noopener" class="{{$pill}}">{{t "@version is out" "@version" .Version}}</a>{{else}}<span class="{{$pill}}">{{t "@version is out" "@version" .Version}}</span>{{end}}{{end}}
+                    {{end}}{{end}}
+                </td></tr>
                 {{/* A release the site's binary takes as a dependency has its
                      tag only: its page shows the commit. */}}
                 <tr><th>{{t "Commit"}}</th><td>{{if .build.Commit}}<code title="{{.build.Commit}}">{{.build.ShortCommit}}</code>{{if .build.Modified}} <span class="admin-pill admin-pill--warn">{{t "with uncommitted changes"}}</span>{{end}}{{else if .build.ReleaseURL}}<a href="{{.build.ReleaseURL}}" target="_blank" rel="noopener">{{t "the release's commit"}}</a>{{else}}<span class="admin-table-muted">{{t "unknown"}}</span>{{end}}</td></tr>

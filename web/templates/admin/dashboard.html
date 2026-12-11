@@ -41,13 +41,20 @@
     <div class="admin-dash-column admin-dash-column--main">
         <section class="admin-dash-card" aria-labelledby="dash-waiting">
             <div class="admin-dash-head"><h2 id="dash-waiting">{{t "Needs attention"}}</h2></div>
+            {{/* A newer release of the engine (the update check), for
+                 administrators: to the status report's line on it. */}}
+            {{with .engineUpdate}}
+            <a href="/admin/reports/status" class="admin-dash-row admin-dash-waiting">
+                <span class="admin-dash-grow">{{if .Security}}{{t "Security update: Kosatka @version is out" "@version" .Newest.Version}}{{else}}{{t "Kosatka @version is out" "@version" .Newest.Version}}{{end}}<span class="admin-dash-sub">{{t "This site runs @current." "@current" .Current}}</span></span>
+            </a>
+            {{end}}
             {{range .waiting}}
             <a href="{{.Path}}" class="admin-dash-row admin-dash-waiting">
                 <span class="admin-dash-grow">{{if .CountLabel}}{{t .CountLabel}}<span class="admin-dash-sub">{{t .Label}}</span>{{else}}{{t .Label}}{{end}}</span>
                 <span class="admin-nav-count">{{.Count}}</span>
             </a>
             {{else}}
-            <p class="admin-dash-empty">{{t "Nothing is waiting."}}</p>
+            {{if not .engineUpdate}}<p class="admin-dash-empty">{{t "Nothing is waiting."}}</p>{{end}}
             {{end}}
         </section>
 

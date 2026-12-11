@@ -71,5 +71,6 @@ needs attention: database migrations not applied yet, modules installed
 in the database but missing from the binary, a public files directory
 (or bucket) the site can't write to, the site's address or e-mail not
 set up, a MySQL session that isn't strict, the background cache refresh
-or the background jobs (the scheduled publishing) falling behind, the
-enabled modules' own checks.
+or the background jobs (the scheduled publishing) falling behind, a
+newer release of the engine ([New releases](../guides/production.md#new-releases)),
+the enabled modules' own checks.
