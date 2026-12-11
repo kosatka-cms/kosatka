@@ -20,7 +20,11 @@ that are on; click one to open it, or *Expand all*. The links at the top
 open a category and say how many of its modules are on. A module that
 isn't installed (never was, or was uninstalled) is marked *Not
 installed*, one from its own repository *from its own repository*; a
-disabled, installed one has an **Uninstall** link.
+disabled, installed one has an **Uninstall** link. Under a module from
+its own repository are the version the binary has - a release
+(`v0.1.2`), a commit without one, or *a local copy* - and its Go module,
+linking its repository; when a newer release is out, it is marked by the
+module's name (red for a security release) and links its notes.
 
 Under each module, *What the module includes* lists what it owns on this
 site: the modules it requires and those that require it, its content
@@ -232,6 +236,15 @@ builds the binary.
 
 To update a module, run `go run . module add <path>@<new version>`,
 rebuild, deploy, and run `app migrate -apply`.
+
+The site tells you when a module has a newer release: once a day it
+checks the modules from their own repositories against the Go module
+proxy, and the status report's line *Module updates* lists those with a
+newer release, with a link to the notes and the command that updates
+each. A release whose notes have a *Security* section makes the line an
+error. See
+[Modules from their own repositories](../guides/production.md#modules-from-their-own-repositories)
+for what is checked and how to turn it off.
 
 ## Remove a module from the binary
 

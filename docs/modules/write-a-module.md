@@ -27,8 +27,10 @@ run a site.
 ## A quick start
 
 `app module new` writes a module's starting files - a Go module of its
-own with one page, its test, a stylesheet, a Russian catalog and a
-README - requiring the engine release the binary is of:
+own with one page, its test, a stylesheet, a Russian catalog, a README
+and GitHub workflows for its tests and releases (see
+[Release the module](#release-the-module)) - requiring the engine
+release the binary is of:
 
 ```bash
 app module new github.com/you/kosatka-module-notes   # in ./kosatka-module-notes, name "notes"
@@ -953,6 +955,33 @@ don't query the database); the block's template, in
 
 Its setting is the `count` field on the block's placement page; the
 template could read it too, as `.Placement.PluginSetting "count"`.
+
+## Release the module
+
+Sites take a module by its version: a tag of its repository,
+`vMAJOR.MINOR.PATCH` (`app module add <path>@v0.1.1`). A module
+`app module new` made has two workflows in `.github/workflows/`: the
+tests on each pull request and push to main, and a release on each
+`vX.Y.Z` tag - the GitHub release of the tag with notes generated from
+the merged pull requests.
+
+To release, tag a commit on main and push the tag:
+
+```bash
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+Sites see it within a day: their update check reads the module's tags
+from the Go module proxy and shows a newer one on the status report,
+the Overview and the Modules page, linking the release's notes. Say in
+the notes what changed and what a site does to update (a new
+permission to grant, a setting to check). A release fixing a security
+issue gets a `## Security` section in its notes - edit them before
+announcing it (`gh release edit v0.1.1 --notes-file notes.md`): sites
+then mark it as a security update.
+
+Pre-releases (`v0.2.0-rc.1`) aren't offered to sites as updates.
 
 ## Changing the module later
 

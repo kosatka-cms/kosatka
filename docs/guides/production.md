@@ -457,13 +457,15 @@ Notes:
    the binary's release, commit and Go version (a site's own binary:
    the engine's release and, when it was built in a git checkout, the
    site's commit), the database and its version, the theme and the
-   modules (folded under their title), and checks: pending migrations,
+   modules (folded under their title, each with its version: one from
+   its own repository has its own), and checks: pending migrations,
    modules installed in the database that the binary doesn't have, that
    the public files directory (or bucket) is writable, that the site
    address is set (e-mails with links aren't sent without it), the mail
    transport, the MySQL `sql_mode`, the in-memory caches' refresh, the
-   background jobs, whether a newer release of the engine is out (see
-   [New releases](#new-releases)), and the modules' own checks. A
+   background jobs, whether a newer release of the engine or of a module
+   from its own repository is out (see [New releases](#new-releases)),
+   and the modules' own checks. A
    warning or an error also shows as a bar on the admin's pages.
 
    ![The Status report's checks: the database updates, the public files, the site address, the mail, the SQL mode, the secrets, the background jobs and the private files, all OK](../assets/screens/status-report.webp)
@@ -553,6 +555,33 @@ default. `off` (or the variable set empty) turns it off - a server that
 can't reach the internet, say. A fork can point it at its own
 releases: a list in the format of GitHub's API
 (`https://api.github.com/repos/<owner>/<repo>/releases`).
+
+#### Modules from their own repositories
+
+A site's own binary with modules or file storages from their own
+repositories (see
+[Add a module from its own repository](../modules/using-modules.md#add-a-module-from-its-own-repository))
+checks them the same way, once a day. For each Go module it reads the
+versions from the Go module proxy - the tags, wherever the module is
+hosted - and, when one is newer than the version built in and the module
+is on GitHub, the notes of its releases there (a *Security* section
+marks a security release). The status report's line *Module updates*
+lists each module with a newer release, links its notes (or the
+changes since the site's version, for a tag without a release) and
+gives the command that updates it; a security release makes it an
+error. The **Overview** shows a line in *Needs attention*, the Modules
+page a mark by the module.
+
+A module built from a local copy (`replace … => ../dir` in `go.mod`)
+isn't checked; neither is one the proxy doesn't have (a private
+module). The requests carry the modules' paths and nothing about the
+site. Modules whose paths `GONOPROXY` or `GOPRIVATE` name (in the
+service's environment, the patterns Go uses) aren't sent at all.
+
+The check reads `module_updates_url` (`MODULE_UPDATES_URL`): the public
+proxy, `https://proxy.golang.org`, by default. A company's own proxy
+(anything serving Go's module proxy protocol) works too; `off` (or the
+variable set empty) turns the check off.
 
 ## 10. Backups
 

@@ -142,6 +142,7 @@ func TestModulesPageRenders(t *testing.T) {
 		Name, Label, Description, UninstallBlocked string
 		Enabled, Installed, External               bool
 		Details                                    []detail
+		Source                                     entity.ModuleSource
 	}
 	type group struct {
 		Name, Label string
@@ -152,9 +153,14 @@ func TestModulesPageRenders(t *testing.T) {
 		{Name: "galleries", Label: "Galleries", Description: "Image galleries.", Enabled: true,
 			Details: []detail{{Heading: "Data", Items: []string{"Galleries - 12", "Gallery images - 3"}}}},
 		{Name: "polls", Label: "Polls", Description: "Polls.", Enabled: false},
+		{Name: "notes", Label: "Notes", Description: "Notes.", Enabled: true, External: true, Source: entity.ModuleSource{
+			External: true, Path: "github.com/you/kosatka-module-notes", Repository: "https://github.com/you/kosatka-module-notes",
+			Release: "v0.1.0", Latest: "v0.1.1", LatestURL: "https://github.com/you/kosatka-module-notes/releases/tag/v0.1.1", Security: true}},
+		{Name: "wip", Label: "Wip", Description: "Wip.", External: true, Source: entity.ModuleSource{
+			External: true, Path: "example.com/kosatka-module-wip", Local: true}},
 	}}}}
 	var buf strings.Builder
-	if err := svc.RenderNamed(&buf, "content", data, "admin/modules/index.html", "admin/alerts.html"); err != nil {
+	if err := svc.RenderNamed(&buf, "content", data, "admin/modules/index.html", "admin/alerts.html", "admin/module_source.html"); err != nil {
 		t.Fatal(err)
 	}
 	out := buf.String()
@@ -163,6 +169,21 @@ func TestModulesPageRenders(t *testing.T) {
 	}
 	if !strings.Contains(out, "Galleries - 12<br>Gallery images - 3") || strings.Count(out, `class="admin-module-details"`) != 1 {
 		t.Errorf("module details:\n%s", out)
+	}
+	// A module from outside the engine: its version and Go module (to its
+	// repository), a newer release marked (red: a security one); the
+	// engine's own - none.
+	for _, want := range []string{
+		`<span class="admin-module-source">v0.1.0 · <a href="https://github.com/you/kosatka-module-notes" target="_blank" rel="noopener"><code>github.com/you/kosatka-module-notes</code></a></span>`,
+		`<a href="https://github.com/you/kosatka-module-notes/releases/tag/v0.1.1" target="_blank" rel="noopener" class="admin-pill admin-pill--danger">v0.1.1 is out</a>`,
+		`<span class="admin-module-source">a local copy · <code>example.com/kosatka-module-wip</code></span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in:\n%s", want, out)
+		}
+	}
+	if strings.Count(out, `class="admin-module-source"`) != 2 {
+		t.Errorf("a version line for the engine's modules:\n%s", out)
 	}
 }
 

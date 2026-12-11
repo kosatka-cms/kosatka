@@ -240,6 +240,9 @@ var sharedTemplates = []string{
 	// An upload's extensions and size inputs
 	// (admin_upload_extensions, admin_upload_max_size).
 	"admin/upload_limits.html",
+	// Where a module from outside the engine is from: its version, a
+	// newer release (admin_module_version, admin_module_update).
+	"admin/module_source.html",
 	// How a link field shows: its formatter and
 	// the layout of several values (field_formatter_controls), the
 	// "Detail page" tab's and the View field's.

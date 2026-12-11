@@ -1489,6 +1489,17 @@ body.admin-shell .admin-pill--external {
     background: #f3eafa;
     color: #5b2a86;
 }
+/* A module from outside the engine: the version built in and its Go
+   module (admin/module_source.html), under its description. */
+body.admin-shell .admin-module-source {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--admin-muted);
+}
+body.admin-shell .admin-module-source code {
+    font-size: 12px;
+}
 /* Settings in groups that fold (admin-settings-fold, a <details>): the
    group's line - its title and, folded, its values in one line
    (settingsFolds in app.js) - then its card of rows. */

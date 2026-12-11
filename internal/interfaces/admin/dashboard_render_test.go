@@ -108,7 +108,7 @@ func TestDashboardPage(t *testing.T) {
 	// A newer release of the engine: a line to the status report, the
 	// only one - not "nothing waits"; a security one says so.
 	for _, security := range []bool{false, true} {
-		update := service.EngineUpdateStatus{Current: "v0.2.3", Newer: []service.EngineRelease{{Version: "v0.2.5"}, {Version: "v0.2.4", Security: security}}}
+		update := service.EngineUpdateStatus{Current: "v0.2.3", Newer: []service.Release{{Version: "v0.2.5"}, {Version: "v0.2.4", Security: security}}}
 		buf.Reset()
 		if err := ts.RenderPageBlock(&buf, "admin/dashboard.html", "content", map[string]any{"engineUpdate": update}); err != nil {
 			t.Fatal(err)
@@ -121,6 +121,25 @@ func TestDashboardPage(t *testing.T) {
 		want := `<a href="/admin/reports/status" class="admin-dash-row admin-dash-waiting"> <span class="admin-dash-grow">` + title + `<span class="admin-dash-sub">This site runs v0.2.3.</span></span>`
 		if !strings.Contains(out, want) || strings.Contains(out, "Nothing is waiting.") {
 			t.Errorf("an update (security %v): %s", security, out)
+		}
+	}
+
+	// Newer releases of modules from outside the engine: one line, how
+	// many and which.
+	for _, security := range []bool{false, true} {
+		buf.Reset()
+		row := dashboardModuleUpdates{Count: 2, Security: security, Names: "Notes v0.1.1, s3 (file storage) v1.2.0"}
+		if err := ts.RenderPageBlock(&buf, "admin/dashboard.html", "content", map[string]any{"moduleUpdates": row}); err != nil {
+			t.Fatal(err)
+		}
+		out := strings.Join(strings.Fields(buf.String()), " ")
+		title := "Newer releases of 2 modules are out"
+		if security {
+			title = "Security update: newer releases of 2 modules are out"
+		}
+		want := `<span class="admin-dash-grow">` + title + `<span class="admin-dash-sub">Notes v0.1.1, s3 (file storage) v1.2.0</span></span>`
+		if !strings.Contains(out, want) || strings.Contains(out, "Nothing is waiting.") {
+			t.Errorf("module updates (security %v): %s", security, out)
 		}
 	}
 }

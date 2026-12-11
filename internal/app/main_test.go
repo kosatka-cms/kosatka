@@ -12,8 +12,8 @@ import (
 func TestMain(m *testing.M) {
 	manifests.Register()
 	// No catalogs unless a test gives one (t.Setenv, -catalog,
-	// -translations), no update check: the default ones are on the network.
-	for _, env := range []string{"THEMES_CATALOG_URL", "TRANSLATIONS_CATALOG_URL", "UPDATES_URL"} {
+	// -translations), no update checks: the default ones are on the network.
+	for _, env := range []string{"THEMES_CATALOG_URL", "TRANSLATIONS_CATALOG_URL", "UPDATES_URL", "MODULE_UPDATES_URL"} {
 		if err := os.Setenv(env, ""); err != nil {
 			panic(err)
 		}

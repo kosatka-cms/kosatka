@@ -42,4 +42,6 @@ type StatusModule struct {
 	SchemaVersion string
 	SchemaStep    string
 	SchemaUpdated time.Time
+	// Source - where it is from: the engine, or its own Go module.
+	Source ModuleSource
 }

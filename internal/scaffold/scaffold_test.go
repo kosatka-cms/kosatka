@@ -70,7 +70,7 @@ func TestModuleFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"sea_notes.go", "manifest.go", "templates/sea_notes/page.html", "static/sea_notes.css", "translations/ru.json", "page_render_test.go", "README.md"} {
+	for _, want := range []string{"sea_notes.go", "manifest.go", "templates/sea_notes/page.html", "static/sea_notes.css", "translations/ru.json", "page_render_test.go", "README.md", ".github/workflows/test.yml", ".github/workflows/release.yml"} {
 		if _, ok := files[want]; !ok {
 			t.Errorf("no %s: %v", want, keys(files))
 		}

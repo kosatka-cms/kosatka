@@ -16,6 +16,7 @@ go test ./...
 | `manifest.go` | its name, label and description on the Modules page |
 | `wire.go`, `controller.go` | its route and page |
 | `templates/`, `static/`, `translations/` | built into the binary |
+| `.github/workflows/` | the tests on each pull request; a release on each `vX.Y.Z` tag |
 
 Next steps - a table of its own, an install step, blocks, demo content:
 [Write a module](https://kosatka-cms.github.io/kosatka/modules/write-a-module/),
@@ -32,3 +33,19 @@ app module add [[.Path]]@v0.1.0
 Before a release, try it from its directory: `replace [[.Path]] => ../<its directory>`
 in the site's `go.mod`. Rebuild the binary and deploy it, then enable the
 module on the Modules page.
+
+## Release
+
+Tag a commit on main and push the tag: the release workflow publishes
+the GitHub release with notes from the merged pull requests.
+
+```bash
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+Sites see the new version in their status report (the module update
+check reads the tags from the Go module proxy). A release fixing a
+security issue: add a `## Security` section to its notes
+(`gh release edit v0.1.1 --notes-file notes.md`) - sites mark it as a
+security update.

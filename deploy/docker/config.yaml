@@ -9,6 +9,7 @@ templates_debug: false  # TEMPLATES_DEBUG - comments naming the template files (
 themes_catalog_url: ""  # THEMES_CATALOG_URL - the themes' catalog, an index.json; empty here - Kosatka's, off - none (docs/themes/distribute.md)
 translations_catalog_url: ""  # TRANSLATIONS_CATALOG_URL - the languages to download, an index.json; empty here - Kosatka's, off - none
 updates_url: ""  # UPDATES_URL - the engine's releases, checked once a day for a newer one (the status report); empty here - Kosatka's, off - none
+module_updates_url: ""  # MODULE_UPDATES_URL - a Go module proxy the modules from outside the engine are checked against once a day (the status report); empty here - the public proxy, off - none
 db:
   driver: mysql      # DB_DRIVER (mysql or postgres)
   host: db           # DB_HOST

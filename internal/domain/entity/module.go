@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -40,6 +41,10 @@ type Module struct {
 	// External - the module comes from its own repository (registered
 	// with modulekit.Register), not with the engine; set at registration.
 	External bool
+	// GoModule - a module from outside the engine: the Go module it is
+	// from ("github.com/you/kosatka-module-notes"; "" - unknown), set at
+	// registration from the build (its version - buildinfo.Module).
+	GoModule string
 	// Requires - modules this one needs: it can't be enabled while one of
 	// them is off, and they can't be switched off while it is on.
 	Requires []string
@@ -515,4 +520,27 @@ type ModuleRepository interface {
 	// path and the ones under it), every menu; a removed link's children
 	// take its place (a module's uninstall).
 	DeleteMenuLinks(ctx context.Context, paths []string) error
+}
+
+// ModuleSource - where a module the site has is from, for the Modules
+// page and the status report: the engine (External false - the rest
+// zero), or a Go module of its own (service.ModuleSourceOf).
+type ModuleSource struct {
+	External bool
+	// Path - its Go module ("" - unknown); Repository - its repository's
+	// page ("" - a host not known).
+	Path, Repository string
+	// The version built in: a release; a commit without one (its first 8
+	// characters and time); a local copy (go.mod's replace … => ../dir);
+	// the site's own package.
+	Release    string
+	Commit     string
+	CommitTime time.Time
+	Local      bool
+	Site       bool
+	// Latest - a newer release out (the update check; "" - none known),
+	// LatestURL - its notes, Security - a newer one fixes security issues.
+	Latest    string
+	LatestURL string
+	Security  bool
 }
