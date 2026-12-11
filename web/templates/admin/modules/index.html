@@ -43,8 +43,14 @@
                         <label for="module_{{.Name}}" class="admin-setting-label">{{.Label}}</label>
                         {{if $.uninstallAvailable}}{{if not .Installed}}<span class="admin-pill">{{t "Not installed"}}</span>{{end}}{{end}}
                         {{if .External}}<span class="admin-pill admin-pill--external">{{t "from its own repository"}}</span>{{end}}
+                        {{template "admin_module_update" .Source}}
                     </div>
                     <span class="admin-setting-help">{{.Description}}</span>
+                    {{/* A module from outside the engine: the version built
+                         in and its Go module, linking its repository. */}}
+                    {{with .Source}}{{if .Path}}
+                    <span class="admin-module-source">{{if or .Release .Commit .Local .Site}}{{template "admin_module_version" .}} · {{end}}{{if .Repository}}<a href="{{.Repository}}" target="_blank" rel="noopener"><code>{{.Path}}</code></a>{{else}}<code>{{.Path}}</code>{{end}}</span>
+                    {{end}}{{end}}
                     {{if or .Details (and $.uninstallAvailable .Installed (not .Enabled))}}
                     <div class="admin-module-links">
                         {{with .Details}}

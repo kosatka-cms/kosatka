@@ -928,19 +928,24 @@ func (s *wiring) wireModuleLifecycle() {
 	if engineUpdates.Enabled() {
 		s.scheduler.Add(engineUpdates.Job())
 	}
+	moduleUpdates := service.NewModuleUpdates(s.cfg.ModuleUpdatesURL, service.ModuleSources(goModuleUses()), s.baseLogger)
+	if moduleUpdates.Enabled() {
+		s.scheduler.Add(moduleUpdates.Job())
+	}
 	s.scheduler.SetPaused(s.dbWatch.Down)
 	s.scheduler.Start(s.ctx)
 
 	setupStatusReport(statusDeps{
-		Runner:    moduleRunner,
-		DB:        s.drv.DB(),
-		Config:    s.cfg,
-		Mail:      s.emailSender,
-		Cache:     s.cacheService,
-		Scheduler: s.scheduler,
-		Schedule:  s.nodeRepo,
-		Updates:   engineUpdates,
-		Modules:   s.wiredModules,
+		Runner:        moduleRunner,
+		DB:            s.drv.DB(),
+		Config:        s.cfg,
+		Mail:          s.emailSender,
+		Cache:         s.cacheService,
+		Scheduler:     s.scheduler,
+		Schedule:      s.nodeRepo,
+		Updates:       engineUpdates,
+		ModuleUpdates: moduleUpdates,
+		Modules:       s.wiredModules,
 	})
 }
 

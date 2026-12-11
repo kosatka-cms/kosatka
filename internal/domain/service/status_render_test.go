@@ -35,14 +35,21 @@ func TestStatusReportPageRender(t *testing.T) {
 		"build":     buildinfo.Info{Commit: "0123456789abcdef", GoVersion: "go1.26"},
 		"dbDriver":  "mysql",
 		"dbVersion": "8.4.0",
-		"modules":   []entity.StatusModule{{Name: "forum", Label: "Forum", Installed: true, Enabled: true, SchemaVersion: "20261015210625", SchemaStep: "baseline", SchemaUpdated: time.Date(2026, 11, 6, 21, 26, 0, 0, time.UTC)}, {Name: "forms", Label: "Forms"}},
+		"modules": []entity.StatusModule{{Name: "forum", Label: "Forum", Installed: true, Enabled: true, SchemaVersion: "20261015210625", SchemaStep: "baseline", SchemaUpdated: time.Date(2026, 11, 6, 21, 26, 0, 0, time.UTC)}, {Name: "forms", Label: "Forms"},
+			{Name: "notes", Label: "Notes", Source: entity.ModuleSource{External: true, Path: "github.com/you/kosatka-module-notes", Release: "v0.1.0", Latest: "v0.1.1"}},
+			{Name: "wip", Label: "Wip", Source: entity.ModuleSource{External: true, Path: "example.com/kosatka-module-wip", Commit: "045f66eb", CommitTime: time.Date(2026, 11, 11, 22, 25, 1, 0, time.UTC)}}},
 	}
 	var buf strings.Builder
 	if err := set.ExecuteTemplate(&buf, "content", data); err != nil {
 		t.Fatal(err)
 	}
 	out := buf.String()
-	for _, want := range []string{`admin-pill--danger`, "Run <code>app migrate -apply</code>", `<span class="admin-table-sub">forms</span>`, `title="0123456789abcdef">01234567</code>`, "mysql 8.4.0", `<span title="20261015210625">06.11.2026 21:26</span>`, `<span class="admin-table-muted">· baseline</span>`, "Not installed", `<details class="admin-settings-group admin-settings-fold">`, `<summary class="admin-settings-fold-head"><h2 class="admin-settings-fold-title">Modules <span class="admin-module-count">2</span></h2></summary>`} {
+	for _, want := range []string{`admin-pill--danger`, "Run <code>app migrate -apply</code>", `<span class="admin-table-sub">forms</span>`, `title="0123456789abcdef">01234567</code>`, "mysql 8.4.0", `<span title="20261015210625">06.11.2026 21:26</span>`, `<span class="admin-table-muted">· baseline</span>`, "Not installed", `<details class="admin-settings-group admin-settings-fold">`, `<summary class="admin-settings-fold-head"><h2 class="admin-settings-fold-title">Modules <span class="admin-module-count">4</span></h2></summary>`,
+		// The modules' versions: the engine's own; one from outside it,
+		// a newer release marked; a commit without a release.
+		`<span class="admin-table-muted">with the engine</span>`,
+		`<span title="github.com/you/kosatka-module-notes">v0.1.0</span> <span class="admin-pill admin-pill--warn">v0.1.1 is out</span>`,
+		`<span title="example.com/kosatka-module-wip"><span title="11.11.2026 22:25">commit 045f66eb</span></span>`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("status report lacks %q", want)
 		}
@@ -65,7 +72,8 @@ func TestStatusReportPageRender(t *testing.T) {
 	if strings.Count(out, "Commit time") != 1 {
 		t.Error("a release's commit time shown (unknown)")
 	}
-	if strings.Contains(out, " is out") {
+	// The one "is out" - the module's (notes), not the engine's.
+	if strings.Count(out, " is out") != 1 {
 		t.Error("a newer release marked without the update check's")
 	}
 
@@ -75,9 +83,9 @@ func TestStatusReportPageRender(t *testing.T) {
 		updates EngineUpdateStatus
 		want    string
 	}{
-		{EngineUpdateStatus{Current: "v0.1.2", Newer: []EngineRelease{{Version: "v0.1.3", URL: "https://example.com/v0.1.3"}}},
+		{EngineUpdateStatus{Current: "v0.1.2", Newer: []Release{{Version: "v0.1.3", URL: "https://example.com/v0.1.3"}}},
 			`<a href="https://example.com/v0.1.3" target="_blank" rel="noopener" class="admin-pill admin-pill--warn">v0.1.3 is out</a>`},
-		{EngineUpdateStatus{Current: "v0.1.2", Newer: []EngineRelease{{Version: "v0.1.4"}, {Version: "v0.1.3", Security: true}}},
+		{EngineUpdateStatus{Current: "v0.1.2", Newer: []Release{{Version: "v0.1.4"}, {Version: "v0.1.3", Security: true}}},
 			`<span class="admin-pill admin-pill--danger">v0.1.4 is out</span>`},
 	} {
 		data["updates"] = c.updates

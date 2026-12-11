@@ -1,0 +1,20 @@
+{{/* Where a module from outside the engine is from (entity.ModuleSource,
+     service.ModuleSourceOf): the Modules page's rows, the status
+     report's modules.
+     admin_module_version - the version built in: a release, a commit
+     without one, a local copy (go.mod's replace … => ../dir), the site's
+     own package.
+     admin_module_update - a newer release the update check found
+     (service.ModuleUpdates): marked, linking its notes; red when one
+     fixes security issues. */}}
+{{define "admin_module_version"}}
+{{- if .Release}}{{.Release}}
+{{- else if .Commit}}<span title="{{date .CommitTime "datetime"}}">{{t "commit @commit" "@commit" .Commit}}</span>
+{{- else if .Local}}{{t "a local copy"}}
+{{- else if .Site}}{{t "the site's own package"}}{{end}}
+{{- end}}
+{{define "admin_module_update"}}{{with .Latest}}
+{{- $pill := "admin-pill admin-pill--warn"}}{{if $.Security}}{{$pill = "admin-pill admin-pill--danger"}}{{end}}
+{{- if $.LatestURL}}<a href="{{$.LatestURL}}" target="_blank" rel="noopener" class="{{$pill}}">{{t "@version is out" "@version" .}}</a>
+{{- else}}<span class="{{$pill}}">{{t "@version is out" "@version" .}}</span>{{end}}
+{{- end}}{{end}}

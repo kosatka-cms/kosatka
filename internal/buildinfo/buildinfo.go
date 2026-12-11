@@ -6,9 +6,11 @@
 package buildinfo
 
 import (
+	"reflect"
 	"regexp"
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"time"
 
@@ -164,4 +166,141 @@ func (i Info) ReleaseURL() string {
 		return ""
 	}
 	return "https://" + EngineModule + "/releases/tag/" + i.Version
+}
+
+// GoModule - a Go module the binary was built with: one of its
+// dependencies (a module or file storage from outside the engine), or its
+// main module.
+type GoModule struct {
+	// Path - its module path ("" - unknown: not in the build).
+	Path string
+	// Version - the version the build took: a release ("v0.1.0") or a
+	// pseudo-version (a commit without a release); "" - Local or Main.
+	Version string
+	// Local - replaced by a directory (go.mod's replace … => ../dir).
+	Local bool
+	// Main - the binary's main module (a site's own package).
+	Main bool
+}
+
+// Release - the release the build took ("" - a commit, a local copy).
+func (m GoModule) Release() string {
+	if module.IsPseudoVersion(m.Version) || semver.Canonical(m.Version) != m.Version {
+		return ""
+	}
+	return m.Version
+}
+
+// ShortCommit - the commit of a pseudo-version, its first 8 characters
+// ("" - a release, a local copy).
+func (m GoModule) ShortCommit() string {
+	if !module.IsPseudoVersion(m.Version) {
+		return ""
+	}
+	rev, _ := module.PseudoVersionRev(m.Version)
+	return short(rev)
+}
+
+// CommitTime - the time of a pseudo-version's commit (zero - none).
+func (m GoModule) CommitTime() time.Time {
+	if !module.IsPseudoVersion(m.Version) {
+		return time.Time{}
+	}
+	t, _ := module.PseudoVersionTime(m.Version)
+	return t
+}
+
+// Repository - the hosting a module path is on and the repository's
+// owner and name: "github.com/you/kosatka-module-notes/v2" - "github.com",
+// "you", "kosatka-module-notes" (ok false - a host not known, or a path
+// that isn't a repository's root).
+func Repository(path string) (host, owner, repo string, ok bool) {
+	parts := strings.Split(path, "/")
+	switch {
+	case len(parts) == 3:
+	case len(parts) == 4 && majorSuffixRe.MatchString(parts[3]):
+	default:
+		return "", "", "", false
+	}
+	switch parts[0] {
+	case "github.com", "gitlab.com", "codeberg.org", "bitbucket.org":
+		return parts[0], parts[1], parts[2], true
+	}
+	return "", "", "", false
+}
+
+// majorSuffixRe - a module path's major version ("v2").
+var majorSuffixRe = regexp.MustCompile(`^v[2-9][0-9]*$`)
+
+// RepositoryURL - the page of the module's repository ("" - a host not
+// known).
+func (m GoModule) RepositoryURL() string {
+	host, owner, repo, ok := Repository(m.Path)
+	if !ok {
+		return ""
+	}
+	return "https://" + host + "/" + owner + "/" + repo
+}
+
+// ModuleOf - the Go module of the binary a symbol is from: a function's
+// name as the runtime gives it ("github.com/you/kosatka-module-notes.init.0",
+// ".../notes/internal.(*T).M"); zero - none of its modules.
+func ModuleOf(symbol string) GoModule {
+	bi, _ := debug.ReadBuildInfo()
+	return moduleOf(bi, symbol)
+}
+
+// FuncModule - the Go module the function f is from (zero - unknown).
+func FuncModule(f any) GoModule {
+	v := reflect.ValueOf(f)
+	if !v.IsValid() || v.Kind() != reflect.Func || v.IsNil() {
+		return GoModule{}
+	}
+	fn := runtime.FuncForPC(v.Pointer())
+	if fn == nil {
+		return GoModule{}
+	}
+	return ModuleOf(fn.Name())
+}
+
+// Module - the Go module of path the binary was built with (zero - none).
+func Module(path string) GoModule {
+	bi, _ := debug.ReadBuildInfo()
+	if bi == nil || path == "" {
+		return GoModule{}
+	}
+	if m := moduleOf(bi, path); m.Path == path {
+		return m
+	}
+	return GoModule{}
+}
+
+// moduleOf - the module of bi whose path is the longest one symbol is in
+// (the path, then "/" or "." or nothing).
+func moduleOf(bi *debug.BuildInfo, symbol string) GoModule {
+	if bi == nil {
+		return GoModule{}
+	}
+	var out GoModule
+	in := func(path string) bool {
+		if path == "" || !strings.HasPrefix(symbol, path) || len(path) <= len(out.Path) {
+			return false
+		}
+		rest := symbol[len(path):]
+		return rest == "" || rest[0] == '/' || rest[0] == '.'
+	}
+	if in(bi.Main.Path) {
+		out = GoModule{Path: bi.Main.Path, Main: true}
+	}
+	for _, d := range bi.Deps {
+		if !in(d.Path) {
+			continue
+		}
+		out = GoModule{Path: d.Path, Version: d.Version}
+		if d.Replace != nil {
+			out.Version = d.Replace.Version
+			out.Local = d.Replace.Version == ""
+		}
+	}
+	return out
 }

@@ -37,8 +37,10 @@ type moduleRow struct {
 	Label       string
 	Description string
 	Enabled     bool
-	// External - from its own repository, not the engine's.
+	// External - from its own repository, not the engine's; Source -
+	// its Go module, the version built in, a newer release.
 	External bool
+	Source   entity.ModuleSource
 	// Installed - its tables exist (it was enabled once, not uninstalled).
 	Installed bool
 	// UninstallBlocked - why an installed, disabled module can't be
@@ -348,6 +350,10 @@ func (c *Controller) ModulesPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows := make([]moduleRow, 0, len(entity.Modules))
+	var updates service.ModuleUpdateStatus
+	if _, sources := interfaces.StatusReportSources(); sources.ModuleUpdates != nil {
+		updates = sources.ModuleUpdates()
+	}
 	var src moduleDetailSources
 	if c.modules != nil {
 		src = c.moduleDetailSourcesFor(ctx)
@@ -359,6 +365,7 @@ func (c *Controller) ModulesPage(w http.ResponseWriter, r *http.Request) {
 			Description: i18n.T(ctx, m.Description),
 			Enabled:     service.ModuleEnabled(m.Name),
 			External:    m.External,
+			Source:      service.ModuleSourceOf(m, updates),
 		}
 		if c.modules != nil {
 			row.Details = moduleDetails(ctx, m, src, c.logger)

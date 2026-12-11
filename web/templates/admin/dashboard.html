@@ -48,13 +48,20 @@
                 <span class="admin-dash-grow">{{if .Security}}{{t "Security update: Kosatka @version is out" "@version" .Newest.Version}}{{else}}{{t "Kosatka @version is out" "@version" .Newest.Version}}{{end}}<span class="admin-dash-sub">{{t "This site runs @current." "@current" .Current}}</span></span>
             </a>
             {{end}}
+            {{/* Newer releases of modules from outside the engine (their
+                 update check): to the status report's line on them. */}}
+            {{with .moduleUpdates}}
+            <a href="/admin/reports/status" class="admin-dash-row admin-dash-waiting">
+                <span class="admin-dash-grow">{{if .Security}}{{plural .Count "Security update: a newer release of 1 module is out" "Security update: newer releases of @count modules are out"}}{{else}}{{plural .Count "A newer release of 1 module is out" "Newer releases of @count modules are out"}}{{end}}<span class="admin-dash-sub">{{.Names}}</span></span>
+            </a>
+            {{end}}
             {{range .waiting}}
             <a href="{{.Path}}" class="admin-dash-row admin-dash-waiting">
                 <span class="admin-dash-grow">{{if .CountLabel}}{{t .CountLabel}}<span class="admin-dash-sub">{{t .Label}}</span>{{else}}{{t .Label}}{{end}}</span>
                 <span class="admin-nav-count">{{.Count}}</span>
             </a>
             {{else}}
-            {{if not .engineUpdate}}<p class="admin-dash-empty">{{t "Nothing is waiting."}}</p>{{end}}
+            {{if not (or .engineUpdate .moduleUpdates)}}<p class="admin-dash-empty">{{t "Nothing is waiting."}}</p>{{end}}
             {{end}}
         </section>
 

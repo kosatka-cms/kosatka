@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -73,9 +74,22 @@ func (c *Controller) Dashboard(w http.ResponseWriter, r *http.Request) {
 	data["waiting"] = dashboardWaiting(data["adminMenu"])
 	// A newer release of the engine, for those who may open the status
 	// report (as its warning bar).
-	if _, sources := interfaces.StatusReportSources(); sources.Updates != nil && data["isAdmin"] == true {
-		if st := sources.Updates(); st.Available() {
-			data["engineUpdate"] = st
+	if _, sources := interfaces.StatusReportSources(); data["isAdmin"] == true {
+		if sources.Updates != nil {
+			if st := sources.Updates(); st.Available() {
+				data["engineUpdate"] = st
+			}
+		}
+		// And of modules from outside it: how many, which and their
+		// newest releases.
+		if sources.ModuleUpdates != nil {
+			if st := sources.ModuleUpdates(); len(st.Available()) > 0 {
+				names := make([]string, 0, len(st.Available()))
+				for _, m := range st.Available() {
+					names = append(names, m.Names(ctx)+" "+m.Newest().Version)
+				}
+				data["moduleUpdates"] = dashboardModuleUpdates{Count: len(names), Security: st.Security(), Names: strings.Join(names, ", ")}
+			}
 		}
 	}
 	if c.revisions != nil && user != nil && has(service.PermViewRevisions) {
@@ -164,4 +178,13 @@ func (c *Controller) dashboardModuleBlocks(ctx context.Context, has func(string)
 		}
 	}
 	return main, side
+}
+
+// dashboardModuleUpdates - the Overview's row on newer releases of
+// modules from outside the engine: how many, one fixing security issues,
+// which and their releases ("Forum v0.1.1, Quotes v0.2.0").
+type dashboardModuleUpdates struct {
+	Count    int
+	Security bool
+	Names    string
 }

@@ -36,7 +36,7 @@ import (
 // docs/modules/using-modules.md).
 const moduleUsage = `usage:
   app module new <path> [-name n] [-dir d] start a module in a Go module of its own (path: e.g. github.com/you/kosatka-module-notes):
-                                    a page, its test, styles, translations, README (default dir: the path's last part)
+                                    a page, its test, styles, translations, README, GitHub workflows (default dir: the path's last part)
   app module list                   the modules the binary has: the engine's and those from outside it, with their Go modules' versions; then its file storages
   app module add <path>[@version]   add a module from its Go module to the site (go get; latest without a version)
   app module remove [-force] <path> remove it from the site: refused while it is installed in the site's database (-config or CONFIG_PATH; uninstall it on the Modules page first), -force removes it anyway

@@ -29,11 +29,11 @@ const releasesJSON = `[
   {"tag_name": "latest", "body": ""}
 ]`
 
-// TestParseEngineReleases - the published releases, the newest first by
+// TestParseGitHubReleases - the published releases, the newest first by
 // version (not by order or name), the Security heading, a link only of
 // http(s).
-func TestParseEngineReleases(t *testing.T) {
-	got, err := parseEngineReleases([]byte(releasesJSON))
+func TestParseGitHubReleases(t *testing.T) {
+	got, err := parseGitHubReleases([]byte(releasesJSON))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestParseEngineReleases(t *testing.T) {
 	if !got[0].Published.Equal(time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)) {
 		t.Errorf("published %v", got[0].Published)
 	}
-	if _, err := parseEngineReleases([]byte(`{"message": "Not Found"}`)); err == nil {
+	if _, err := parseGitHubReleases([]byte(`{"message": "Not Found"}`)); err == nil {
 		t.Error("an object read as a list")
 	}
 }
@@ -171,7 +171,7 @@ func TestEngineUpdatesDue(t *testing.T) {
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	u := NewEngineUpdates(srv.URL, "v0.2.3", quietLogger())
 	u.now = func() time.Time { return now }
-	u.started = now
+	u.sched = updateSchedule{started: now}
 	job := u.Job()
 	run := func(after time.Duration) {
 		now = now.Add(after)
@@ -213,7 +213,7 @@ func TestEngineUpdatesDue(t *testing.T) {
 // TestCheckEngineUpdates - the status report's line in each state.
 func TestCheckEngineUpdates(t *testing.T) {
 	checked := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
-	release := EngineRelease{Version: "v0.2.10", URL: "https://example.com/releases/v0.2.10"}
+	release := Release{Version: "v0.2.10", URL: "https://example.com/releases/v0.2.10"}
 	for _, c := range []struct {
 		name     string
 		st       EngineUpdateStatus
@@ -227,9 +227,9 @@ func TestCheckEngineUpdates(t *testing.T) {
 		{"failed", EngineUpdateStatus{Current: "v0.2.3", Err: "connection refused"}, entity.RequirementOK, "Couldn't check", "connection refused"},
 		{"latest", EngineUpdateStatus{Current: "v0.2.10", Checked: checked, Latest: release}, entity.RequirementOK, "v0.2.10 - the latest release", ""},
 		{"latest, then failed", EngineUpdateStatus{Current: "v0.2.10", Checked: checked, Err: "timeout"}, entity.RequirementOK, "the latest release", "timeout"},
-		{"newer", EngineUpdateStatus{Current: "v0.2.3", Checked: checked, Newer: []EngineRelease{release, {Version: "v0.2.4"}}},
+		{"newer", EngineUpdateStatus{Current: "v0.2.3", Checked: checked, Newer: []Release{release, {Version: "v0.2.4"}}},
 			entity.RequirementWarning, "v0.2.10 is out (this site: v0.2.3)", `2 releases since this site's. <a href="https://example.com/releases/v0.2.10"`},
-		{"security", EngineUpdateStatus{Current: "v0.2.3", Checked: checked, Newer: []EngineRelease{release, {Version: "v0.2.4", Security: true}}},
+		{"security", EngineUpdateStatus{Current: "v0.2.3", Checked: checked, Newer: []Release{release, {Version: "v0.2.4", Security: true}}},
 			entity.RequirementError, "Security update: v0.2.10 is out", "fixes security issues"},
 	} {
 		got := CheckEngineUpdates(func() EngineUpdateStatus { return c.st })(context.Background())

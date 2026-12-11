@@ -86,6 +86,13 @@ type Config struct {
 	// Overview). Kosatka's releases by default; "off" (or UPDATES_URL set
 	// empty) - no check.
 	UpdatesURL string `yaml:"updates_url" env:"UPDATES_URL" env-default:"https://api.github.com/repos/kosatka-cms/kosatka/releases?per_page=30"`
+	// ModuleUpdatesURL - a Go module proxy (GOPROXY's protocol) the
+	// modules and file storages from outside the engine are checked
+	// against once a day for newer releases (service.ModuleUpdates; the
+	// notes of one newer on GitHub are read from GitHub's API). The
+	// public proxy by default; "off" (or MODULE_UPDATES_URL set empty) -
+	// no check. A module GONOPROXY or GOPRIVATE names isn't sent.
+	ModuleUpdatesURL string `yaml:"module_updates_url" env:"MODULE_UPDATES_URL" env-default:"https://proxy.golang.org"`
 	// TemplatesDebug - HTML comments in the pages naming the template
 	// files that rendered them and the suggestions tried (like Twig debug,
 	// service.DefaultTemplateService.SetDebug); for a theme's author, not
@@ -507,11 +514,11 @@ func applyLogFormat(cfg *Config) error {
 	return nil
 }
 
-// applyCatalogsOff - "off" as a catalog's address (or the releases', for
-// the update check) is none (an empty value in the file means the default
+// applyCatalogsOff - "off" as a catalog's address (or the releases' or
+// the module proxy's, for the update checks) is none (an empty value in the file means the default
 // one).
 func applyCatalogsOff(cfg *Config) {
-	for _, url := range []*string{&cfg.ThemesCatalogURL, &cfg.TranslationsCatalogURL, &cfg.UpdatesURL} {
+	for _, url := range []*string{&cfg.ThemesCatalogURL, &cfg.TranslationsCatalogURL, &cfg.UpdatesURL, &cfg.ModuleUpdatesURL} {
 		if strings.EqualFold(strings.TrimSpace(*url), "off") {
 			*url = ""
 		}

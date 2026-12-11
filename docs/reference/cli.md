@@ -147,7 +147,7 @@ Rebuild the binary after them.
 
 | Command | |
 |---|---|
-| `app module new <path> [-name <name>] [-dir <dir>]` | start a module in a Go module of its own (`<path>`, e.g. `github.com/you/kosatka-module-notes`): a page with its test, a stylesheet, a Russian catalog and a README, requiring the engine release the binary is of. `-name` - its machine name (by default from the path: `notes`), `-dir` - where to write it (by default the path's last part). Needs no site; see [Write a module](../modules/write-a-module.md#a-quick-start) |
+| `app module new <path> [-name <name>] [-dir <dir>]` | start a module in a Go module of its own (`<path>`, e.g. `github.com/you/kosatka-module-notes`): a page with its test, a stylesheet, a Russian catalog, a README and GitHub workflows (the tests, a release on each `vX.Y.Z` tag), requiring the engine release the binary is of. `-name` - its machine name (by default from the path: `notes`), `-dir` - where to write it (by default the path's last part). Needs no site; see [Write a module](../modules/write-a-module.md#a-quick-start) |
 | `app module list` | the modules the binary has: the engine's and those from outside it, with their Go modules' versions; then its [file storages](../guides/file-storage.md) |
 | `app module add <path>[@version]` | add a module, or a file storage (`go get`; the latest version without one) |
 | `app module remove [-force] <path>` | remove it. It refuses while the module is installed in the site's database (the config: `-config` or `CONFIG_PATH`): uninstall it on the Modules page first; a storage - while `files.storage` or `files.private_storage` names it. When the database or the config can't be checked it warns and removes it; `-force` removes it anyway |
