@@ -57,13 +57,16 @@ body.admin-shell .container-content a.btn:hover {
     text-decoration: none;
 }
 
-/* The two columns: the menu, the page. */
+/* The two columns: the menu, the page. The menu's width - as its user
+   left it (--admin-sidebar-width, admin.js), see "The menu's width"
+   below. */
 body.admin-shell .admin-app {
     display: flex;
     min-height: 100vh;
 }
 body.admin-shell .admin-sidebar {
-    flex: 0 0 232px;
+    position: relative;
+    flex: 0 0 auto;
     width: 232px;
     box-sizing: border-box;
     padding: 18px 12px 24px;
@@ -107,7 +110,9 @@ body.admin-shell .admin-nav {
     gap: 2px;
 }
 body.admin-shell .admin-nav-link {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 9px 10px;
     border-radius: 7px;
     color: #d3e3ec;
@@ -119,11 +124,29 @@ body.admin-shell summary.admin-nav-link::-webkit-details-marker,
 body.admin-shell summary.admin-nav-item::-webkit-details-marker {
     display: none;
 }
-body.admin-shell summary.admin-nav-link,
 body.admin-shell summary.admin-nav-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+/* A section's icon (admin_nav_icon) and name. */
+body.admin-shell .admin-nav-icon {
+    display: block;
+    flex: none;
+    opacity: .85;
+}
+body.admin-shell .admin-nav-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* Only for the collapsed menu: the dot on a section's icon (something
+   waits there), the section's name over its pages. */
+body.admin-shell .admin-nav-dot,
+body.admin-shell .admin-nav-flyout-title {
+    display: none;
 }
 /* A chevron drawn by two borders: right when closed, down when open. */
 body.admin-shell summary.admin-nav-link::after,
@@ -156,7 +179,7 @@ body.admin-shell .admin-nav-items {
     display: flex;
     flex-direction: column;
     gap: 1px;
-    margin: 2px 0 8px 14px;
+    margin: 2px 0 8px 18px;
     padding-left: 12px;
     border-left: 1px solid var(--admin-brand-line);
 }
@@ -210,6 +233,185 @@ body.admin-shell .admin-nav-item:focus-visible,
 body.admin-shell .admin-brand:focus-visible {
     outline: 2px solid var(--admin-fin);
     outline-offset: 1px;
+}
+
+/* The menu's width (a wide screen; admin.js, interfaces/admin_sidebar.go):
+   its edge (.admin-sidebar-resizer) dragged - 200..400px; collapsed
+   (.admin-sidebar-collapsed) - the sections' icons only, a name shown by
+   its icon on hover, a section's pages beside the menu when it's opened;
+   the button at the menu's foot collapses and expands it. */
+body.admin-shell .admin-sidebar-collapse {
+    width: 100%;
+    margin-top: 14px;
+    border: 0;
+    background: none;
+    color: #7d9aab;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+}
+body.admin-shell .admin-sidebar-collapse .admin-nav-icon {
+    transition: transform .15s ease;
+}
+body.admin-shell .admin-sidebar-collapse:focus-visible {
+    outline: 2px solid var(--admin-fin);
+    outline-offset: 1px;
+}
+body.admin-shell .admin-sidebar-resizer {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    bottom: 0;
+    z-index: 5;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+}
+body.admin-shell .admin-sidebar-resizer::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    background: transparent;
+    transition: background .15s ease;
+}
+body.admin-shell .admin-sidebar-resizer:hover::after {
+    background: var(--admin-fin);
+    transition-delay: .15s;
+}
+body.admin-shell .admin-sidebar-resizer:focus-visible {
+    outline: none;
+}
+body.admin-shell .admin-sidebar-resizer:focus-visible::after,
+body.admin-shell.admin-sidebar-resizing .admin-sidebar-resizer::after {
+    background: var(--admin-fin);
+    transition-delay: 0s;
+}
+body.admin-shell.admin-sidebar-resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+@media (min-width: 992px) {
+    body.admin-shell .admin-sidebar {
+        width: var(--admin-sidebar-width, 232px);
+        transition: width .15s ease, padding .15s ease;
+    }
+    body.admin-shell.admin-sidebar-resizing .admin-sidebar {
+        transition: none;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-sidebar {
+        width: 64px;
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-brand {
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-brand span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-link {
+        position: relative;
+        justify-content: center;
+        padding-right: 0;
+        padding-left: 0;
+    }
+    body.admin-shell.admin-sidebar-collapsed summary.admin-nav-link::after {
+        display: none;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-sidebar-collapse .admin-nav-icon {
+        transform: rotate(180deg);
+    }
+    /* The name: a tip beside the icon, on hover and keyboard focus. */
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-label {
+        position: absolute;
+        top: 50%;
+        left: calc(100% + 16px);
+        z-index: 1036;
+        flex: none;
+        overflow: visible;
+        padding: 4px 9px;
+        border-radius: 6px;
+        background: var(--admin-brand);
+        box-shadow: 0 0 0 1px var(--admin-brand-line), 0 6px 16px rgba(6, 32, 51, .3);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(-50%);
+        transition: opacity .1s ease;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-link:hover > .admin-nav-label,
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-link:focus-visible > .admin-nav-label {
+        opacity: 1;
+    }
+    body.admin-shell.admin-sidebar-collapsed details[open] > summary.admin-nav-link > .admin-nav-label {
+        opacity: 0;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-dot {
+        display: block;
+        position: absolute;
+        top: 5px;
+        right: 7px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e8590c;
+        box-shadow: 0 0 0 2px var(--admin-brand);
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-section {
+        position: relative;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-section.is-current > summary,
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-section[open] > summary {
+        background: var(--admin-brand-raised);
+        color: #fff;
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-section.is-current > summary {
+        box-shadow: inset 3px 0 0 var(--admin-fin);
+    }
+    /* A section's pages, beside the menu (admin.js keeps them on the
+       screen); more than the screen's height - scrolled. */
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-items {
+        position: absolute;
+        top: 0;
+        left: calc(100% + 16px);
+        z-index: 1035;
+        width: max-content;
+        min-width: 220px;
+        max-width: 320px;
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        margin: 0;
+        padding: 8px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--admin-brand);
+        box-shadow: 0 0 0 1px var(--admin-brand-line), 0 12px 32px rgba(6, 32, 51, .35);
+    }
+    body.admin-shell.admin-sidebar-collapsed .admin-nav-flyout-title {
+        display: block;
+        padding: 4px 10px 8px;
+        color: #fff;
+        font-weight: 700;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.admin-shell .admin-sidebar,
+    body.admin-shell .admin-nav-label,
+    body.admin-shell .admin-sidebar-collapse .admin-nav-icon {
+        transition: none;
+    }
 }
 
 /* The top bar: breadcrumbs, the site's state, the site, the user. */
@@ -1643,6 +1845,11 @@ body.admin-shell .admin-segmented input:focus-visible + label {
     }
     body.admin-shell .admin-sidebar-toggle {
         display: inline-block;
+    }
+    /* Its width is the phone's: no edge to drag, no collapsing. */
+    body.admin-shell .admin-sidebar-resizer,
+    body.admin-shell .admin-sidebar-collapse {
+        display: none;
     }
     /* The site's menu.css hides the user menu on a phone (its theme has
        a mobile one); the admin has no other. */

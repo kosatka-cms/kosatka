@@ -8,10 +8,13 @@ import (
 )
 
 // AdminMenuSection - a section of the admin toolbar: a link (Path set, no
-// Items) or a dropdown of Items.
+// Items) or a dropdown of Items. Icon - its icon's name (admin_nav_icon,
+// admin/icons.html): the menu shows it by the label, and alone when
+// collapsed.
 type AdminMenuSection struct {
 	Label string
 	Path  string
+	Icon  string
 	// Exact - the section is current on its Path only, not the pages
 	// under it (the Overview, /admin).
 	Exact bool
@@ -99,8 +102,8 @@ func insertInGroup(items []AdminMenuItem, item AdminMenuItem) []AdminMenuItem {
 
 // adminMenu - the core's admin toolbar.
 var adminMenu = []AdminMenuSection{
-	{Label: i18n.N("Overview"), Path: "/admin", Exact: true},
-	{Label: AdminSectionContent, CreateContent: true, Items: []AdminMenuItem{
+	{Label: i18n.N("Overview"), Path: "/admin", Icon: "overview", Exact: true},
+	{Label: AdminSectionContent, Icon: "content", CreateContent: true, Items: []AdminMenuItem{
 		{Label: i18n.N("Content"), Path: "/admin/content"},
 		{Label: i18n.N("Changes"), Path: "/admin/content/changes", Permission: "view content revisions"},
 		{Label: i18n.N("Pending moderation"), Path: "/admin/moderation"},
@@ -109,7 +112,7 @@ var adminMenu = []AdminMenuSection{
 		{Label: i18n.N("Users' files"), Path: "/admin/content/files", Permission: "administer user files"},
 		{Label: i18n.N("Trash"), Path: "/admin/content/trash", Permission: "administer content"},
 	}},
-	{Label: AdminSectionStructure, Items: []AdminMenuItem{
+	{Label: AdminSectionStructure, Icon: "structure", Items: []AdminMenuItem{
 		{Label: i18n.N("Content types"), Path: "/admin/config/content-types"},
 		{Label: i18n.N("Field sets"), Path: "/admin/config/field-sets"},
 		{Label: i18n.N("Taxonomy"), Path: "/admin/config/taxonomy"},
@@ -118,9 +121,9 @@ var adminMenu = []AdminMenuSection{
 		{Label: i18n.N("Blocks"), Path: "/admin/config/blocks"},
 		{Label: i18n.N("Breadcrumbs"), Path: "/admin/config/breadcrumbs"},
 	}},
-	{Label: i18n.N("Appearance"), Path: "/admin/config/appearance"},
-	{Label: i18n.N("Modules"), Path: "/admin/config/modules"},
-	{Label: AdminSectionConfiguration, Items: []AdminMenuItem{
+	{Label: i18n.N("Appearance"), Path: "/admin/config/appearance", Icon: "appearance"},
+	{Label: i18n.N("Modules"), Path: "/admin/config/modules", Icon: "modules"},
+	{Label: AdminSectionConfiguration, Icon: "configuration", Items: []AdminMenuItem{
 		{Label: i18n.N("Site information"), Path: "/admin/config/system/site-information", Group: AdminGroupSite},
 		{Label: i18n.N("Date formats"), Path: "/admin/config/date-formats", Group: AdminGroupSite},
 		{Label: i18n.N("Interface translations"), Path: "/admin/config/translations", Group: AdminGroupSite},
@@ -140,7 +143,7 @@ var adminMenu = []AdminMenuSection{
 		{Label: i18n.N("Access blocking"), Path: "/admin/config/robots", Group: adminGroupSecurity},
 		{Label: i18n.N("Spam protection (reCAPTCHA)"), Path: "/admin/config/captcha", Group: adminGroupSecurity, Permission: "full_access"},
 	}},
-	{Label: i18n.N("Users"), Items: []AdminMenuItem{
+	{Label: i18n.N("Users"), Icon: "users", Items: []AdminMenuItem{
 		{Label: i18n.N("User list"), Path: "/admin/users", Permission: "administer users"},
 		{Label: i18n.N("Roles"), Path: "/admin/users/roles", Permission: "administer permissions"},
 		{Label: i18n.N("Permissions"), Path: "/admin/users/permissions", Permission: "administer permissions"},
@@ -148,7 +151,7 @@ var adminMenu = []AdminMenuSection{
 		{Label: i18n.N("Account settings"), Path: "/admin/config/account", Permission: "administer users"},
 		{Label: i18n.N("Social login"), Path: "/admin/config/oauth", Permission: "full_access"},
 	}},
-	{Label: AdminSectionReports, Items: []AdminMenuItem{
+	{Label: AdminSectionReports, Icon: "reports", Items: []AdminMenuItem{
 		{Label: i18n.N("Status report"), Path: "/admin/reports/status"},
 		{Label: i18n.N("Popular content"), Path: "/admin/reports/popular"},
 	}},

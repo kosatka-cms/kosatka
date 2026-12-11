@@ -45,6 +45,18 @@ Each part is shown only to who may open what it lists. The main places:
 | `/admin/config/mail` | how the site sends e-mail |
 | `/admin/reports/status` | the status report: the version, the database, what needs attention |
 
+The admin's menu is on the left. On a wide screen its right edge can be
+dragged to make it wider or narrower (200 to 400 px). Drag it narrower
+still and the menu collapses to its sections' icons. You can also use
+the *Collapse the menu* button at its foot, or double-click the edge.
+Collapsed, a section's name shows when you hover over its icon, and
+clicking a section opens its pages beside the menu. A dot on an icon
+means something waits there, such as new comments to moderate. The
+edge also responds to the keyboard: the arrow keys change the width,
+*Enter* collapses or expands the menu. The browser remembers the width
+(a cookie), so every admin page opens with it. On a phone the menu
+opens over the page with its *Menu* button.
+
 ## First settings
 
 1. **Site information.** The site's name, its address (used in absolute
