@@ -91,9 +91,10 @@
                     {{range .modules}}
                     <tr>
                         <td><span class="admin-table-title">{{.Label}}</span><span class="admin-table-sub"><code>{{.Name}}</code></span></td>
-                        {{/* The engine's own - its version; one from outside
-                             it - its own (admin/module_source.html). */}}
-                        <td>{{with .Source}}{{if .External}}<span{{with .Path}} title="{{.}}"{{end}}>{{template "admin_module_version" .}}</span> {{template "admin_module_update" .}}{{else}}<span class="admin-table-muted">{{t "with the engine"}}</span>{{end}}{{end}}</td>
+                        {{/* The engine's own - built in (the engine's version
+                             is above); one from outside it - its own version
+                             (admin/module_source.html). */}}
+                        <td>{{with .Source}}{{if .External}}<span{{with .Path}} title="{{.}}"{{end}}>{{template "admin_module_version" .}}</span> {{template "admin_module_update" .}}{{else}}<span class="admin-table-muted">{{t "Built in"}}</span>{{end}}{{end}}</td>
                         <td>{{if .Enabled}}<span class="admin-pill admin-pill--ok">{{t "Enabled"}}</span>{{else if .Installed}}<span class="admin-pill">{{t "Disabled"}}</span>{{else}}<span class="admin-table-muted">{{t "Not installed"}}</span>{{end}}</td>
                         <td>{{if .SchemaVersion}}<span title="{{.SchemaVersion}}">{{date .SchemaUpdated "datetime"}}</span>{{with .SchemaStep}} <span class="admin-table-muted">· {{.}}</span>{{end}}{{else}}<span class="admin-table-muted">-</span>{{end}}</td>
                     </tr>
