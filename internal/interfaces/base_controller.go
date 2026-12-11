@@ -305,6 +305,7 @@ func (c *BaseController) GetCommonDataWithUser(r *http.Request, user *entity.Use
 		"siteSlogan":                  siteSlogan,
 		"creatableMaterials":          creatableMaterials,
 		"adminMenu":                   adminMenu,
+		"adminSidebar":                adminSidebarFrom(r), // the admin menu as the user left it (admin_sidebar.go)
 		"maintenanceBanner":           maintenanceBanner,
 		"maintenanceMessageHTML":      maintenanceMessageHTML,
 		"maintenanceShowCompactStrip": maintenanceShowCompactStrip,

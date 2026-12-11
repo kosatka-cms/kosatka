@@ -232,7 +232,8 @@ var sharedTemplates = []string{
 	// The admin pages' result notices (admin_alerts).
 	"admin/alerts.html",
 	// The admin's row action icons (admin_icon_edit,
-	// admin_icon_delete, admin_icon_copy).
+	// admin_icon_delete, admin_icon_copy) and its menu's
+	// sections' (admin_nav_icon).
 	"admin/icons.html",
 	// The admin delete confirmation pages'
 	// markup (admin_confirm_delete).

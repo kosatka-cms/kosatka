@@ -4,6 +4,8 @@ import (
 	"html/template"
 	"strings"
 	"testing"
+
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 )
 
 // TestAdminShellIgnoresSiteTheme - admin pages use the admin shell's own
@@ -38,5 +40,59 @@ func TestAdminShellIgnoresSiteTheme(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("admin page lacks %q", want)
 		}
+	}
+}
+
+// TestAdminShellSidebar - the menu as its user left it
+// (interfaces/admin_sidebar.go): its width on the page; collapsed - the
+// class, the page's section marked but not open (its pages would show
+// beside the menu), a dot on a section where something waits, the button
+// expanding it. The sections' icons either way.
+func TestAdminShellSidebar(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	zzUseFixtureTheme(t)
+	svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
+	files, err := svc.pageFilesToParse("admin/modules/index.html", []string{"admin", "modules", "index.html"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := svc.getOrParse("admin/modules/index.html", nil, func() ([]string, error) { return files, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(sidebar map[string]any) string {
+		t.Helper()
+		menu := []entity.AdminMenuSection{
+			{Label: "Overview", Path: "/admin", Icon: "overview"},
+			{Label: "Content", Icon: "content", Items: []entity.AdminMenuItem{{Label: "Comments", Path: "/admin/content/comment", Count: 3}}},
+			{Label: "Reports", Icon: "reports", Items: []entity.AdminMenuItem{{Label: "Status report", Path: "/admin/reports/status"}}},
+		}
+		data := map[string]any{"isAdmin": true, "siteName": "Example", "pendingPeopleCount": 0, "pageSEO": map[string]any{"Title": "Status"},
+			"adminMenu": menu, "adminSection": menu[2], "adminItem": menu[2].Items[0], "adminSidebar": sidebar}
+		var buf strings.Builder
+		if err := set.ExecuteTemplate(&buf, "index.html", data); err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+
+	out := render(map[string]any{"Width": 280, "Collapsed": false})
+	for _, want := range []string{`<body class="admin-shell" style="--admin-sidebar-width: 280px">`, `class="admin-nav-icon"`,
+		`<span class="admin-nav-label">Overview</span>`, `<details class="admin-nav-section is-current" open>`,
+		`aria-expanded="true"`, `<span class="admin-nav-label">Collapse the menu</span>`, `aria-valuenow="280"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expanded menu lacks %q", want)
+		}
+	}
+
+	out = render(map[string]any{"Width": 0, "Collapsed": true})
+	for _, want := range []string{`<body class="admin-shell admin-sidebar-collapsed">`, `<details class="admin-nav-section is-current">`,
+		`<span class="admin-nav-dot"></span>`, `aria-expanded="false"`, `<span class="admin-nav-label">Expand the menu</span>`, `aria-valuenow="64"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("collapsed menu lacks %q", want)
+		}
+	}
+	if strings.Count(out, `class="admin-nav-dot"`) != 1 {
+		t.Error("a dot on a section where nothing waits")
 	}
 }

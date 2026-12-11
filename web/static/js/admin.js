@@ -53,6 +53,15 @@
  *   the fields of the type chosen, the content and term searches.
  * - .admin-sidebar-toggle - on a narrow screen opens and closes the menu
  *   (#admin-sidebar) over the page; Escape or a click beside it closes it.
+ * - .admin-sidebar-resizer, .admin-sidebar-collapse - on a wide screen the
+ *   menu's width: its edge dragged (200..400px; narrower than 140px - the
+ *   menu collapsed to its sections' icons, body.admin-sidebar-collapsed),
+ *   or moved by the keys (arrows, Home - collapsed, End - the widest,
+ *   Enter - collapsed or expanded), a double click on it or the button
+ *   collapse and expand it. Kept in the kosatka_admin_sidebar cookie for
+ *   the server to render the next page with (interfaces/admin_sidebar.go).
+ *   Collapsed, a section opened shows its pages beside the menu: one at a
+ *   time, closed by a click elsewhere, Escape or the focus leaving it.
  */
 (function () {
     function showWhen() {
@@ -476,5 +485,161 @@
                 toggle.focus();
             }
         });
+    })();
+
+    // The admin menu's width on a wide screen.
+    (function () {
+        var MIN = 200, MAX = 400, DEFAULT = 232, COLLAPSE_BELOW = 140, COLLAPSED = 64, STEP = 16;
+        var body = document.body;
+        var sidebar = document.getElementById('admin-sidebar');
+        var resizer = sidebar && sidebar.querySelector('.admin-sidebar-resizer');
+        var button = sidebar && sidebar.querySelector('.admin-sidebar-collapse');
+        if (!resizer) return;
+        var wide = window.matchMedia('(min-width: 992px)');
+        var sections = sidebar.querySelectorAll('details.admin-nav-section');
+
+        function width() {
+            var w = parseInt(body.style.getPropertyValue('--admin-sidebar-width'), 10);
+            return w >= MIN && w <= MAX ? w : DEFAULT;
+        }
+        function collapsed() {
+            return body.classList.contains('admin-sidebar-collapsed');
+        }
+        // Collapsed on a wide screen: icons only, sections open beside.
+        function iconsOnly() {
+            return collapsed() && wide.matches;
+        }
+        function save() {
+            document.cookie = 'kosatka_admin_sidebar=' + (collapsed() ? 'c' : '') + width() +
+                '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+        }
+        // The sections as the page came: the current one open - unless
+        // only the icons show.
+        function resetSections() {
+            sections.forEach(function (d) {
+                d.open = !iconsOnly() && d.classList.contains('is-current');
+                d.querySelector('.admin-nav-items').style.top = '';
+            });
+        }
+        function sync() {
+            var c = collapsed();
+            resizer.setAttribute('aria-valuenow', String(c ? COLLAPSED : width()));
+            if (button) {
+                button.setAttribute('aria-expanded', c ? 'false' : 'true');
+                button.querySelector('.admin-nav-label').textContent = button.getAttribute(c ? 'data-label-expand' : 'data-label-collapse');
+            }
+        }
+        function setCollapsed(c) {
+            if (c === collapsed()) return;
+            body.classList.toggle('admin-sidebar-collapsed', c);
+            resetSections();
+            sync();
+        }
+        function setWidth(w) {
+            body.style.setProperty('--admin-sidebar-width', Math.max(MIN, Math.min(MAX, Math.round(w))) + 'px');
+            sync();
+        }
+
+        resizer.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 || !wide.matches) return;
+            e.preventDefault();
+            resizer.focus();
+            resizer.setPointerCapture(e.pointerId);
+            var left = sidebar.getBoundingClientRect().left;
+            body.classList.add('admin-sidebar-resizing');
+            function move(ev) {
+                var w = ev.clientX - left;
+                if (w < COLLAPSE_BELOW) {
+                    setCollapsed(true);
+                } else {
+                    setCollapsed(false);
+                    setWidth(w);
+                }
+            }
+            function up() {
+                resizer.removeEventListener('pointermove', move);
+                resizer.removeEventListener('pointerup', up);
+                resizer.removeEventListener('pointercancel', up);
+                body.classList.remove('admin-sidebar-resizing');
+                save();
+            }
+            resizer.addEventListener('pointermove', move);
+            resizer.addEventListener('pointerup', up);
+            resizer.addEventListener('pointercancel', up);
+        });
+        resizer.addEventListener('dblclick', function () {
+            setCollapsed(!collapsed());
+            save();
+        });
+        resizer.addEventListener('keydown', function (e) {
+            var w = width();
+            switch (e.key) {
+            case 'ArrowLeft':
+                if (collapsed()) return;
+                if (w > MIN) setWidth(w - STEP); else setCollapsed(true);
+                break;
+            case 'ArrowRight':
+                if (collapsed()) setCollapsed(false); else setWidth(w + STEP);
+                break;
+            case 'Home':
+                setCollapsed(true);
+                break;
+            case 'End':
+                setCollapsed(false);
+                setWidth(MAX);
+                break;
+            case 'Enter':
+                setCollapsed(!collapsed());
+                break;
+            default:
+                return;
+            }
+            e.preventDefault();
+            save();
+        });
+        if (button) {
+            button.addEventListener('click', function () {
+                setCollapsed(!collapsed());
+                save();
+            });
+        }
+
+        // Collapsed: one section's pages beside the menu at a time, kept
+        // on the screen (moved up when they'd go below it).
+        sidebar.addEventListener('toggle', function (e) {
+            var d = e.target;
+            if (!iconsOnly() || !d.open || !d.matches('details.admin-nav-section')) return;
+            sections.forEach(function (o) {
+                if (o !== d) o.open = false;
+            });
+            var items = d.querySelector('.admin-nav-items');
+            items.style.top = '';
+            var over = items.getBoundingClientRect().bottom - (window.innerHeight - 8);
+            if (over > 0) items.style.top = -Math.min(over, d.getBoundingClientRect().top - 8) + 'px';
+        }, true);
+        function closeOpen(focusSummary) {
+            sections.forEach(function (d) {
+                if (!d.open) return;
+                d.open = false;
+                if (focusSummary) d.querySelector('summary').focus();
+            });
+        }
+        document.addEventListener('click', function (e) {
+            if (iconsOnly() && !e.target.closest('details.admin-nav-section[open]')) closeOpen(false);
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && iconsOnly()) closeOpen(true);
+        });
+        // The focus moved elsewhere (Tab), not lost to a click (the click
+        // decides).
+        sidebar.addEventListener('focusout', function (e) {
+            var d = e.target.closest('details.admin-nav-section[open]');
+            if (iconsOnly() && d && e.relatedTarget && !d.contains(e.relatedTarget)) d.open = false;
+        });
+        // The page came collapsed (no section open): on a narrow screen
+        // the menu shows in full - its current section open.
+        if (collapsed() && !wide.matches) resetSections();
+        wide.addEventListener('change', resetSections);
+        sync();
     })();
 })();

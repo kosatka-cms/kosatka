@@ -50,7 +50,10 @@
     {{/* The scripts of the modules the page attaches ({{attach}}). */}}
     {{ moduleScripts }}
 </head>
-<body class="admin-shell">
+{{/* The menu's width and whether it's collapsed to its sections' icons -
+     as the user left them (interfaces/admin_sidebar.go, admin.js). */}}
+{{$collapsed := false}}{{with .adminSidebar}}{{$collapsed = .Collapsed}}{{end}}
+<body class="admin-shell{{if $collapsed}} admin-sidebar-collapsed{{end}}"{{with .adminSidebar}}{{with .Width}} style="--admin-sidebar-width: {{.}}px"{{end}}{{end}}>
 
 {{/* The admin shell: the menu on the left (entity.AdminMenu as the user
      may see it, the page's section open), and on the right the top bar -
@@ -69,13 +72,18 @@
         {{$open := ""}}{{with .adminSection}}{{$open = .Label}}{{end}}
         {{$creatable := index . "creatableMaterials"}}
         {{$user := .user}}
+        {{/* Collapsed, a section's pages open beside the menu (the
+             section's name over them, a dot on its icon when something
+             waits there) and the page's section isn't open at first. */}}
         {{range .adminMenu}}
         {{if .Path}}
-        <a href="{{.Path}}" class="admin-nav-link{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}}>{{t .Label}}</a>
+        <a href="{{.Path}}" class="admin-nav-link{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}}>{{template "admin_nav_icon" .Icon}}<span class="admin-nav-label">{{t .Label}}</span></a>
         {{else}}
-        <details class="admin-nav-section"{{if eq .Label $open}} open{{end}}>
-            <summary class="admin-nav-link">{{t .Label}}</summary>
+        {{$waiting := false}}{{range .Items}}{{if .Count}}{{$waiting = true}}{{end}}{{end}}
+        <details class="admin-nav-section{{if eq .Label $open}} is-current{{end}}"{{if and (eq .Label $open) (not $collapsed)}} open{{end}}>
+            <summary class="admin-nav-link">{{template "admin_nav_icon" .Icon}}<span class="admin-nav-label">{{t .Label}}</span>{{if $waiting}}<span class="admin-nav-dot"></span>{{end}}</summary>
             <div class="admin-nav-items">
+                <div class="admin-nav-flyout-title" aria-hidden="true">{{t .Label}}</div>
                 {{$group := ""}}
                 {{range .Items}}
                 {{if and .Group (ne .Group $group)}}{{$group = .Group}}<div class="admin-nav-group">{{t .Group}}</div>{{end}}
@@ -92,9 +100,18 @@
         {{end}}
         {{end}}
     {{else if .canEditNodeSettings}}
-        <a href="/admin/moderation" class="admin-nav-link">{{t "Content awaiting moderation"}}</a>
+        <a href="/admin/moderation" class="admin-nav-link">{{template "admin_nav_icon" "moderation"}}<span class="admin-nav-label">{{t "Content awaiting moderation"}}</span></a>
     {{end}}
     </nav>
+    {{/* On a wide screen: the menu collapsed to its icons and back, its
+         edge dragged wider or narrower - narrower than its least width,
+         collapsed (admin.js; keys: arrows, Home, End, Enter). */}}
+    {{$collapseLabel := (t "Collapse the menu")}}{{$expandLabel := (t "Expand the menu")}}
+    <button type="button" class="admin-nav-link admin-sidebar-collapse" aria-controls="admin-sidebar" aria-expanded="{{if $collapsed}}false{{else}}true{{end}}" data-label-collapse="{{$collapseLabel}}" data-label-expand="{{$expandLabel}}">
+        <svg class="admin-nav-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
+        <span class="admin-nav-label">{{if $collapsed}}{{$expandLabel}}{{else}}{{$collapseLabel}}{{end}}</span>
+    </button>
+    <div class="admin-sidebar-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="admin-sidebar" aria-label="{{t "Resize the menu"}}" aria-valuemin="64" aria-valuemax="400" aria-valuenow="{{if $collapsed}}64{{else}}{{with .adminSidebar}}{{with .Width}}{{.}}{{else}}232{{end}}{{else}}232{{end}}{{end}}"></div>
 </aside>
 
 <div class="admin-app-main">

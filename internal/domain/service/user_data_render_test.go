@@ -20,7 +20,7 @@ func TestUserDataCreatableMaterials(t *testing.T) {
 	} {
 		svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
 		var buf strings.Builder
-		if err := svc.RenderNamed(&buf, tc.define, data, tc.file, "partials/html.html", "partials/theme_head.html"); err != nil {
+		if err := svc.RenderNamed(&buf, tc.define, data, tc.file, "partials/html.html", "partials/theme_head.html", "admin/icons.html"); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		if want := `creatableMaterials: [{"url":"/create/article","label":"Article"}]`; !strings.Contains(buf.String(), want) {
