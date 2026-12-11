@@ -46,7 +46,7 @@ func Module() manifestkit.Module {
 		OffByDefault:     true,
 		InstallByDefault: true,
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionContent,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Forms"), Path: "/admin/forms", Permission: PermViewSubmissions}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Forms"), Path: "/admin/forms", Permission: PermViewSubmissions, Keywords: i18n.N("webforms, contact form, feedback, submissions")}}},
 		CaptchaForms: []manifestkit.ModuleCaptchaForm{{Key: CaptchaForm, Label: i18n.N("Forms (the forms module)")}},
 	}
 }

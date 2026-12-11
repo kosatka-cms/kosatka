@@ -35,7 +35,7 @@ func Module() manifestkit.Module {
 		Data:        []manifestkit.ModuleData{{Label: i18n.N("Action log entries"), Table: "action_log"}},
 		Permissions: []manifestkit.ModulePermission{{Key: PermView, Label: i18n.N("View the action log")}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionReports,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Action log"), Path: AdminPath, Permission: PermView}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Action log"), Path: AdminPath, Permission: PermView, Keywords: i18n.N("audit, history, activity, who did what")}}},
 		InstallByDefault: true,
 		OffByDefault:     true,
 	}

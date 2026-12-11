@@ -1458,6 +1458,7 @@ package modulekit/manifestkit
 		field Permission string
 		field Count int
 		field CountLabel string
+		field Keywords string
 	var modulekit/manifestkit.AdminSectionConfiguration string
 	var modulekit/manifestkit.AdminSectionContent string
 	var modulekit/manifestkit.AdminSectionReports string

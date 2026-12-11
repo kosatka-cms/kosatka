@@ -57,6 +57,14 @@ edge also responds to the keyboard: the arrow keys change the width,
 (a cookie), so every admin page opens with it. On a phone the menu
 opens over the page with its *Menu* button.
 
+To find an admin page, use *Search* at the top of the menu or press
+*Ctrl+K* (*⌘K* on a Mac) on any admin page. Type the page's name or
+what's on it: *time zone* finds *Site information*, *SMTP* finds
+*Mail*, *robots.txt* finds *Access blocking*. English words work on a
+site in another language too. It finds only the pages of the menu you
+can open. The arrow keys choose a page, *Enter* opens it, *Ctrl+Enter*
+opens it in a new tab.
+
 ## First settings
 
 1. **Site information.** The site's name, its address (used in absolute

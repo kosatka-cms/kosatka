@@ -96,3 +96,47 @@ func TestAdminShellSidebar(t *testing.T) {
 		t.Error("a dot on a section where nothing waits")
 	}
 }
+
+// TestAdminShellSearch - the admin's search: the button and the dialog
+// for who has the menu; each page of the menu carries its words - its
+// English label and keywords (admin.js finds it by them too).
+func TestAdminShellSearch(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	zzUseFixtureTheme(t)
+	svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
+	files, err := svc.pageFilesToParse("admin/modules/index.html", []string{"admin", "modules", "index.html"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := svc.getOrParse("admin/modules/index.html", nil, func() ([]string, error) { return files, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(data map[string]any) string {
+		t.Helper()
+		data["pendingPeopleCount"], data["pageSEO"] = 0, map[string]any{"Title": "Modules"}
+		var buf strings.Builder
+		if err := set.ExecuteTemplate(&buf, "index.html", data); err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+	menu := []entity.AdminMenuSection{
+		{Label: "Modules", Path: "/admin/config/modules", Icon: "modules", Keywords: "extensions, plugins"},
+		{Label: "Configuration", Icon: "configuration", Items: []entity.AdminMenuItem{
+			{Label: "Mail", Path: "/admin/config/mail", Group: "Site", Keywords: "SMTP, sender"},
+			{Label: "Feeds", Path: "/admin/config/feeds"},
+		}},
+	}
+	out := render(map[string]any{"isAdmin": true, "adminMenu": menu})
+	for _, want := range []string{`class="admin-nav-link admin-search-open"`, `<dialog class="admin-search" id="admin-search"`,
+		`data-search-label="Modules" data-search-words="extensions, plugins, extensions, plugins"`, `data-search-label="Mail" data-search-words="SMTP, sender, SMTP, sender"`,
+		`data-search-label="Feeds">`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("admin page lacks %q", want)
+		}
+	}
+	if out := render(map[string]any{"canEditNodeSettings": true}); strings.Contains(out, "admin-search") {
+		t.Error("the search for a user without the admin menu")
+	}
+}

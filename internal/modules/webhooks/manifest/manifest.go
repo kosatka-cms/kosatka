@@ -35,7 +35,7 @@ func Module() manifestkit.Module {
 		},
 		Permissions: []manifestkit.ModulePermission{{Key: PermAdminister, Label: i18n.N("Administer webhooks (a webhook sends the content's changes to the address it names, published content's text included)")}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Webhooks"), Path: AdminPath, Group: manifestkit.AdminGroupModules, Permission: PermAdminister}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Webhooks"), Path: AdminPath, Group: manifestkit.AdminGroupModules, Permission: PermAdminister, Keywords: i18n.N("events, callbacks, integrations, HTTP, notifications")}}},
 		OffByDefault: true,
 	}
 }

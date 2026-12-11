@@ -43,8 +43,8 @@ func Module() manifestkit.Module {
 			{Key: PermHandle, Label: i18n.N("Handle complaints")},
 		},
 		AdminMenu: []manifestkit.ModuleMenuItem{
-			{Section: manifestkit.AdminSectionContent, Item: manifestkit.AdminMenuItem{Label: i18n.N("Complaints"), Path: AdminQueuePath, Permission: PermHandle}},
-			{Section: manifestkit.AdminSectionConfiguration, Item: manifestkit.AdminMenuItem{Label: i18n.N("Complaints"), Path: AdminSettingsPath, Group: manifestkit.AdminGroupModules, Permission: PermHandle}},
+			{Section: manifestkit.AdminSectionContent, Item: manifestkit.AdminMenuItem{Label: i18n.N("Complaints"), Path: AdminQueuePath, Permission: PermHandle, Keywords: i18n.N("reports, flags, abuse")}},
+			{Section: manifestkit.AdminSectionConfiguration, Item: manifestkit.AdminMenuItem{Label: i18n.N("Complaints"), Path: AdminSettingsPath, Group: manifestkit.AdminGroupModules, Permission: PermHandle, Keywords: i18n.N("complaint settings, reasons")}},
 		},
 		Tables: []string{"complaints", "complaint_targets", "complaint_settings"},
 		Data:   []manifestkit.ModuleData{{Label: i18n.N("Complaints"), Table: "complaints"}},

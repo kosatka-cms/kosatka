@@ -406,6 +406,125 @@ body.admin-shell.admin-sidebar-resizing {
         font-weight: 700;
     }
 }
+/* The admin's search (admin.js): the button over the menu (collapsed -
+   its icon), the dialog - a field, the pages found (their section's
+   icon, name, where they are), a hint before anything is typed. */
+body.admin-shell .admin-search-open {
+    width: 100%;
+    margin: 0 0 12px;
+    border: 1px solid var(--admin-brand-line);
+    background: rgba(255, 255, 255, .04);
+    color: #a9c3d1;
+    font: inherit;
+    text-align: left;
+}
+body.admin-shell .admin-search-open:focus-visible {
+    outline: 2px solid var(--admin-fin);
+    outline-offset: 1px;
+}
+body.admin-shell .admin-search-key {
+    flex: none;
+    padding: 1px 6px;
+    border: 1px solid var(--admin-brand-line);
+    border-radius: 5px;
+    background: none;
+    box-shadow: none;
+    color: #7d9aab;
+    font: inherit;
+    font-size: 11px;
+    line-height: 16px;
+}
+body.admin-shell .admin-search {
+    width: min(640px, calc(100vw - 32px));
+    max-width: none;
+    margin: 12vh auto auto;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--admin-ink);
+    box-shadow: 0 24px 64px rgba(6, 32, 51, .35);
+}
+body.admin-shell .admin-search::backdrop {
+    background: rgba(6, 32, 51, .45);
+}
+body.admin-shell .admin-search-box {
+    display: flex;
+    flex-direction: column;
+    max-height: min(560px, 76vh);
+}
+body.admin-shell .admin-search-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--admin-line);
+    color: var(--admin-muted);
+}
+body.admin-shell .admin-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--admin-ink);
+    font: inherit;
+    font-size: 16px;
+}
+body.admin-shell .admin-search-field .admin-search-key {
+    border-color: var(--admin-line);
+    color: var(--admin-muted);
+}
+body.admin-shell .admin-search-results {
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+}
+body.admin-shell .admin-search-results:empty {
+    display: none;
+}
+body.admin-shell .admin-search-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+body.admin-shell .admin-search-option[aria-selected="true"] {
+    background: var(--admin-accent-soft);
+}
+body.admin-shell .admin-search-option .admin-nav-icon {
+    color: var(--admin-accent);
+    opacity: 1;
+}
+body.admin-shell .admin-search-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+body.admin-shell .admin-search-name {
+    font-weight: 600;
+}
+body.admin-shell .admin-search-where {
+    color: var(--admin-muted);
+    font-size: 12px;
+}
+body.admin-shell .admin-search-note {
+    margin: 0;
+    padding: 14px 18px;
+    color: var(--admin-muted);
+    font-size: 13px;
+}
+@media (min-width: 992px) {
+    body.admin-shell.admin-sidebar-collapsed .admin-search-open .admin-search-key {
+        display: none;
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     body.admin-shell .admin-sidebar,
     body.admin-shell .admin-nav-label,

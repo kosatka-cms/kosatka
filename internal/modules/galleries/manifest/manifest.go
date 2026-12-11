@@ -32,6 +32,6 @@ func Module() manifestkit.Module {
 		Data:           []manifestkit.ModuleData{{Label: i18n.N("Galleries"), Table: "galleries"}, {Label: i18n.N("Gallery images"), Table: "gallery_items"}},
 		NodeFiles:      []manifestkit.ModuleNodeFiles{{Table: "gallery_items", FileColumn: "fid", Via: "galleries", ViaColumn: "gallery_id", NodeColumn: "nid"}},
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionContent,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("Galleries"), Path: "/admin/content/galleries"}}},
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("Galleries"), Path: "/admin/content/galleries", Keywords: i18n.N("photos, albums, images")}}},
 	}
 }
