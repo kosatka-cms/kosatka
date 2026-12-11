@@ -47,7 +47,7 @@ func TestStatusReportPageRender(t *testing.T) {
 	for _, want := range []string{`admin-pill--danger`, "Run <code>app migrate -apply</code>", `<span class="admin-table-sub">forms</span>`, `title="0123456789abcdef">01234567</code>`, "mysql 8.4.0", `<span title="20261015210625">06.11.2026 21:26</span>`, `<span class="admin-table-muted">· baseline</span>`, "Not installed", `<details class="admin-settings-group admin-settings-fold">`, `<summary class="admin-settings-fold-head"><h2 class="admin-settings-fold-title">Modules <span class="admin-module-count">4</span></h2></summary>`,
 		// The modules' versions: the engine's own; one from outside it,
 		// a newer release marked; a commit without a release.
-		`<span class="admin-table-muted">with the engine</span>`,
+		`<span class="admin-table-muted">Built in</span>`,
 		`<span title="github.com/you/kosatka-module-notes">v0.1.0</span> <span class="admin-pill admin-pill--warn">v0.1.1 is out</span>`,
 		`<span title="example.com/kosatka-module-wip"><span title="11.11.2026 22:25">commit 045f66eb</span></span>`} {
 		if !strings.Contains(out, want) {
