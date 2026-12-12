@@ -357,7 +357,12 @@ func (s *Service) commentData(ctx context.Context, event string, c modulekit.Com
 	msg.ParentID, msg.URL = c.ParentID, absolute("/comment/"+strconv.Itoa(c.ID))
 	created := c.CreatedAt
 	msg.Created, msg.Body = &created, &commentBody{HTML: c.Content}
-	if u, err := s.users.ByID(ctx, c.CreatedBy); err == nil && u != nil {
+	if c.CreatedBy == 0 {
+		// A guest's (an imported comment): the name, no account.
+		if c.AuthorName != "" {
+			msg.Author = &modulekit.ItemUser{Name: c.AuthorName}
+		}
+	} else if u, err := s.users.ByID(ctx, c.CreatedBy); err == nil && u != nil {
 		msg.Author = &modulekit.ItemUser{ID: u.ID, Name: u.Username, URL: absolute(modulekit.UserURL(u.Slug))}
 	}
 	return msg

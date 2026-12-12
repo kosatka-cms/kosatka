@@ -8,8 +8,10 @@
         {{if $showAuthor}}
         <span class="profile-comment-meta-sep">·</span>
         <span class="profile-comment-author">
-            {{if $c.Author}}
+            {{if and $c.Author $c.Author.Slug}}
             <a href="/{{$c.Author.Slug}}">{{$c.Author.Username}}</a>
+            {{else if $c.Author}}
+            <span class="profile-comment-badge">{{$c.Author.Username}}</span>
             {{else}}
             <span class="profile-comment-badge">{{t "Guest"}}</span>
             {{end}}

@@ -243,13 +243,14 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "subject", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "content", Type: field.TypeString, Size: 2147483647, SchemaType: map[string]string{"mysql": "mediumtext"}},
+		{Name: "author_name", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "status", Type: field.TypeInt8, Default: 1, SchemaType: map[string]string{"mysql": "tinyint(1)"}},
 		{Name: "path", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "hold_reason", Type: field.TypeString, Size: 255, Default: ""},
 		{Name: "nid", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "created_by", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "created_by", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "parent_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// CommentsTable holds the schema information for the "comments" table.
@@ -260,19 +261,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "comments_nodes_node",
-				Columns:    []*schema.Column{CommentsColumns[8]},
+				Columns:    []*schema.Column{CommentsColumns[9]},
 				RefColumns: []*schema.Column{NodesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "comments_users_author",
-				Columns:    []*schema.Column{CommentsColumns[9]},
+				Columns:    []*schema.Column{CommentsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "comments_comments_parent",
-				Columns:    []*schema.Column{CommentsColumns[10]},
+				Columns:    []*schema.Column{CommentsColumns[11]},
 				RefColumns: []*schema.Column{CommentsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -281,27 +282,27 @@ var (
 			{
 				Name:    "comment_created_by",
 				Unique:  false,
-				Columns: []*schema.Column{CommentsColumns[9]},
+				Columns: []*schema.Column{CommentsColumns[10]},
 			},
 			{
 				Name:    "comment_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{CommentsColumns[10]},
+				Columns: []*schema.Column{CommentsColumns[11]},
 			},
 			{
 				Name:    "comment_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{CommentsColumns[3]},
+				Columns: []*schema.Column{CommentsColumns[4]},
 			},
 			{
 				Name:    "comment_nid_status_path",
 				Unique:  false,
-				Columns: []*schema.Column{CommentsColumns[8], CommentsColumns[5], CommentsColumns[6]},
+				Columns: []*schema.Column{CommentsColumns[9], CommentsColumns[6], CommentsColumns[7]},
 			},
 			{
 				Name:    "comment_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{CommentsColumns[5], CommentsColumns[3]},
+				Columns: []*schema.Column{CommentsColumns[6], CommentsColumns[4]},
 			},
 		},
 	}
@@ -1235,6 +1236,28 @@ var (
 		Name:       "image_styles",
 		Columns:    ImageStylesColumns,
 		PrimaryKey: []*schema.Column{ImageStylesColumns[0]},
+	}
+	// ImportItemsColumns holds the columns for the "import_items" table.
+	ImportItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "source", Type: field.TypeString, Size: 255},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "source_id", Type: field.TypeString, Size: 191},
+		{Name: "target_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+	}
+	// ImportItemsTable holds the schema information for the "import_items" table.
+	ImportItemsTable = &schema.Table{
+		Name:       "import_items",
+		Columns:    ImportItemsColumns,
+		PrimaryKey: []*schema.Column{ImportItemsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "importitem_source_kind_source_id",
+				Unique:  true,
+				Columns: []*schema.Column{ImportItemsColumns[1], ImportItemsColumns[2], ImportItemsColumns[3]},
+			},
+		},
 	}
 	// IntegrationSettingsColumns holds the columns for the "integration_settings" table.
 	IntegrationSettingsColumns = []*schema.Column{
@@ -2712,6 +2735,7 @@ var (
 		FieldValueUserTable,
 		FilesTable,
 		ImageStylesTable,
+		ImportItemsTable,
 		IntegrationSettingsTable,
 		InterfacePacksTable,
 		InterfaceStringsTable,
@@ -2960,6 +2984,11 @@ func init() {
 	}
 	ImageStylesTable.Annotation = &entsql.Annotation{
 		Table:     "image_styles",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_unicode_ci",
+	}
+	ImportItemsTable.Annotation = &entsql.Annotation{
+		Table:     "import_items",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}

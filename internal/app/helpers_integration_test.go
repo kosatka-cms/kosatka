@@ -86,6 +86,15 @@ func serveSiteOpts(t *testing.T, db testdb.DB, opts siteOptions, lang string) *s
 			t.Fatal(err)
 		}
 	}
+	// Every module installed: every one chosen ("app install -modules
+	// all").
+	if opts.modules == nil {
+		all, err := installModules("all", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts.modules = all
+	}
 
 	ts := httptest.NewUnstartedServer(nil)
 	base := "http://" + ts.Listener.Addr().String()

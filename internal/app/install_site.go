@@ -172,6 +172,7 @@ func planInstall(ctx context.Context, cfg *config.Config, db *sql.DB, req instal
 	if p.chosen, err = installModules(req.Modules, setModules); err != nil {
 		return nil, inputErrorf("modules", "%v", err)
 	}
+	p.opts.modules = p.chosen
 	if req.Theme != "" {
 		if _, err := themes.LoadInfoFor(req.Theme); err != nil {
 			return nil, inputErrorf("theme", "%q: %v", req.Theme, err)

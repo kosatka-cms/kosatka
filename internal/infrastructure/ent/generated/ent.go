@@ -42,6 +42,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/importitem"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/integrationsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacepack"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacestring"
@@ -177,6 +178,7 @@ func checkColumn(t, c string) error {
 			fieldvalueuser.Table:           fieldvalueuser.ValidColumn,
 			file.Table:                     file.ValidColumn,
 			imagestyle.Table:               imagestyle.ValidColumn,
+			importitem.Table:               importitem.ValidColumn,
 			integrationsettings.Table:      integrationsettings.ValidColumn,
 			interfacepack.Table:            interfacepack.ValidColumn,
 			interfacestring.Table:          interfacestring.ValidColumn,

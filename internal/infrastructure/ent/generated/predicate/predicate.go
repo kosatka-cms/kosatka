@@ -96,6 +96,9 @@ type File func(*sql.Selector)
 // ImageStyle is the predicate function for imagestyle builders.
 type ImageStyle func(*sql.Selector)
 
+// ImportItem is the predicate function for importitem builders.
+type ImportItem func(*sql.Selector)
+
 // IntegrationSettings is the predicate function for integrationsettings builders.
 type IntegrationSettings func(*sql.Selector)
 

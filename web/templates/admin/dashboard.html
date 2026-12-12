@@ -106,7 +106,7 @@
             <div class="admin-dash-head"><h2 id="dash-comments">{{t "Latest comments"}}</h2><a href="/admin/content/comment">{{t "All"}}</a></div>
             {{range .comments}}
             <div class="admin-dash-row admin-dash-comment">
-                <span class="admin-dash-sub">{{with .Author}}{{if .Username}}<a href="{{userURL .Slug}}">{{.Username}}</a>{{end}}{{end}} · {{date .CreatedAt "datetime"}}{{with .Node}} · <a href="{{.URL}}">{{.Title}}</a>{{end}}</span>
+                <span class="admin-dash-sub">{{with .Author}}{{if .Slug}}<a href="{{userURL .Slug}}">{{.Username}}</a>{{else}}{{.Username}}{{end}}{{end}} · {{date .CreatedAt "datetime"}}{{with .Node}} · <a href="{{.URL}}">{{.Title}}</a>{{end}}</span>
                 {{if .Node}}<a href="{{.Node.URL}}#comment-{{.ID}}">{{.Summary}}</a>{{else}}{{.Summary}}{{end}}
             </div>
             {{else}}

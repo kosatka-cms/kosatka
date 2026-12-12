@@ -23,6 +23,7 @@ var updateAPI = flag.Bool("update", false, "write testdata/api.txt from the SDK 
 var sdkPackages = []string{
 	"github.com/kosatka-cms/kosatka/modulekit",
 	"github.com/kosatka-cms/kosatka/modulekit/demokit",
+	"github.com/kosatka-cms/kosatka/modulekit/importkit",
 	"github.com/kosatka-cms/kosatka/modulekit/manifestkit",
 	"github.com/kosatka-cms/kosatka/modulekit/schemakit",
 	"github.com/kosatka-cms/kosatka/modulekit/testkit",

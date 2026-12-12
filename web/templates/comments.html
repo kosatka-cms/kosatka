@@ -134,7 +134,7 @@
 
     <div class="avatar-user js-avatar-user">
         <div class="user-picture">
-            {{if .Comment.Author}}
+            {{if and .Comment.Author .Comment.Author.Slug}}
             <a href="/{{.Comment.Author.Slug}}">
             <img src="{{with .Comment.Author.Avatar.URI}}{{.}}{{else}}{{avatarPlaceholder}}{{end}}"
                  alt="{{t "Avatar of @name" "@name" .Comment.Author.Username}}"
@@ -151,8 +151,11 @@
     <div class="message-wrap">
         <div class="message-inner">
             <div class="message-title">
-                {{if .Comment.Author}}
+                {{if and .Comment.Author .Comment.Author.Slug}}
                 <span class="username"><a href="/{{.Comment.Author.Slug}}">{{.Comment.Author.Username}}</a></span>
+                {{else if .Comment.Author}}
+                {{/* A guest's (imported) or a deleted account's: the name, no profile. */}}
+                <span class="username">{{.Comment.Author.Username}}</span>
                 {{else}}
                 <span class="username">{{t "Guest"}}</span>
                 {{end}}

@@ -48,6 +48,14 @@ func (_c *CommentCreate) SetCreatedBy(v int) *CommentCreate {
 	return _c
 }
 
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *CommentCreate) SetNillableCreatedBy(v *int) *CommentCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
 // SetSubject sets the "subject" field.
 func (_c *CommentCreate) SetSubject(v string) *CommentCreate {
 	_c.mutation.SetSubject(v)
@@ -65,6 +73,20 @@ func (_c *CommentCreate) SetNillableSubject(v *string) *CommentCreate {
 // SetContent sets the "content" field.
 func (_c *CommentCreate) SetContent(v string) *CommentCreate {
 	_c.mutation.SetContent(v)
+	return _c
+}
+
+// SetAuthorName sets the "author_name" field.
+func (_c *CommentCreate) SetAuthorName(v string) *CommentCreate {
+	_c.mutation.SetAuthorName(v)
+	return _c
+}
+
+// SetNillableAuthorName sets the "author_name" field if the given value is not nil.
+func (_c *CommentCreate) SetNillableAuthorName(v *string) *CommentCreate {
+	if v != nil {
+		_c.SetAuthorName(*v)
+	}
 	return _c
 }
 
@@ -161,6 +183,14 @@ func (_c *CommentCreate) SetAuthorID(id int) *CommentCreate {
 	return _c
 }
 
+// SetNillableAuthorID sets the "author" edge to the User entity by ID if the given value is not nil.
+func (_c *CommentCreate) SetNillableAuthorID(id *int) *CommentCreate {
+	if id != nil {
+		_c = _c.SetAuthorID(*id)
+	}
+	return _c
+}
+
 // SetAuthor sets the "author" edge to the User entity.
 func (_c *CommentCreate) SetAuthor(v *User) *CommentCreate {
 	return _c.SetAuthorID(v.ID)
@@ -221,6 +251,10 @@ func (_c *CommentCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *CommentCreate) defaults() {
+	if _, ok := _c.mutation.AuthorName(); !ok {
+		v := comment.DefaultAuthorName
+		_c.mutation.SetAuthorName(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := comment.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -244,9 +278,6 @@ func (_c *CommentCreate) check() error {
 	if _, ok := _c.mutation.Nid(); !ok {
 		return &ValidationError{Name: "nid", err: errors.New(`generated: missing required field "Comment.nid"`)}
 	}
-	if _, ok := _c.mutation.CreatedBy(); !ok {
-		return &ValidationError{Name: "created_by", err: errors.New(`generated: missing required field "Comment.created_by"`)}
-	}
 	if v, ok := _c.mutation.Subject(); ok {
 		if err := comment.SubjectValidator(v); err != nil {
 			return &ValidationError{Name: "subject", err: fmt.Errorf(`generated: validator failed for field "Comment.subject": %w`, err)}
@@ -258,6 +289,14 @@ func (_c *CommentCreate) check() error {
 	if v, ok := _c.mutation.Content(); ok {
 		if err := comment.ContentValidator(v); err != nil {
 			return &ValidationError{Name: "content", err: fmt.Errorf(`generated: validator failed for field "Comment.content": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.AuthorName(); !ok {
+		return &ValidationError{Name: "author_name", err: errors.New(`generated: missing required field "Comment.author_name"`)}
+	}
+	if v, ok := _c.mutation.AuthorName(); ok {
+		if err := comment.AuthorNameValidator(v); err != nil {
+			return &ValidationError{Name: "author_name", err: fmt.Errorf(`generated: validator failed for field "Comment.author_name": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
@@ -278,9 +317,6 @@ func (_c *CommentCreate) check() error {
 	}
 	if len(_c.mutation.NodeIDs()) == 0 {
 		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "Comment.node"`)}
-	}
-	if len(_c.mutation.AuthorIDs()) == 0 {
-		return &ValidationError{Name: "author", err: errors.New(`generated: missing required edge "Comment.author"`)}
 	}
 	return nil
 }
@@ -321,6 +357,10 @@ func (_c *CommentCreate) createSpec() (*Comment, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Content(); ok {
 		_spec.SetField(comment.FieldContent, field.TypeString, value)
 		_node.Content = value
+	}
+	if value, ok := _c.mutation.AuthorName(); ok {
+		_spec.SetField(comment.FieldAuthorName, field.TypeString, value)
+		_node.AuthorName = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(comment.FieldCreatedAt, field.TypeTime, value)

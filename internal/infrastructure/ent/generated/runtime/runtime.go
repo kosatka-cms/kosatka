@@ -29,6 +29,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/importitem"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/integrationsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacepack"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacestring"
@@ -366,26 +367,32 @@ func init() {
 	commentDescContent := commentFields[5].Descriptor()
 	// comment.ContentValidator is a validator for the "content" field. It is called by the builders before save.
 	comment.ContentValidator = commentDescContent.Validators[0].(func(string) error)
+	// commentDescAuthorName is the schema descriptor for author_name field.
+	commentDescAuthorName := commentFields[6].Descriptor()
+	// comment.DefaultAuthorName holds the default value on creation for the author_name field.
+	comment.DefaultAuthorName = commentDescAuthorName.Default.(string)
+	// comment.AuthorNameValidator is a validator for the "author_name" field. It is called by the builders before save.
+	comment.AuthorNameValidator = commentDescAuthorName.Validators[0].(func(string) error)
 	// commentDescCreatedAt is the schema descriptor for created_at field.
-	commentDescCreatedAt := commentFields[6].Descriptor()
+	commentDescCreatedAt := commentFields[7].Descriptor()
 	// comment.DefaultCreatedAt holds the default value on creation for the created_at field.
 	comment.DefaultCreatedAt = commentDescCreatedAt.Default.(func() time.Time)
 	// commentDescUpdatedAt is the schema descriptor for updated_at field.
-	commentDescUpdatedAt := commentFields[7].Descriptor()
+	commentDescUpdatedAt := commentFields[8].Descriptor()
 	// comment.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	comment.DefaultUpdatedAt = commentDescUpdatedAt.Default.(func() time.Time)
 	// comment.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	comment.UpdateDefaultUpdatedAt = commentDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// commentDescStatus is the schema descriptor for status field.
-	commentDescStatus := commentFields[8].Descriptor()
+	commentDescStatus := commentFields[9].Descriptor()
 	// comment.DefaultStatus holds the default value on creation for the status field.
 	comment.DefaultStatus = commentDescStatus.Default.(int8)
 	// commentDescPath is the schema descriptor for path field.
-	commentDescPath := commentFields[9].Descriptor()
+	commentDescPath := commentFields[10].Descriptor()
 	// comment.PathValidator is a validator for the "path" field. It is called by the builders before save.
 	comment.PathValidator = commentDescPath.Validators[0].(func(string) error)
 	// commentDescHoldReason is the schema descriptor for hold_reason field.
-	commentDescHoldReason := commentFields[10].Descriptor()
+	commentDescHoldReason := commentFields[11].Descriptor()
 	// comment.DefaultHoldReason holds the default value on creation for the hold_reason field.
 	comment.DefaultHoldReason = commentDescHoldReason.Default.(string)
 	// comment.HoldReasonValidator is a validator for the "hold_reason" field. It is called by the builders before save.
@@ -868,6 +875,24 @@ func init() {
 	imagestyleDescHidpi := imagestyleFields[10].Descriptor()
 	// imagestyle.DefaultHidpi holds the default value on creation for the hidpi field.
 	imagestyle.DefaultHidpi = imagestyleDescHidpi.Default.(bool)
+	importitemFields := schema.ImportItem{}.Fields()
+	_ = importitemFields
+	// importitemDescSource is the schema descriptor for source field.
+	importitemDescSource := importitemFields[1].Descriptor()
+	// importitem.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	importitem.SourceValidator = importitemDescSource.Validators[0].(func(string) error)
+	// importitemDescKind is the schema descriptor for kind field.
+	importitemDescKind := importitemFields[2].Descriptor()
+	// importitem.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	importitem.KindValidator = importitemDescKind.Validators[0].(func(string) error)
+	// importitemDescSourceID is the schema descriptor for source_id field.
+	importitemDescSourceID := importitemFields[3].Descriptor()
+	// importitem.SourceIDValidator is a validator for the "source_id" field. It is called by the builders before save.
+	importitem.SourceIDValidator = importitemDescSourceID.Validators[0].(func(string) error)
+	// importitemDescCreatedAt is the schema descriptor for created_at field.
+	importitemDescCreatedAt := importitemFields[5].Descriptor()
+	// importitem.DefaultCreatedAt holds the default value on creation for the created_at field.
+	importitem.DefaultCreatedAt = importitemDescCreatedAt.Default.(func() time.Time)
 	integrationsettingsFields := schema.IntegrationSettings{}.Fields()
 	_ = integrationsettingsFields
 	// integrationsettingsDescMetrikaID is the schema descriptor for metrika_id field.

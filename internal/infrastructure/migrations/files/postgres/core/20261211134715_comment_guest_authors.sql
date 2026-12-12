@@ -1,0 +1,2 @@
+-- Modify "comments" table
+ALTER TABLE "comments" ALTER COLUMN "created_by" DROP NOT NULL;

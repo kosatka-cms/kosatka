@@ -92,7 +92,12 @@ func TestInstall(t *testing.T) {
 		if err := database.NewInterfacePackRepositoryOn(client).Install(ctx, entity.InterfacePack{Lang: "ru", Version: "0.1.0", Strings: len(ru), InstalledAt: time.Now()}, ru); err != nil {
 			t.Fatal(err)
 		}
-		password, err := createSite(ctx, r, client, "Example", "Admin User", "admin@example.com", "ru", siteOptions{})
+		// Every module chosen, as "app install -modules all" does.
+		all, err := installModules("all", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		password, err := createSite(ctx, r, client, "Example", "Admin User", "admin@example.com", "ru", siteOptions{modules: all})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -274,15 +279,21 @@ func TestInstallStandardModules(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// A module with nothing to install (no tables, no install step)
+		// runs no steps and leaves no trace of its install: it's on as
+		// chosen, never "installed".
+		ran := map[string]bool{}
 		for _, s := range migrations.Sets() {
 			if s.Name == migrations.CoreSet || chosen[s.Name] {
-				if _, err := r.Install(ctx, s.Name); err != nil {
+				steps, err := r.Install(ctx, s.Name)
+				if err != nil {
 					t.Fatal(s.Name, err)
 				}
+				ran[s.Name] = len(steps) > 0
 			}
 		}
 		client := generated.NewClient(generated.Driver(entsql.OpenDB(string(db.Dialect), db.DB)))
-		if _, err := createSite(ctx, r, client, "Example", "Admin", "admin@example.com", "ru", siteOptions{demoSet: defaultDemoSet}); err != nil {
+		if _, err := createSite(ctx, r, client, "Example", "Admin", "admin@example.com", "ru", siteOptions{demoSet: defaultDemoSet, modules: chosen}); err != nil {
 			t.Fatal(err)
 		}
 		for _, m := range entity.Modules {
@@ -291,8 +302,8 @@ func TestInstallStandardModules(t *testing.T) {
 				t.Errorf("module %s: %+v %v, want enabled %v", m.Name, mod, err, chosen[m.Name])
 			}
 			installed, err := r.Installed(ctx, m.Name)
-			if err != nil || installed != chosen[m.Name] {
-				t.Errorf("module %s installed %v %v, want %v", m.Name, installed, err, chosen[m.Name])
+			if err != nil || installed != ran[m.Name] {
+				t.Errorf("module %s installed %v %v, want %v", m.Name, installed, err, ran[m.Name])
 			}
 		}
 
