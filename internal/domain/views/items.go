@@ -29,15 +29,23 @@ func (s *DefaultService) FilterByID(ctx context.Context, id int) (*entity.ViewFi
 // letters, digits and _, from a letter.
 var exposedParamRe = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 
-// checkExposedParam - f's parameter given, of exposedParamRe's shape, not
-// one a View page reads itself, and no other exposed filter's of the
-// display (both would read one value).
-func (s *DefaultService) checkExposedParam(ctx context.Context, f entity.ViewFilterDef) error {
-	switch p := f.ExposedParam; {
+// ValidExposedParam checks an exposed filter's parameter: given, of
+// exposedParamRe's shape, not one a View page reads itself.
+func ValidExposedParam(p string) error {
+	switch {
 	case p == "":
 		return ErrFilterExposedParamRequired
 	case !exposedParamRe.MatchString(p), p == entity.ViewPageParam, p == entity.ViewLetterParam, p == entity.ViewSortParam:
 		return fmt.Errorf("%w: %q", ErrFilterExposedParamInvalid, p)
+	}
+	return nil
+}
+
+// checkExposedParam - f's parameter valid (ValidExposedParam) and no other
+// exposed filter's of the display (both would read one value).
+func (s *DefaultService) checkExposedParam(ctx context.Context, f entity.ViewFilterDef) error {
+	if err := ValidExposedParam(f.ExposedParam); err != nil {
+		return err
 	}
 	others, err := s.repository.FiltersByViewID(ctx, f.ViewDisplayID)
 	if err != nil {
@@ -64,56 +72,63 @@ func (s *DefaultService) validateFilter(ctx context.Context, f entity.ViewFilter
 	if f.FieldStorageID == nil && IsModuleKey(string(f.BuiltinField)) {
 		return validateModuleFilter(f)
 	}
+	if f.ViaFieldStorageID != nil {
+		if err := s.validateFilterVia(ctx, f); err != nil {
+			return err
+		}
+	}
+	var fieldType entity.ContentTypeFieldType
+	if f.FieldStorageID != nil {
+		fs, err := s.contentTypeRepo.FieldStorageByID(ctx, *f.FieldStorageID)
+		if err != nil {
+			return err
+		}
+		fieldType = fs.FieldType
+	}
+	return CheckFilter(f, fieldType)
+}
+
+// CheckFilter checks a filter by a field of type fieldType, or ("") by its
+// builtin, not a module's: the operator the target has, contextual where it
+// may and has to be, a relative date of a date field. Its exposed parameter
+// is checked apart (ValidExposedParam).
+func CheckFilter(f entity.ViewFilterDef, fieldType entity.ContentTypeFieldType) error {
+	onField := fieldType != ""
 	if f.Contextual {
 		if f.Exposed {
 			return ErrFilterContextualExposedConflict
 		}
-		if f.FieldStorageID == nil && f.BuiltinField != entity.ViewFilterBuiltinCreatedBy && f.BuiltinField != entity.ViewFilterBuiltinCommentCreatedBy && f.BuiltinField != entity.ViewFilterBuiltinSimilarToCurrentNode && f.BuiltinField != entity.ViewFilterBuiltinSharesTermsWithCurrentNode && f.BuiltinField != entity.ViewFilterBuiltinHasCurrentTerm {
+		if !onField && !slices.Contains(contextualBuiltins, f.BuiltinField) {
 			return ErrFilterContextualUnsupported
 		}
 	}
-	// has_current_term reads the term from the page being rendered -
-	// Contextual only.
-	if f.BuiltinField == entity.ViewFilterBuiltinHasCurrentTerm && !f.Contextual {
+	// These read the page being rendered: contextual only. The first two's
+	// Value is a vocabulary scope, not a comparison value.
+	if !onField && !f.Contextual && f.BuiltinField != entity.ViewFilterBuiltinCreatedBy && f.BuiltinField != entity.ViewFilterBuiltinCommentCreatedBy &&
+		slices.Contains(contextualBuiltins, f.BuiltinField) {
 		return ErrFilterContextualUnsupported
 	}
-	// shares_terms_with_current and similar_to_current_node only make sense
-	// as Contextual - their Value is a vocabulary scope, not a comparison
-	// value.
-	if f.BuiltinField == entity.ViewFilterBuiltinSharesTermsWithCurrentNode || f.BuiltinField == entity.ViewFilterBuiltinSimilarToCurrentNode {
-		if !f.Contextual {
-			return ErrFilterContextualUnsupported
-		}
+	if !onField && (f.BuiltinField == entity.ViewFilterBuiltinSharesTermsWithCurrentNode || f.BuiltinField == entity.ViewFilterBuiltinSimilarToCurrentNode) {
 		if v := strings.TrimSpace(f.Value); v != "" {
 			if _, err := strconv.Atoi(v); err != nil {
 				return fmt.Errorf("%w: vocabulary ID must be a number, got %q", ErrFilterOperatorUnsupported, v)
 			}
 		}
 	}
-
-	if f.ViaFieldStorageID != nil {
-		if err := s.validateFilterVia(ctx, f); err != nil {
-			return err
-		}
-	}
 	var allowed []entity.ViewFilterOperator
-	if f.FieldStorageID != nil {
-		fs, err := s.contentTypeRepo.FieldStorageByID(ctx, *f.FieldStorageID)
-		if err != nil {
-			return err
-		}
-		if !FilterableFieldType(fs.FieldType) {
-			return fmt.Errorf("%w: %q", ErrFilterFieldTypeUnsupported, fs.FieldType)
+	if onField {
+		if !FilterableFieldType(fieldType) {
+			return fmt.Errorf("%w: %q", ErrFilterFieldTypeUnsupported, fieldType)
 		}
 		// A field filter is Contextual if and only if it targets a reference
 		// field (its operators read the current node, not Value) or names
 		// the profile's user in a user field.
-		if f.Contextual != (fs.FieldType == entity.FieldTypeReference || f.Operator == entity.ViewFilterOperatorIsProfileUser) {
+		if f.Contextual != (fieldType == entity.FieldTypeReference || f.Operator == entity.ViewFilterOperatorIsProfileUser) {
 			return ErrFilterContextualUnsupported
 		}
-		allowed = validOperatorsFor(fs.FieldType)
-		if f.ValueIsRelative && fs.FieldType != entity.FieldTypeDate {
-			return fmt.Errorf("%w: relative dates only apply to date fields, got %q", ErrFilterFieldTypeUnsupported, fs.FieldType)
+		allowed = validOperatorsFor(fieldType)
+		if f.ValueIsRelative && fieldType != entity.FieldTypeDate {
+			return fmt.Errorf("%w: relative dates only apply to date fields, got %q", ErrFilterFieldTypeUnsupported, fieldType)
 		}
 	} else {
 		allowed = validOperatorsForBuiltin(f.BuiltinField)
@@ -132,6 +147,13 @@ func (s *DefaultService) validateFilter(ctx context.Context, f entity.ViewFilter
 		}
 	}
 	return nil
+}
+
+// contextualBuiltins - the builtin filters that may take their value from
+// the page being rendered; but the two authors' they always do.
+var contextualBuiltins = []entity.ViewFilterBuiltinField{
+	entity.ViewFilterBuiltinCreatedBy, entity.ViewFilterBuiltinCommentCreatedBy,
+	entity.ViewFilterBuiltinSimilarToCurrentNode, entity.ViewFilterBuiltinSharesTermsWithCurrentNode, entity.ViewFilterBuiltinHasCurrentTerm,
 }
 
 // validateFilterVia - a filter in a blocks field's blocks
@@ -397,11 +419,25 @@ func (s *DefaultService) resolveViewFieldTarget(ctx context.Context, f *entity.V
 	}
 	f.Params = nil
 	if f.BuiltinField != "" {
+		return FitField(f, "")
+	}
+	fs, err := s.contentTypeRepo.FieldStorageByID(ctx, f.FieldStorageIDValue())
+	if err != nil {
+		return err
+	}
+	return FitField(f, fs.FieldType)
+}
+
+// FitField checks that a View shows f - a field of type fieldType, or ("")
+// its builtin, not a module's - and clears its options that type doesn't
+// have rather than trust the form.
+func FitField(f *entity.ViewFieldDef, fieldType entity.ContentTypeFieldType) error {
+	if fieldType == "" {
 		if !FieldBuiltinAllowed(f.BuiltinField) {
 			return fmt.Errorf("%w: %q", ErrFieldTypeNotDisplayable, f.BuiltinField)
 		}
 		// No builtin is an image, so ImageStyle and LinkTo "file" are
-		// meaningless - clear them rather than trust the form.
+		// meaningless.
 		f.TagFormat = ""
 		f.ImageStyle = ""
 		f.ImageDisplay = entity.ViewImageFirst
@@ -414,39 +450,32 @@ func (s *DefaultService) resolveViewFieldTarget(ctx context.Context, f *entity.V
 		}
 		return nil
 	}
-
-	fs, err := s.contentTypeRepo.FieldStorageByID(ctx, f.FieldStorageIDValue())
-	if err != nil {
-		return err
+	if !DisplayableFieldType(fieldType) {
+		return fmt.Errorf("%w: %q", ErrFieldTypeNotDisplayable, fieldType)
 	}
-	if !DisplayableFieldType(fs.FieldType) {
-		return fmt.Errorf("%w: %q", ErrFieldTypeNotDisplayable, fs.FieldType)
-	}
-	// ImageStyle/TagFormat only make sense for their own FieldType - clear
-	// them for other types rather than trust the form.
-	if fs.FieldType != entity.FieldTypeImage || f.ImageDisplay != entity.ViewImageAll {
+	if fieldType != entity.FieldTypeImage || f.ImageDisplay != entity.ViewImageAll {
 		f.ImageDisplay = entity.ViewImageFirst
 	}
-	if fs.FieldType != entity.FieldTypeImage {
+	if fieldType != entity.FieldTypeImage {
 		f.ImageStyle = ""
 		if f.LinkTo == entity.ViewFieldLinkFile {
 			f.LinkTo = ""
 		}
 	}
-	if fs.FieldType != entity.FieldTypeDate {
+	if fieldType != entity.FieldTypeDate {
 		f.DateFormat = ""
 	}
-	if fs.FieldType != entity.FieldTypeTaxonomy {
+	if fieldType != entity.FieldTypeTaxonomy {
 		f.TagFormat = ""
 	} else if f.TagFormat == "" {
 		f.TagFormat = entity.ViewTagFormatPlain
 	}
 	// A formatter - link fields only (the admin checks it is one of the
 	// type's); a layout - link and date fields.
-	if fs.FieldType != entity.FieldTypeLink {
+	if fieldType != entity.FieldTypeLink {
 		f.Formatter = ""
 	}
-	if fs.FieldType != entity.FieldTypeLink && fs.FieldType != entity.FieldTypeDate {
+	if fieldType != entity.FieldTypeLink && fieldType != entity.FieldTypeDate {
 		f.Layout = entity.FieldLayoutAll
 	}
 	return nil

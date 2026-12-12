@@ -72,7 +72,7 @@ func (c *Controller) refreshViewBlocks() {
 // ViewList renders GET /admin/config/views - the list of Views.
 func (c *Controller) ViewList(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	views, err := c.viewService.Views(ctx)
+	list, err := c.viewService.Views(ctx)
 	if err != nil {
 		c.LogFailure(err, "error listing views")
 		httputil.InternalServerError(w)
@@ -85,21 +85,21 @@ func (c *Controller) ViewList(w http.ResponseWriter, r *http.Request) {
 	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p >= 1 {
 		page = p
 	}
-	pager := pagination.New(page, len(views), ViewsPerPage, "/admin/config/views", r.URL.Query())
-	end := min(pager.Offset+pager.ItemsPerPage, len(views))
-	views = views[pager.Offset:end]
+	pager := pagination.New(page, len(list), ViewsPerPage, "/admin/config/views", r.URL.Query())
+	end := min(pager.Offset+pager.ItemsPerPage, len(list))
+	list = list[pager.Offset:end]
 
 	// A grouped row is its View's Default; the " - Default" suffix is dropped
 	// from the label in the list (local copy only, IDs unchanged).
 	// displaysByRow - the non-Default displays of each grouped row's View,
 	// keyed by the row ID and shown as "name · type" under the label. One query
 	// per grouped row is fine at this list's size.
-	displaysByRow := make(map[int]entity.ViewDisplayDefs, len(views))
-	for i, v := range views {
+	displaysByRow := make(map[int]entity.ViewDisplayDefs, len(list))
+	for i, v := range list {
 		if !v.HasGroup() {
 			continue
 		}
-		views[i].Label = strings.TrimSuffix(v.Label, " - Default")
+		list[i].Label = views.GroupLabel(v.Label)
 		siblings, err := c.viewService.DisplaysOfView(ctx, v.ViewIDValue())
 		if err != nil {
 			c.LogFailure(err, "error loading group displays for views list row", "viewID", v.ViewIDValue())
@@ -111,7 +111,7 @@ func (c *Controller) ViewList(w http.ResponseWriter, r *http.Request) {
 	data := c.getAdminData(r)
 	data["title"] = i18n.T(ctx, "Views (lists)")
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(ctx, "@title - Admin panel", "@title", data["title"])}
-	data["views"] = views
+	data["views"] = list
 	data["displaysByRow"] = displaysByRow
 	data["pagination"] = pager
 	data["success"] = r.URL.Query().Get("success") == "1"

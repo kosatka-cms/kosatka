@@ -75,6 +75,13 @@ type EmbedOption struct {
 // EmbedsFilter - the text filter's name.
 const EmbedsFilter = "embeds"
 
+// EmbedBlock, EmbedView - the core's kinds (EmbedKind.Name): a block with a
+// text, a View's display.
+const (
+	EmbedBlock = "block"
+	EmbedView  = "view"
+)
+
 // maxEmbedDepth - how deep embeds embed: a block in a block in a block.
 const maxEmbedDepth = 3
 
@@ -332,7 +339,7 @@ func EmbedTemplate(ctx context.Context, templates TemplateService, define string
 // (entity.BlockDef.MachineName), as a region shows it
 // (partials/embed.html, embed_block); an unpublished one - nothing.
 func BlockEmbed(blocks BlockService, templates TemplateService) EmbedKind {
-	return EmbedKind{Name: "block", Label: i18n.N("Block"), Search: func(ctx context.Context, query string, limit int) ([]EmbedOption, error) {
+	return EmbedKind{Name: EmbedBlock, Label: i18n.N("Block"), Search: func(ctx context.Context, query string, limit int) ([]EmbedOption, error) {
 		found, err := blocks.SearchBlocks(ctx, query, limit)
 		if err != nil {
 			return nil, err

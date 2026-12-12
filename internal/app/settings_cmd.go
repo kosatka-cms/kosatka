@@ -243,6 +243,9 @@ func printPlan(out io.Writer, p *transfer.Plan) {
 	if len(p.MissingModules) > 0 {
 		_, _ = fmt.Fprintf(out, "Modules on there and not here: %s\n", strings.Join(p.MissingModules, ", "))
 	}
+	if len(p.MissingThemes) > 0 {
+		_, _ = fmt.Fprintf(out, "Themes not here, their blocks' places are passed over: %s\n", strings.Join(p.MissingThemes, ", "))
+	}
 	printLeftOut(out, p.LeftOut)
 	added := p.Count(func(c transfer.Change) bool { return c.Applied() && c.Status == transfer.Added })
 	only := p.Count(func(c transfer.Change) bool { return c.Status == transfer.OnlyHere })

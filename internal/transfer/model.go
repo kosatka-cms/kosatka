@@ -46,11 +46,18 @@ const (
 	SectionTextFormats  = "text_formats"
 	SectionVocabularies = "vocabularies"
 	SectionContentTypes = "content_types"
+	SectionViews        = "views"
+	SectionMenus        = "menus"
+	SectionBlocks       = "blocks"
+	SectionFrontPage    = "front_page"
 )
 
 // Sections - every section, in their order.
 func Sections() []string {
-	return []string{SectionDateFormats, SectionImageStyles, SectionTextFormats, SectionVocabularies, SectionContentTypes}
+	return []string{
+		SectionDateFormats, SectionImageStyles, SectionTextFormats, SectionVocabularies, SectionContentTypes,
+		SectionViews, SectionMenus, SectionBlocks, SectionFrontPage,
+	}
 }
 
 // File - a site's settings. Sections - those it has: one it has empty tells
@@ -66,19 +73,32 @@ type File struct {
 	// LeftOut - what of these settings the file couldn't take.
 	LeftOut []LeftOut `yaml:"left_out,omitempty"`
 
-	DateFormats  []DateFormat  `yaml:"date_formats,omitempty"`
-	ImageStyles  []ImageStyle  `yaml:"image_styles,omitempty"`
-	TextFormats  []TextFormat  `yaml:"text_formats,omitempty"`
-	Vocabularies []Vocabulary  `yaml:"vocabularies,omitempty"`
-	Fields       []Field       `yaml:"fields,omitempty"`
-	ContentTypes []ContentType `yaml:"content_types,omitempty"`
+	DateFormats     []DateFormat     `yaml:"date_formats,omitempty"`
+	ImageStyles     []ImageStyle     `yaml:"image_styles,omitempty"`
+	TextFormats     []TextFormat     `yaml:"text_formats,omitempty"`
+	Vocabularies    []Vocabulary     `yaml:"vocabularies,omitempty"`
+	Fields          []Field          `yaml:"fields,omitempty"`
+	ContentTypes    []ContentType    `yaml:"content_types,omitempty"`
+	Views           []View           `yaml:"views,omitempty"`
+	ViewDisplays    []ViewDisplay    `yaml:"view_displays,omitempty"`
+	Menus           []Menu           `yaml:"menus,omitempty"`
+	Blocks          []Block          `yaml:"blocks,omitempty"`
+	BlockPlacements []BlockPlacement `yaml:"block_placements,omitempty"`
+	FrontPage       *FrontPage       `yaml:"front_page,omitempty"`
 }
 
-// LeftOut - a setting the file doesn't have: of what (a name as the
-// comparison shows it) and which (a setting's key).
+// LeftOut - a setting the file doesn't have: of which section, of what (a
+// name as the comparison shows it) and which (a setting's key, or why).
 type LeftOut struct {
+	Section string `yaml:"section"`
 	Name    string `yaml:"name"`
 	Setting string `yaml:"setting"`
+}
+
+// FrontPage - what the front page lists: the View's display named View
+// ("" - nothing).
+type FrontPage struct {
+	View string `yaml:"view"`
 }
 
 // DateFormat - a date format (entity.DateFormat).
@@ -247,15 +267,24 @@ func Parse(data []byte) (*File, error) {
 	return f, f.check()
 }
 
+// clone - the file again, to change it.
+func (f *File) clone() (*File, error) {
+	data, err := yaml.Marshal(f)
+	if err != nil {
+		return nil, err
+	}
+	out := &File{}
+	if err := yaml.Unmarshal(data, out); err != nil {
+		return nil, err
+	}
+	out.normalize()
+	return out, nil
+}
+
 // normalize brings the texts to the form the site keeps them in, as its
 // admin does on saving, so a comparison sees no difference in what is the
-// same.
+// same; and gives names to the things that have none (nameThings).
 func (f *File) normalize() {
-	trim := func(list ...*string) {
-		for _, s := range list {
-			*s = strings.TrimSpace(*s)
-		}
-	}
 	for i := range f.DateFormats {
 		d := &f.DateFormats[i]
 		trim(&d.Name, &d.Label, &d.Pattern)
@@ -292,6 +321,47 @@ func (f *File) normalize() {
 			canonSettings(t.Fields[j].Settings)
 		}
 	}
+	f.normalizeViews()
+	for i := range f.Menus {
+		m := &f.Menus[i]
+		trim(&m.Name, &m.Label, &m.Description)
+		for _, l := range m.allLinks() {
+			trim(&l.Title, &l.URL, &l.Content, &l.View)
+		}
+	}
+	for i := range f.Blocks {
+		b := &f.Blocks[i]
+		trim(&b.Name, &b.Title, &b.TextFormat)
+	}
+	for i := range f.BlockPlacements {
+		p := &f.BlockPlacements[i]
+		trim(&p.Theme, &p.Region, &p.Block, &p.Plugin, &p.View, &p.Menu, &p.Title, &p.Pages)
+		if p.Scope != entity.BlockVisibilityContentType {
+			p.ContentTypes = nil
+		}
+		if p.Scope != entity.BlockVisibilityPages {
+			p.Pages, p.PagesMode = "", ""
+		}
+		slices.Sort(p.ContentTypes)
+		slices.Sort(p.Roles)
+	}
+	f.nameThings()
+}
+
+// nameThings names the menus' links and the blocks' placements: they have
+// no names of their own.
+func (f *File) nameThings() {
+	for i := range f.Menus {
+		f.Menus[i].nameLinks()
+	}
+	namePlacements(f.BlockPlacements)
+}
+
+// trim - the texts without the spaces around them.
+func trim(list ...*string) {
+	for _, s := range list {
+		*s = strings.TrimSpace(*s)
+	}
 }
 
 // check reports unknown sections, things without a name and names used
@@ -312,6 +382,13 @@ func (f *File) check() error {
 			errs = append(errs, fmt.Errorf("%s: %q is there twice", e.kind, e.name))
 		}
 		seen[e.entryKey] = true
+	}
+	// A View of several displays has another name on every site: without it
+	// in the file there is no telling which one it is.
+	for _, d := range f.ViewDisplays {
+		if d.View != "" && !seen[entryKey{KindView, d.View}] {
+			errs = append(errs, fmt.Errorf("%s %s: views has no %q", KindDisplay, d.Name, d.View))
+		}
 	}
 	return errors.Join(errs...)
 }

@@ -2,7 +2,8 @@
 # of a made-up cooking club has them.
 format: kosatka-settings
 version: 1
-sections: [date_formats, image_styles, text_formats, vocabularies, content_types]
+sections: [date_formats, image_styles, text_formats, vocabularies, content_types, views, menus, blocks, front_page]
+modules: [ratings]
 date_formats:
   - {name: club_day, label: Club day, pattern: "j F"}
   - {name: club_time, label: Club time, pattern: "G:i"}
@@ -125,3 +126,131 @@ content_types:
       - {field: club_link, label: Links, sort_order: 15, formatter: club_player, layout: first}
       - {field: club_cook, label: Cook, sort_order: 16}
       - {field: club_steps, label: Steps, sort_order: 17}
+views:
+  - name: dishes
+    label: Dishes
+    base: content
+    settings: {style: list, columns: 1, page_size: 12, pager: true, carousel: {slides: 3, effect: slide}}
+    filters:
+      - {builtin: status, operator: eq, value: "1"}
+      - {builtin: content_type, operator: eq, value: dish}
+    sorts:
+      - {builtin: created_at, direction: desc}
+    fields:
+      - {builtin: title, link_to: content}
+view_displays:
+  - name: dishes_page
+    label: All the dishes
+    view: dishes
+    base: content
+    type: page
+    enabled: true
+    path: all-dishes
+    meta_title: Dishes of the club
+    meta_description: Everything the club cooks
+    template: dishes_wide
+    follows: [filters, sorts, fields]
+    settings:
+      style: grid
+      columns: 3
+      page_size: 24
+      skip: 1
+      pager: true
+      pager_ajax: true
+      glossary: true
+      glossary_field: club_text
+      group_by: club_when
+      group_dates: month
+      overflow_after: 6
+      overflow_header: And more
+      carousel: {slides: 4, effect: fade, autoplay: true, loop: true, navigation: true, pagination: true, link_field: club_link}
+      header: "<p>What we cook</p>"
+      footer: "<p>[[view:new_dishes]]</p>"
+      css: ".dish { color: red }"
+      row_template: "<div>[title]</div>"
+  - name: new_dishes
+    label: New dishes
+    view: dishes
+    base: content
+    type: block
+    enabled: true
+    unpublished: true
+    follows: [settings]
+    filters:
+      - {builtin: content_type, operator: eq, value: dish}
+      - {field: club_cuisine, operator: in, terms: [{vocabulary: cuisines, slug: kitchen/italy}, {vocabulary: cuisines, slug: kitchen/sicily}]}
+      - {field: club_text, in: club_steps, operator: contains, value: oven}
+      - {builtin: created_by, operator: eq, users: [ada]}
+      - {builtin: similar_to_current_node, operator: eq, vocabulary: cuisines, contextual: true}
+      - {field: club_when, operator: gte, value: "-7 days", relative: true}
+      - {field: club_level, operator: eq, exposed: level, exposed_label: Level}
+    sorts:
+      - {field: club_price, direction: asc, exposed: price, exposed_label: Cheap first}
+      - {builtin: random, direction: desc}
+      - {builtin: ratings.score, direction: desc, params: {votes: "5"}}
+    fields:
+      - {field: club_photo, image_style: dish_card, images: all, link_to: file, fallback: title}
+      - {builtin: title, label: Dish, show_label: true, css_class: name, rewrite: "<b>[title]</b>", trim_length: 80, hide_in_overflow: true}
+      - {builtin: created_at, date_format: club_day, excluded: true}
+      - {field: club_cuisine, tags: badges}
+      - {field: club_link, formatter: club_player, layout: first}
+      - {builtin: ratings.stars, params: {size: small}}
+  - name: dishes_beside
+    label: More of the kitchen
+    base: content
+    type: attachment
+    enabled: true
+    content_types: [dish]
+    title: See also
+    show_title: true
+    weight: 4
+    settings: {style: list, columns: 1, page_size: 3, carousel: {slides: 1, effect: slide}}
+    fields: [{builtin: title}]
+  - name: kitchen_dishes
+    label: Of the kitchen
+    base: content
+    type: term
+    enabled: true
+    vocabularies: [cuisines, seasons]
+    weight: 2
+    settings: {style: list, columns: 1, page_size: 10, carousel: {slides: 1, effect: slide}}
+    fields: [{builtin: title}]
+  - name: cook_says
+    label: The cook's comments
+    base: comment
+    type: user_tab
+    enabled: true
+    tab_path: kitchen-talk
+    tab_access: owner
+    weight: 1
+    settings: {style: list, columns: 1, page_size: 10, carousel: {slides: 1, effect: slide}}
+    fields: [{builtin: comment_content}]
+menus:
+  - name: club
+    label: Club
+    description: The club's menu
+    in_sitemap: true
+    links:
+      - title: Dishes
+        view: dishes_page
+        enabled: true
+        links:
+          - {title: Sicily, term: {vocabulary: cuisines, slug: kitchen/sicily}, enabled: true, weight: 1}
+          - {title: Old site, url: "https://example.com/old", weight: 2}
+      - {title: About the club, content: club/about, enabled: true, weight: 1}
+  - {name: club_empty, label: Nothing yet}
+blocks:
+  - name: club_contacts
+    title: Where we cook
+    show_title: true
+    enabled: true
+    text_format: recipe_html
+    body: "<p class=\"where\">In the <strong>old mill</strong> [[view:new_dishes]]</p>"
+  - {name: club_hidden, title: Not shown, body: "<p>Later</p>"}
+block_placements:
+  - {theme: fixture, region: sidebar, weight: 1, block: club_contacts, title: Visit us, show_title: true, scope: content_type, content_types: [dish, page], roles: [anonymous, moderator], lazy: true}
+  - {theme: fixture, region: footer, block: club_hidden, scope: all}
+  - {theme: fixture, region: sidebar, weight: 2, view: new_dishes, scope: pages, pages: "all-dishes\n<front>", pages_mode: hide}
+  - {theme: fixture, region: header_nav, menu: club, menu_start: 1, menu_depth: 2, scope: all}
+  - {theme: fixture, region: sidebar, weight: 3, plugin: tag_cloud, settings: {vocabulary: cuisines, count: "20"}, scope: homepage}
+front_page: {view: new_dishes}

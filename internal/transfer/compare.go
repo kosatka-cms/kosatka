@@ -9,6 +9,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/domain/themes"
 )
 
 // Status - what applying does with a thing.
@@ -49,6 +50,9 @@ type Plan struct {
 	// here: their own settings and what they add to these (a text
 	// format's filter, a field's formatter) don't work without them.
 	MissingModules []string
+	// MissingThemes - the themes with blocks in the file that aren't on
+	// the site: their blocks' places are passed over.
+	MissingThemes []string
 	// LeftOut - File.LeftOut.
 	LeftOut []LeftOut
 }
@@ -97,6 +101,12 @@ type comparison struct {
 
 	entries []entry
 	in      map[entryKey]entry
+	// all - in and the things of the sections not chosen.
+	all map[entryKey]entry
+	// renamed - the names here of the view displays named otherwise in the
+	// file (alignDisplays).
+	renamed        map[string]string
+	missingModules []string
 	// diffs - how the things both have differ; one the same has none, and
 	// is neither checked nor applied.
 	diffs   map[entryKey][]Difference
@@ -119,11 +129,35 @@ func (s *Site) compare(ctx context.Context, f *File, opts Options) (*comparison,
 	if err != nil {
 		return nil, err
 	}
-	chosen := *f
-	chosen.keepSections(opts.Sections)
-	c := &comparison{
-		site: s, here: h, file: &chosen, entries: chosen.entries(),
-		in: map[entryKey]entry{}, diffs: map[entryKey][]Difference{}, refused: map[entryKey][]string{},
+	// Both as the admin would save them, the file's things by their names
+	// here.
+	if f, err = f.clone(); err != nil {
+		return nil, err
+	}
+	h.file.normalize()
+	c := &comparison{site: s, here: h, file: f, in: map[entryKey]entry{}, all: map[entryKey]entry{}, diffs: map[entryKey][]Difference{}, refused: map[entryKey][]string{}}
+	c.align(f, h.file)
+	for _, e := range f.entries() {
+		c.all[e.entryKey] = e
+	}
+	typeOf := func(field string) (entity.ContentTypeFieldType, bool) {
+		if e, ok := c.all[entryKey{KindField, field}]; ok {
+			return e.value.(*Field).Type, true
+		}
+		d, ok := h.storages[field]
+		return d.FieldType, ok
+	}
+	f.fitFields(typeOf)
+	h.file.fitFields(typeOf)
+	modules, missingThemes := f.Modules, f.dropMissingThemes()
+	f.keepSections(opts.Sections)
+	cleanBodies(f.Blocks, c.formatOf)
+	cleanBodies(h.file.Blocks, c.formatOf)
+	c.entries = f.entries()
+	for _, m := range modules {
+		if !service.ModuleEnabled(m) || !slices.ContainsFunc(entity.Modules, func(x entity.Module) bool { return x.Name == m }) {
+			c.missingModules = append(c.missingModules, m)
+		}
 	}
 	here := map[entryKey]entry{}
 	for _, e := range h.file.entries() {
@@ -140,14 +174,29 @@ func (s *Site) compare(ctx context.Context, f *File, opts Options) (*comparison,
 	if err := c.refuse(ctx); err != nil {
 		return nil, err
 	}
-	c.plan = &Plan{LeftOut: chosen.LeftOut}
-	for _, m := range f.Modules {
-		if !service.ModuleEnabled(m) || !slices.ContainsFunc(entity.Modules, func(x entity.Module) bool { return x.Name == m }) {
-			c.plan.MissingModules = append(c.plan.MissingModules, m)
-		}
+	c.plan = &Plan{LeftOut: f.LeftOut, MissingModules: c.missingModules}
+	if f.has(SectionBlocks) {
+		c.plan.MissingThemes = missingThemes
 	}
 	c.changes(here)
 	return c, nil
+}
+
+// dropMissingThemes takes the blocks' places in themes that aren't on the
+// site out of the file; those themes.
+func (f *File) dropMissingThemes() []string {
+	known := map[string]bool{}
+	var missing []string
+	f.BlockPlacements = slices.DeleteFunc(f.BlockPlacements, func(p BlockPlacement) bool {
+		if _, ok := known[p.Theme]; !ok {
+			known[p.Theme] = themes.IsAvailable(entity.ThemeDir(p.Theme))
+			if !known[p.Theme] {
+				missing = append(missing, p.Theme)
+			}
+		}
+		return !known[p.Theme]
+	})
+	return missing
 }
 
 // refuse finds what can't be applied. A thing refused takes with it those
@@ -204,7 +253,8 @@ func (c *comparison) changes(here map[entryKey]entry) {
 
 // tellsOnlyHere - a thing of the site the file doesn't have is worth
 // telling: the file has its section; a field goes with its type, a term
-// with a vocabulary whose terms the file has.
+// with a vocabulary whose terms the file has, a link with its menu, a
+// block's place with its theme.
 func (c *comparison) tellsOnlyHere(e entry) bool {
 	if !c.file.has(e.kind.section()) {
 		return false
@@ -218,6 +268,11 @@ func (c *comparison) tellsOnlyHere(e entry) bool {
 	case KindTerm:
 		v, ok := c.in[entryKey{KindVocabulary, e.owner}]
 		return ok && len(v.value.(*Vocabulary).Terms) > 0
+	case KindMenuLink:
+		_, ok := c.in[entryKey{KindMenu, e.owner}]
+		return ok
+	case KindPlacement:
+		return slices.ContainsFunc(c.file.BlockPlacements, func(p BlockPlacement) bool { return p.Theme == e.owner })
 	}
 	return true
 }
@@ -254,6 +309,20 @@ func (h *snapshot) has(k Kind, name string) bool {
 		_, ok = h.storages[name]
 	case KindTypeField:
 		_, ok = h.typeFields[name]
+	case KindView:
+		_, ok = h.views[name]
+	case KindDisplay:
+		_, ok = h.displays[name]
+	case KindMenu:
+		_, ok = h.menus[name]
+	case KindMenuLink:
+		_, ok = h.links[name]
+	case KindBlock:
+		_, ok = h.blocks[name]
+	case KindPlacement:
+		_, ok = h.placements[name]
+	case KindFrontPage:
+		ok = true
 	}
 	return ok
 }
@@ -282,13 +351,24 @@ func (c *comparison) warnings(e entry, old any) []string {
 		if was != nil && was.Path != v.Path {
 			add("the address pattern changes: content has the new addresses once it is saved")
 		}
+	case *View:
+		was, _ := old.(*View)
+		return c.viewWarnings(was, v)
+	case *ViewDisplay:
+		was, _ := old.(*ViewDisplay)
+		return c.displayWarnings(was, v)
+	case *Block:
+		return c.embedWarnings(v.Body)
+	case *BlockPlacement:
+		was, _ := old.(*BlockPlacement)
+		return c.placementWarnings(was, v)
 	case *Field:
 		was, _ := old.(*Field)
 		if was != nil {
 			out = append(out, fieldWarnings(was, v)...)
 		}
 		for _, t := range names(v.Settings, "target") {
-			if !c.available(KindContentType, t) && entity.ModuleNodeTypeLabels()[t] == "" {
+			if !c.knownType(t) {
 				add("no content type %q here to refer to", t)
 			}
 		}

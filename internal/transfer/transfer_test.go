@@ -12,14 +12,23 @@ import (
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockdef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockplacementdef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menudef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menulinkdef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/textformatdef"
+	viewdef "github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/view"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewdisplaydef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfielddef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfilterdef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewsortdef"
 )
 
 // fixture - testdata/full.yaml parsed.
@@ -69,13 +78,41 @@ func TestColumnsKnown(t *testing.T) {
 			"usable_in_form": "group_in_form", "usable_in_detail": "group_on_page",
 			"detail_formatter": "formatter", "detail_layout": "layout",
 		}, map[string]string{"content_type_id": "the type it is in", "default_image_id": "a file (LeftOut)"}},
+		{viewdef.Columns, View{}, map[string]string{"machine_name": "name"}, nil},
+		{viewdisplaydef.Columns, ViewDisplay{}, map[string]string{
+			"base_entity": "base", "view_id": "view", "machine_name": "name", "url_path": "path", "display_type": "type", "status": "enabled",
+			"override_settings": "follows", "override_filters": "follows", "override_sort": "follows", "override_fields": "follows",
+			"attach_content_types": "content_types", "attach_weight": "weight", "attach_title": "title", "attach_show_title": "show_title",
+			"term_vocabularies": "vocabularies", "profile_tab_path": "tab_path", "profile_tab_access": "tab_access", "theme_template": "template",
+			"display_style": "style", "grid_columns": "columns", "skip_items": "skip", "show_pagination": "pager", "pagination_ajax": "pager_ajax",
+			"show_glossary": "glossary", "glossary_field_storage_id": "glossary_field", "group_by_field": "group_by", "group_date_format": "group_dates",
+			"header_text": "header", "footer_text": "footer", "overflow_header_text": "overflow_header", "custom_css": "css",
+			"carousel_slides_per_view": "slides", "carousel_autoplay": "autoplay", "carousel_loop": "loop", "carousel_show_navigation": "navigation",
+			"carousel_show_pagination": "pagination", "carousel_link_field_storage_id": "link_field", "carousel_effect": "effect",
+		}, map[string]string{"is_default": "the View's own settings", "published_snapshot": "published when applied", "published_at": "published when applied"}},
+		{viewfilterdef.Columns, ViewFilter{}, map[string]string{
+			"field_storage_id": "field", "via_field_storage_id": "in", "builtin_field": "builtin", "value_is_relative": "relative", "exposed_param": "exposed",
+		}, map[string]string{"view_display_id": "the display it is of", "sort_order": "the place in the list"}},
+		{viewsortdef.Columns, ViewSort{}, map[string]string{"field_storage_id": "field", "builtin_field": "builtin", "exposed_key": "exposed"},
+			map[string]string{"view_display_id": "the display it is of", "sort_order": "the place in the list"}},
+		{viewfielddef.Columns, ViewField{}, map[string]string{
+			"field_storage_id": "field", "builtin_field": "builtin", "tag_format": "tags", "image_display": "images", "rewrite_html": "rewrite",
+			"exclude_from_display": "excluded", "fallback_field_key": "fallback",
+		}, map[string]string{"view_display_id": "the display it is of", "sort_order": "the place in the list"}},
+		{menudef.Columns, Menu{}, map[string]string{"machine_name": "name"}, nil},
+		{menulinkdef.Columns, MenuLink{}, map[string]string{
+			"link_url": "url", "link_node_id": "content", "link_term_id": "term", "link_view_id": "view", "parent_id": "links",
+		}, map[string]string{"menu_id": "the menu it is in", "link_type": "by the target it has"}},
+		{blockdef.Columns, Block{}, map[string]string{"machine_name": "name", "text_format_id": "text_format", "status": "enabled"}, nil},
+		{blockplacementdef.Columns, BlockPlacement{}, map[string]string{
+			"block_id": "block", "plugin_id": "plugin", "plugin_config": "settings", "view_display_id": "view", "menu_id": "menu",
+			"menu_start_level": "menu_start", "menu_levels_to_show": "menu_depth", "visibility_scope": "scope", "visibility_content_type": "content_types",
+			"visibility_pages": "pages", "visibility_pages_mode": "pages_mode", "visibility_roles": "roles",
+		}, map[string]string{"placement_type": "by what it places"}},
 	} {
 		typ := reflect.TypeOf(table.in)
 		keys := map[string]bool{}
-		for i := range typ.NumField() {
-			key, _, _ := strings.Cut(typ.Field(i).Tag.Get("yaml"), ",")
-			keys[key] = true
-		}
+		yamlKeys(typ, keys)
 		for _, skip := range []string{"id", "created_by", "created_at", "updated_at"} {
 			if table.left == nil {
 				table.left = map[string]string{}
@@ -141,11 +178,7 @@ func TestFixtureHasEverySetting(t *testing.T) {
 	seen := map[string]bool{}
 	f := fixture(t)
 	for _, e := range f.entries() {
-		v := reflect.ValueOf(e.value).Elem()
-		for i := range v.NumField() {
-			name := v.Type().Name() + "." + v.Type().Field(i).Name
-			seen[name] = seen[name] || !v.Field(i).IsZero()
-		}
+		seeFields(reflect.ValueOf(e.value).Elem(), seen)
 		table, typ, settings := storageSettings, entity.ContentTypeFieldType(""), map[string]any(nil)
 		switch x := e.value.(type) {
 		case *Field:
@@ -185,6 +218,49 @@ func TestFixtureHasEverySetting(t *testing.T) {
 	}
 }
 
+// seeFields notes the fields of v the file writes, and of the structs in
+// it: whether they are set.
+func seeFields(v reflect.Value, seen map[string]bool) {
+	switch v.Kind() {
+	case reflect.Pointer:
+		if !v.IsNil() {
+			seeFields(v.Elem(), seen)
+		}
+	case reflect.Slice:
+		for i := range v.Len() {
+			seeFields(v.Index(i), seen)
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			f := v.Type().Field(i)
+			if !f.IsExported() {
+				continue
+			}
+			name := v.Type().Name() + "." + f.Name
+			seen[name] = seen[name] || !v.Field(i).IsZero()
+			seeFields(v.Field(i), seen)
+		}
+	}
+}
+
+// yamlKeys - the keys the struct typ has in a file, those of the structs
+// inside it too.
+func yamlKeys(typ reflect.Type, keys map[string]bool) {
+	for i := range typ.NumField() {
+		f := typ.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		key, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+		keys[key] = true
+		if in := f.Type; in.Kind() == reflect.Struct {
+			yamlKeys(in, keys)
+		} else if in.Kind() == reflect.Pointer {
+			yamlKeys(in.Elem(), keys)
+		}
+	}
+}
+
 // TestWriteParse - a file written is read back the same.
 func TestWriteParse(t *testing.T) {
 	f := fixture(t)
@@ -212,6 +288,7 @@ func TestParseRefuses(t *testing.T) {
 		{"an unknown key", head + "date_formats: [{name: a, label: A, pattern: Y, colour: red}]\n", "colour"},
 		{"an unknown section", "format: kosatka-settings\nversion: 1\nsections: [wallpapers]\n", `unknown section "wallpapers"`},
 		{"a name twice", head + "date_formats: [{name: a, label: A, pattern: Y}, {name: a, label: B, pattern: m}]\n", `"a" is there twice`},
+		{"a display of a View it hasn't", head + "view_displays: [{name: a, label: A, base: content, type: block, view: news}]\n", `views has no "news"`},
 		{"no name", head + "date_formats: [{label: A, pattern: Y}]\n", "without a name"},
 	} {
 		if _, err := Parse([]byte(c.text)); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -278,7 +355,7 @@ func TestParentsFirst(t *testing.T) {
 // TestKeepSections - only the sections chosen stay, those it has.
 func TestKeepSections(t *testing.T) {
 	f := fixture(t)
-	f.LeftOut = []LeftOut{{"dish.club_photo", "default file"}}
+	f.LeftOut = []LeftOut{{SectionContentTypes, "dish.club_photo", "default file"}}
 	f.keepSections([]string{SectionVocabularies, SectionDateFormats})
 	kinds := map[Kind]bool{}
 	for _, e := range f.entries() {

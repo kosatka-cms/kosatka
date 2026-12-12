@@ -3,6 +3,7 @@ package views
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -270,5 +271,59 @@ func TestCheckExposedParam(t *testing.T) {
 	// The filter itself keeps its parameter.
 	if err := s.checkExposedParam(t.Context(), entity.ViewFilterDef{ID: 5, ViewDisplayID: 1, Exposed: true, ExposedParam: "genre"}); err != nil {
 		t.Errorf("its own parameter: %v", err)
+	}
+}
+
+// TestCheckFilter - a filter checked without a database: by a field's type
+// or a builtin.
+func TestCheckFilter(t *testing.T) {
+	type filter = entity.ViewFilterDef
+	for _, c := range []struct {
+		name string
+		f    filter
+		typ  entity.ContentTypeFieldType
+		want error
+	}{
+		{"a builtin", filter{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Value: "1"}, "", nil},
+		{"a builtin's other operator", filter{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorContains}, "", ErrFilterOperatorUnsupported},
+		{"a relative date", filter{Operator: entity.ViewFilterOperatorGte, Value: "-7 days", ValueIsRelative: true}, entity.FieldTypeDate, nil},
+		{"a wrong one", filter{Operator: entity.ViewFilterOperatorGte, Value: "soon", ValueIsRelative: true}, entity.FieldTypeDate, ErrFilterInvalidRelativeDate},
+		{"one of a text", filter{Operator: entity.ViewFilterOperatorEq, Value: "-7 days", ValueIsRelative: true}, entity.FieldTypeText, ErrFilterFieldTypeUnsupported},
+		{"a reference off its page", filter{Operator: entity.ViewFilterOperatorRelatedToCurrent}, entity.FieldTypeReference, ErrFilterContextualUnsupported},
+		{"a group", filter{Operator: entity.ViewFilterOperatorEq}, entity.FieldTypeGroup, ErrFilterFieldTypeUnsupported},
+		{"contextual and exposed", filter{BuiltinField: entity.ViewFilterBuiltinCreatedBy, Operator: entity.ViewFilterOperatorEq, Contextual: true, Exposed: true}, "", ErrFilterContextualExposedConflict},
+	} {
+		if err := CheckFilter(c.f, c.typ); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, err, c.want)
+		}
+	}
+}
+
+// TestFitField - a field's options its type doesn't have are cleared, the
+// others stay; one views don't show is told.
+func TestFitField(t *testing.T) {
+	all := entity.ViewFieldDef{ImageStyle: "card", ImageDisplay: entity.ViewImageAll, DateFormat: "short", TagFormat: entity.ViewTagFormatBadges,
+		Formatter: "player", Layout: entity.FieldLayoutFirst, LinkTo: entity.ViewFieldLinkFile}
+	for _, c := range []struct {
+		name    string
+		builtin entity.ViewFieldBuiltinField
+		typ     entity.ContentTypeFieldType
+		want    entity.ViewFieldDef
+	}{
+		{"an image", "", entity.FieldTypeImage, entity.ViewFieldDef{ImageStyle: "card", ImageDisplay: entity.ViewImageAll, LinkTo: entity.ViewFieldLinkFile}},
+		{"a date", "", entity.FieldTypeDate, entity.ViewFieldDef{DateFormat: "short", Layout: entity.FieldLayoutFirst}},
+		{"a term", "", entity.FieldTypeTaxonomy, entity.ViewFieldDef{TagFormat: entity.ViewTagFormatBadges}},
+		{"a link", "", entity.FieldTypeLink, entity.ViewFieldDef{Formatter: "player", Layout: entity.FieldLayoutFirst}},
+		{"the title", entity.ViewFieldBuiltinTitle, "", entity.ViewFieldDef{BuiltinField: entity.ViewFieldBuiltinTitle}},
+		{"the date", entity.ViewFieldBuiltinCreatedAt, "", entity.ViewFieldDef{BuiltinField: entity.ViewFieldBuiltinCreatedAt, DateFormat: "short"}},
+	} {
+		got := all
+		got.BuiltinField = c.builtin
+		if err := FitField(&got, c.typ); err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: %+v, %v, want %+v", c.name, got, err, c.want)
+		}
+	}
+	if err := FitField(&entity.ViewFieldDef{BuiltinField: "no_such"}, ""); !errors.Is(err, ErrFieldTypeNotDisplayable) {
+		t.Errorf("an unknown builtin: %v", err)
 	}
 }

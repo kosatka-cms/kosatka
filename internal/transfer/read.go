@@ -5,14 +5,18 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/buildinfo"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/viewquery"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/paths"
 )
 
 // Site - the site whose settings are read and written, through the services
@@ -25,6 +29,17 @@ type Site struct {
 	dateFormats  *service.DateFormatService
 	taxonomy     service.TaxonomyService
 	roles        entity.RoleRepository
+	views        views.Service
+	menus        service.MenuService
+	blocks       service.BlockService
+	siteInfo     *database.SiteInformationRepository
+	nodes        *database.NodeRepository
+	users        entity.UserRepository
+	// viewRows, placements - the repositories, for what the services don't
+	// do.
+	viewRows   entity.ViewRepository
+	placements entity.BlockRepository
+	client     *generated.Client
 }
 
 // New - the site on its database: db and the ent client over it. Its
@@ -32,15 +47,27 @@ type Site struct {
 // restart.
 func New(db *sql.DB, client *generated.Client, logger *slog.Logger) *Site {
 	uow := database.NewUnitOfWork(client)
-	return &Site{
+	viewRows, placements := database.NewViewRepository(client), database.NewBlockRepository(client)
+	nodes, fields := database.NewNodeRepository(client), database.NewContentTypeRepository(client)
+	s := &Site{
 		uow:          uow,
-		contentTypes: service.NewContentTypeService(database.NewContentTypeRepository(client), database.NewNodeRepository(client), uow, logger),
+		contentTypes: service.NewContentTypeService(fields, nodes, uow, logger),
 		textFormats:  service.NewTextFormatService(database.NewTextFormatRepository(client), logger),
 		imageStyles:  service.NewImageStyleService(database.NewImageStyleRepository(client), logger),
 		dateFormats:  service.NewDateFormatService(database.NewDateFormatRepository(db), logger),
 		taxonomy:     service.NewTaxonomyService(database.NewTaxonomyRepository(client), logger),
 		roles:        database.NewRoleRepository(client.Role),
+		menus:        service.NewMenuService(database.NewMenuRepository(client), nodes, database.NewTaxonomyRepository(client), viewRows, uow, logger),
+		blocks:       service.NewBlockService(placements, uow, logger),
+		siteInfo:     database.NewSiteInformationRepository(db),
+		nodes:        nodes,
+		users:        database.NewUserRepository(client.User, database.NewUserFieldRepository(db)),
+		viewRows:     viewRows,
+		placements:   placements,
+		client:       client,
 	}
+	s.views = views.NewService(viewRows, viewquery.New(client), fields, uow, s.addressOwner, logger)
+	return s
 }
 
 // ReadOptions - what Read writes to the file: Sections (none - every one);
@@ -66,6 +93,9 @@ func (s *Site) Read(ctx context.Context, opts ReadOptions) (*File, error) {
 		}
 	}
 	f := h.file
+	for i := range f.Menus {
+		f.Menus[i].Links = withoutLost(f.Menus[i].Links)
+	}
 	f.keepSections(opts.Sections)
 	for i := range f.Vocabularies {
 		if !opts.AllTerms && !slices.Contains(opts.Terms, f.Vocabularies[i].Name) {
@@ -111,8 +141,23 @@ func (f *File) keepSections(names []string) {
 		f.Vocabularies = nil
 	}
 	if drop(SectionContentTypes) {
-		// What is left out is of the fields only.
-		f.ContentTypes, f.Fields, f.LeftOut = nil, nil, nil
+		f.ContentTypes, f.Fields = nil, nil
+	}
+	if drop(SectionViews) {
+		f.Views, f.ViewDisplays = nil, nil
+	}
+	if drop(SectionMenus) {
+		f.Menus = nil
+	}
+	if drop(SectionBlocks) {
+		f.Blocks, f.BlockPlacements = nil, nil
+	}
+	if drop(SectionFrontPage) {
+		f.FrontPage = nil
+	}
+	f.LeftOut = slices.DeleteFunc(slices.Clone(f.LeftOut), func(l LeftOut) bool { return drop(l.Section) })
+	if len(f.LeftOut) == 0 {
+		f.LeftOut = nil
 	}
 	f.Sections = kept
 }
@@ -132,6 +177,20 @@ type snapshot struct {
 	storages   map[string]entity.FieldStorageDef
 	typeFields map[string]entity.FieldInstanceDef
 	roles      map[string]int
+	// views - the Default displays by their View's name, displays - the
+	// others.
+	views    map[string]entity.ViewDisplayDef
+	displays map[string]entity.ViewDisplayDef
+	menus    map[string]entity.MenuDef
+	// links, placements - by MenuLink.key, BlockPlacement.key.
+	links      map[string]entity.MenuLinkDef
+	blocks     map[string]entity.BlockDef
+	placements map[string]entity.BlockPlacementDef
+	// theme - the key of the site's theme.
+	theme string
+	// storageNames, termRefs - the fields and terms by ID.
+	storageNames map[int]string
+	termRefs     map[int]TermRef
 }
 
 // snapshot reads the site.
@@ -147,6 +206,12 @@ func (s *Site) snapshot(ctx context.Context) (*snapshot, error) {
 		storages:     map[string]entity.FieldStorageDef{},
 		typeFields:   map[string]entity.FieldInstanceDef{},
 		roles:        map[string]int{},
+		views:        map[string]entity.ViewDisplayDef{},
+		displays:     map[string]entity.ViewDisplayDef{},
+		menus:        map[string]entity.MenuDef{},
+		links:        map[string]entity.MenuLinkDef{},
+		blocks:       map[string]entity.BlockDef{},
+		placements:   map[string]entity.BlockPlacementDef{},
 	}
 	for _, m := range entity.Modules {
 		if service.ModuleEnabled(m.Name) {
@@ -156,6 +221,7 @@ func (s *Site) snapshot(ctx context.Context) (*snapshot, error) {
 	slices.Sort(h.file.Modules)
 	for _, read := range []func(context.Context, *snapshot) error{
 		s.readDateFormats, s.readImageStyles, s.readTextFormats, s.readVocabularies, s.readRoles, s.readContentTypes,
+		s.readViews, s.readMenus, s.readBlocks, s.readFrontPage,
 	} {
 		if err := read(ctx, h); err != nil {
 			return nil, err
@@ -343,7 +409,7 @@ func (h *snapshot) readField(typ string, f entity.FieldInstanceDef) {
 	}
 	h.storages[f.MachineName] = entity.FieldStorageDef{ID: f.FieldStorageID, MachineName: f.MachineName, FieldType: f.FieldType, Config: f.Config}
 	settings, left := h.settingsOf(storageSettings, f.FieldType, f.Config)
-	h.leaveOut(f.MachineName, left...)
+	h.leaveOut(SectionContentTypes, f.MachineName, left...)
 	h.file.Fields = append(h.file.Fields, Field{Name: f.MachineName, Type: f.FieldType, Settings: settings})
 }
 
@@ -351,9 +417,9 @@ func (h *snapshot) readField(typ string, f entity.FieldInstanceDef) {
 // names - the type's fields by ID.
 func (h *snapshot) typeField(typ string, f entity.FieldInstanceDef, names map[int]string) TypeField {
 	settings, left := h.settingsOf(instanceSettings, f.FieldType, f.WidgetConfig)
-	h.leaveOut(typeFieldName(typ, f.MachineName), left...)
+	h.leaveOut(SectionContentTypes, typeFieldName(typ, f.MachineName), left...)
 	if f.DefaultImageID != nil {
-		h.leaveOut(typeFieldName(typ, f.MachineName), "default file")
+		h.leaveOut(SectionContentTypes, typeFieldName(typ, f.MachineName), "default file")
 	}
 	return TypeField{
 		Field: f.MachineName, Label: f.Label, Required: f.Required, HiddenInForm: f.HiddenInForm,
@@ -366,10 +432,41 @@ func (h *snapshot) typeField(typ string, f entity.FieldInstanceDef, names map[in
 	}
 }
 
-// leaveOut notes the settings of the thing named name the file doesn't
-// have.
-func (h *snapshot) leaveOut(name string, settings ...string) {
+// readFrontPage reads what the front page lists, and the site's theme.
+func (s *Site) readFrontPage(ctx context.Context, h *snapshot) error {
+	info, err := s.siteInfo.Get(ctx)
+	if err != nil {
+		return err
+	}
+	h.file.FrontPage = &FrontPage{View: info.FrontFeedView}
+	h.theme = service.ActiveThemeKey()
+	if info.Theme != nil {
+		h.theme = entity.ThemeKey(*info.Theme)
+	}
+	return nil
+}
+
+// leaveOut notes the settings of the section's thing named name the file
+// doesn't have.
+func (h *snapshot) leaveOut(section, name string, settings ...string) {
 	for _, s := range settings {
-		h.file.LeftOut = append(h.file.LeftOut, LeftOut{Name: name, Setting: s})
+		h.file.LeftOut = append(h.file.LeftOut, LeftOut{Section: section, Name: name, Setting: s})
+	}
+}
+
+// leaveFiles notes the uploaded files a text of the thing shows: a file of
+// settings has none of them.
+func (h *snapshot) leaveFiles(section, name, text string) {
+	var found []string
+	for _, prefix := range []string{paths.PublicFilesURL(), paths.PrivateFilesURL} {
+		re := regexp.MustCompile(regexp.QuoteMeta(prefix) + `[^\s"'()<>,?#&]+`)
+		for _, address := range re.FindAllString(text, -1) {
+			if !slices.Contains(found, address) {
+				found = append(found, address)
+			}
+		}
+	}
+	if len(found) > 0 {
+		h.leaveOut(section, name, "the files its text shows, bring them apart: "+strings.Join(found, ", "))
 	}
 }
