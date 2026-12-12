@@ -14,6 +14,8 @@ import (
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 	"github.com/kosatka-cms/kosatka/internal/transfer"
 )
@@ -21,7 +23,7 @@ import (
 // TestSettingsCommands - "app settings": a demo site's settings written to
 // a file, the file compared with a bare site - nothing changes - and applied
 // to it: the site has the same, what it was is saved, its admin shows the
-// new content type.
+// new content type. What shows content waits for that content.
 func TestSettingsCommands(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, demo testdb.DB) {
 		bare := demo.Another(t)
@@ -65,8 +67,11 @@ func TestSettingsCommands(t *testing.T) {
 			t.Errorf("a file written over: exit %d, %v", code, err)
 		}
 
+		has(t, run(t, bare, 1, "import", file), "! menu link main: About", `no content at the address "page/about": bring it first`, "! block placement kosatka: plugin poll")
+		copyContent(t, database.ClientFor(demo.DB), database.ClientFor(bare.DB), "page", "poll", "form")
 		out := run(t, bare, 0, "import", file)
-		has(t, out, "+ vocabulary ", "+ term ", "Nothing is changed yet")
+		has(t, out, "+ vocabulary ", "+ term ", "~ view display frontpage", "+ view display popular", "+ menu footer", "+ menu link main: About",
+			"+ block placement kosatka: plugin poll", "Nothing is changed yet")
 		if again := run(t, bare, 0, "import", file); again != out {
 			t.Errorf("comparing changed the site:\n%s", again)
 		}
@@ -116,6 +121,27 @@ func TestSettingsCommands(t *testing.T) {
 			}
 		}
 	})
+}
+
+// copyContent brings the content of the types to another site, its address
+// and title alone, under other IDs.
+func copyContent(t *testing.T, from, to *generated.Client, types ...string) {
+	t.Helper()
+	ctx := context.Background()
+	author, err := to.User.Query().FirstID(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes, err := from.Node.Query().Where(node.TypeIn(types...)).Order(generated.Desc(node.FieldID)).All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range nodes {
+		if err := to.Node.Create().SetType(n.Type).SetTitle(n.Title).SetSlug(n.Slug).SetStatus(n.Status).SetCreatedBy(author).
+			SetCreatedAt(n.CreatedAt).SetUpdatedAt(n.UpdatedAt).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 // TestSettingsFlags - no file, an unknown flag: the usage, no run.

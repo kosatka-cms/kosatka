@@ -268,8 +268,9 @@ app settings import [-apply] [-only <sections>] [-user <name>] <file>
 ```
 
 Moves the site's settings - date formats, image styles, text formats,
-vocabularies, content types with their fields - to another site as a YAML
-file that names everything by its machine name. See [Moving settings
+vocabularies, content types with their fields, Views, menus, blocks, the
+front page's list - to another site as a YAML file that names everything
+by its machine name. See [Moving settings
 between sites](../guides/settings-transfer.md).
 
 | Command | What it does |
@@ -279,7 +280,8 @@ between sites](../guides/settings-transfer.md).
 
 - `-only` - the sections to write or to take, comma-separated:
   `date_formats`, `image_styles`, `text_formats`, `vocabularies`,
-  `content_types` (default: all).
+  `content_types`, `views`, `menus`, `blocks`, `front_page` (default:
+  all).
 - `-terms` - the vocabularies, by slug, whose terms go into the file;
   `all` - every one's (default: none).
 - `-apply` - make the changes, in one transaction, nothing deleted. The

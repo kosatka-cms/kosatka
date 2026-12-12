@@ -1075,7 +1075,7 @@ func (s *CacheService) updateTimeout() time.Duration {
 // of another type, disabled, or hanging on the viewed content
 // (contextual filters) - nothing.
 func (s *CacheService) ViewEmbed() EmbedKind {
-	return EmbedKind{Name: "view", Label: i18n.N("List (View)"), Search: s.searchViewEmbeds, Describe: s.describeViewEmbed, Render: func(ctx context.Context, name string) (template.HTML, error) {
+	return EmbedKind{Name: EmbedView, Label: i18n.N("List (View)"), Search: s.searchViewEmbeds, Describe: s.describeViewEmbed, Render: func(ctx context.Context, name string) (template.HTML, error) {
 		if s.viewService == nil || s.templateService == nil {
 			return "", nil
 		}

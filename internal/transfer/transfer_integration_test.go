@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -18,11 +19,13 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
+	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
-// testSite - a site of the core alone: its formats and roles, those given
-// added in their order, one account.
+// testSite - a site of the core alone on the tests' theme: its formats and
+// roles, those given added in their order, one account, one page at
+// club/about.
 type testSite struct {
 	*Site
 	t      *testing.T
@@ -36,6 +39,12 @@ func newTestSite(t *testing.T, db testdb.DB, roles ...string) *testSite {
 		database.SetDialect(dialect.Postgres)
 		t.Cleanup(func() { database.SetDialect(dialect.MySQL) })
 	}
+	dir, err := filepath.Abs("../../testdata/themes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths.SetThemesDir(dir)
+	t.Cleanup(func() { paths.SetThemesDir("") })
 	ctx := context.Background()
 	if _, err := (migrations.Runner{DB: db.DB, Dialect: db.Dialect}).Install(ctx, migrations.CoreSet); err != nil {
 		t.Fatal(err)
@@ -54,6 +63,10 @@ func newTestSite(t *testing.T, db testdb.DB, roles ...string) *testSite {
 	u, err := client.User.Create().SetUsername("ada").SetSlug("ada").SetEmail("ada@example.com").SetPasswordHash("-").SetRoleID(role.ID).
 		SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Node.Create().SetType("page").SetTitle("About").SetSlug("club/about").SetStatus(1).SetCreatedBy(u.ID).
+		SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
 	return &testSite{Site: New(db.DB, client, slog.New(slog.DiscardHandler)), t: t, client: client, opts: Options{User: u.ID}}

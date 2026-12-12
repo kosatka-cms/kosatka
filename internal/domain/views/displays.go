@@ -2,6 +2,7 @@ package views
 
 import (
 	"context"
+	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -38,9 +39,42 @@ func (s *DefaultService) EffectiveSettings(ctx context.Context, display entity.V
 	return display.WithSettingsOf(*def), nil
 }
 
-// CloneDisplay - the only way a View container is created. If source
-// has no group yet: create a View and a Default seeded with source's
-// config and rows, then mark source fully overridden (it keeps its own
+// defaultSuffix - what a View's Default display is labelled with after the
+// View's label.
+const defaultSuffix = " - Default"
+
+// DefaultLabel - the label of the Default display of a View labelled label;
+// GroupLabel - the View's, of its Default's.
+func DefaultLabel(label string) string { return label + defaultSuffix }
+
+// GroupLabel - see DefaultLabel.
+func GroupLabel(defaultLabel string) string { return strings.TrimSuffix(defaultLabel, defaultSuffix) }
+
+// CreateGroup - see Service.CreateGroup.
+func (s *DefaultService) CreateGroup(ctx context.Context, label string, seed entity.ViewDisplayDef) (*entity.ViewDisplayDef, error) {
+	group, err := s.createViewContainer(ctx, entity.View{Label: label, CreatedBy: seed.CreatedBy})
+	if err != nil {
+		return nil, err
+	}
+	urlPath, err := s.uniqueViewSlug(ctx, "__default__/"+seed.MachineName, s.urlPathTakenAny)
+	if err != nil {
+		return nil, err
+	}
+	return s.createDisplay(ctx, entity.ViewDisplayDef{
+		ViewID:      &group.ID,
+		IsDefault:   true,
+		Label:       DefaultLabel(label),
+		URLPath:     urlPath,
+		BaseEntity:  seed.BaseEntity,
+		DisplayType: seed.DisplayType,
+		Status:      0,
+		CreatedBy:   seed.CreatedBy,
+	}.WithSettingsOf(seed))
+}
+
+// CloneDisplay copies a display beside it. If source has no group yet:
+// create a View and a Default seeded with source's config and rows
+// (CreateGroup), then mark source fully overridden (it keeps its own
 // rows, so its output is unchanged). Then a new sibling is created and
 // returned.
 func (s *DefaultService) CloneDisplay(ctx context.Context, sourceDisplayID int, createdBy int) (*entity.ViewDisplayDef, error) {
@@ -50,28 +84,9 @@ func (s *DefaultService) CloneDisplay(ctx context.Context, sourceDisplayID int, 
 	}
 
 	if source.ViewID == nil {
-		group, err := s.createViewContainer(ctx, entity.View{
-			Label:     source.Label,
-			CreatedBy: createdBy,
-		})
-		if err != nil {
-			return nil, err
-		}
-
-		defURLPath, err := s.uniqueViewSlug(ctx, "__default__/"+source.MachineName, s.urlPathTakenAny)
-		if err != nil {
-			return nil, err
-		}
-		def, err := s.createDisplay(ctx, entity.ViewDisplayDef{
-			ViewID:      &group.ID,
-			IsDefault:   true,
-			Label:       source.Label + " - Default",
-			URLPath:     defURLPath,
-			BaseEntity:  source.BaseEntity,
-			DisplayType: source.DisplayType,
-			Status:      0,
-			CreatedBy:   createdBy,
-		}.WithSettingsOf(*source))
+		seed := *source
+		seed.CreatedBy = createdBy
+		def, err := s.CreateGroup(ctx, source.Label, seed)
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +101,7 @@ func (s *DefaultService) CloneDisplay(ctx context.Context, sourceDisplayID int, 
 			return nil, err
 		}
 
-		source.ViewID = &group.ID
+		source.ViewID = def.ViewID
 		source.OverrideSettings, source.OverrideFilters, source.OverrideSort, source.OverrideFields = true, true, true, true
 		updatedSource, err := s.repository.UpdateView(ctx, *source)
 		if err != nil {

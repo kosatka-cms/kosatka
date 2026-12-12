@@ -182,7 +182,7 @@ func TestNewPagePathOwner(t *testing.T) {
 
 func TestCheckURLArgument(t *testing.T) {
 	for path, ok := range map[string]bool{"post": true, "posts/%": true, "%/post": true, "posts/%/%": false, "posts/a%": false} {
-		if err := checkURLArgument(path); (err == nil) != ok {
+		if err := CheckURLArgument(path); (err == nil) != ok {
 			t.Errorf("%q: %v", path, err)
 		}
 	}

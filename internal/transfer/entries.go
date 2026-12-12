@@ -2,6 +2,7 @@ package transfer
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -12,7 +13,7 @@ import (
 
 // Kind - what a setting is of: a section's things, and the things inside
 // them compared on their own - a vocabulary's terms, the content types'
-// fields and a type's place for them.
+// fields and a type's place for them, a menu's links, a block's places.
 type Kind string
 
 // The kinds, in the order they are applied and shown.
@@ -25,6 +26,13 @@ const (
 	KindContentType Kind = "content type"
 	KindField       Kind = "field"
 	KindTypeField   Kind = "type's field"
+	KindView        Kind = "view"
+	KindDisplay     Kind = "view display"
+	KindMenu        Kind = "menu"
+	KindMenuLink    Kind = "menu link"
+	KindBlock       Kind = "block"
+	KindPlacement   Kind = "block placement"
+	KindFrontPage   Kind = "front page"
 )
 
 // section - the file's section the kind belongs to.
@@ -38,8 +46,21 @@ func (k Kind) section() string {
 		return SectionTextFormats
 	case KindVocabulary, KindTerm:
 		return SectionVocabularies
+	case KindView, KindDisplay:
+		return SectionViews
+	case KindMenu, KindMenuLink:
+		return SectionMenus
+	case KindBlock, KindPlacement:
+		return SectionBlocks
+	case KindFrontPage:
+		return SectionFrontPage
 	}
 	return SectionContentTypes
+}
+
+// labelled - the kind's things have a label, and need it.
+func (k Kind) labelled() bool {
+	return k != KindField && k != KindPlacement && k != KindFrontPage
 }
 
 // entryKey - a thing's kind and name, unique in a file.
@@ -54,7 +75,8 @@ type entry struct {
 	entryKey
 	label string
 	value any
-	// owner - a term's vocabulary, a type's field's content type.
+	// owner - a term's vocabulary, a type's field's content type, a
+	// display's View, a link's menu, a placement's theme.
 	owner string
 }
 
@@ -68,12 +90,12 @@ func (f *File) entries() []entry {
 	var out []entry
 	add := func(k Kind, owner, name, label string, value any) {
 		e := entry{entryKey: entryKey{kind: k, name: name}, label: label, value: value, owner: owner}
-		if owner != "" && name != "" {
-			if k == KindTerm {
-				e.name = termName(owner, name)
-			} else {
-				e.name = typeFieldName(owner, name)
-			}
+		switch {
+		case name == "":
+		case k == KindTerm:
+			e.name = termName(owner, name)
+		case k == KindTypeField:
+			e.name = typeFieldName(owner, name)
 		}
 		out = append(out, e)
 	}
@@ -112,8 +134,39 @@ func (f *File) entries() []entry {
 			add(KindTypeField, t.Name, t.Fields[j].Field, t.Fields[j].Label, &t.Fields[j])
 		}
 	}
+	for i := range f.Views {
+		v := &f.Views[i]
+		add(KindView, "", v.Name, v.Label, v)
+	}
+	for i := range f.ViewDisplays {
+		v := &f.ViewDisplays[i]
+		add(KindDisplay, v.View, v.Name, v.Label, v)
+	}
+	for i := range f.Menus {
+		m := &f.Menus[i]
+		add(KindMenu, "", m.Name, m.Label, m)
+	}
+	for i := range f.Menus {
+		for _, l := range f.Menus[i].allLinks() {
+			add(KindMenuLink, f.Menus[i].Name, l.key, l.Title, l)
+		}
+	}
+	for i := range f.Blocks {
+		b := &f.Blocks[i]
+		add(KindBlock, "", b.Name, b.Title, b)
+	}
+	for i := range f.BlockPlacements {
+		p := &f.BlockPlacements[i]
+		add(KindPlacement, p.Theme, p.key, p.Title, p)
+	}
+	if f.FrontPage != nil {
+		add(KindFrontPage, "", frontPageName, "", f.FrontPage)
+	}
 	return out
 }
+
+// frontPageName - the name of the only front page.
+const frontPageName = "view"
 
 // Difference - a setting that differs: its key ("settings.max_len"), the
 // value here and in the file ("" - none).
@@ -147,13 +200,83 @@ func tree(v any) (map[string]any, error) {
 	if err := yaml.Unmarshal(data, &out); err != nil {
 		return nil, err
 	}
-	switch v.(type) {
+	switch v := v.(type) {
 	case *Vocabulary:
 		delete(out, "terms")
 	case *ContentType:
 		delete(out, "fields")
+	case *View:
+		// The name is the site's own.
+		delete(out, "name")
+		keyRows(out, v.ViewConfig)
+	case *ViewDisplay:
+		delete(out, "unpublished")
+		keyRows(out, v.ViewConfig)
+	case *Menu:
+		delete(out, "links")
+	case *MenuLink:
+		delete(out, "links")
+		if v.parent != "" {
+			out["below"] = v.parent
+		}
 	}
 	return out, nil
+}
+
+// rowList - a View's filters, sorts or fields to compare one by one: order
+// - what they are by, rows - the rest of them.
+type rowList struct {
+	order []string
+	rows  map[string]any
+}
+
+// keyRows replaces the lists of a View's rows in its tree by rowLists.
+func keyRows(out map[string]any, c ViewConfig) {
+	list := func(key string, n int, target func(i int) string) {
+		l := rowList{rows: map[string]any{}}
+		rows, _ := out[key].([]any)
+		for i := range n {
+			name := freeKey(target(i), func(k string) bool { _, ok := l.rows[k]; return ok })
+			l.order = append(l.order, name)
+			l.rows[name] = rows[i]
+		}
+		out[key] = l
+	}
+	list("filters", len(c.Filters), func(i int) string { return c.Filters[i].target() })
+	list("sorts", len(c.Sorts), func(i int) string { return c.Sorts[i].target() })
+	list("fields", len(c.Fields), func(i int) string { return c.Fields[i].target() })
+}
+
+// diffRows - how the rows of file differ from those here: a row one of them
+// hasn't is told whole, another order of those both have once.
+func diffRows(prefix string, here, file rowList) []Difference {
+	var out []Difference
+	common := func(l, other rowList) []any {
+		var names []any
+		for _, n := range l.order {
+			if _, ok := other.rows[n]; ok {
+				names = append(names, n)
+			}
+		}
+		return names
+	}
+	for _, n := range slices.Sorted(maps.Keys(here.rows)) {
+		a, _ := here.rows[n].(map[string]any)
+		if b, ok := file.rows[n].(map[string]any); ok {
+			out = append(out, diffTrees(prefix+n+".", a, b)...)
+		} else {
+			out = append(out, Difference{Key: prefix + n, Here: shown(a)})
+		}
+	}
+	for _, n := range file.order {
+		if _, ok := here.rows[n]; !ok {
+			out = append(out, Difference{Key: prefix + n, File: shown(file.rows[n])})
+		}
+	}
+	if a, b := common(here, file), common(file, here); !slices.Equal(a, b) {
+		out = append(out, Difference{Key: prefix + "order", Here: shown(a), File: shown(b)})
+	}
+	return out
 }
 
 // diffTrees - the keys of here and file whose values differ, sorted; a
@@ -172,6 +295,11 @@ func diffTrees(prefix string, here, file map[string]any) []Difference {
 	var out []Difference
 	for _, k := range keys {
 		a, b := here[k], file[k]
+		if ar, ok := a.(rowList); ok {
+			br, _ := b.(rowList)
+			out = append(out, diffRows(prefix+k+".", ar, br)...)
+			continue
+		}
 		am, aMap := a.(map[string]any)
 		bm, bMap := b.(map[string]any)
 		switch {

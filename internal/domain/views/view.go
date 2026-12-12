@@ -204,8 +204,19 @@ type Service interface {
 	EffectiveFieldsByView(ctx context.Context, display entity.ViewDisplayDef) (entity.ViewFieldDefs, error)
 	EffectiveSettings(ctx context.Context, display entity.ViewDisplayDef) (entity.ViewDisplayDef, error)
 
-	// CloneDisplay - the only way a View container is created: if source
-	// has no group yet, creates one plus a Default seeded with source's
+	// CreateGroup creates a View labelled label and its Default display,
+	// which it returns, with seed's base entity, type, settings and author,
+	// and without filters, sorts and fields (SetRows); seed's machine name
+	// tells its place from others'.
+	CreateGroup(ctx context.Context, label string, seed entity.ViewDisplayDef) (*entity.ViewDisplayDef, error)
+
+	// SetRows replaces the display's own filters, sort criteria and fields,
+	// in their order, each checked as when created; a row by a module's
+	// criterion unknown here (the module off) is taken as it is.
+	SetRows(ctx context.Context, displayID int, filters entity.ViewFilterDefs, sorts entity.ViewSortDefs, fields entity.ViewFieldDefs) error
+
+	// CloneDisplay copies a display beside it: if source has no group yet,
+	// creates one (CreateGroup) plus its Default seeded with source's
 	// config. Returns a sibling copying source's current per-section state;
 	// AddDisplay is the blank-slate counterpart.
 	CloneDisplay(ctx context.Context, sourceDisplayID int, createdBy int) (*entity.ViewDisplayDef, error)
@@ -379,7 +390,7 @@ func (s *DefaultService) CreateView(ctx context.Context, v entity.ViewDisplayDef
 	// whatever the caller passed.
 	if !v.DisplayType.HasURL() {
 		v.URLPath = ""
-	} else if err := checkURLArgument(v.URLPath); err != nil {
+	} else if err := CheckURLArgument(v.URLPath); err != nil {
 		return nil, err
 	} else if err := s.checkPathOwner(ctx, v); err != nil {
 		return nil, err
@@ -409,7 +420,7 @@ func (s *DefaultService) UpdateView(ctx context.Context, v entity.ViewDisplayDef
 	if !v.DisplayType.HasURL() {
 		v.URLPath = ""
 	} else {
-		if err := checkURLArgument(v.URLPath); err != nil {
+		if err := CheckURLArgument(v.URLPath); err != nil {
 			return nil, err
 		}
 		existing, err := s.repository.ViewByURLPath(ctx, v.URLPath)
@@ -424,7 +435,7 @@ func (s *DefaultService) UpdateView(ctx context.Context, v entity.ViewDisplayDef
 		return nil, err
 	}
 	v.ThemeTemplate = strings.ToLower(strings.TrimSpace(v.ThemeTemplate))
-	if v.ThemeTemplate != "" && !themeTemplateRe.MatchString(v.ThemeTemplate) {
+	if !ValidThemeTemplate(v.ThemeTemplate) {
 		return nil, ErrThemeTemplateInvalid
 	}
 	if err := s.resolveGlossaryTarget(ctx, v); err != nil {
@@ -475,8 +486,8 @@ func (s *DefaultService) UpdateView(ctx context.Context, v entity.ViewDisplayDef
 	return updated, nil
 }
 
-// checkURLArgument - at most one "%" in a URLPath, as a whole segment.
-func checkURLArgument(urlPath string) error {
+// CheckURLArgument - at most one "%" in a URLPath, as a whole segment.
+func CheckURLArgument(urlPath string) error {
 	if !strings.Contains(urlPath, entity.ViewURLArgument) {
 		return nil
 	}
@@ -500,6 +511,17 @@ var profileTabPathRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 // a template name suffix).
 var themeTemplateRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_]*$`)
 
+// ValidThemeTemplate - name may be a display's ThemeTemplate: "" - none.
+func ValidThemeTemplate(name string) bool {
+	return name == "" || themeTemplateRe.MatchString(name)
+}
+
+// ValidProfileTabPath - path may be a profile tab's: one segment, not one
+// of the profile's own (entity.ProfileTabPathReserved).
+func ValidProfileTabPath(path string) bool {
+	return profileTabPathRe.MatchString(path) && !entity.ProfileTabPathReserved(path)
+}
+
 // checkProfileTab validates a user_tab display's path segment (other
 // display types keep no tab path) and defaults its access.
 func (s *DefaultService) checkProfileTab(ctx context.Context, v *entity.ViewDisplayDef) error {
@@ -508,7 +530,7 @@ func (s *DefaultService) checkProfileTab(ctx context.Context, v *entity.ViewDisp
 		return nil
 	}
 	v.ProfileTabPath = strings.ToLower(strings.Trim(strings.TrimSpace(v.ProfileTabPath), "/"))
-	if !profileTabPathRe.MatchString(v.ProfileTabPath) || entity.ProfileTabPathReserved(v.ProfileTabPath) {
+	if !ValidProfileTabPath(v.ProfileTabPath) {
 		return ErrProfileTabPathInvalid
 	}
 	if v.ProfileTabAccess != entity.ViewProfileTabAccessOwner {

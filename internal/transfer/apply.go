@@ -20,7 +20,7 @@ func (s *Site) Apply(ctx context.Context, f *File, opts Options) (*Plan, error) 
 			return err
 		}
 		plan = c.plan
-		w := &writer{comparison: c, user: opts.User}
+		w := &writer{comparison: c, user: opts.User, publish: map[string]bool{}}
 		return w.write(ctx)
 	})
 	if err != nil {
@@ -46,6 +46,8 @@ func (p *Plan) ImageStyles() []string {
 type writer struct {
 	*comparison
 	user int
+	// publish - the view displays to publish once everything is written.
+	publish map[string]bool
 }
 
 // write makes the plan's changes: the content types before the fields that
@@ -79,6 +81,13 @@ func (w *writer) write(ctx context.Context) error {
 		{KindTypeField, w.createTypeField},
 		{KindTypeField, w.saveTypeField},
 		{KindContentType, w.saveContentType},
+		{KindView, w.saveView},
+		{KindDisplay, w.saveDisplay},
+		{KindMenu, w.saveMenu},
+		{KindMenuLink, w.saveMenuLink},
+		{KindBlock, w.saveBlock},
+		{KindPlacement, w.savePlacement},
+		{KindFrontPage, w.saveFrontPage},
 	}
 	for _, step := range steps {
 		for _, e := range w.entries {
@@ -90,7 +99,7 @@ func (w *writer) write(ctx context.Context) error {
 			}
 		}
 	}
-	return nil
+	return w.publishDisplays(ctx)
 }
 
 func (w *writer) saveDateFormat(ctx context.Context, e entry) error {

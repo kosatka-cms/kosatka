@@ -1,12 +1,12 @@
 ---
 title: Moving settings between sites
-description: Set content types, fields, vocabularies, text formats and image styles up on a test site and move them to the live one as a file - what goes into it, what is compared, what is never touched.
+description: Set content types, Views, menus and blocks up on a test site and move them to the live one as a file - what goes into it, what is compared, what is never touched.
 sidebar:
   order: 23
 ---
 
-A change to how a site is built - a new content type, a field, an image
-style - is easier to try on a copy than on the live site. Its settings
+A change to how a site is built - a new content type, a View, a menu, a
+sidebar - is easier to try on a copy than on the live site. Its settings
 then move to the live site as a file: export them from one, look at what
 they would change on the other, apply.
 
@@ -22,14 +22,18 @@ Its flags are in [the reference](../reference/cli.md#app-settings).
 | `text_formats` | the text formats: allowed tags, the editor, uploads, filters |
 | `vocabularies` | the [vocabularies](./taxonomy.md), and the terms of those you name |
 | `content_types` | the [content types and field sets](./content-types.md), their fields, the form's and the page's settings |
+| `views` | the [Views](./views.md): every display with its filters, sorts and fields, and what the displays of one View share |
+| `menus` | the [menus](./menus.md) and their links |
+| `blocks` | the [blocks](./blocks.md) with a text of their own, and the places of every block in the themes' regions: who sees it and on which pages |
+| `front_page` | which View the front page lists |
 
-Views, menus, blocks, roles and the modules' settings are not in a file
-yet: set them up on each site.
+Roles, the search, SEO and breadcrumb settings and the modules' settings
+are not in a file yet: set them up on each site.
 
 A file never has content, accounts, passwords and keys, or what is the
-site's own: its address, name, logo and mail. A field's default picture
-is a file, so it stays too: the export tells about each, and you upload
-it on the other site by hand.
+site's own: its address, name, logo and mail. Files stay too - a field's
+default picture, the pictures a block's text shows: the export tells
+about each, and you upload it on the other site by hand.
 
 ## Moving the settings
 
@@ -64,7 +68,13 @@ it on the other site by hand.
          can't be applied: the field here is of another type: text, not number
      + type's field article.field_tags (Tags)
      = content type event (Event)
-   + to add: 2, ~ to change: 1, ! can't be applied: 1, = only on this site, stays: 1
+   views
+     ~ view display latest (Latest articles)
+         fields.field_tags: none -> {field: "field_tags", tags: "badges"}
+         settings.page_size: 10 -> 12
+   menus
+     + menu link main: News / Reviews (Reviews)
+   + to add: 3, ~ to change: 2, ! can't be applied: 1, = only on this site, stays: 1
    ```
 
 3. Apply:
@@ -81,7 +91,8 @@ it on the other site by hand.
    permissions](./users-and-permissions.md)).
 
 To move a part, give `-only` with the sections, on the export or on the
-import: `-only image_styles,text_formats`.
+import: `-only image_styles,text_formats`. Better on the import: a full
+file tells more about what its parts refer to.
 
 Run it again and it finds nothing to change. The order of work is the
 same the next time: change the test site, export, compare, apply.
@@ -98,20 +109,50 @@ same the next time: change the test site, export, compare, apply.
 - **What can't be applied is skipped with what needs it**, and the rest
   goes. The reason is under each `!`, and the command exits with code 1.
 
+## What is the same on both sites
+
 A thing is the same on both sites when its machine name is the same (a
 vocabulary's and a term's - the slug). Give a new machine name on one
 site, and the other gets a new thing beside the old one.
 
-What can't be applied, most often:
+Some things have no name that lasts:
+
+- **A View's display** is called `view_12`, by its number, until you name
+  it in its settings, and the number is another on every site. Such a
+  display is found by its address, else by its label and type when only
+  one has them. It keeps its name on the other site; a new one is named
+  by its label. Menus, blocks and texts in the file that refer to it
+  follow. Name the displays you move often: then nothing is guessed.
+- **A menu's link** is found by where it leads or by its title in the same
+  place of the menu, or by both elsewhere in it. So a link can change its
+  title, its target or its place.
+- **A block's place** is found by its theme and what is placed there.
+
+The Views applied are published at once: visitors see them as they are in
+the file, changes not published yet included. The comparison tells where
+there are such.
+
+## What can't be applied
+
+Most often:
 
 - a field of the same name and another type;
 - a field with several values made single while content has several;
 - a vocabulary, a text format, a role or a field set that neither the
-  site nor the file has - export its section too, or add the role.
+  site nor the file has - export its section too, or add the role;
+- a menu's link to a content item, or a block that shows one (a poll, a
+  form), when the other site has nothing at that address - bring the
+  content first, then apply the file again;
+- a View's filter by a term the other site hasn't - export the terms of
+  its vocabulary (`-terms`) - or by an author with no account there;
+- a View's page whose address is taken there.
+
+The places of blocks in a theme the other site hasn't are passed over,
+and the comparison names the theme.
 
 A `note:` under a change tells what to know before applying: options of
 a list that go, who may view a type's content, a text format that keeps
-scripts, files that become public.
+scripts, files that become public, a block other people will see.
 
 ## Before you apply a file
 

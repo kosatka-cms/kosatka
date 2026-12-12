@@ -18,18 +18,21 @@ var machineName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // its pictures' addresses) and a vocabulary's.
 var handle = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
+// badName - a machine name that isn't one.
+const badName = "the name: lowercase Latin letters, digits and _, starting with a letter"
+
 // problems - why the thing can't be applied; none - it can. An error - the
 // site couldn't be read.
 func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 	p := &problemList{}
-	if e.label == "" && e.kind != KindField {
+	if e.label == "" && e.kind.labelled() {
 		p.add("no label")
 	}
 	isNew := !c.here.has(e.kind, e.name)
 	switch v := e.value.(type) {
 	case *DateFormat:
 		if isNew && !machineName.MatchString(v.Name) {
-			p.add("the name: lowercase Latin letters, digits and _, starting with a letter")
+			p.add(badName)
 		}
 		if v.Pattern == "" {
 			p.add("no pattern")
@@ -38,7 +41,7 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 		c.checkImageStyle(p, v, isNew)
 	case *TextFormat:
 		if isNew && !machineName.MatchString(v.Name) {
-			p.add("the name: lowercase Latin letters, digits and _, starting with a letter")
+			p.add(badName)
 		}
 		if v.MaxFileSize < 0 {
 			p.add("max_file_size: not negative")
@@ -57,6 +60,22 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 		}
 	case *TypeField:
 		c.checkTypeField(p, e.owner, v)
+	case *View:
+		return p.list, c.checkView(ctx, p, v, isNew)
+	case *ViewDisplay:
+		return p.list, c.checkViewDisplay(ctx, p, v, isNew)
+	case *Menu:
+		c.checkMenu(p, v, isNew)
+	case *MenuLink:
+		return p.list, c.checkMenuLink(ctx, p, e.owner, v)
+	case *Block:
+		c.checkBlock(p, v, isNew)
+	case *BlockPlacement:
+		return p.list, c.checkPlacement(ctx, p, v)
+	case *FrontPage:
+		if v.View != "" {
+			c.checkDisplay(p, v.View, "")
+		}
 	}
 	return p.list, nil
 }
@@ -143,7 +162,7 @@ func (c *comparison) checkContentType(p *problemList, v *ContentType, isNew bool
 	if isNew {
 		switch {
 		case !machineName.MatchString(v.Name):
-			p.add("the name: lowercase Latin letters, digits and _, starting with a letter")
+			p.add(badName)
 		case slices.Contains(entity.ReservedContentTypeMachineNames(), v.Name):
 			p.add("a module of this site has a type of this name")
 		}
@@ -217,7 +236,7 @@ func (c *comparison) checkField(ctx context.Context, p *problemList, v *Field, i
 	multiple, _ := v.Settings["multiple"].(bool)
 	if isNew {
 		if !machineName.MatchString(v.Name) {
-			p.add("the name: lowercase Latin letters, digits and _, starting with a letter")
+			p.add(badName)
 		}
 		if !c.taken(v.Name) {
 			p.add("no content type takes it")

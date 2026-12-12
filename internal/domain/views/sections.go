@@ -2,6 +2,7 @@ package views
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 )
@@ -99,6 +100,53 @@ func deleteRows[S ~[]T, T any](ctx context.Context, sec section[S, T], displayID
 		}
 	}
 	return nil
+}
+
+// SetRows - see Service.SetRows.
+func (s *DefaultService) SetRows(ctx context.Context, displayID int, filters entity.ViewFilterDefs, sorts entity.ViewSortDefs, fields entity.ViewFieldDefs) error {
+	return s.uow.Do(ctx, func(ctx context.Context) error {
+		if err := deleteRows(ctx, s.filters(), displayID); err != nil {
+			return err
+		}
+		if err := deleteRows(ctx, s.sorts(), displayID); err != nil {
+			return err
+		}
+		if err := deleteRows(ctx, s.fields(), displayID); err != nil {
+			return err
+		}
+		// The admin's lists number their rows 10 apart.
+		for i, f := range filters {
+			f.ID, f.ViewDisplayID, f.SortOrder = 0, displayID, i*10
+			create := s.CreateFilter
+			if _, on := ModuleFilter(string(f.BuiltinField)); !on && IsModuleKey(string(f.BuiltinField)) {
+				create = s.repository.CreateFilter
+			}
+			if _, err := create(ctx, f); err != nil {
+				return fmt.Errorf("filter %d: %w", i+1, err)
+			}
+		}
+		for i, sd := range sorts {
+			sd.ID, sd.ViewDisplayID, sd.SortOrder = 0, displayID, i*10
+			create := s.CreateSort
+			if _, on := ModuleSort(string(sd.BuiltinField)); !on && IsModuleKey(string(sd.BuiltinField)) {
+				create = s.repository.CreateSort
+			}
+			if _, err := create(ctx, sd); err != nil {
+				return fmt.Errorf("sort %d: %w", i+1, err)
+			}
+		}
+		for i, f := range fields {
+			f.ID, f.ViewDisplayID, f.SortOrder = 0, displayID, i*10
+			create := s.CreateViewField
+			if _, on := ModuleField(string(f.BuiltinField)); !on && IsModuleKey(string(f.BuiltinField)) {
+				create = s.repository.CreateViewField
+			}
+			if _, err := create(ctx, f); err != nil {
+				return fmt.Errorf("field %d: %w", i+1, err)
+			}
+		}
+		return nil
+	})
 }
 
 // overrideRows forks the section of display displayID: its effective
