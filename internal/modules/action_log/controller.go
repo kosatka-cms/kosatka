@@ -46,12 +46,29 @@ func (c *Controller) allowed(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// row - an entry as the log shows it.
+// row - an entry as the log and the Overview's block show it: the action
+// as named and its tone, what the object is (kindLabel).
 type row struct {
 	Entry
 	Action string
 	Tone   string
 	Kind   string
+}
+
+// rowsOf - entries as shown; types - the content types' labels.
+func rowsOf(ctx context.Context, entries []Entry, types modulekit.ContentTypeService) []row {
+	var typeLabels map[string]string
+	if types != nil {
+		typeLabels = types.NodeTypeLabels(ctx)
+	}
+	rows := make([]row, len(entries))
+	for i, e := range entries {
+		rows[i] = row{Entry: e, Action: e.Type, Kind: kindLabel(ctx, e.Object, typeLabels)}
+		if t, ok := modulekit.ActionTypeOf(e.Type); ok {
+			rows[i].Action, rows[i].Tone = i18n.T(ctx, t.Label), t.Tone
+		}
+	}
+	return rows
 }
 
 // groupChoice - a group on the filter and the settings page.
@@ -101,21 +118,10 @@ func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 		c.RenderLoadFailure(w, r, err, "listing the action log")
 		return
 	}
-	rows := make([]row, len(entries))
-	var typeLabels map[string]string
-	if c.types != nil {
-		typeLabels = c.types.NodeTypeLabels(ctx)
-	}
-	for i, e := range entries {
-		rows[i] = row{Entry: e, Action: e.Type, Kind: c.kindLabel(ctx, e.Object, typeLabels)}
-		if t, ok := modulekit.ActionTypeOf(e.Type); ok {
-			rows[i].Action, rows[i].Tone = i18n.T(ctx, t.Label), t.Tone
-		}
-	}
 	data := c.AdminPageData(r)
 	data["title"] = i18n.T(ctx, "Action log")
 	data["pageSEO"] = modulekit.PageSEO{Title: i18n.T(ctx, "@title - Admin panel", "@title", data["title"])}
-	data["rows"] = rows
+	data["rows"] = rowsOf(ctx, entries, c.types)
 	data["total"] = total
 	data["filter"] = f
 	data["fromValue"], data["toValue"] = q.Get("from"), q.Get("to")
@@ -128,7 +134,7 @@ func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 // kindLabel - what the object is, as shown: a content's type by its label
 // (typeLabels - the site's and the modules' types; a type gone since - its
 // machine name), the core's kind; "" - a module's own kind.
-func (c *Controller) kindLabel(ctx context.Context, o modulekit.ActionObject, typeLabels map[string]string) string {
+func kindLabel(ctx context.Context, o modulekit.ActionObject, typeLabels map[string]string) string {
 	if o.Kind == "node" && o.Subtype != "" {
 		if l, ok := typeLabels[o.Subtype]; ok {
 			return l

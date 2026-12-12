@@ -69,7 +69,8 @@ name, or its ID) and the dates (*From*, *To*).
 - **What changed** opens a table of the fields, what was and what is.
 
 The admin's Overview (`/admin`) shows the log's five newest entries
-under *Recent actions*, to those who may see the log.
+under *Recent actions* - the action, the object and what it is (its
+content type), who and when - to those who may see the log.
 
 Two links lead to a filtered log: a content item's form has an *Action
 log* line in its side column (how many entries there are about it), and
