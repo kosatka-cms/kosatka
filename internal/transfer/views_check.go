@@ -494,6 +494,10 @@ func (c *comparison) knownType(t string) bool {
 	return c.available(KindContentType, t) || entity.ModuleNodeTypeLabels()[t] != ""
 }
 
+// hasPages - content of the type t is on the site, or will be: a page of its
+// own, not a field set.
+func (c *comparison) hasPages(t string) bool { return c.knownType(t) && !c.isFieldSet(t) }
+
 // displayWarnings - what to know before saving the display v over was (nil
 // - none).
 func (c *comparison) displayWarnings(was, v *ViewDisplay) []string {

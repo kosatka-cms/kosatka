@@ -53,6 +53,13 @@ type Plan struct {
 	// MissingThemes - the themes with blocks in the file that aren't on
 	// the site: their blocks' places are passed over.
 	MissingThemes []string
+	// MissingPermissions - those of the file's roles that aren't here: of a
+	// module that isn't on, of a content type that isn't here. They are
+	// passed over.
+	MissingPermissions []string
+	// RolesLeft - the file has the roles and they weren't compared: they
+	// are, and are applied, only when named (Options.Sections).
+	RolesLeft bool
 	// LeftOut - File.LeftOut.
 	LeftOut []LeftOut
 }
@@ -77,7 +84,8 @@ func (p *Plan) Refused() int {
 }
 
 // Options - what of a file is compared and applied: Sections (none - every
-// one it has). User - the account new things are created as.
+// one it has but the roles: a mistake there lets people in). User - the
+// account new things are created as.
 type Options struct {
 	Sections []string
 	User     int
@@ -105,8 +113,9 @@ type comparison struct {
 	all map[entryKey]entry
 	// renamed - the names here of the view displays named otherwise in the
 	// file (alignDisplays).
-	renamed        map[string]string
-	missingModules []string
+	renamed            map[string]string
+	missingModules     []string
+	missingPermissions []string
 	// diffs - how the things both have differ; one the same has none, and
 	// is neither checked nor applied.
 	diffs   map[entryKey][]Difference
@@ -149,7 +158,12 @@ func (s *Site) compare(ctx context.Context, f *File, opts Options) (*comparison,
 	}
 	f.fitFields(typeOf)
 	h.file.fitFields(typeOf)
-	modules, missingThemes := f.Modules, f.dropMissingThemes()
+	dropEmptyTemplates(f, h.file)
+	modules, missingThemes, rolesLeft := f.Modules, f.dropMissingThemes(), false
+	if len(opts.Sections) == 0 {
+		rolesLeft = f.has(SectionRoles)
+		opts.Sections = slices.DeleteFunc(Sections(), func(s string) bool { return s == SectionRoles })
+	}
 	f.keepSections(opts.Sections)
 	cleanBodies(f.Blocks, c.formatOf)
 	cleanBodies(h.file.Blocks, c.formatOf)
@@ -165,16 +179,33 @@ func (s *Site) compare(ctx context.Context, f *File, opts Options) (*comparison,
 	}
 	for _, e := range c.entries {
 		c.in[e.entryKey] = e
-		if o, ok := here[e.entryKey]; ok {
+	}
+	diff := func(fits func(entry) bool) error {
+		for _, e := range c.entries {
+			o, ok := here[e.entryKey]
+			if !ok || !fits(e) {
+				continue
+			}
+			var err error
 			if c.diffs[e.entryKey], err = differences(o.value, e.value); err != nil {
-				return nil, err
+				return err
 			}
 		}
+		return nil
+	}
+	c.fitRoles(func(k Kind, name string) bool { _, ok := c.in[entryKey{k, name}]; return ok })
+	if err := diff(func(entry) bool { return true }); err != nil {
+		return nil, err
 	}
 	if err := c.refuse(ctx); err != nil {
 		return nil, err
 	}
-	c.plan = &Plan{LeftOut: f.LeftOut, MissingModules: c.missingModules}
+	// Once more: a content type refused takes its permissions with it.
+	c.fitRoles(c.brought)
+	if err := diff(func(e entry) bool { return e.kind == KindRole }); err != nil {
+		return nil, err
+	}
+	c.plan = &Plan{LeftOut: f.LeftOut, MissingModules: c.missingModules, MissingPermissions: c.missingPermissions, RolesLeft: rolesLeft}
 	if f.has(SectionBlocks) {
 		c.plan.MissingThemes = missingThemes
 	}
@@ -321,7 +352,18 @@ func (h *snapshot) has(k Kind, name string) bool {
 		_, ok = h.blocks[name]
 	case KindPlacement:
 		_, ok = h.placements[name]
-	case KindFrontPage:
+	case KindRole:
+		_, ok = h.roles[name]
+	case KindProfileField:
+		_, ok = h.profileFields[name]
+	case KindSEORule:
+		_, ok = h.seoRules[name]
+	case KindBreadcrumb:
+		_, ok = h.breadcrumbs[name]
+	case KindSearchType:
+		_, ok = h.searchTypes[name]
+	case KindSEOTemplate, KindFrontPage, KindSearch:
+		// Every site has them, if empty.
 		ok = true
 	}
 	return ok
@@ -344,13 +386,26 @@ func (c *comparison) warnings(e entry, old any) []string {
 			add("who may view its content changes: %s -> %s", viewers(was.ViewRoles), viewers(v.ViewRoles))
 		}
 		for _, r := range v.ViewRoles {
-			if _, ok := c.here.roles[r]; !ok && r != entity.RoleAnonymous {
-				add("no role %q here: add it, or nobody is let in by it", r)
+			if r != entity.RoleAnonymous && !c.available(KindRole, r) {
+				add("%s: without it nobody is let in by it", c.noRole(r))
 			}
 		}
 		if was != nil && was.Path != v.Path {
 			add("the address pattern changes: content has the new addresses once it is saved")
 		}
+	case *Role:
+		was, _ := old.(*Role)
+		return roleWarnings(was, v)
+	case *ProfileField:
+		was, _ := old.(*ProfileField)
+		return profileWarnings(was, v)
+	case *SEOTemplate:
+		return c.templateWarnings(v)
+	case *SEORule:
+		return c.tokenWarnings(v.Title, v.Description)
+	case *SearchType:
+		was, _ := old.(*SearchType)
+		return c.searchWarnings(was, v)
 	case *View:
 		was, _ := old.(*View)
 		return c.viewWarnings(was, v)

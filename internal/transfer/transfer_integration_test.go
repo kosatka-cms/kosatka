@@ -69,7 +69,7 @@ func newTestSite(t *testing.T, db testdb.DB, roles ...string) *testSite {
 		SetCreatedAt(now).SetUpdatedAt(now).Exec(ctx); err != nil {
 		t.Fatal(err)
 	}
-	return &testSite{Site: New(db.DB, client, slog.New(slog.DiscardHandler)), t: t, client: client, opts: Options{User: u.ID}}
+	return &testSite{Site: New(db.DB, client, slog.New(slog.DiscardHandler)), t: t, client: client, opts: Options{User: u.ID, Sections: Sections()}}
 }
 
 // export - the site's settings as a written file is read.

@@ -18,21 +18,28 @@ type Kind string
 
 // The kinds, in the order they are applied and shown.
 const (
-	KindDateFormat  Kind = "date format"
-	KindImageStyle  Kind = "image style"
-	KindTextFormat  Kind = "text format"
-	KindVocabulary  Kind = "vocabulary"
-	KindTerm        Kind = "term"
-	KindContentType Kind = "content type"
-	KindField       Kind = "field"
-	KindTypeField   Kind = "type's field"
-	KindView        Kind = "view"
-	KindDisplay     Kind = "view display"
-	KindMenu        Kind = "menu"
-	KindMenuLink    Kind = "menu link"
-	KindBlock       Kind = "block"
-	KindPlacement   Kind = "block placement"
-	KindFrontPage   Kind = "front page"
+	KindDateFormat   Kind = "date format"
+	KindImageStyle   Kind = "image style"
+	KindTextFormat   Kind = "text format"
+	KindRole         Kind = "role"
+	KindProfileField Kind = "profile field"
+	KindVocabulary   Kind = "vocabulary"
+	KindTerm         Kind = "term"
+	KindContentType  Kind = "content type"
+	KindField        Kind = "field"
+	KindTypeField    Kind = "type's field"
+	KindView         Kind = "view"
+	KindDisplay      Kind = "view display"
+	KindMenu         Kind = "menu"
+	KindMenuLink     Kind = "menu link"
+	KindBlock        Kind = "block"
+	KindPlacement    Kind = "block placement"
+	KindFrontPage    Kind = "front page"
+	KindSEOTemplate  Kind = "SEO template"
+	KindSEORule      Kind = "SEO rule"
+	KindBreadcrumb   Kind = "breadcrumb rule"
+	KindSearchType   Kind = "searched type"
+	KindSearch       Kind = "search"
 )
 
 // section - the file's section the kind belongs to.
@@ -44,6 +51,10 @@ func (k Kind) section() string {
 		return SectionImageStyles
 	case KindTextFormat:
 		return SectionTextFormats
+	case KindRole:
+		return SectionRoles
+	case KindProfileField:
+		return SectionProfileFields
 	case KindVocabulary, KindTerm:
 		return SectionVocabularies
 	case KindView, KindDisplay:
@@ -54,13 +65,23 @@ func (k Kind) section() string {
 		return SectionBlocks
 	case KindFrontPage:
 		return SectionFrontPage
+	case KindSEOTemplate, KindSEORule:
+		return SectionSEO
+	case KindBreadcrumb:
+		return SectionBreadcrumbs
+	case KindSearchType, KindSearch:
+		return SectionSearch
 	}
 	return SectionContentTypes
 }
 
 // labelled - the kind's things have a label, and need it.
 func (k Kind) labelled() bool {
-	return k != KindField && k != KindPlacement && k != KindFrontPage
+	switch k {
+	case KindField, KindPlacement, KindFrontPage, KindSEOTemplate, KindSEORule, KindBreadcrumb, KindSearchType, KindSearch:
+		return false
+	}
+	return true
 }
 
 // entryKey - a thing's kind and name, unique in a file.
@@ -110,6 +131,14 @@ func (f *File) entries() []entry {
 	for i := range f.TextFormats {
 		t := &f.TextFormats[i]
 		add(KindTextFormat, "", t.Name, t.Label, t)
+	}
+	for i := range f.Roles {
+		r := &f.Roles[i]
+		add(KindRole, "", r.Name, r.Label, r)
+	}
+	for i := range f.ProfileFields {
+		p := &f.ProfileFields[i]
+		add(KindProfileField, "", p.Name, p.Label, p)
 	}
 	for i := range f.Vocabularies {
 		v := &f.Vocabularies[i]
@@ -162,6 +191,25 @@ func (f *File) entries() []entry {
 	if f.FrontPage != nil {
 		add(KindFrontPage, "", frontPageName, "", f.FrontPage)
 	}
+	for i := range f.SEOTemplates {
+		t := &f.SEOTemplates[i]
+		add(KindSEOTemplate, "", t.name(), "", t)
+	}
+	for i := range f.SEORules {
+		r := &f.SEORules[i]
+		add(KindSEORule, "", r.key, "", r)
+	}
+	for i := range f.Breadcrumbs {
+		r := &f.Breadcrumbs[i]
+		add(KindBreadcrumb, "", r.key, "", r)
+	}
+	for i := range f.SearchTypes {
+		t := &f.SearchTypes[i]
+		add(KindSearchType, "", t.ContentType, t.Label, t)
+	}
+	if f.Search != nil {
+		add(KindSearch, "", searchName, "", f.Search)
+	}
 	return out
 }
 
@@ -201,6 +249,13 @@ func tree(v any) (map[string]any, error) {
 		return nil, err
 	}
 	switch v := v.(type) {
+	case *Role:
+		// Each is told on its own.
+		granted := map[string]any{}
+		for _, p := range v.Permissions {
+			granted[p] = true
+		}
+		out["permissions"] = granted
 	case *Vocabulary:
 		delete(out, "terms")
 	case *ContentType:

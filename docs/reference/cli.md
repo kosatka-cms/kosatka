@@ -268,10 +268,11 @@ app settings import [-apply] [-only <sections>] [-user <name>] <file>
 ```
 
 Moves the site's settings - date formats, image styles, text formats,
-vocabularies, content types with their fields, Views, menus, blocks, the
-front page's list - to another site as a YAML file that names everything
-by its machine name. See [Moving settings
-between sites](../guides/settings-transfer.md).
+roles, profile fields, vocabularies, content types with their fields,
+Views, menus, blocks, the front page's list, the SEO, breadcrumb and
+search settings - to another site as a YAML file that names everything by
+its machine name. See [Moving settings between
+sites](../guides/settings-transfer.md).
 
 | Command | What it does |
 |---|---|
@@ -279,9 +280,10 @@ between sites](../guides/settings-transfer.md).
 | `import` | compares the file with the site: what would be added (`+`), changed (`~`), can't be applied and why (`!`), is only on the site and stays (`=`). Changes nothing without `-apply` |
 
 - `-only` - the sections to write or to take, comma-separated:
-  `date_formats`, `image_styles`, `text_formats`, `vocabularies`,
-  `content_types`, `views`, `menus`, `blocks`, `front_page` (default:
-  all).
+  `date_formats`, `image_styles`, `text_formats`, `roles`,
+  `profile_fields`, `vocabularies`, `content_types`, `views`, `menus`,
+  `blocks`, `front_page`, `seo`, `breadcrumbs`, `search` (default: all;
+  an import takes `roles` only when they are named).
 - `-terms` - the vocabularies, by slug, whose terms go into the file;
   `all` - every one's (default: none).
 - `-apply` - make the changes, in one transaction, nothing deleted. The
