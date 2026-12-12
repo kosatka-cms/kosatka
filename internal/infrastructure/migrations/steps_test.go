@@ -74,6 +74,58 @@ func TestStepAdditive(t *testing.T) {
 	}
 }
 
+// TestStepDeletes - what a schema file deletes is named: tables, columns,
+// rows; an index, a constraint or a NOT NULL dropped is no data, nor is
+// what a comment or a foreign key's action says.
+func TestStepDeletes(t *testing.T) {
+	for _, tc := range []struct {
+		stmts []string
+		want  []string
+	}{
+		{[]string{"-- Modify \"types\" table\nALTER TABLE `types` DROP COLUMN `title_display`, ADD COLUMN `x` int, DROP COLUMN `alt_title`"}, []string{"column types.title_display", "column types.alt_title"}},
+		{[]string{`ALTER TABLE "public"."types" DROP COLUMN "alt_title"`, `DROP TABLE "tags"`}, []string{"column types.alt_title", "table tags"}},
+		{[]string{"DROP TABLE IF EXISTS `tags`", "TRUNCATE TABLE `notes`", "DELETE FROM `rows` WHERE `id` > 1"}, []string{"table tags", "rows of notes", "rows of rows"}},
+		{[]string{"-- Drop index \"a\" from table: \"t\"\nDROP INDEX \"a\""}, nil},
+		{[]string{"ALTER TABLE `t` DROP INDEX `a`, DROP FOREIGN KEY `t_b`, MODIFY COLUMN `c` longtext NULL"}, nil},
+		{[]string{`ALTER TABLE "t" ALTER COLUMN "c" DROP NOT NULL, DROP CONSTRAINT "t_b"`}, nil},
+		{[]string{"CREATE TABLE `a` (`deleted` int, CONSTRAINT `a_b` FOREIGN KEY (`b`) REFERENCES `b` (`id`) ON DELETE CASCADE)"}, nil},
+	} {
+		if got := (Step{Kind: "schema", file: File{Stmts: tc.stmts}}).Deletes(); !slices.Equal(got, tc.want) {
+			t.Errorf("%q: %q, want %q", tc.stmts, got, tc.want)
+		}
+	}
+	if got := (Step{Kind: "data"}).Deletes(); got != nil {
+		t.Errorf("a data step: %q", got)
+	}
+	// The engine's own files: every one that deletes is told, in either
+	// database the same.
+	for _, set := range Sets() {
+		deleted := map[sqldialect.Dialect]string{}
+		for _, d := range []sqldialect.Dialect{sqldialect.MySQL, sqldialect.Postgres} {
+			files, err := Files(d, set.Name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range files {
+				step := Step{Kind: "schema", file: f}
+				got := step.Deletes()
+				if sql := strings.ToUpper(strings.Join(f.Stmts, "\n")); (strings.Contains(sql, "DROP COLUMN") || strings.Contains(sql, "DROP TABLE")) != (len(got) > 0) {
+					t.Errorf("%s/%s %s: deletes %q", d, set.Name, f.Description, got)
+				}
+				if len(got) > 0 && step.Additive() {
+					t.Errorf("%s/%s %s: it deletes %q and is additive", d, set.Name, f.Description, got)
+				}
+				for _, g := range got {
+					deleted[d] += f.Description + ": " + g + "\n"
+				}
+			}
+		}
+		if deleted[sqldialect.MySQL] != deleted[sqldialect.Postgres] {
+			t.Errorf("%s: MySQL deletes\n%sPostgreSQL\n%s", set.Name, deleted[sqldialect.MySQL], deleted[sqldialect.Postgres])
+		}
+	}
+}
+
 // TestAdditivePrefix - the steps before the first schema file that drops
 // or changes something run (data steps and adding files among them); it
 // and the steps after it, adding ones too, wait.

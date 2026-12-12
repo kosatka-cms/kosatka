@@ -98,6 +98,16 @@ database that the binary doesn't have is listed
 it is: see
 [Using modules](../modules/using-modules.md#a-module-installed-in-the-database-but-not-in-the-binary).
 
+The list names the data a step deletes, so look at it before `-apply`:
+
+```text
+core: pending schema 20261113002726_drop_alt_title - deletes: column content_types.title_display, column content_types.alt_title_field
+migrate: 1 of them would delete data - back the database up first; run with -apply to apply them
+```
+
+Only the schema files are looked into: what a data step (`pending data`)
+does to the rows isn't listed.
+
 `-additive` (with `-apply`) runs, in each set, only the steps before its
 first schema file that drops or changes something (a table, a column or
 an index dropped, a column renamed or changed, rows deleted): what the

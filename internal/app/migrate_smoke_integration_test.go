@@ -57,3 +57,22 @@ func TestMigrateAdditive(t *testing.T) {
 		}
 	})
 }
+
+// TestMigratePlanDeletes - the plan names the columns a pending step
+// deletes, so whoever updates the site knows before applying it.
+func TestMigratePlanDeletes(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		s := installSite(t, db, nil, "-modules", "none")
+		if out := s.app("migrate"); strings.Contains(out, "delete") {
+			t.Errorf("nothing pending deletes data:\n%s", out)
+		}
+		// The plan alone: the columns are gone already.
+		if _, err := db.DB.Exec(db.Dialect.Rebind("DELETE FROM schema_migrations WHERE set_name = ? AND description = ?"), "core", "drop_alt_title"); err != nil {
+			t.Fatal(err)
+		}
+		out := s.app("migrate")
+		if !strings.Contains(out, "_drop_alt_title - deletes: column content_types.title_display, column content_types.alt_title_field\n") || !strings.Contains(out, "1 of them would delete data") {
+			t.Errorf("the plan:\n%s", out)
+		}
+	})
+}
