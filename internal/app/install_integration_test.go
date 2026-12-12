@@ -23,6 +23,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/comment"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menudef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/role"
@@ -388,7 +389,7 @@ func TestInstallDemoSet(t *testing.T) {
 			}
 		}
 		client := generated.NewClient(generated.Driver(entsql.OpenDB(string(db.Dialect), db.DB)))
-		if _, err := createSite(ctx, r, client, "Demo", "Admin", "admin@example.com", "en", siteOptions{demoSet: "fixture"}); err != nil {
+		if _, err := createSite(ctx, r, client, "Demo", "Admin", "admin@example.com", "en", siteOptions{demoSet: "fixture", timezone: "Europe/Berlin"}); err != nil {
 			t.Fatal(err)
 		}
 		count := func(query string, args ...any) int {
@@ -432,6 +433,20 @@ func TestInstallDemoSet(t *testing.T) {
 			if got := count(c.query, c.args...); got != c.n {
 				t.Errorf("%s: %d, want %d", what, got, c.n)
 			}
+		}
+		// The set's times are the site's: 10:00 in Berlin in May.
+		walks, err := client.FieldValueDate.Query().Where(fieldvaluedate.EndValueNotNil()).Order(generated.Asc(fieldvaluedate.FieldDelta)).All(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(walks) != 3 {
+			t.Fatalf("dates with an end: %d, want 3", len(walks))
+		}
+		if w := walks[0]; !w.Value.Equal(time.Date(2026, 5, 2, 8, 0, 0, 0, time.UTC)) || !w.EndValue.Equal(time.Date(2026, 5, 2, 10, 30, 0, 0, time.UTC)) || !w.WithTime {
+			t.Errorf("a walk at a time: %+v", w)
+		}
+		if w := walks[2]; w.EndValue.Sub(w.Value) != 11*24*time.Hour || w.WithTime {
+			t.Errorf("a walk of days: %+v", w)
 		}
 		u, err := client.Role.Query().Where(role.Name(entity.RoleUser)).Only(ctx)
 		if err != nil {

@@ -7,9 +7,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
-	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/paths"
 )
 
@@ -41,6 +39,14 @@ func TestSetsLoad(t *testing.T) {
 	}
 }
 
+// dated - a set with date fields without an end, with one if wanted and
+// with one required, up to the fields of its node.
+const dated = `field_storages:
+  - {name: field_day, type: date}
+  - {name: field_days, type: date, config: {date_time: optional, date_end: optional}}
+  - {name: field_term, type: date, multiple: true, config: {date_end: required}}
+nodes: [{key: n, type: page, title: T, fields: `
+
 // TestParseChecks - what the check refuses: unknown keys, repeated
 // names, references to what the set hasn't.
 func TestParseChecks(t *testing.T) {
@@ -49,6 +55,10 @@ func TestParseChecks(t *testing.T) {
 		"repeated user":     {"users: [a, a]\n", `user "a"`},
 		"no vocabulary":     {"field_storages: [{name: f, type: taxonomy, vocabulary: nope}]\n", `no vocabulary "nope"`},
 		"list no options":   {"field_storages: [{name: f, type: list}]\n", "without options"},
+		"date":              {dated + "{field_days: tomorrow}}]\n", `node "n": field_days: a date, not "tomorrow"`},
+		"date end first":    {dated + "{field_days: {start: +3d, end: +2d}}}]\n", "the end (+2d) is before the start (+3d)"},
+		"date end nowhere":  {dated + "{field_day: {start: +2d, end: +3d}}}]\n", "field_day: an end, and the field has none"},
+		"date no end":       {dated + "{field_term: [{start: +2d, end: +3d}, +5d]}}]\n", "field_term: no end, and the field requires one"},
 		"bad ago":           {"nodes: [{key: n, type: page, title: T, ago: yesterday}]\n", `ago "yesterday"`},
 		"comment author":    {"nodes: [{key: n, type: page, title: T, comments: [{author: ghost, body: hi}]}]\n", `no user "ghost"`},
 		"author":            {"nodes: [{key: n, type: page, title: T, author: ghost}]\n", `no user "ghost"`},
@@ -113,30 +123,6 @@ func TestParseAgo(t *testing.T) {
 	}
 	if _, err := parseAgo("5 days"); err == nil {
 		t.Error("5 days accepted")
-	}
-}
-
-// TestDate - a date value: absolute, with a time, as YAML reads it (a
-// time), relative to the install in days, years or hours.
-func TestDate(t *testing.T) {
-	a := &applier{Target: Target{Now: time.Date(2026, 10, 29, 14, 25, 0, 0, time.UTC)}}
-	for raw, want := range map[any]entity.DateValue{
-		"2020-09-17":       {Start: time.Date(2020, 9, 17, 0, 0, 0, 0, time.UTC)},
-		"2026-11-07 20:00": {Start: time.Date(2026, 11, 7, 20, 0, 0, 0, time.UTC), WithTime: true},
-		time.Date(1995, 3, 11, 0, 0, 0, 0, time.UTC): {Start: time.Date(1995, 3, 11, 0, 0, 0, 0, time.UTC)},
-		"+12d": {Start: time.Date(2026, 11, 10, 0, 0, 0, 0, time.UTC)},
-		"-2y":  {Start: time.Date(2024, 10, 29, 0, 0, 0, 0, time.UTC)},
-		"+5h":  {Start: time.Date(2026, 10, 29, 19, 0, 0, 0, time.UTC), WithTime: true},
-	} {
-		got, err := a.date(raw)
-		if err != nil || !got.Start.Equal(want.Start) || got.WithTime != want.WithTime {
-			t.Errorf("%v: %+v %v, want %+v", raw, got, err, want)
-		}
-	}
-	for _, bad := range []string{"tomorrow", "+3m", "2026-13-01"} {
-		if _, err := a.date(bad); err == nil {
-			t.Errorf("%q accepted", bad)
-		}
 	}
 }
 

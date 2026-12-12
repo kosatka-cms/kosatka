@@ -61,6 +61,10 @@ field_storages:
       - {value: fine, label: Fine}
   - name: field_seen
     type: date
+  - name: field_walks
+    type: date
+    multiple: true
+    config: {date_time: optional, date_end: optional}
   - name: field_source
     type: link
   - name: field_related
@@ -84,6 +88,7 @@ content_types:
       - {storage: field_tags, label: Tags, widget: checkboxes, show_on_detail: true, show_label: true, sort_order: 20, display_order: 20}
       - {storage: field_rating, label: Rating, widget: select, required: true, show_on_detail: true, show_label: true, sort_order: 30, display_order: 30}
       - {storage: field_seen, label: Seen, show_on_detail: true, show_label: true, date_format: medium, sort_order: 40, display_order: 40}
+      - {storage: field_walks, label: Walks, show_on_detail: true, show_label: true, sort_order: 45, display_order: 45}
       - {storage: field_source, label: Source, show_on_detail: true, sort_order: 50, display_order: 50}
       - {storage: field_related, label: Related, widget: autocomplete, show_on_detail: true, show_label: true, sort_order: 60, display_order: 60}
       - {storage: field_notes, label: Notes, show_on_detail: true, show_label: true, sort_order: 65, display_order: 65}
@@ -103,6 +108,10 @@ nodes:
       field_tags: [spring, maps]
       field_rating: good
       field_seen: 2026-04-02
+      field_walks:
+        - {start: 2026-05-02 10:00, end: 12:30}   # a time alone - the same day
+        - {start: +3d 19:00, end: +4d 01:00}
+        - {start: -1d, end: +10d}
       field_source: {url: "https://example.com/gardens", title: The gardens' map}
       field_body: |
         <p>Four beds and a well.</p>
