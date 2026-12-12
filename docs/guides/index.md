@@ -53,6 +53,9 @@ A typical order:
 22. [Moving from WordPress](./import-wordpress.md) - a WordPress site's
     posts, pages, comments, media, authors and terms brought in from its
     export, the old addresses redirected.
+23. [Moving settings between sites](./settings-transfer.md) - content
+    types, fields, vocabularies and formats set up on a test site and
+    brought to the live one as a file.
 
 The look of the site belongs to its [theme](../themes/index.md), and
 extra features to [modules](../modules/index.md); their guides come

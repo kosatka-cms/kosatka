@@ -260,6 +260,39 @@ The engine's sources:
   from the old site. The [WordPress import](../modules/builtin/wordpress-import.md)
   module's; see [Moving from WordPress](../guides/import-wordpress.md).
 
+## `app settings`
+
+```bash
+app settings export [-only <sections>] [-terms <vocabularies>|all] <file>
+app settings import [-apply] [-only <sections>] [-user <name>] <file>
+```
+
+Moves the site's settings - date formats, image styles, text formats,
+vocabularies, content types with their fields - to another site as a YAML
+file that names everything by its machine name. See [Moving settings
+between sites](../guides/settings-transfer.md).
+
+| Command | What it does |
+|---|---|
+| `export` | writes the settings to a new file (`-` - to the output; a file that is there is not written over). No secrets, accounts, content or files are in it; what it leaves out of the settings is told |
+| `import` | compares the file with the site: what would be added (`+`), changed (`~`), can't be applied and why (`!`), is only on the site and stays (`=`). Changes nothing without `-apply` |
+
+- `-only` - the sections to write or to take, comma-separated:
+  `date_formats`, `image_styles`, `text_formats`, `vocabularies`,
+  `content_types` (default: all).
+- `-terms` - the vocabularies, by slug, whose terms go into the file;
+  `all` - every one's (default: none).
+- `-apply` - make the changes, in one transaction, nothing deleted. The
+  settings as they were are saved beside the file first
+  (`<file>.before-<time>.yaml`), and the pictures made in the changed
+  image styles are cleared. Restart the site after it.
+- `-user` - the account new things are created as (default: the first
+  administrator).
+
+Exits with code 1 on an error, and when something of the file can't be
+applied - the rest is applied all the same. Refuses a database with
+pending migrations and a file of a later engine's format.
+
 ## `app translations`
 
 ```bash

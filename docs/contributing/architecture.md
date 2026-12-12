@@ -40,6 +40,7 @@ settings, `config/*.yaml`) and in its theme, never in the engine's code.
 | `internal/modules/<name>` | One module each; `manifests/` lists their descriptions, `modules.go` their wiring. |
 | `internal/paths`, `internal/config`, `internal/themeinstall`, `internal/buildinfo` | Theme and file paths with template lookup, configuration, installing themes from their repositories, the running binary's release and build. |
 | `internal/importer`, `internal/importrun` | Imports of content from elsewhere: what the modules' sources write through (`modulekit/importkit`'s `Import`); the runs from the sources' pages in the admin - the uploaded file, the dry run, the import in the background. |
+| `internal/transfer` | The site's settings as a file, compared with another site and applied to it (`app settings`): the file's model, reading a site into it, the differences, the checks, the writing through the services in one transaction. A new setting of the engine goes into the file: its tests fail until it does. |
 | `internal/testdb`, `internal/i18nextract` | Test databases, collecting the interface strings. |
 | `modulekit` (and `manifestkit`, `schemakit`, `demokit`, `importkit`, `testkit`) | The public module SDK. |
 | `pkg/*` | Helpers that know nothing of the domain, part of the module SDK: `csrf`, `filestore`, `httputil`, `i18n`, `imagestyle`, `htmlsanitize`, `mailtemplate`, `pagination`, `panicsafe`, `ratelimit`… |

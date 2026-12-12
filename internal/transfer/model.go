@@ -1,0 +1,325 @@
+// Package transfer - a site's settings moved to another Kosatka site: the
+// settings written as a file (Site.Read, File.Write), the file compared
+// with the other site (Site.Compare) and applied there (Site.Apply).
+//
+// The file names everything by its machine name, never by an ID: the IDs of
+// two sites differ. It has only what its types below list - no passwords
+// and keys, no accounts, no content, nothing of the site's own (address,
+// name, mail). What a file doesn't name is empty or off.
+//
+// Applying adds and updates, never deletes: what only the other site has is
+// told and stays. It is one transaction - all of it or nothing. What can't
+// be applied (a field of another type, a vocabulary neither the site nor
+// the file has…) is refused by name with what depends on it; the rest goes.
+package transfer
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
+)
+
+const (
+	// Format - what File.Format says: the file is a site's settings.
+	Format = "kosatka-settings"
+	// Version - the version of the format this engine writes, and the
+	// latest it reads.
+	Version = 1
+	// MaxSize - the largest file Parse takes, in bytes.
+	MaxSize = 16 << 20
+)
+
+// The file's sections, in the order they are applied: what a setting
+// refers to comes before it.
+const (
+	SectionDateFormats  = "date_formats"
+	SectionImageStyles  = "image_styles"
+	SectionTextFormats  = "text_formats"
+	SectionVocabularies = "vocabularies"
+	SectionContentTypes = "content_types"
+)
+
+// Sections - every section, in their order.
+func Sections() []string {
+	return []string{SectionDateFormats, SectionImageStyles, SectionTextFormats, SectionVocabularies, SectionContentTypes}
+}
+
+// File - a site's settings. Sections - those it has: one it has empty tells
+// that the site has none, one it doesn't have tells nothing.
+type File struct {
+	Format  string `yaml:"format"`
+	Version int    `yaml:"version"`
+	// Engine - the engine's version that wrote the file, Modules - the
+	// modules on there: for the reader, nothing is done by them.
+	Engine   string   `yaml:"engine,omitempty"`
+	Modules  []string `yaml:"modules,omitempty"`
+	Sections []string `yaml:"sections"`
+	// LeftOut - what of these settings the file couldn't take.
+	LeftOut []LeftOut `yaml:"left_out,omitempty"`
+
+	DateFormats  []DateFormat  `yaml:"date_formats,omitempty"`
+	ImageStyles  []ImageStyle  `yaml:"image_styles,omitempty"`
+	TextFormats  []TextFormat  `yaml:"text_formats,omitempty"`
+	Vocabularies []Vocabulary  `yaml:"vocabularies,omitempty"`
+	Fields       []Field       `yaml:"fields,omitempty"`
+	ContentTypes []ContentType `yaml:"content_types,omitempty"`
+}
+
+// LeftOut - a setting the file doesn't have: of what (a name as the
+// comparison shows it) and which (a setting's key).
+type LeftOut struct {
+	Name    string `yaml:"name"`
+	Setting string `yaml:"setting"`
+}
+
+// DateFormat - a date format (entity.DateFormat).
+type DateFormat struct {
+	Name    string `yaml:"name"`
+	Label   string `yaml:"label"`
+	Pattern string `yaml:"pattern"`
+}
+
+// ImageStyle - an image style (entity.ImageStyleDef).
+type ImageStyle struct {
+	Name        string `yaml:"name"`
+	Label       string `yaml:"label"`
+	Description string `yaml:"description,omitempty"`
+	Width       int    `yaml:"width"`
+	Height      int    `yaml:"height,omitempty"`
+	Mode        string `yaml:"mode"`
+	Anchor      string `yaml:"anchor"`
+	Quality     int    `yaml:"quality"`
+	Format      string `yaml:"format"`
+	HiDPI       bool   `yaml:"hidpi,omitempty"`
+}
+
+// TextFormat - a text format (entity.TextFormatDef). MaxFileSize - in
+// bytes.
+type TextFormat struct {
+	Name              string   `yaml:"name"`
+	Label             string   `yaml:"label"`
+	Enabled           bool     `yaml:"enabled,omitempty"`
+	Weight            int      `yaml:"weight,omitempty"`
+	AllowedTags       string   `yaml:"allowed_tags,omitempty"`
+	AllowClass        bool     `yaml:"allow_class,omitempty"`
+	RichEditor        bool     `yaml:"rich_editor,omitempty"`
+	Plugins           string   `yaml:"plugins,omitempty"`
+	Toolbar           string   `yaml:"toolbar,omitempty"`
+	AllowedExtensions []string `yaml:"allowed_extensions,omitempty"`
+	MaxFileSize       int      `yaml:"max_file_size,omitempty"`
+	Filters           []string `yaml:"filters,omitempty"`
+}
+
+// Vocabulary - a vocabulary (entity.TaxonomyVocabulary; Name - its Slug).
+// Terms - its terms, parents before children; nil - not in the file.
+type Vocabulary struct {
+	Name        string `yaml:"name"`
+	Label       string `yaml:"label"`
+	Description string `yaml:"description,omitempty"`
+	Path        string `yaml:"path,omitempty"`
+	TermPages   bool   `yaml:"term_pages,omitempty"`
+	Weight      int    `yaml:"weight,omitempty"`
+	Terms       []Term `yaml:"terms,omitempty"`
+}
+
+// Term - a term (entity.TaxonomyTerm); Parent - its parent's slug.
+type Term struct {
+	Slug        string `yaml:"slug"`
+	Name        string `yaml:"name"`
+	Description string `yaml:"description,omitempty"`
+	PageTitle   string `yaml:"page_title,omitempty"`
+	Parent      string `yaml:"parent,omitempty"`
+	Weight      int    `yaml:"weight,omitempty"`
+}
+
+// Field - a field the content types share (entity.FieldStorageDef);
+// Settings - storageSettings.
+type Field struct {
+	Name     string                      `yaml:"name"`
+	Type     entity.ContentTypeFieldType `yaml:"type"`
+	Settings map[string]any              `yaml:"settings,omitempty"`
+}
+
+// ContentType - a content type, or a field set (entity.ContentTypeDef).
+type ContentType struct {
+	Name              string                `yaml:"name"`
+	Label             string                `yaml:"label"`
+	Description       string                `yaml:"description,omitempty"`
+	FieldSet          bool                  `yaml:"field_set,omitempty"`
+	Enabled           bool                  `yaml:"enabled,omitempty"`
+	Path              string                `yaml:"path,omitempty"`
+	Publishing        entity.NodePublishing `yaml:"publishing,omitempty"`
+	Promote           bool                  `yaml:"promote,omitempty"`
+	Sticky            bool                  `yaml:"sticky,omitempty"`
+	Comments          entity.CommentMode    `yaml:"comments,omitempty"`
+	HideEmptyComments bool                  `yaml:"hide_empty_comments,omitempty"`
+	RedirectField     string                `yaml:"redirect_field,omitempty"`
+	ShowSubmitted     bool                  `yaml:"show_submitted,omitempty"`
+	ShowViewCount     bool                  `yaml:"show_view_count,omitempty"`
+	Revisions         bool                  `yaml:"revisions,omitempty"`
+	RevisionsKeep     int                   `yaml:"revisions_keep,omitempty"`
+	Preview           bool                  `yaml:"preview,omitempty"`
+	ViewRoles         []string              `yaml:"view_roles,omitempty"`
+	Fields            []TypeField           `yaml:"fields,omitempty"`
+}
+
+// TypeField - a field on a content type (entity.FieldInstanceDef): Field -
+// its name; FormGroup, PageGroup - the group field it is in on the form and
+// on the page; GroupInForm, GroupOnPage - a group's own places; Settings -
+// instanceSettings.
+type TypeField struct {
+	Field            string             `yaml:"field"`
+	Label            string             `yaml:"label"`
+	Required         bool               `yaml:"required,omitempty"`
+	HiddenInForm     bool               `yaml:"hidden_in_form,omitempty"`
+	SortOrder        int                `yaml:"sort_order,omitempty"`
+	FormGroup        string             `yaml:"form_group,omitempty"`
+	ShowOnDetail     bool               `yaml:"show_on_detail,omitempty"`
+	ShowLabel        bool               `yaml:"show_label,omitempty"`
+	RendersInBody    bool               `yaml:"renders_in_body,omitempty"`
+	DisplayOrder     int                `yaml:"display_order,omitempty"`
+	PageGroup        string             `yaml:"page_group,omitempty"`
+	DetailImageStyle string             `yaml:"detail_image_style,omitempty"`
+	ListImageStyle   string             `yaml:"list_image_style,omitempty"`
+	Formatter        string             `yaml:"formatter,omitempty"`
+	Layout           entity.FieldLayout `yaml:"layout,omitempty"`
+	DateFormat       string             `yaml:"date_format,omitempty"`
+	GroupInForm      bool               `yaml:"group_in_form,omitempty"`
+	GroupOnPage      bool               `yaml:"group_on_page,omitempty"`
+	Settings         map[string]any     `yaml:"settings,omitempty"`
+}
+
+// fileHeader - the comment a written file starts with.
+const fileHeader = `# The settings of a Kosatka site. To see what they would change on another:
+#   app settings import <this file>
+`
+
+// Write writes the file to w as YAML.
+func (f *File) Write(w io.Writer) error {
+	if _, err := io.WriteString(w, fileHeader); err != nil {
+		return err
+	}
+	enc := yaml.NewEncoder(w)
+	enc.SetIndent(2)
+	if err := enc.Encode(f); err != nil {
+		return err
+	}
+	return enc.Close()
+}
+
+// Parse reads a file Write wrote: its keys known, its names there and used
+// once; the values are checked by the comparison, setting by setting.
+func Parse(data []byte) (*File, error) {
+	if len(data) > MaxSize {
+		return nil, fmt.Errorf("the file is larger than %d MB", MaxSize>>20)
+	}
+	// The header first: a later version's file has keys unknown here.
+	var head struct {
+		Format  string `yaml:"format"`
+		Version int    `yaml:"version"`
+		Engine  string `yaml:"engine"`
+	}
+	if err := yaml.Unmarshal(data, &head); err != nil {
+		return nil, err
+	}
+	if head.Format != Format {
+		return nil, errors.New("not a file of a Kosatka site's settings (app settings export writes one)")
+	}
+	if head.Version < 1 || head.Version > Version {
+		return nil, fmt.Errorf("the file's format is version %d (engine %s), this engine reads up to %d: update the engine", head.Version, head.Engine, Version)
+	}
+	f := &File{}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(f); err != nil {
+		return nil, err
+	}
+	f.normalize()
+	return f, f.check()
+}
+
+// normalize brings the texts to the form the site keeps them in, as its
+// admin does on saving, so a comparison sees no difference in what is the
+// same.
+func (f *File) normalize() {
+	trim := func(list ...*string) {
+		for _, s := range list {
+			*s = strings.TrimSpace(*s)
+		}
+	}
+	for i := range f.DateFormats {
+		d := &f.DateFormats[i]
+		trim(&d.Name, &d.Label, &d.Pattern)
+	}
+	for i := range f.ImageStyles {
+		s := &f.ImageStyles[i]
+		trim(&s.Name, &s.Label, &s.Description)
+	}
+	for i := range f.TextFormats {
+		t := &f.TextFormats[i]
+		trim(&t.Name, &t.Label, &t.AllowedTags, &t.Plugins, &t.Toolbar)
+	}
+	for i := range f.Vocabularies {
+		v := &f.Vocabularies[i]
+		trim(&v.Name, &v.Label, &v.Description)
+		v.Path = service.NormalizeTermPathPrefix(v.Path)
+		for j := range v.Terms {
+			t := &v.Terms[j]
+			// The description is output unescaped on the term's page.
+			t.Description = htmlsanitize.SanitizeAdmin(t.Description)
+			trim(&t.Slug, &t.Name, &t.Description, &t.PageTitle, &t.Parent)
+		}
+	}
+	for i := range f.Fields {
+		trim(&f.Fields[i].Name)
+		canonSettings(f.Fields[i].Settings)
+	}
+	for i := range f.ContentTypes {
+		t := &f.ContentTypes[i]
+		trim(&t.Name, &t.Label, &t.Description, &t.Path, &t.RedirectField)
+		slices.Sort(t.ViewRoles)
+		for j := range t.Fields {
+			trim(&t.Fields[j].Field, &t.Fields[j].Label)
+			canonSettings(t.Fields[j].Settings)
+		}
+	}
+}
+
+// check reports unknown sections, things without a name and names used
+// twice.
+func (f *File) check() error {
+	var errs []error
+	for _, s := range f.Sections {
+		if !slices.Contains(Sections(), s) {
+			errs = append(errs, fmt.Errorf("unknown section %q", s))
+		}
+	}
+	seen := map[entryKey]bool{}
+	for _, e := range f.entries() {
+		switch {
+		case e.name == "":
+			errs = append(errs, fmt.Errorf("%s: one without a name", e.kind))
+		case seen[e.entryKey]:
+			errs = append(errs, fmt.Errorf("%s: %q is there twice", e.kind, e.name))
+		}
+		seen[e.entryKey] = true
+	}
+	return errors.Join(errs...)
+}
+
+// has reports whether the file has the section, if empty.
+func (f *File) has(section string) bool {
+	if slices.Contains(f.Sections, section) {
+		return true
+	}
+	return slices.ContainsFunc(f.entries(), func(e entry) bool { return e.kind.section() == section })
+}

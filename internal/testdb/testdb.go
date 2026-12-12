@@ -44,7 +44,9 @@ type Conn struct {
 }
 
 // Each runs fn on a fresh database of every configured server; the
-// database is dropped afterwards.
+// database is dropped afterwards. It isn't nested: inside, it would run on
+// the other server too, while the process works with one at a time; a
+// second database is Another's.
 func Each(t *testing.T, fn func(t *testing.T, db DB)) {
 	t.Helper()
 	ran := false
@@ -59,6 +61,16 @@ func Each(t *testing.T, fn func(t *testing.T, db DB)) {
 	if !ran {
 		t.Skip("no KOSATKA_TEST_MYSQL_DSN / KOSATKA_TEST_POSTGRES_DSN")
 	}
+}
+
+// Another - one more fresh database on db's server, for a test of two
+// sites; dropped after the test.
+func (db DB) Another(t *testing.T) DB {
+	t.Helper()
+	if db.Dialect == sqldialect.Postgres {
+		return freshPostgres(t, os.Getenv("KOSATKA_TEST_POSTGRES_DSN"))
+	}
+	return freshMySQL(t, os.Getenv("KOSATKA_TEST_MYSQL_DSN"))
 }
 
 // dbSeq numbers the databases a test binary makes: with its pid, a

@@ -1,0 +1,127 @@
+# Every setting a file may have (TestFixtureHasEverySetting), as a site
+# of a made-up cooking club has them.
+format: kosatka-settings
+version: 1
+sections: [date_formats, image_styles, text_formats, vocabularies, content_types]
+date_formats:
+  - {name: club_day, label: Club day, pattern: "j F"}
+  - {name: club_time, label: Club time, pattern: "G:i"}
+image_styles:
+  - {name: dish_card, label: Dish card, description: In lists, width: 400, height: 300, mode: fill, anchor: focal, quality: 80, format: webp, hidpi: true}
+  - {name: dish_wide, label: Dish, width: 1000, mode: fit, anchor: center, quality: 85, format: jpeg}
+text_formats:
+  - name: recipe_html
+    label: Recipe HTML
+    enabled: true
+    weight: 5
+    allowed_tags: p strong em ul li a
+    allow_class: true
+    rich_editor: true
+    plugins: link lists
+    toolbar: bold italic | link
+    allowed_extensions: [jpg, pdf]
+    max_file_size: 1048576
+    filters: [embed_codes]
+  - {name: recipe_old, label: Old recipes, allowed_tags: p}
+vocabularies:
+  - name: cuisines
+    label: Cuisines
+    description: Where a dish is from
+    path: kitchen
+    term_pages: true
+    weight: 3
+    terms:
+      - {slug: kitchen/europe, name: Europe, weight: 1}
+      - {slug: kitchen/italy, name: Italy, description: "<p>Pasta &amp; more</p>", page_title: Italian dishes, parent: kitchen/europe, weight: 2}
+      - {slug: kitchen/sicily, name: Sicily, parent: kitchen/italy}
+  - {name: seasons, label: Seasons}
+fields:
+  - {name: club_text, type: text, settings: {max_len: 120, pattern: "^[A-Z]", pattern_message: Start with a capital}}
+  - {name: club_story, type: text}
+  - {name: club_price, type: number, settings: {number_kind: decimal, decimals: 0, min: 0.5, max: 100, prefix: "~", suffix: " EUR"}}
+  - {name: club_mail, type: email, settings: {email_plain: true}}
+  - {name: club_phone, type: phone}
+  - {name: club_spicy, type: bool}
+  - {name: club_when, type: date, settings: {multiple: true, date_time: optional, date_end: required}}
+  - {name: club_level, type: list, settings: {options: [{value: easy, label: Easy}, {value: hard, label: Hard}]}}
+  - {name: club_tools, type: list, settings: {multiple: true, options: [{value: oven, label: Oven}, {value: pan, label: Pan}]}}
+  - {name: club_cuisine, type: taxonomy, settings: {multiple: true, vocabulary: cuisines}}
+  - {name: club_with, type: reference, settings: {multiple: true, symmetric: true, target: [dish]}}
+  - {name: club_photo, type: image, settings: {multiple: true}}
+  - {name: club_file, type: file}
+  - {name: club_link, type: link, settings: {multiple: true, link_title: optional, allowed_hosts: [example.com, example.org]}}
+  - {name: club_cook, type: user, settings: {user_roles: [moderator]}}
+  - {name: club_steps, type: blocks, settings: {block_types: [cooking_step]}}
+  - {name: club_group, type: group}
+content_types:
+  - name: cooking_step
+    label: Cooking step
+    field_set: true
+    enabled: true
+    publishing: moderation
+    comments: open
+    revisions_keep: 50
+    show_submitted: true
+    preview: true
+    fields:
+      - {field: club_text, label: What to do, required: true, show_on_detail: true}
+  - name: dish
+    label: Dish
+    description: A dish of the club
+    enabled: true
+    path: "dishes/[node:field:club_cuisine|node:type]/[node:title]"
+    publishing: published
+    promote: true
+    sticky: true
+    comments: closed
+    hide_empty_comments: true
+    redirect_field: club_text
+    show_submitted: true
+    show_view_count: true
+    revisions: true
+    revisions_keep: 7
+    preview: true
+    view_roles: [moderator, user]
+    fields:
+      - {field: club_group, label: Details, sort_order: 1, display_order: 9, group_in_form: true, group_on_page: true, show_on_detail: true}
+      - field: club_text
+        label: In short
+        required: true
+        hidden_in_form: true
+        sort_order: 2
+        form_group: club_group
+        show_on_detail: true
+        show_label: true
+        display_order: 3
+        page_group: club_group
+        settings: {widget: input}
+      - {field: club_story, label: Story, sort_order: 3, show_on_detail: true, renders_in_body: true, settings: {widget: textarea, text_formats: [recipe_html, plain_text]}}
+      - {field: club_price, label: Price, sort_order: 4}
+      - {field: club_mail, label: Mail, sort_order: 5}
+      - {field: club_phone, label: Phone, sort_order: 6}
+      - {field: club_spicy, label: Spicy, sort_order: 7}
+      - {field: club_when, label: When, sort_order: 8, date_format: club_day, settings: {time_format: club_time, date_range_full: true, max_values: 4}}
+      - {field: club_level, label: Level, sort_order: 9, settings: {widget: radio}}
+      - {field: club_tools, label: Tools, sort_order: 10, settings: {widget: checkboxes}}
+      - {field: club_cuisine, label: Cuisine, sort_order: 11, settings: {widget: autocomplete}}
+      - {field: club_with, label: Goes with, sort_order: 12}
+      - field: club_photo
+        label: Photos
+        sort_order: 13
+        show_on_detail: true
+        detail_image_style: dish_wide
+        list_image_style: dish_card
+        settings:
+          allowed_extensions: [jpg, png]
+          max_filesize_bytes: 2097152
+          max_resolution_width: 4000
+          max_resolution_height: 3000
+          min_resolution_width: 200
+          min_resolution_height: 100
+          file_directory: "dishes/[date:custom:Y]"
+          media_source: upload
+          max_values: 6
+      - {field: club_file, label: Print, sort_order: 14, settings: {private_files: true}}
+      - {field: club_link, label: Links, sort_order: 15, formatter: club_player, layout: first}
+      - {field: club_cook, label: Cook, sort_order: 16}
+      - {field: club_steps, label: Steps, sort_order: 17}
