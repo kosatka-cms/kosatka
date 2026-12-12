@@ -910,6 +910,7 @@
                 show_pagination: document.getElementById('settings-show-pagination').checked,
                 page_size: parseInt(document.getElementById('settings-page-size').value, 10) || 0,
                 skip_items: document.getElementById('settings-skip-items') ? (parseInt(document.getElementById('settings-skip-items').value, 10) || 0) : null,
+                each_date_field_storage_id: document.getElementById('settings-each-date-field') ? (parseInt(document.getElementById('settings-each-date-field').value, 10) || 0) : null,
                 header_text: currentRichText('settings-header-text'),
                 footer_text: currentRichText('settings-footer-text'),
                 custom_css: document.getElementById('settings-custom-css') ? document.getElementById('settings-custom-css').value : '',

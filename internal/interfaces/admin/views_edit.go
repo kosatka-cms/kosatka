@@ -66,14 +66,22 @@ func (c *Controller) renderSettingsSummaryFragment(ctx context.Context, w io.Wri
 		effective = *view
 	}
 	data := map[string]any{"view": &effective}
-	// fieldLabels - needed only for the glossary target's label when it is a
-	// generic field (ViewEdit's full render has the whole catalog's labels).
-	if effective.GlossaryFieldStorageID != nil {
-		if fs, err := c.contentTypeService.FieldStorageByID(ctx, *effective.GlossaryFieldStorageID); err == nil {
-			data["fieldLabels"] = c.resolveFieldStorageLabels(ctx, entity.FieldStorageDefs{*fs})
-		} else {
-			c.LogFailure(err, "error loading glossary field storage for settings summary", "viewID", view.ID)
+	// fieldLabels - needed only for the labels of the glossary's field and
+	// of the one whose dates items are listed at (ViewEdit's full render has
+	// the whole catalog's labels).
+	var storages entity.FieldStorageDefs
+	for _, id := range []*int{effective.GlossaryFieldStorageID, effective.EachDateFieldStorageID} {
+		if id == nil {
+			continue
 		}
+		if fs, err := c.contentTypeService.FieldStorageByID(ctx, *id); err == nil {
+			storages = append(storages, *fs)
+		} else {
+			c.LogFailure(err, "error loading a setting's field storage for settings summary", "viewID", view.ID)
+		}
+	}
+	if len(storages) > 0 {
+		data["fieldLabels"] = c.resolveFieldStorageLabels(ctx, storages)
 	}
 	return c.templateService.RenderNamed(w, "view_settings_summary", data, viewFragmentFiles...)
 }
@@ -162,6 +170,7 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["linkFormatters"] = service.FieldFormatters(entity.FieldTypeLink)
 	data["tagFormats"] = viewTagFormats
 	data["glossaryFieldOptions"] = cat.glossaryOptions
+	data["eachDateFieldOptions"] = cat.eachDateOptions
 	data["groupFieldOptions"] = viewGroupFieldOptions(ctx, fields, fieldStorageMachineNames(cat.allStorages))
 	if c.dateFormats != nil {
 		if formats, dfErr := c.dateFormats.DateFormats(ctx); dfErr != nil {
@@ -234,9 +243,9 @@ type viewCatalog struct {
 	// scoped to one content type by a column (see entity.ViewDisplayDef),
 	// so pickers aren't narrowed to one type's fields; narrowed into the
 	// sortable, filterable, displayable and glossary sets, by label.
-	allStorages, sortOptions, filterOptions, fieldOptions, glossaryOptions entity.FieldStorageDefs
-	storageTypes                                                           map[int]entity.ContentTypeFieldType
-	fieldLabels                                                            map[int]string
+	allStorages, sortOptions, filterOptions, fieldOptions, glossaryOptions, eachDateOptions entity.FieldStorageDefs
+	storageTypes                                                                            map[int]entity.ContentTypeFieldType
+	fieldLabels                                                                             map[int]string
 	// filterTargetOperators - "field:<id>"/"builtin:<name>"/"block:…" ->
 	// the data-operators string for admin_views.js.
 	filterTargetOperators map[string]string
@@ -298,7 +307,7 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 	byLabel := func(a, b entity.FieldStorageDef) int {
 		return strings.Compare(strings.ToLower(cat.fieldLabels[a.ID]), strings.ToLower(cat.fieldLabels[b.ID]))
 	}
-	for _, opts := range []*entity.FieldStorageDefs{&cat.sortOptions, &cat.filterOptions, &cat.fieldOptions, &cat.glossaryOptions} {
+	for _, opts := range []*entity.FieldStorageDefs{&cat.sortOptions, &cat.filterOptions, &cat.fieldOptions, &cat.glossaryOptions, &cat.eachDateOptions} {
 		*opts = slices.DeleteFunc(*opts, notOwn)
 		slices.SortFunc(*opts, byLabel)
 	}
@@ -307,7 +316,7 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 
 // addCatalogStorage adds field storage fs to the pickers it fits:
 // sortable, filterable (its operators; a taxonomy field's terms),
-// displayable, glossary.
+// displayable, glossary, dates an item is listed at.
 func (c *Controller) addCatalogStorage(ctx context.Context, cat *viewCatalog, fs entity.FieldStorageDef) {
 	cat.storageTypes[fs.ID] = fs.FieldType
 	if views.SortableFieldType(fs.FieldType) {
@@ -331,6 +340,9 @@ func (c *Controller) addCatalogStorage(ctx context.Context, cat *viewCatalog, fs
 	}
 	if views.GlossaryFieldType(fs.FieldType) {
 		cat.glossaryOptions = append(cat.glossaryOptions, fs)
+	}
+	if fs.FieldType == entity.FieldTypeDate {
+		cat.eachDateOptions = append(cat.eachDateOptions, fs)
 	}
 }
 
@@ -484,6 +496,8 @@ func (c *Controller) viewSettingsFromForm(ctx context.Context, r *http.Request, 
 	positive("page_size", 1, &v.PageSize)
 	// skip_items - 0 skips none.
 	positive("skip_items", 0, &v.SkipItems)
+	// each_date_field_storage_id - nil lists every item once.
+	v.EachDateFieldStorageID = storageID("each_date_field_storage_id")
 	// header_text/footer_text - admin-authored rich text (TinyMCE), sanitized
 	// with SanitizeAdmin rather than the stricter end-user Sanitize so "class"
 	// and text-align "style" survive.
@@ -518,6 +532,7 @@ func viewUpdateErrorCode(err error) string {
 		views.ErrDuplicate:                    "duplicate",
 		views.ErrSortFieldTypeUnsupported:     "sort-field",
 		views.ErrGlossaryFieldTypeUnsupported: "glossary-field",
+		views.ErrEachDateFieldTypeUnsupported: "each-date-field",
 		views.ErrProfileTabPathInvalid:        "profile-tab-path",
 		views.ErrProfileTabPathTaken:          "profile-tab-path-taken",
 		views.ErrURLArgumentInvalid:           "url-argument",

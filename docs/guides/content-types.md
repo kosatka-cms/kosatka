@@ -320,7 +320,9 @@ detail page* tab says: all, the ended ones marked *past* and the one going
 on *now on*; only those not ended; the nearest of them with "and N more";
 or only the first. When none is left, the last one is shown. A date
 without a time ends with its day (in the site's time zone), one with a
-time at its end, or its start when it has none.
+time at its end, or its start when it has none. A View can list the item
+under each of its dates: see [An item at each of its
+dates](./views.md#an-item-at-each-of-its-dates).
 
 **list**
 

@@ -119,6 +119,10 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		// skip_items - the first skip_items items of the result are left out
 		// (entity.ViewDisplayDef.SkipItems); 0 = none.
 		field.Int("skip_items").SchemaType(mysqlType("int")).Default(0),
+		// each_date_field_storage_id - a date field at each of whose dates an
+		// item is listed (entity.ViewDisplayDef.EachDateFieldStorageID); nil -
+		// every item once.
+		field.Int("each_date_field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// header_text/footer_text - rich text rendered before/after the list. Part
 		// of the Settings bundle (inherited from the View's Default with it).
 		// Sanitized on save by views.DefaultService.
@@ -160,6 +164,7 @@ func (ViewDisplayDef) Indexes() []ent.Index {
 		// Foreign key columns: PostgreSQL doesn't index them itself (MySQL
 		// does), and deleting the row they refer to looks them up.
 		index.Fields("carousel_link_field_storage_id"),
+		index.Fields("each_date_field_storage_id"),
 		index.Fields("glossary_field_storage_id"),
 		index.Fields("view_id"),
 	}
@@ -173,6 +178,7 @@ func (ViewDisplayDef) Edges() []ent.Edge {
 		edge.From("sorts", ViewSortDef.Type).Ref("view_display"),
 		edge.From("view_fields", ViewFieldDef.Type).Ref("view_display"),
 		edge.To("glossary_field_storage", FieldStorageDef.Type).Field("glossary_field_storage_id").Unique().Annotations(entsql.OnDelete(entsql.NoAction)),
+		edge.To("each_date_field_storage", FieldStorageDef.Type).Field("each_date_field_storage_id").Unique().Annotations(entsql.OnDelete(entsql.NoAction)),
 		edge.To("carousel_link_field_storage", FieldStorageDef.Type).Field("carousel_link_field_storage_id").Unique().Annotations(entsql.OnDelete(entsql.NoAction)),
 	}
 }

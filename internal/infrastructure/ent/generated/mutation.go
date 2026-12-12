@@ -57335,6 +57335,8 @@ type ViewDisplayDefMutation struct {
 	clearedview_fields                 bool
 	glossary_field_storage             *int
 	clearedglossary_field_storage      bool
+	each_date_field_storage            *int
+	clearedeach_date_field_storage     bool
 	carousel_link_field_storage        *int
 	clearedcarousel_link_field_storage bool
 	done                               bool
@@ -59002,6 +59004,55 @@ func (m *ViewDisplayDefMutation) ResetSkipItems() {
 	m.addskip_items = nil
 }
 
+// SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
+func (m *ViewDisplayDefMutation) SetEachDateFieldStorageID(i int) {
+	m.each_date_field_storage = &i
+}
+
+// EachDateFieldStorageID returns the value of the "each_date_field_storage_id" field in the mutation.
+func (m *ViewDisplayDefMutation) EachDateFieldStorageID() (r int, exists bool) {
+	v := m.each_date_field_storage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEachDateFieldStorageID returns the old "each_date_field_storage_id" field's value of the ViewDisplayDef entity.
+// If the ViewDisplayDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewDisplayDefMutation) OldEachDateFieldStorageID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEachDateFieldStorageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEachDateFieldStorageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEachDateFieldStorageID: %w", err)
+	}
+	return oldValue.EachDateFieldStorageID, nil
+}
+
+// ClearEachDateFieldStorageID clears the value of the "each_date_field_storage_id" field.
+func (m *ViewDisplayDefMutation) ClearEachDateFieldStorageID() {
+	m.each_date_field_storage = nil
+	m.clearedFields[viewdisplaydef.FieldEachDateFieldStorageID] = struct{}{}
+}
+
+// EachDateFieldStorageIDCleared returns if the "each_date_field_storage_id" field was cleared in this mutation.
+func (m *ViewDisplayDefMutation) EachDateFieldStorageIDCleared() bool {
+	_, ok := m.clearedFields[viewdisplaydef.FieldEachDateFieldStorageID]
+	return ok
+}
+
+// ResetEachDateFieldStorageID resets all changes to the "each_date_field_storage_id" field.
+func (m *ViewDisplayDefMutation) ResetEachDateFieldStorageID() {
+	m.each_date_field_storage = nil
+	delete(m.clearedFields, viewdisplaydef.FieldEachDateFieldStorageID)
+}
+
 // SetHeaderText sets the "header_text" field.
 func (m *ViewDisplayDefMutation) SetHeaderText(s string) {
 	m.header_text = &s
@@ -59843,6 +59894,33 @@ func (m *ViewDisplayDefMutation) ResetGlossaryFieldStorage() {
 	m.clearedglossary_field_storage = false
 }
 
+// ClearEachDateFieldStorage clears the "each_date_field_storage" edge to the FieldStorageDef entity.
+func (m *ViewDisplayDefMutation) ClearEachDateFieldStorage() {
+	m.clearedeach_date_field_storage = true
+	m.clearedFields[viewdisplaydef.FieldEachDateFieldStorageID] = struct{}{}
+}
+
+// EachDateFieldStorageCleared reports if the "each_date_field_storage" edge to the FieldStorageDef entity was cleared.
+func (m *ViewDisplayDefMutation) EachDateFieldStorageCleared() bool {
+	return m.EachDateFieldStorageIDCleared() || m.clearedeach_date_field_storage
+}
+
+// EachDateFieldStorageIDs returns the "each_date_field_storage" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EachDateFieldStorageID instead. It exists only for internal usage by the builders.
+func (m *ViewDisplayDefMutation) EachDateFieldStorageIDs() (ids []int) {
+	if id := m.each_date_field_storage; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEachDateFieldStorage resets all changes to the "each_date_field_storage" edge.
+func (m *ViewDisplayDefMutation) ResetEachDateFieldStorage() {
+	m.each_date_field_storage = nil
+	m.clearedeach_date_field_storage = false
+}
+
 // ClearCarouselLinkFieldStorage clears the "carousel_link_field_storage" edge to the FieldStorageDef entity.
 func (m *ViewDisplayDefMutation) ClearCarouselLinkFieldStorage() {
 	m.clearedcarousel_link_field_storage = true
@@ -59904,7 +59982,7 @@ func (m *ViewDisplayDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ViewDisplayDefMutation) Fields() []string {
-	fields := make([]string, 0, 50)
+	fields := make([]string, 0, 51)
 	if m.base_entity != nil {
 		fields = append(fields, viewdisplaydef.FieldBaseEntity)
 	}
@@ -60015,6 +60093,9 @@ func (m *ViewDisplayDefMutation) Fields() []string {
 	}
 	if m.skip_items != nil {
 		fields = append(fields, viewdisplaydef.FieldSkipItems)
+	}
+	if m.each_date_field_storage != nil {
+		fields = append(fields, viewdisplaydef.FieldEachDateFieldStorageID)
 	}
 	if m.header_text != nil {
 		fields = append(fields, viewdisplaydef.FieldHeaderText)
@@ -60137,6 +60218,8 @@ func (m *ViewDisplayDefMutation) Field(name string) (ent.Value, bool) {
 		return m.PageSize()
 	case viewdisplaydef.FieldSkipItems:
 		return m.SkipItems()
+	case viewdisplaydef.FieldEachDateFieldStorageID:
+		return m.EachDateFieldStorageID()
 	case viewdisplaydef.FieldHeaderText:
 		return m.HeaderText()
 	case viewdisplaydef.FieldFooterText:
@@ -60246,6 +60329,8 @@ func (m *ViewDisplayDefMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldPageSize(ctx)
 	case viewdisplaydef.FieldSkipItems:
 		return m.OldSkipItems(ctx)
+	case viewdisplaydef.FieldEachDateFieldStorageID:
+		return m.OldEachDateFieldStorageID(ctx)
 	case viewdisplaydef.FieldHeaderText:
 		return m.OldHeaderText(ctx)
 	case viewdisplaydef.FieldFooterText:
@@ -60540,6 +60625,13 @@ func (m *ViewDisplayDefMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSkipItems(v)
 		return nil
+	case viewdisplaydef.FieldEachDateFieldStorageID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEachDateFieldStorageID(v)
+		return nil
 	case viewdisplaydef.FieldHeaderText:
 		v, ok := value.(string)
 		if !ok {
@@ -60784,6 +60876,9 @@ func (m *ViewDisplayDefMutation) ClearedFields() []string {
 	if m.FieldCleared(viewdisplaydef.FieldGlossaryFieldStorageID) {
 		fields = append(fields, viewdisplaydef.FieldGlossaryFieldStorageID)
 	}
+	if m.FieldCleared(viewdisplaydef.FieldEachDateFieldStorageID) {
+		fields = append(fields, viewdisplaydef.FieldEachDateFieldStorageID)
+	}
 	if m.FieldCleared(viewdisplaydef.FieldHeaderText) {
 		fields = append(fields, viewdisplaydef.FieldHeaderText)
 	}
@@ -60848,6 +60943,9 @@ func (m *ViewDisplayDefMutation) ClearField(name string) error {
 		return nil
 	case viewdisplaydef.FieldGlossaryFieldStorageID:
 		m.ClearGlossaryFieldStorageID()
+		return nil
+	case viewdisplaydef.FieldEachDateFieldStorageID:
+		m.ClearEachDateFieldStorageID()
 		return nil
 	case viewdisplaydef.FieldHeaderText:
 		m.ClearHeaderText()
@@ -60995,6 +61093,9 @@ func (m *ViewDisplayDefMutation) ResetField(name string) error {
 	case viewdisplaydef.FieldSkipItems:
 		m.ResetSkipItems()
 		return nil
+	case viewdisplaydef.FieldEachDateFieldStorageID:
+		m.ResetEachDateFieldStorageID()
+		return nil
 	case viewdisplaydef.FieldHeaderText:
 		m.ResetHeaderText()
 		return nil
@@ -61040,7 +61141,7 @@ func (m *ViewDisplayDefMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ViewDisplayDefMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.view != nil {
 		edges = append(edges, viewdisplaydef.EdgeView)
 	}
@@ -61055,6 +61156,9 @@ func (m *ViewDisplayDefMutation) AddedEdges() []string {
 	}
 	if m.glossary_field_storage != nil {
 		edges = append(edges, viewdisplaydef.EdgeGlossaryFieldStorage)
+	}
+	if m.each_date_field_storage != nil {
+		edges = append(edges, viewdisplaydef.EdgeEachDateFieldStorage)
 	}
 	if m.carousel_link_field_storage != nil {
 		edges = append(edges, viewdisplaydef.EdgeCarouselLinkFieldStorage)
@@ -61092,6 +61196,10 @@ func (m *ViewDisplayDefMutation) AddedIDs(name string) []ent.Value {
 		if id := m.glossary_field_storage; id != nil {
 			return []ent.Value{*id}
 		}
+	case viewdisplaydef.EdgeEachDateFieldStorage:
+		if id := m.each_date_field_storage; id != nil {
+			return []ent.Value{*id}
+		}
 	case viewdisplaydef.EdgeCarouselLinkFieldStorage:
 		if id := m.carousel_link_field_storage; id != nil {
 			return []ent.Value{*id}
@@ -61102,7 +61210,7 @@ func (m *ViewDisplayDefMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ViewDisplayDefMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.removedfilters != nil {
 		edges = append(edges, viewdisplaydef.EdgeFilters)
 	}
@@ -61143,7 +61251,7 @@ func (m *ViewDisplayDefMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ViewDisplayDefMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.clearedview {
 		edges = append(edges, viewdisplaydef.EdgeView)
 	}
@@ -61158,6 +61266,9 @@ func (m *ViewDisplayDefMutation) ClearedEdges() []string {
 	}
 	if m.clearedglossary_field_storage {
 		edges = append(edges, viewdisplaydef.EdgeGlossaryFieldStorage)
+	}
+	if m.clearedeach_date_field_storage {
+		edges = append(edges, viewdisplaydef.EdgeEachDateFieldStorage)
 	}
 	if m.clearedcarousel_link_field_storage {
 		edges = append(edges, viewdisplaydef.EdgeCarouselLinkFieldStorage)
@@ -61179,6 +61290,8 @@ func (m *ViewDisplayDefMutation) EdgeCleared(name string) bool {
 		return m.clearedview_fields
 	case viewdisplaydef.EdgeGlossaryFieldStorage:
 		return m.clearedglossary_field_storage
+	case viewdisplaydef.EdgeEachDateFieldStorage:
+		return m.clearedeach_date_field_storage
 	case viewdisplaydef.EdgeCarouselLinkFieldStorage:
 		return m.clearedcarousel_link_field_storage
 	}
@@ -61194,6 +61307,9 @@ func (m *ViewDisplayDefMutation) ClearEdge(name string) error {
 		return nil
 	case viewdisplaydef.EdgeGlossaryFieldStorage:
 		m.ClearGlossaryFieldStorage()
+		return nil
+	case viewdisplaydef.EdgeEachDateFieldStorage:
+		m.ClearEachDateFieldStorage()
 		return nil
 	case viewdisplaydef.EdgeCarouselLinkFieldStorage:
 		m.ClearCarouselLinkFieldStorage()
@@ -61220,6 +61336,9 @@ func (m *ViewDisplayDefMutation) ResetEdge(name string) error {
 		return nil
 	case viewdisplaydef.EdgeGlossaryFieldStorage:
 		m.ResetGlossaryFieldStorage()
+		return nil
+	case viewdisplaydef.EdgeEachDateFieldStorage:
+		m.ResetEachDateFieldStorage()
 		return nil
 	case viewdisplaydef.EdgeCarouselLinkFieldStorage:
 		m.ResetCarouselLinkFieldStorage()

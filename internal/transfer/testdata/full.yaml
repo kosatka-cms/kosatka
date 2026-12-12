@@ -166,6 +166,7 @@ view_displays:
       columns: 3
       page_size: 24
       skip: 1
+      each_date: club_when
       pager: true
       pager_ajax: true
       glossary: true

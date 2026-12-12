@@ -12096,6 +12096,22 @@ func (c *ViewDisplayDefClient) QueryGlossaryFieldStorage(_m *ViewDisplayDef) *Fi
 	return query
 }
 
+// QueryEachDateFieldStorage queries the each_date_field_storage edge of a ViewDisplayDef.
+func (c *ViewDisplayDefClient) QueryEachDateFieldStorage(_m *ViewDisplayDef) *FieldStorageDefQuery {
+	query := (&FieldStorageDefClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(viewdisplaydef.Table, viewdisplaydef.FieldID, id),
+			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, viewdisplaydef.EachDateFieldStorageTable, viewdisplaydef.EachDateFieldStorageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryCarouselLinkFieldStorage queries the carousel_link_field_storage edge of a ViewDisplayDef.
 func (c *ViewDisplayDefClient) QueryCarouselLinkFieldStorage(_m *ViewDisplayDef) *FieldStorageDefQuery {
 	query := (&FieldStorageDefClient{config: c.config}).Query()

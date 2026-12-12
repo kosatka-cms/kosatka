@@ -242,7 +242,11 @@ type View struct {
 	Pager       bool                    `yaml:"pager"`
 	PageSize    int                     `yaml:"page_size"`
 	// Skip - the first Skip items left out (entity.ViewDisplayDef.SkipItems).
-	Skip             int      `yaml:"skip"`
+	Skip int `yaml:"skip"`
+	// EachDate - the set's storage of a date field at each of whose dates an
+	// item is listed (entity.ViewDisplayDef.EachDateFieldStorageID); "" - an
+	// item once.
+	EachDate         string   `yaml:"each_date"`
 	AttachTypes      []string `yaml:"attach_types"`
 	AttachTitle      string   `yaml:"attach_title"`
 	TermVocabularies []string `yaml:"term_vocabularies"`
@@ -617,6 +621,9 @@ func (s *Set) check() error {
 	}
 	for _, v := range s.Views {
 		kinds["view"].add(v.Name)
+		if v.EachDate != "" && s.storageType(v.EachDate) != entity.FieldTypeDate {
+			errs = append(errs, fmt.Errorf("view %q: each_date: no date field storage %q in the set", v.Name, v.EachDate))
+		}
 		for _, f := range v.Fields {
 			if (f.Storage == "") == (f.Builtin == "") {
 				errs = append(errs, fmt.Errorf("view %q: a field is a storage or a built-in one", v.Name))

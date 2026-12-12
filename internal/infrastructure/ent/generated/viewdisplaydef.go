@@ -93,6 +93,8 @@ type ViewDisplayDef struct {
 	PageSize int `json:"page_size,omitempty"`
 	// SkipItems holds the value of the "skip_items" field.
 	SkipItems int `json:"skip_items,omitempty"`
+	// EachDateFieldStorageID holds the value of the "each_date_field_storage_id" field.
+	EachDateFieldStorageID *int `json:"each_date_field_storage_id,omitempty"`
 	// HeaderText holds the value of the "header_text" field.
 	HeaderText string `json:"header_text,omitempty"`
 	// FooterText holds the value of the "footer_text" field.
@@ -137,11 +139,13 @@ type ViewDisplayDefEdges struct {
 	ViewFields []*ViewFieldDef `json:"view_fields,omitempty"`
 	// GlossaryFieldStorage holds the value of the glossary_field_storage edge.
 	GlossaryFieldStorage *FieldStorageDef `json:"glossary_field_storage,omitempty"`
+	// EachDateFieldStorage holds the value of the each_date_field_storage edge.
+	EachDateFieldStorage *FieldStorageDef `json:"each_date_field_storage,omitempty"`
 	// CarouselLinkFieldStorage holds the value of the carousel_link_field_storage edge.
 	CarouselLinkFieldStorage *FieldStorageDef `json:"carousel_link_field_storage,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [7]bool
 }
 
 // ViewOrErr returns the View value or an error if the edge
@@ -193,12 +197,23 @@ func (e ViewDisplayDefEdges) GlossaryFieldStorageOrErr() (*FieldStorageDef, erro
 	return nil, &NotLoadedError{edge: "glossary_field_storage"}
 }
 
+// EachDateFieldStorageOrErr returns the EachDateFieldStorage value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ViewDisplayDefEdges) EachDateFieldStorageOrErr() (*FieldStorageDef, error) {
+	if e.EachDateFieldStorage != nil {
+		return e.EachDateFieldStorage, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: fieldstoragedef.Label}
+	}
+	return nil, &NotLoadedError{edge: "each_date_field_storage"}
+}
+
 // CarouselLinkFieldStorageOrErr returns the CarouselLinkFieldStorage value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e ViewDisplayDefEdges) CarouselLinkFieldStorageOrErr() (*FieldStorageDef, error) {
 	if e.CarouselLinkFieldStorage != nil {
 		return e.CarouselLinkFieldStorage, nil
-	} else if e.loadedTypes[5] {
+	} else if e.loadedTypes[6] {
 		return nil, &NotFoundError{label: fieldstoragedef.Label}
 	}
 	return nil, &NotLoadedError{edge: "carousel_link_field_storage"}
@@ -211,7 +226,7 @@ func (*ViewDisplayDef) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case viewdisplaydef.FieldIsDefault, viewdisplaydef.FieldOverrideSettings, viewdisplaydef.FieldOverrideFilters, viewdisplaydef.FieldOverrideSort, viewdisplaydef.FieldOverrideFields, viewdisplaydef.FieldAttachShowTitle, viewdisplaydef.FieldCarouselAutoplay, viewdisplaydef.FieldCarouselLoop, viewdisplaydef.FieldCarouselShowNavigation, viewdisplaydef.FieldCarouselShowPagination, viewdisplaydef.FieldShowPagination, viewdisplaydef.FieldPaginationAjax, viewdisplaydef.FieldShowGlossary:
 			values[i] = new(sql.NullBool)
-		case viewdisplaydef.FieldID, viewdisplaydef.FieldViewID, viewdisplaydef.FieldAttachWeight, viewdisplaydef.FieldGridColumns, viewdisplaydef.FieldOverflowAfter, viewdisplaydef.FieldCarouselSlidesPerView, viewdisplaydef.FieldCarouselLinkFieldStorageID, viewdisplaydef.FieldGlossaryFieldStorageID, viewdisplaydef.FieldPageSize, viewdisplaydef.FieldSkipItems, viewdisplaydef.FieldStatus, viewdisplaydef.FieldCreatedBy:
+		case viewdisplaydef.FieldID, viewdisplaydef.FieldViewID, viewdisplaydef.FieldAttachWeight, viewdisplaydef.FieldGridColumns, viewdisplaydef.FieldOverflowAfter, viewdisplaydef.FieldCarouselSlidesPerView, viewdisplaydef.FieldCarouselLinkFieldStorageID, viewdisplaydef.FieldGlossaryFieldStorageID, viewdisplaydef.FieldPageSize, viewdisplaydef.FieldSkipItems, viewdisplaydef.FieldEachDateFieldStorageID, viewdisplaydef.FieldStatus, viewdisplaydef.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case viewdisplaydef.FieldBaseEntity, viewdisplaydef.FieldMachineName, viewdisplaydef.FieldLabel, viewdisplaydef.FieldMetaTitle, viewdisplaydef.FieldMetaDescription, viewdisplaydef.FieldURLPath, viewdisplaydef.FieldDisplayType, viewdisplaydef.FieldAttachContentTypes, viewdisplaydef.FieldTermVocabularies, viewdisplaydef.FieldProfileTabPath, viewdisplaydef.FieldProfileTabAccess, viewdisplaydef.FieldThemeTemplate, viewdisplaydef.FieldAttachTitle, viewdisplaydef.FieldDisplayStyle, viewdisplaydef.FieldCarouselEffect, viewdisplaydef.FieldHeaderText, viewdisplaydef.FieldFooterText, viewdisplaydef.FieldOverflowHeaderText, viewdisplaydef.FieldCustomCSS, viewdisplaydef.FieldRowTemplate, viewdisplaydef.FieldGroupByField, viewdisplaydef.FieldGroupDateFormat, viewdisplaydef.FieldPublishedSnapshot:
 			values[i] = new(sql.NullString)
@@ -463,6 +478,13 @@ func (_m *ViewDisplayDef) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SkipItems = int(value.Int64)
 			}
+		case viewdisplaydef.FieldEachDateFieldStorageID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field each_date_field_storage_id", values[i])
+			} else if value.Valid {
+				_m.EachDateFieldStorageID = new(int)
+				*_m.EachDateFieldStorageID = int(value.Int64)
+			}
 		case viewdisplaydef.FieldHeaderText:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field header_text", values[i])
@@ -578,6 +600,11 @@ func (_m *ViewDisplayDef) QueryViewFields() *ViewFieldDefQuery {
 // QueryGlossaryFieldStorage queries the "glossary_field_storage" edge of the ViewDisplayDef entity.
 func (_m *ViewDisplayDef) QueryGlossaryFieldStorage() *FieldStorageDefQuery {
 	return NewViewDisplayDefClient(_m.config).QueryGlossaryFieldStorage(_m)
+}
+
+// QueryEachDateFieldStorage queries the "each_date_field_storage" edge of the ViewDisplayDef entity.
+func (_m *ViewDisplayDef) QueryEachDateFieldStorage() *FieldStorageDefQuery {
+	return NewViewDisplayDefClient(_m.config).QueryEachDateFieldStorage(_m)
 }
 
 // QueryCarouselLinkFieldStorage queries the "carousel_link_field_storage" edge of the ViewDisplayDef entity.
@@ -724,6 +751,11 @@ func (_m *ViewDisplayDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("skip_items=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SkipItems))
+	builder.WriteString(", ")
+	if v := _m.EachDateFieldStorageID; v != nil {
+		builder.WriteString("each_date_field_storage_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("header_text=")
 	builder.WriteString(_m.HeaderText)

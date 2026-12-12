@@ -36,6 +36,9 @@ type viewPreviewRequest struct {
 	PageSize                   int    `json:"page_size"`
 	// SkipItems - the draft value; nil - the saved one (0 is a value).
 	SkipItems *int `json:"skip_items"`
+	// EachDateFieldStorageID - the draft value, 0 - an item once; nil - the
+	// saved one.
+	EachDateFieldStorageID *int `json:"each_date_field_storage_id"`
 	// HeaderText/FooterText - draft values, rendered as-is in the admin-only
 	// preview; ViewUpdate sanitizes them on save.
 	HeaderText string `json:"header_text"`
@@ -131,16 +134,23 @@ func (c *DynamicContentController) ViewPreview(w http.ResponseWriter, r *http.Re
 	if req.SkipItems != nil {
 		skipItems = max(*req.SkipItems, 0)
 	}
+	if req.EachDateFieldStorageID != nil {
+		view.EachDateFieldStorageID = nil
+		if *req.EachDateFieldStorageID > 0 {
+			view.EachDateFieldStorageID = req.EachDateFieldStorageID
+		}
+	}
 
 	nodes, total, err := c.viewService.PreviewView(ctx, *view, views.PreviewSettings{
-		DisplayStyle:        displayStyle,
-		GridColumns:         gridColumns,
-		ShowPagination:      req.ShowPagination,
-		PageSize:            pageSize,
-		Page:                page,
-		SkipItems:           skipItems,
-		Letter:              req.Letter,
-		ExposedFilterValues: req.ExposedFilters,
+		DisplayStyle:           displayStyle,
+		GridColumns:            gridColumns,
+		ShowPagination:         req.ShowPagination,
+		PageSize:               pageSize,
+		Page:                   page,
+		SkipItems:              skipItems,
+		EachDateFieldStorageID: view.EachDateFieldStorageID,
+		Letter:                 req.Letter,
+		ExposedFilterValues:    req.ExposedFilters,
 	})
 	if err != nil {
 		c.LogFailure(err, "error previewing view", "viewID", id)

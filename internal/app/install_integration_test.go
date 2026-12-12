@@ -421,6 +421,7 @@ func TestInstallDemoSet(t *testing.T) {
 			"the type's comments":    {1, `SELECT COUNT(*) FROM nodes WHERE title = ? AND comment_mode = ?`, []any{"About these notes", "hidden"}},
 			"a node's own":           {1, `SELECT COUNT(*) FROM nodes WHERE title = ? AND comment_mode = ?`, []any{"A walled garden", "open"}},
 			"the theme template":     {1, `SELECT COUNT(*) FROM view_displays WHERE machine_name = ? AND theme_template = ?`, []any{"items", "cards"}},
+			"items at their dates":   {1, `SELECT COUNT(*) FROM view_displays v JOIN field_storages f ON f.id = v.each_date_field_storage_id WHERE v.machine_name = ? AND f.machine_name = ?`, []any{"items", "field_walks"}},
 			"the form's block":       {1, `SELECT COUNT(*) FROM block_placements WHERE region = ? AND plugin_id = ? AND title = ?`, []any{"sidebar", "webform", "Write to us"}},
 			"a question's filling":   {1, `SELECT COUNT(*) FROM webform_elements WHERE machine_name = ? AND prefill_param = ?`, []any{"topic", "topic"}},
 			"the set's text format":  {1, `SELECT COUNT(*) FROM text_formats WHERE machine_name = ? AND weight = ? AND allowed_tags = ? AND allow_class_attribute = ? AND has_rich_editor = ? AND tinymce_toolbar = ?`, []any{"notes_html", -1, "p a ul ol li h2 pre code", true, true, "bold italic | bullist numlist | link | codesample"}},

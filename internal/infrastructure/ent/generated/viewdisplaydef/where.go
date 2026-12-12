@@ -235,6 +235,11 @@ func SkipItems(v int) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldSkipItems, v))
 }
 
+// EachDateFieldStorageID applies equality check predicate on the "each_date_field_storage_id" field. It's identical to EachDateFieldStorageIDEQ.
+func EachDateFieldStorageID(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldEachDateFieldStorageID, v))
+}
+
 // HeaderText applies equality check predicate on the "header_text" field. It's identical to HeaderTextEQ.
 func HeaderText(v string) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldHeaderText, v))
@@ -1785,6 +1790,36 @@ func SkipItemsLTE(v int) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldLTE(FieldSkipItems, v))
 }
 
+// EachDateFieldStorageIDEQ applies the EQ predicate on the "each_date_field_storage_id" field.
+func EachDateFieldStorageIDEQ(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldEachDateFieldStorageID, v))
+}
+
+// EachDateFieldStorageIDNEQ applies the NEQ predicate on the "each_date_field_storage_id" field.
+func EachDateFieldStorageIDNEQ(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNEQ(FieldEachDateFieldStorageID, v))
+}
+
+// EachDateFieldStorageIDIn applies the In predicate on the "each_date_field_storage_id" field.
+func EachDateFieldStorageIDIn(vs ...int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldIn(FieldEachDateFieldStorageID, vs...))
+}
+
+// EachDateFieldStorageIDNotIn applies the NotIn predicate on the "each_date_field_storage_id" field.
+func EachDateFieldStorageIDNotIn(vs ...int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNotIn(FieldEachDateFieldStorageID, vs...))
+}
+
+// EachDateFieldStorageIDIsNil applies the IsNil predicate on the "each_date_field_storage_id" field.
+func EachDateFieldStorageIDIsNil() predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldIsNull(FieldEachDateFieldStorageID))
+}
+
+// EachDateFieldStorageIDNotNil applies the NotNil predicate on the "each_date_field_storage_id" field.
+func EachDateFieldStorageIDNotNil() predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNotNull(FieldEachDateFieldStorageID))
+}
+
 // HeaderTextEQ applies the EQ predicate on the "header_text" field.
 func HeaderTextEQ(v string) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldHeaderText, v))
@@ -2702,6 +2737,29 @@ func HasGlossaryFieldStorage() predicate.ViewDisplayDef {
 func HasGlossaryFieldStorageWith(preds ...predicate.FieldStorageDef) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(func(s *sql.Selector) {
 		step := newGlossaryFieldStorageStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasEachDateFieldStorage applies the HasEdge predicate on the "each_date_field_storage" edge.
+func HasEachDateFieldStorage() predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, EachDateFieldStorageTable, EachDateFieldStorageColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEachDateFieldStorageWith applies the HasEdge predicate on the "each_date_field_storage" edge with a given conditions (other predicates).
+func HasEachDateFieldStorageWith(preds ...predicate.FieldStorageDef) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(func(s *sql.Selector) {
+		step := newEachDateFieldStorageStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

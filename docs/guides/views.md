@@ -259,8 +259,10 @@ list is newest first. A criterion's field can't be changed afterwards
 Text, number and date fields can be sort criteria too. A field with
 several dates sorts by the nearest of them not ended yet (all ended -
 the latest): with `not_ended` and ascending order, a list of what's
-coming next. `similar_to_current_node` orders the list by its own
-ranking; the sort criteria only order the items that rank equally.
+coming next. To list an item under each of its dates, see [An item at
+each of its dates](#an-item-at-each-of-its-dates).
+`similar_to_current_node` orders the list by its own ranking; the sort
+criteria only order the items that rank equally.
 
 ### Sorting chosen by visitors
 
@@ -352,6 +354,7 @@ inherited.
 | *Show the first N in full, the rest as a list* | the first N items in the chosen style, the rest as a compact list under *Heading above the compact list*; 0 - off |
 | *Show pagination*, *Items per page* | a pager (`?page=2`) and the page size; a block's pager loads its pages in place |
 | *Skip the first N items* | the first N items of the result are left out: every page starts after them, the pager counts the rest; 0 - none |
+| *Show an item at each of its dates* | for a date field with several dates: the item is listed once per date ([below](#an-item-at-each-of-its-dates)); *No* - every item once |
 | *AJAX pagination (no page reload)* | the pager and the index letters load the list in place (content View pages; a block always does) |
 | *Text before the list*, *Text after the list* | rich text around the list, shown even when the list is empty |
 | *Custom CSS* | CSS put in with the list; limit your selectors to the list's container yourself - `#view-list-container` on the View's own page, `#view-list-container-block-<display ID>` elsewhere (a block, an attachment, a profile tab) |
@@ -373,6 +376,36 @@ A grid card shows the picture on top in its image style's shape (a wide
 card, a tall cover) and the fields under it; its title is the built-in
 *Title* when the View shows it, else the first field with a value. On a
 tablet the grid has two columns, on a phone one.
+
+### An item at each of its dates
+
+A date field with several dates holds, say, the shows of a play: one
+content item, many evenings. A list normally has the play once. Choose
+the field in *Show an item at each of its dates*, and this list has the
+play once per date - a program by days. Nothing is copied: every row
+links to the same item, only the date differs. Other lists are not
+affected: a catalog of plays goes on listing each one once.
+
+With it on:
+
+- the field shows the row's own date, not all of them - add it to the
+  View's fields;
+- filters on the field choose among the dates: `not_ended` leaves out the
+  evenings past, `ended` lists only those, a day picked by a visitor (an
+  exposed `eq`) - that day's, `gte` with `lte` - the dates between two
+  days. `empty` and `not_empty` are still about the item, as are the
+  filters on other fields;
+- a sort by the field orders the rows by their own dates, and *Group by
+  field* puts the item under each of its days;
+- *Items per page*, *Skip the first N items* and the numbers of the
+  *Alphabetical index* count the rows;
+- an item without a date in the field is listed once, unless a filter on
+  the field leaves it out;
+- a period (an exhibition, 5-20 May) is one date: one row, under its
+  first day.
+
+The site's RSS feed, when it is built from such a View, has each item
+once.
 
 ### Row template
 
@@ -512,6 +545,15 @@ works as a link.
 `1`, the date field `starts` `not_ended` (or `gte` `now` with *Use
 relative date*: only what starts from today on). Sort: `starts`
 ascending. Group by `starts`, *Date: by month*.
+
+**A program by days.** *Show* content has a date field `shows` with
+several dates. Filters: `content_type` `eq` *Show*, `status` `eq` `1`,
+`shows` `not_ended`. Sort: `shows` ascending. Fields: `shows`, `Title`
+with *Link* *To the content*. *Show an item at each of its dates*:
+`shows`; group by `shows`, *Date: by day*. A show played on three
+evenings is there three times, under each of them. For *Coming soon* on
+the front page, make another display without the setting: each show once,
+by its nearest date.
 
 **Related content under an article.** An *Attach to content* display for
 *Article*, *Title on the page* "Related". Filters: `status` `eq` `1`,

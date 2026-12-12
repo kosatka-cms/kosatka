@@ -172,7 +172,8 @@ func (c *DynamicContentController) FrontFeedItems(ctx context.Context, machineNa
 
 // viewFeedItems - the first limit items of view as teaser items and the
 // View's first image field (machine_name and image style, "" - the
-// original): the front page RSS's cover.
+// original): the front page RSS's cover. An item the View lists at each
+// of its dates is there once, at the first of them.
 func (c *DynamicContentController) viewFeedItems(ctx context.Context, view entity.ViewDisplayDef, limit int) ([]entity.TeaserItem, entity.FeedImage, error) {
 	var image entity.FeedImage
 	if c.teasers == nil {
@@ -183,13 +184,20 @@ func (c *DynamicContentController) viewFeedItems(ctx context.Context, view entit
 		return nil, image, err
 	}
 	var nodes entity.Nodes
+	listed, seen := 0, map[int]bool{}
 	for page := 1; len(nodes) < limit; page++ {
 		batch, total, err := c.viewService.RunConfig(ctx, cfg, views.RunContext{Page: page})
 		if err != nil {
 			return nil, image, err
 		}
-		nodes = append(nodes, batch...)
-		if len(batch) == 0 || len(nodes) >= total {
+		for _, n := range batch {
+			if !seen[n.ID] {
+				seen[n.ID] = true
+				nodes = append(nodes, n)
+			}
+		}
+		listed += len(batch)
+		if len(batch) == 0 || listed >= total {
 			break
 		}
 	}

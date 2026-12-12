@@ -226,6 +226,8 @@ func addModuleFieldValues(ctx context.Context, logger *slog.Logger, viewID int, 
 	for i, item := range items {
 		ids[i] = item.Node.ID
 	}
+	// A View may list an item several times (at each of its dates).
+	ids = uniqueIDs(ids)
 	filled := false
 	for _, lf := range listFields {
 		key, _ := lf.Config[moduleFieldConfigKey].(string)
@@ -557,6 +559,9 @@ func (b *listBatch) item(n entity.Node) ContentListItem {
 		default:
 			if bi, ok := viewBuiltinByID[lf.ID]; ok {
 				it.Values[lf.ID] = bi.value(b, n, lf)
+			} else if n.AtDate != nil && lf.DateList() && lf.FieldStorageID == n.AtDate.FieldStorageID {
+				// The row's own date of the item's several.
+				it.Values[lf.ID] = []entity.DateValue{n.AtDate.Value}
 			} else if v, ok := b.batched[n.ID][lf.ID]; ok {
 				it.Values[lf.ID] = v
 			}

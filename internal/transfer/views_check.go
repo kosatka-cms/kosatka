@@ -18,7 +18,7 @@ import (
 func (f *File) normalizeViews() {
 	config := func(c *ViewConfig) {
 		if s := c.Settings; s != nil {
-			trim(&s.OverflowHeader, &s.CSS, &s.GroupBy, &s.GlossaryField)
+			trim(&s.OverflowHeader, &s.CSS, &s.GroupBy, &s.GlossaryField, &s.EachDate)
 			s.Header, s.Footer = htmlsanitize.SanitizeAdmin(s.Header), htmlsanitize.SanitizeAdmin(s.Footer)
 			s.RowTemplate = strings.TrimSpace(htmlsanitize.SanitizeAdminRowTemplate(s.RowTemplate))
 		}
@@ -308,6 +308,11 @@ func (c *comparison) checkViewSettings(p *Messages, s *ViewSettings) {
 	if s.GlossaryField != "" {
 		if t, ok := c.availableField(s.GlossaryField); !ok || !views.GlossaryFieldType(t) {
 			p.add(i18n.Errorf("glossary_field: no text field \"@name\"", "@name", s.GlossaryField))
+		}
+	}
+	if s.EachDate != "" {
+		if t, ok := c.availableField(s.EachDate); !ok || t != entity.FieldTypeDate {
+			p.add(i18n.Errorf("each_date: no date field \"@name\"", "@name", s.EachDate))
 		}
 	}
 	if s.Carousel.LinkField != "" {

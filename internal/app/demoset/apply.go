@@ -701,6 +701,13 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 	if v.GroupBy != "" {
 		q = q.SetGroupByField(v.GroupBy)
 	}
+	if v.EachDate != "" {
+		fs, err := a.storage(v.EachDate)
+		if err != nil {
+			return 0, err
+		}
+		q = q.SetEachDateFieldStorageID(fs.ID)
+	}
 	if v.TabPath != "" {
 		access := v.TabAccess
 		if access == "" {

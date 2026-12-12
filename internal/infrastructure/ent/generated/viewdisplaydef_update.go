@@ -641,6 +641,26 @@ func (_u *ViewDisplayDefUpdate) AddSkipItems(v int) *ViewDisplayDefUpdate {
 	return _u
 }
 
+// SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
+func (_u *ViewDisplayDefUpdate) SetEachDateFieldStorageID(v int) *ViewDisplayDefUpdate {
+	_u.mutation.SetEachDateFieldStorageID(v)
+	return _u
+}
+
+// SetNillableEachDateFieldStorageID sets the "each_date_field_storage_id" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdate) SetNillableEachDateFieldStorageID(v *int) *ViewDisplayDefUpdate {
+	if v != nil {
+		_u.SetEachDateFieldStorageID(*v)
+	}
+	return _u
+}
+
+// ClearEachDateFieldStorageID clears the value of the "each_date_field_storage_id" field.
+func (_u *ViewDisplayDefUpdate) ClearEachDateFieldStorageID() *ViewDisplayDefUpdate {
+	_u.mutation.ClearEachDateFieldStorageID()
+	return _u
+}
+
 // SetHeaderText sets the "header_text" field.
 func (_u *ViewDisplayDefUpdate) SetHeaderText(v string) *ViewDisplayDefUpdate {
 	_u.mutation.SetHeaderText(v)
@@ -946,6 +966,11 @@ func (_u *ViewDisplayDefUpdate) SetGlossaryFieldStorage(v *FieldStorageDef) *Vie
 	return _u.SetGlossaryFieldStorageID(v.ID)
 }
 
+// SetEachDateFieldStorage sets the "each_date_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewDisplayDefUpdate) SetEachDateFieldStorage(v *FieldStorageDef) *ViewDisplayDefUpdate {
+	return _u.SetEachDateFieldStorageID(v.ID)
+}
+
 // SetCarouselLinkFieldStorage sets the "carousel_link_field_storage" edge to the FieldStorageDef entity.
 func (_u *ViewDisplayDefUpdate) SetCarouselLinkFieldStorage(v *FieldStorageDef) *ViewDisplayDefUpdate {
 	return _u.SetCarouselLinkFieldStorageID(v.ID)
@@ -1028,6 +1053,12 @@ func (_u *ViewDisplayDefUpdate) RemoveViewFields(v ...*ViewFieldDef) *ViewDispla
 // ClearGlossaryFieldStorage clears the "glossary_field_storage" edge to the FieldStorageDef entity.
 func (_u *ViewDisplayDefUpdate) ClearGlossaryFieldStorage() *ViewDisplayDefUpdate {
 	_u.mutation.ClearGlossaryFieldStorage()
+	return _u
+}
+
+// ClearEachDateFieldStorage clears the "each_date_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewDisplayDefUpdate) ClearEachDateFieldStorage() *ViewDisplayDefUpdate {
+	_u.mutation.ClearEachDateFieldStorage()
 	return _u
 }
 
@@ -1556,6 +1587,35 @@ func (_u *ViewDisplayDefUpdate) sqlSave(ctx context.Context) (_node int, err err
 			Inverse: false,
 			Table:   viewdisplaydef.GlossaryFieldStorageTable,
 			Columns: []string{viewdisplaydef.GlossaryFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.EachDateFieldStorageCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewdisplaydef.EachDateFieldStorageTable,
+			Columns: []string{viewdisplaydef.EachDateFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EachDateFieldStorageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewdisplaydef.EachDateFieldStorageTable,
+			Columns: []string{viewdisplaydef.EachDateFieldStorageColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
@@ -2223,6 +2283,26 @@ func (_u *ViewDisplayDefUpdateOne) AddSkipItems(v int) *ViewDisplayDefUpdateOne 
 	return _u
 }
 
+// SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
+func (_u *ViewDisplayDefUpdateOne) SetEachDateFieldStorageID(v int) *ViewDisplayDefUpdateOne {
+	_u.mutation.SetEachDateFieldStorageID(v)
+	return _u
+}
+
+// SetNillableEachDateFieldStorageID sets the "each_date_field_storage_id" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdateOne) SetNillableEachDateFieldStorageID(v *int) *ViewDisplayDefUpdateOne {
+	if v != nil {
+		_u.SetEachDateFieldStorageID(*v)
+	}
+	return _u
+}
+
+// ClearEachDateFieldStorageID clears the value of the "each_date_field_storage_id" field.
+func (_u *ViewDisplayDefUpdateOne) ClearEachDateFieldStorageID() *ViewDisplayDefUpdateOne {
+	_u.mutation.ClearEachDateFieldStorageID()
+	return _u
+}
+
 // SetHeaderText sets the "header_text" field.
 func (_u *ViewDisplayDefUpdateOne) SetHeaderText(v string) *ViewDisplayDefUpdateOne {
 	_u.mutation.SetHeaderText(v)
@@ -2528,6 +2608,11 @@ func (_u *ViewDisplayDefUpdateOne) SetGlossaryFieldStorage(v *FieldStorageDef) *
 	return _u.SetGlossaryFieldStorageID(v.ID)
 }
 
+// SetEachDateFieldStorage sets the "each_date_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewDisplayDefUpdateOne) SetEachDateFieldStorage(v *FieldStorageDef) *ViewDisplayDefUpdateOne {
+	return _u.SetEachDateFieldStorageID(v.ID)
+}
+
 // SetCarouselLinkFieldStorage sets the "carousel_link_field_storage" edge to the FieldStorageDef entity.
 func (_u *ViewDisplayDefUpdateOne) SetCarouselLinkFieldStorage(v *FieldStorageDef) *ViewDisplayDefUpdateOne {
 	return _u.SetCarouselLinkFieldStorageID(v.ID)
@@ -2610,6 +2695,12 @@ func (_u *ViewDisplayDefUpdateOne) RemoveViewFields(v ...*ViewFieldDef) *ViewDis
 // ClearGlossaryFieldStorage clears the "glossary_field_storage" edge to the FieldStorageDef entity.
 func (_u *ViewDisplayDefUpdateOne) ClearGlossaryFieldStorage() *ViewDisplayDefUpdateOne {
 	_u.mutation.ClearGlossaryFieldStorage()
+	return _u
+}
+
+// ClearEachDateFieldStorage clears the "each_date_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewDisplayDefUpdateOne) ClearEachDateFieldStorage() *ViewDisplayDefUpdateOne {
+	_u.mutation.ClearEachDateFieldStorage()
 	return _u
 }
 
@@ -3168,6 +3259,35 @@ func (_u *ViewDisplayDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewDisp
 			Inverse: false,
 			Table:   viewdisplaydef.GlossaryFieldStorageTable,
 			Columns: []string{viewdisplaydef.GlossaryFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.EachDateFieldStorageCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewdisplaydef.EachDateFieldStorageTable,
+			Columns: []string{viewdisplaydef.EachDateFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EachDateFieldStorageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewdisplaydef.EachDateFieldStorageTable,
+			Columns: []string{viewdisplaydef.EachDateFieldStorageColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),

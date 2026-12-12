@@ -113,11 +113,12 @@ type ViewQuery interface {
 	RunCommentView(ctx context.Context, params ViewRunParams) (Comments, int, error)
 
 	// GlossaryForView computes per-letter counts for the glossary bar
-	// using RunView's filter semantics (filters must exclude the
-	// synthetic letter filter), grouped by the uppercased first rune of
+	// using RunView's filter semantics (params as for RunView, its
+	// filters without the synthetic letter filter; the sorts, the page
+	// and the context aren't read), grouped by the uppercased first rune of
 	// the node title, or of the given text field when
 	// glossaryFieldStorageID is set.
-	GlossaryForView(ctx context.Context, filters ViewFilterDefs, moduleFilters []ViewRunModuleFilter, fieldStorages map[int]FieldStorageDef, glossaryFieldStorageID *int, queryParams map[string]string) (GlossaryData, error)
+	GlossaryForView(ctx context.Context, params ViewRunParams, glossaryFieldStorageID *int) (GlossaryData, error)
 }
 
 // ViewRunParams - input for ViewQuery.RunView, assembled by the
@@ -140,6 +141,11 @@ type ViewRunParams struct {
 	// starts after them, and the total counts only the rest
 	// (ViewDisplayDef.SkipItems).
 	Skip int
+	// EachDate - the date field at each of whose dates an item is listed
+	// (ViewDisplayDef.EachDateFieldStorageID), the node of such a row
+	// having its date (Node.AtDate); the filters on the field are of each
+	// date. nil - an item once.
+	EachDate *FieldStorageDef
 	// ContextCreatedByID/ContextNodeID - the node being viewed:
 	// ContextCreatedByID feeds Contextual filters; ContextNodeID (when
 	// >0) always excludes the current node from the results. 0 = no

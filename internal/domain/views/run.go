@@ -104,6 +104,21 @@ func glossaryLetterFilter(view entity.ViewDisplayDef, letter string) entity.View
 	return f
 }
 
+// eachDateField - the date field at each of whose dates view lists an
+// item (ViewDisplayDef.EachDateFieldStorageID); nil - an item once, so is
+// it when the field is gone (a published snapshot's).
+func (s *DefaultService) eachDateField(ctx context.Context, view entity.ViewDisplayDef) (*entity.FieldStorageDef, error) {
+	if view.EachDateFieldStorageID == nil {
+		return nil, nil
+	}
+	fs, err := s.contentTypeRepo.FieldStorageByID(ctx, *view.EachDateFieldStorageID)
+	if errors.Is(err, entity.ErrEntityNotFound) {
+		fallback.Log(s.logger, err, "the field of the dates a View lists its items at is gone (each listed once)", "viewID", view.ID)
+		return nil, nil
+	}
+	return entity.Found(fs, err, "loading the field of the dates a view lists its items at (viewID %v)", view.ID)
+}
+
 // RunView - see Service.RunView.
 func (s *DefaultService) RunView(ctx context.Context, view entity.ViewDisplayDef, queryParams map[string]string, page int) (entity.Nodes, int, error) {
 	return s.runPublished(ctx, view, RunContext{QueryParams: queryParams, Page: page})
@@ -158,6 +173,11 @@ func (s *DefaultService) runView(ctx context.Context, effective entity.ViewDispl
 		return nil, 0, fmt.Errorf("loading view field storage (viewID %v): %w", effective.ID, err)
 	}
 
+	eachDate, err := s.eachDateField(ctx, effective)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	nodes, total, err := s.query.RunView(ctx, entity.ViewRunParams{
 		Filters:            plan.filters,
 		ModuleFilters:      plan.moduleFilters,
@@ -167,6 +187,7 @@ func (s *DefaultService) runView(ctx context.Context, effective entity.ViewDispl
 		PageSize:           effective.PageSize,
 		Page:               page,
 		Skip:               effective.SkipItems,
+		EachDate:           eachDate,
 		ContextCreatedByID: contextCreatedByID,
 		ContextNodeID:      contextNodeID,
 		ContextTermID:      contextTermID,
@@ -247,7 +268,12 @@ func (s *DefaultService) glossary(ctx context.Context, effective entity.ViewDisp
 			fieldStorages[*effective.GlossaryFieldStorageID] = *fs
 		}
 	}
-	data, err := s.query.GlossaryForView(ctx, plan.filters, plan.moduleFilters, fieldStorages, effective.GlossaryFieldStorageID, queryParams)
+	eachDate, err := s.eachDateField(ctx, effective)
+	if err != nil {
+		return nil, err
+	}
+	data, err := s.query.GlossaryForView(ctx, entity.ViewRunParams{Filters: plan.filters, ModuleFilters: plan.moduleFilters,
+		FieldStorages: fieldStorages, QueryParams: queryParams, EachDate: eachDate}, effective.GlossaryFieldStorageID)
 	return entity.Wrapped(data, err, "computing view glossary (viewID %v)", effective.ID)
 }
 
@@ -283,6 +309,12 @@ func (s *DefaultService) PreviewView(ctx context.Context, view entity.ViewDispla
 		page = 1
 	}
 
+	effective.EachDateFieldStorageID = settings.EachDateFieldStorageID
+	eachDate, err := s.eachDateField(ctx, effective)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	nodes, total, err := s.query.RunView(ctx, entity.ViewRunParams{
 		Filters:       plan.filters,
 		ModuleFilters: plan.moduleFilters,
@@ -292,6 +324,7 @@ func (s *DefaultService) PreviewView(ctx context.Context, view entity.ViewDispla
 		PageSize:      pageSize,
 		Page:          page,
 		Skip:          settings.SkipItems,
+		EachDate:      eachDate,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("previewing view (viewID %v): %w", view.ID, err)

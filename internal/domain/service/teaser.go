@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"maps"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -53,11 +54,42 @@ func NewTeaserBuilder(contentTypes entity.ContentTypeRepository, taxonomy teaser
 	return &TeaserBuilder{contentTypes: contentTypes, taxonomy: taxonomy, comments: comments}
 }
 
-// Build returns one TeaserItem per node, in the same order.
+// Build returns one TeaserItem per node, in the same order. A node there
+// several times (a View listing it at each of its dates) has an item each
+// time, with that row's date.
 func (b *TeaserBuilder) Build(ctx context.Context, nodes entity.Nodes) ([]entity.TeaserItem, error) {
 	if len(nodes) == 0 {
 		return []entity.TeaserItem{}, nil
 	}
+	once := make(entity.Nodes, 0, len(nodes))
+	at := make(map[int]int, len(nodes))
+	for _, n := range nodes {
+		if _, ok := at[n.ID]; !ok {
+			at[n.ID] = len(once)
+			once = append(once, n)
+		}
+	}
+	items, err := b.buildOnce(ctx, once)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]entity.TeaserItem, len(nodes))
+	for i, n := range nodes {
+		out[i] = items[at[n.ID]]
+		out[i].Node = n
+		if n.AtDate == nil {
+			continue
+		}
+		if _, several := out[i].Fields[n.AtDate.Field].([]entity.DateValue); several {
+			out[i].Fields = maps.Clone(out[i].Fields)
+			out[i].Fields[n.AtDate.Field] = []entity.DateValue{n.AtDate.Value}
+		}
+	}
+	return out, nil
+}
+
+// buildOnce - Build for nodes each there once.
+func (b *TeaserBuilder) buildOnce(ctx context.Context, nodes entity.Nodes) ([]entity.TeaserItem, error) {
 	defs, err := b.contentTypes.ContentTypes(ctx)
 	if err != nil {
 		return nil, err

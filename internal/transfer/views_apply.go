@@ -122,6 +122,7 @@ func (w *writer) publishDisplays(ctx context.Context) error {
 // setSettings sets the display's settings to those of the file.
 func (w *writer) setSettings(d *entity.ViewDisplayDef, s *ViewSettings) {
 	d.DisplayStyle, d.GridColumns, d.PageSize, d.SkipItems = s.Style, s.Columns, s.PageSize, s.Skip
+	d.EachDateFieldStorageID = w.storageID(s.EachDate)
 	d.ShowPagination, d.PaginationAjax = s.Pager, s.PagerAjax
 	d.ShowGlossary, d.GlossaryFieldStorageID = s.Glossary, w.storageID(s.GlossaryField)
 	d.GroupByField, d.GroupDateFormat = s.GroupBy, s.GroupDates

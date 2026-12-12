@@ -77,6 +77,7 @@ type ViewSettings struct {
 	Columns        int                     `yaml:"columns"`
 	PageSize       int                     `yaml:"page_size"`
 	Skip           int                     `yaml:"skip,omitempty"`
+	EachDate       string                  `yaml:"each_date,omitempty"`
 	Pager          bool                    `yaml:"pager,omitempty"`
 	PagerAjax      bool                    `yaml:"pager_ajax,omitempty"`
 	Glossary       bool                    `yaml:"glossary,omitempty"`
@@ -323,7 +324,8 @@ func (s *Site) readViewConfig(ctx context.Context, h *snapshot, d entity.ViewDis
 	if d.CanEditSettings() {
 		c.Settings = &ViewSettings{
 			Style: d.DisplayStyle, Columns: d.GridColumns, PageSize: d.PageSize, Skip: d.SkipItems,
-			Pager: d.ShowPagination, PagerAjax: d.PaginationAjax,
+			EachDate: h.storageName(d.EachDateFieldStorageIDValue()),
+			Pager:    d.ShowPagination, PagerAjax: d.PaginationAjax,
 			Glossary: d.ShowGlossary, GlossaryField: h.storageName(d.GlossaryFieldStorageIDValue()),
 			GroupBy: d.GroupByField, GroupDates: d.GroupDateFormat,
 			OverflowAfter: d.OverflowAfter, OverflowHeader: d.OverflowHeaderText,

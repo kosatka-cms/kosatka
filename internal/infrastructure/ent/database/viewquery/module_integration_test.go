@@ -103,7 +103,7 @@ func TestRunViewModuleCriteria(t *testing.T) {
 			}
 		}
 
-		glossary, err := repo.GlossaryForView(ctx, nil, atLeast(entity.ViewFilterOperatorGte, "4"), nil, nil, nil)
+		glossary, err := repo.GlossaryForView(ctx, entity.ViewRunParams{ModuleFilters: atLeast(entity.ViewFilterOperatorGte, "4")}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

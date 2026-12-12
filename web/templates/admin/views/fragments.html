@@ -27,6 +27,9 @@
     <div class="admin-summary-item"><dt>{{t "List display"}}</dt><dd>{{if eq (print .view.DisplayStyle) "table"}}{{t "Table"}}{{else if eq (print .view.DisplayStyle) "list"}}{{t "List"}}{{else}}{{t "Grid (@columns)" "@columns" (plural .view.GridColumns "@count column" "@count columns")}}{{end}}</dd></div>
     <div class="admin-summary-item"><dt>{{t "Pagination"}}</dt><dd>{{if .view.ShowPagination}}{{t "Shown"}}{{if .view.PaginationAjax}} ({{t "AJAX, without reload"}}){{end}}{{else}}{{tc "pagination" "Disabled"}}{{end}}</dd></div>
     <div class="admin-summary-item"><dt>{{t "Items per page"}}</dt><dd>{{.view.PageSize}}</dd></div>
+    {{with .view.EachDateFieldStorageIDValue}}
+    <div class="admin-summary-item"><dt>{{t "Show an item at each of its dates"}}</dt><dd>{{index $.fieldLabels .}}</dd></div>
+    {{end}}
     <div class="admin-summary-item"><dt>{{t "Glossary"}}</dt><dd>{{if .view.ShowGlossary}}{{$glossaryField := (t "Name")}}{{if .view.GlossaryFieldStorageID}}{{$glossaryField = index .fieldLabels .view.GlossaryFieldStorageIDValue}}{{end}}{{t "Enabled - by field \"@field\"" "@field" $glossaryField}}{{else}}{{tc "glossary" "Disabled"}}{{end}}</dd></div>
     <div class="admin-summary-item"><dt>{{t "Status"}}</dt><dd>{{if eq .view.Status 1}}{{t "Published"}}{{else}}{{t "Unpublished"}}{{end}}</dd></div>
     {{if .view.MetaTitle}}

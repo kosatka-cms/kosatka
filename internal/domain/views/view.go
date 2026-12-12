@@ -65,6 +65,9 @@ var (
 	// ErrGlossaryFieldTypeUnsupported - GlossaryFieldStorageID points
 	// at a non-text field (see viewFieldTypes).
 	ErrGlossaryFieldTypeUnsupported = errors.New("field type can't be used as a glossary target")
+	// ErrEachDateFieldTypeUnsupported - EachDateFieldStorageID points at
+	// a field that isn't a date.
+	ErrEachDateFieldTypeUnsupported = errors.New("only a date field has dates to list an item at")
 	// ErrCannotEditDefault - a clone, a section's override or revert, a
 	// publish or a discard (editableDisplay) aimed at a Default display.
 	// Its own filters, sorts, fields and settings are edited on its tab
@@ -261,6 +264,8 @@ type PreviewSettings struct {
 	Page           int
 	// SkipItems - the draft ViewDisplayDef.SkipItems.
 	SkipItems int
+	// EachDateFieldStorageID - the draft ViewDisplayDef.EachDateFieldStorageID.
+	EachDateFieldStorageID *int
 	// Letter - the preview's glossary letter. A preview has no real URL,
 	// so a letter click re-POSTs it instead of navigating. Used only when
 	// the view's ShowGlossary (read from the DB) is on.
@@ -381,6 +386,22 @@ func (s *DefaultService) resolveGlossaryTarget(ctx context.Context, v entity.Vie
 	return nil
 }
 
+// checkEachDateField validates v.EachDateFieldStorageID for
+// CreateView/UpdateView: a date field; nil (an item once) is always valid.
+func (s *DefaultService) checkEachDateField(ctx context.Context, v entity.ViewDisplayDef) error {
+	if v.EachDateFieldStorageID == nil {
+		return nil
+	}
+	fs, err := s.contentTypeRepo.FieldStorageByID(ctx, *v.EachDateFieldStorageID)
+	if err != nil {
+		return err
+	}
+	if fs.FieldType != entity.FieldTypeDate {
+		return fmt.Errorf("%w: %q", ErrEachDateFieldTypeUnsupported, fs.FieldType)
+	}
+	return nil
+}
+
 // CreateView creates a display: its URLPath trimmed (none for a display
 // without a URL) and checked, its glossary target validated, named
 // "view_"+id (createNamed); ErrDuplicate when the path is taken.
@@ -396,6 +417,9 @@ func (s *DefaultService) CreateView(ctx context.Context, v entity.ViewDisplayDef
 		return nil, err
 	}
 	if err := s.resolveGlossaryTarget(ctx, v); err != nil {
+		return nil, err
+	}
+	if err := s.checkEachDateField(ctx, v); err != nil {
 		return nil, err
 	}
 
@@ -439,6 +463,9 @@ func (s *DefaultService) UpdateView(ctx context.Context, v entity.ViewDisplayDef
 		return nil, ErrThemeTemplateInvalid
 	}
 	if err := s.resolveGlossaryTarget(ctx, v); err != nil {
+		return nil, err
+	}
+	if err := s.checkEachDateField(ctx, v); err != nil {
 		return nil, err
 	}
 	existing, err := s.repository.ViewByID(ctx, v.ID)
