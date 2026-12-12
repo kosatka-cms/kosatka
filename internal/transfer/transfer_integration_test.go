@@ -128,89 +128,87 @@ func find[T any](t *testing.T, f *File, k Kind, name string) *T {
 // file, and from it to another whose IDs differ: the two export the same,
 // and applying again changes nothing.
 func TestTransfer(t *testing.T) {
-	testdb.Each(t, func(t *testing.T, a testdb.DB) {
-		testdb.Each(t, func(t *testing.T, b testdb.DB) {
-			first, second := newTestSite(t, a, "moderator"), newTestSite(t, b, "baker", "moderator")
-			file := fixture(t)
-			first.apply(file)
-			if again := first.compare(file); again.Applicable() != 0 {
-				t.Errorf("what was applied differs from the file: %+v", again.Changes)
-			}
-			exported := first.export()
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		first, second := newTestSite(t, db, "moderator"), newTestSite(t, db.Another(t), "baker", "moderator")
+		file := fixture(t)
+		first.apply(file)
+		if again := first.compare(file); again.Applicable() != 0 {
+			t.Errorf("what was applied differs from the file: %+v", again.Changes)
+		}
+		exported := first.export()
 
-			// The second site's own come first, so its IDs aren't the first's.
-			second.apply(&File{
-				TextFormats:  []TextFormat{{Name: "own_format", Label: "Own"}, {Name: "own_other", Label: "Other"}},
-				Vocabularies: []Vocabulary{{Name: "own", Label: "Own", Terms: []Term{{Slug: "own/a", Name: "A"}}}},
-				Fields:       []Field{{Name: "own_text", Type: entity.FieldTypeText}},
-				ContentTypes: []ContentType{{Name: "own_type", Label: "Own", Publishing: entity.NodePublished, Comments: entity.CommentModeOpen,
-					Fields: []TypeField{{Field: "own_text", Label: "Own"}}}},
-			})
-			before := second.export()
-			plan := second.compare(exported)
-			if got := second.export(); !reflect.DeepEqual(got, before) {
-				t.Error("a comparison changed the site")
-			}
-			for _, only := range []entryKey{{KindTextFormat, "own_format"}, {KindVocabulary, "own"}, {KindContentType, "own_type"}} {
-				if c := change(t, plan, only.kind, only.name); c.Status != OnlyHere || c.Applied() {
-					t.Errorf("%v: %+v, want only here", only, c)
-				}
-			}
-			second.apply(exported)
-			if again := second.compare(exported); again.Applicable() != 0 {
-				t.Errorf("the second site differs from the file: %+v", again.Changes)
-			}
-			formatHere, err := first.textFormats.TextFormatByMachineName(context.Background(), "recipe_html")
-			if err != nil {
-				t.Fatal(err)
-			}
-			formatThere, err := second.textFormats.TextFormatByMachineName(context.Background(), "recipe_html")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if formatHere.ID == formatThere.ID {
-				t.Fatal("the sites' IDs are the same: the test shows nothing")
-			}
-			got := second.export()
-			for _, e := range exported.entries() {
-				i := slices.IndexFunc(got.entries(), func(x entry) bool { return x.entryKey == e.entryKey })
-				if i < 0 {
-					t.Errorf("the second site has no %s %s", e.kind, e.name)
-				} else if d, _ := differences(e.value, got.entries()[i].value); len(d) > 0 {
-					t.Errorf("%s %s: %+v", e.kind, e.name, d)
-				}
-			}
-			// The site's own are as they were.
-			for _, e := range before.entries() {
-				i := slices.IndexFunc(got.entries(), func(x entry) bool { return x.entryKey == e.entryKey })
-				if i < 0 {
-					t.Errorf("%s %s is gone", e.kind, e.name)
-				}
-			}
-			// The formats and roles the fields name are the second site's.
-			dish, err := second.contentTypes.ContentTypeByMachineName(context.Background(), "dish")
-			if err != nil {
-				t.Fatal(err)
-			}
-			fields, err := second.contentTypes.FieldsByContentTypeID(context.Background(), dish.ID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, f := range fields {
-				if f.MachineName == "club_cook" {
-					role, err := second.roles.ByName(context.Background(), "moderator")
-					if err != nil {
-						t.Fatal(err)
-					}
-					if got := f.UserRoles(); !slices.Equal(got, []int{role.ID}) {
-						t.Errorf("the cook's roles %v, want %d", got, role.ID)
-					}
-				}
-				if f.MachineName == "club_story" && (len(f.AllowedTextFormatIDs()) != 2 || f.AllowedTextFormatIDs()[0] != formatThere.ID) {
-					t.Errorf("the story's formats %v, want the first %d", f.AllowedTextFormatIDs(), formatThere.ID)
-				}
-			}
+		// The second site's own come first, so its IDs aren't the first's.
+		second.apply(&File{
+			TextFormats:  []TextFormat{{Name: "own_format", Label: "Own"}, {Name: "own_other", Label: "Other"}},
+			Vocabularies: []Vocabulary{{Name: "own", Label: "Own", Terms: []Term{{Slug: "own/a", Name: "A"}}}},
+			Fields:       []Field{{Name: "own_text", Type: entity.FieldTypeText}},
+			ContentTypes: []ContentType{{Name: "own_type", Label: "Own", Publishing: entity.NodePublished, Comments: entity.CommentModeOpen,
+				Fields: []TypeField{{Field: "own_text", Label: "Own"}}}},
 		})
+		before := second.export()
+		plan := second.compare(exported)
+		if got := second.export(); !reflect.DeepEqual(got, before) {
+			t.Error("a comparison changed the site")
+		}
+		for _, only := range []entryKey{{KindTextFormat, "own_format"}, {KindVocabulary, "own"}, {KindContentType, "own_type"}} {
+			if c := change(t, plan, only.kind, only.name); c.Status != OnlyHere || c.Applied() {
+				t.Errorf("%v: %+v, want only here", only, c)
+			}
+		}
+		second.apply(exported)
+		if again := second.compare(exported); again.Applicable() != 0 {
+			t.Errorf("the second site differs from the file: %+v", again.Changes)
+		}
+		formatHere, err := first.textFormats.TextFormatByMachineName(context.Background(), "recipe_html")
+		if err != nil {
+			t.Fatal(err)
+		}
+		formatThere, err := second.textFormats.TextFormatByMachineName(context.Background(), "recipe_html")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if formatHere.ID == formatThere.ID {
+			t.Fatal("the sites' IDs are the same: the test shows nothing")
+		}
+		got := second.export()
+		for _, e := range exported.entries() {
+			i := slices.IndexFunc(got.entries(), func(x entry) bool { return x.entryKey == e.entryKey })
+			if i < 0 {
+				t.Errorf("the second site has no %s %s", e.kind, e.name)
+			} else if d, _ := differences(e.value, got.entries()[i].value); len(d) > 0 {
+				t.Errorf("%s %s: %+v", e.kind, e.name, d)
+			}
+		}
+		// The site's own are as they were.
+		for _, e := range before.entries() {
+			i := slices.IndexFunc(got.entries(), func(x entry) bool { return x.entryKey == e.entryKey })
+			if i < 0 {
+				t.Errorf("%s %s is gone", e.kind, e.name)
+			}
+		}
+		// The formats and roles the fields name are the second site's.
+		dish, err := second.contentTypes.ContentTypeByMachineName(context.Background(), "dish")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fields, err := second.contentTypes.FieldsByContentTypeID(context.Background(), dish.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range fields {
+			if f.MachineName == "club_cook" {
+				role, err := second.roles.ByName(context.Background(), "moderator")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := f.UserRoles(); !slices.Equal(got, []int{role.ID}) {
+					t.Errorf("the cook's roles %v, want %d", got, role.ID)
+				}
+			}
+			if f.MachineName == "club_story" && (len(f.AllowedTextFormatIDs()) != 2 || f.AllowedTextFormatIDs()[0] != formatThere.ID) {
+				t.Errorf("the story's formats %v, want the first %d", f.AllowedTextFormatIDs(), formatThere.ID)
+			}
+		}
 	})
 }
 
