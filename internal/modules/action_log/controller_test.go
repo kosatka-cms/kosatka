@@ -11,7 +11,6 @@ import (
 // labels are the site's and the modules' types); a type gone since - its
 // machine name; the core's kinds by name, a module's own kind - none.
 func TestKindLabel(t *testing.T) {
-	c := &Controller{}
 	labels := map[string]string{"article": "Article", "forum": "Forum topic"}
 	for _, tc := range []struct {
 		o    modulekit.ActionObject
@@ -23,7 +22,7 @@ func TestKindLabel(t *testing.T) {
 		{modulekit.ActionObject{Kind: "user"}, "User"},
 		{modulekit.ActionObject{Kind: "gallery"}, ""},
 	} {
-		if got := c.kindLabel(context.Background(), tc.o, labels); got != tc.want {
+		if got := kindLabel(context.Background(), tc.o, labels); got != tc.want {
 			t.Errorf("%+v: %q, want %q", tc.o, got, tc.want)
 		}
 	}

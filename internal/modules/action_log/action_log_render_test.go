@@ -55,6 +55,29 @@ func TestListPage(t *testing.T) {
 	}
 }
 
+// TestDashboardBlock - the Overview's block: the action, the object
+// linked while it exists, what it is, who and when; the site's own
+// action, a module's object of no named kind.
+func TestDashboardBlock(t *testing.T) {
+	testkit.UseEngineRoot(t)
+	testkit.WithModules(t, map[string]bool{manifest.Name: true})
+	at := time.Date(2026, 12, 12, 16, 46, 0, 0, time.UTC)
+	rows := []row{
+		{Entry: Entry{At: at, ActorID: 3, ActorName: "ann", Object: modulekit.ActionObject{Kind: "node", ID: "12", Label: "New trailer", URL: "/node/12"}}, Action: "Content created", Tone: modulekit.ActionToneCreate, Kind: "News"},
+		{Entry: Entry{At: at, System: true, Object: modulekit.ActionObject{Kind: "node", ID: "13", Label: "Kept long"}}, Action: "Content deleted", Tone: modulekit.ActionToneDelete, Kind: "Article"},
+		{Entry: Entry{At: at, ActorID: 3, ActorName: "ann", Object: modulekit.ActionObject{Kind: "gallery", ID: "4", Label: "Covers"}}, Action: "Changed"},
+	}
+	out := testkit.RenderNamed(t, "dashboard_action_log", map[string]any{"Data": rows}, "partials/action_log_hooks.html")
+	for _, want := range []string{
+		`action-log-badge--create">Content created</span>`, `<a href="/node/12">New trailer</a>`,
+		`<span class="admin-dash-sub">News · ann · `, `<span class="admin-dash-sub">Article · System · `, `<span class="admin-dash-sub">ann · `,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in %s", want, out)
+		}
+	}
+}
+
 // TestSettingsPage - how long entries are kept, the address switch, a
 // switch per group as saved.
 func TestSettingsPage(t *testing.T) {

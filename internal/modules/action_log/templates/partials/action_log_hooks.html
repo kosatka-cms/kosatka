@@ -21,7 +21,8 @@
 
 {{/* dashboard_action_log - the action log's block on the admin's Overview
      (.Data: the newest entries, dashboardRows): the action in its tone's
-     colour, what it was done to (linked while it exists), who and when. */}}
+     colour, what it was done to (linked while it exists), what that is (a
+     content's type), who and when. */}}
 {{define "dashboard_action_log"}}
 {{attach "action_log"}}
 {{range .Data}}
@@ -29,7 +30,7 @@
     <span class="admin-dash-grow">
         <span class="action-log-badge action-log-badge--{{or .Tone "change"}}">{{.Action}}</span>
         {{if .Object.URL}}<a href="{{.Object.URL}}">{{.Object.Label}}</a>{{else}}{{.Object.Label}}{{end}}
-        <span class="admin-dash-sub">{{if .ActorID}}{{or .ActorName (print "#" .ActorID)}}{{else if .System}}{{tc "action log" "System"}}{{else}}-{{end}} · {{date .At "datetime"}}</span>
+        <span class="admin-dash-sub">{{with .Kind}}{{.}} · {{end}}{{if .ActorID}}{{or .ActorName (print "#" .ActorID)}}{{else if .System}}{{tc "action log" "System"}}{{else}}-{{end}} · {{date .At "datetime"}}</span>
     </span>
 </div>
 {{else}}

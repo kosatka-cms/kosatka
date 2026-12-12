@@ -125,6 +125,10 @@ func TestContentTrash(t *testing.T) {
 				t.Errorf("no %q in the action log of what the site did", want)
 			}
 		}
+		// The Overview's block of the newest actions: what each is about.
+		if _, page := s.get("/admin"); !strings.Contains(page, `<span class="admin-dash-sub">Article · System · `) {
+			t.Error("the Overview's recent actions don't tell the content's type")
+		}
 		s.checkLog()
 	})
 }
