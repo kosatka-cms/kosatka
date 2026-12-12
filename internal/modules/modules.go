@@ -43,6 +43,8 @@ import (
 	videoembedm "github.com/kosatka-cms/kosatka/internal/modules/video_embed/manifest"
 	"github.com/kosatka-cms/kosatka/internal/modules/webhooks"
 	webhooksm "github.com/kosatka-cms/kosatka/internal/modules/webhooks/manifest"
+	wordpressimport "github.com/kosatka-cms/kosatka/internal/modules/wordpress_import"
+	wordpressimportm "github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/manifest"
 	"github.com/kosatka-cms/kosatka/modulekit"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -73,6 +75,7 @@ var registry = map[string]module{
 	actionlogm.Name:       {wire: actionlog.Wire, assets: actionlog.Assets},
 	notfoundlogm.Name:     {wire: notfoundlog.Wire, assets: notfoundlog.Assets},
 	languagesm.Name:       {wire: languages.Wire, assets: languages.Assets},
+	wordpressimportm.Name: {wire: wordpressimport.Wire},
 }
 
 // Wired - a module's name and the Parts its Wire returned.

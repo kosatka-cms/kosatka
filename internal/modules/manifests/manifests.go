@@ -25,6 +25,7 @@ import (
 	subscriptions "github.com/kosatka-cms/kosatka/internal/modules/subscriptions/manifest"
 	videoembed "github.com/kosatka-cms/kosatka/internal/modules/video_embed/manifest"
 	webhooks "github.com/kosatka-cms/kosatka/internal/modules/webhooks/manifest"
+	wordpressimport "github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/manifest"
 	"github.com/kosatka-cms/kosatka/modulekit/manifestkit"
 )
 
@@ -46,6 +47,7 @@ func All() []entity.Module {
 		actionlog.Module(),
 		notfoundlog.Module(),
 		languages.Module(),
+		wordpressimport.Module(),
 	}
 }
 
@@ -73,6 +75,7 @@ func Register() {
 		actionlog.RegisterSteps()
 		notfoundlog.RegisterSteps()
 		languages.RegisterSteps()
+		wordpressimport.RegisterSteps()
 		// The modules from outside the engine (modulekit.Register, from
 		// their packages' init), after the engine's own.
 		external, steps := manifestkit.Registered()
