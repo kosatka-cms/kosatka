@@ -232,7 +232,7 @@ builds the binary.
    you enable it on the Modules page. A new site installs it when its
    manifest sets `InstallByDefault`; otherwise list it with the standard
    ones:
-   `-modules action_log,forms,not_found_log,private_messages,subscriptions,video_embed,hello`.
+   `-modules action_log,forms,not_found_log,private_messages,subscriptions,video_embed,wordpress_import,hello`.
 
 To update a module, run `go run . module add <path>@<new version>`,
 rebuild, deploy, and run `app migrate -apply`.

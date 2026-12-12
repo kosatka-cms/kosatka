@@ -50,6 +50,9 @@ A typical order:
     sites, each with its own database; one command updates them all.
 21. [Security](./security.md) - what the site protects by itself and
     what is up to you.
+22. [Moving from WordPress](./import-wordpress.md) - a WordPress site's
+    posts, pages, comments, media, authors and terms brought in from its
+    export, the old addresses redirected.
 
 The look of the site belongs to its [theme](../themes/index.md), and
 extra features to [modules](../modules/index.md); their guides come

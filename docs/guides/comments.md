@@ -10,6 +10,11 @@ item's comment mode, its type's default: see [Content
 types](./content-types.md#type-settings)). Guests are asked to sign in
 or register.
 
+Comments brought from another site ([Moving from
+WordPress](./import-wordpress.md)) may be guests': such a comment has
+no account, only the name its author gave, shown without a profile
+link.
+
 ## How a page loads its comments
 
 **Configuration → Comments** (`/admin/config/comments`), *Load comments*:
