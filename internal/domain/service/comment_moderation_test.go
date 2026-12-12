@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 )
 
@@ -328,16 +329,20 @@ func TestCommentContentChecks(t *testing.T) {
 	}
 }
 
-// TestSpamPurgeJob - spam marked longer ago than the days is deleted;
-// with 0 days, nothing.
+// TestSpamPurgeJob - spam marked longer ago than the days is deleted,
+// the action log told why; with 0 days, nothing.
 func TestSpamPurgeJob(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
 	repo := &commentsDupRepo{spam: []int{4, 5}}
 	s := NewCommentsService(repo, slog.Default())
 	job := SpamPurgeJob(commentSettingsStub{entity.CommentSettings{SpamKeepDays: 30}}, repo, s, func() time.Time { return now })
+	actions := captureActions(t)
 	if err := job.Run(ctx); err != nil || len(repo.deleted) != 2 || !repo.since.Equal(now.AddDate(0, 0, -30)) {
 		t.Fatalf("purged %v before %v: %v", repo.deleted, repo.since, err)
+	}
+	if a := *actions; len(a) != 2 || a[0].Type != audit.CommentDelete || len(a[0].Changes) != 1 || a[0].Changes[0].To != "30 days in spam" {
+		t.Errorf("recorded %+v", a)
 	}
 	repo.deleted = nil
 	job = SpamPurgeJob(commentSettingsStub{entity.CommentSettings{}}, repo, s, func() time.Time { return now })

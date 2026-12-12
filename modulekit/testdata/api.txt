@@ -39,6 +39,7 @@ package modulekit
 	type ActionActor = internal/domain/audit.Actor
 		field UserID int
 		field IP string
+		field System bool
 	func modulekit.ActionActorFrom(ctx context.Context) modulekit.ActionActor
 	type ActionChange = internal/domain/audit.Change
 		field Field string

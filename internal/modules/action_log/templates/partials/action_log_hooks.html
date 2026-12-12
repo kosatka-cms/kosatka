@@ -29,7 +29,7 @@
     <span class="admin-dash-grow">
         <span class="action-log-badge action-log-badge--{{or .Tone "change"}}">{{.Action}}</span>
         {{if .Object.URL}}<a href="{{.Object.URL}}">{{.Object.Label}}</a>{{else}}{{.Object.Label}}{{end}}
-        <span class="admin-dash-sub">{{if .ActorID}}{{or .ActorName (print "#" .ActorID)}}{{else}}-{{end}} · {{date .At "datetime"}}</span>
+        <span class="admin-dash-sub">{{if .ActorID}}{{or .ActorName (print "#" .ActorID)}}{{else if .System}}{{tc "action log" "System"}}{{else}}-{{end}} · {{date .At "datetime"}}</span>
     </span>
 </div>
 {{else}}

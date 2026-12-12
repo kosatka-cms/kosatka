@@ -15,7 +15,8 @@ import (
 // TestRecorder - an action is kept with who did it (their name looked up)
 // and from where, what it was done to and what changed; a group turned
 // off isn't kept, nor the address unless asked; the filter finds entries
-// by who, group, object and days; old entries are purged.
+// by who, group, object and days; a background job's action is the site's
+// own; old entries are purged.
 func TestRecorder(t *testing.T) {
 	testkit.SchemaDB(t, func(t *testing.T, db testkit.DB) {
 		testkit.WithModules(t, map[string]bool{manifest.Name: true})
@@ -59,6 +60,21 @@ func TestRecorder(t *testing.T) {
 			if err != nil || n != want {
 				t.Errorf("%s: %d %v, want %d", name, n, err, want)
 			}
+		}
+
+		// The site's own action, and one by nobody signed in.
+		rec.Record(ctx, modulekit.ActionEvent{At: now.Add(time.Second), Actor: modulekit.ActionActor{System: true}, Action: modulekit.Action{Type: "node.delete",
+			Object: modulekit.ActionObject{Kind: "node", ID: "13", Label: "Kept long"}}})
+		rec.Record(ctx, modulekit.ActionEvent{At: now, Actor: modulekit.ActionActor{IP: "203.0.113.9"}, Action: modulekit.Action{Type: "login.failed"}})
+		list, n, err := repo.List(ctx, Filter{System: true}, 50, 0)
+		if err != nil || n != 1 || !list[0].System || list[0].ActorID != 0 || list[0].ActorName != "" || list[0].Object.ID != "13" {
+			t.Errorf("the site's own: %+v %d %v", list, n, err)
+		}
+		if list, _, err := repo.List(ctx, Filter{Group: "logins"}, 50, 0); err != nil || len(list) != 1 || list[0].System {
+			t.Errorf("nobody signed in: %+v %v", list, err)
+		}
+		if _, err := db.DB.Exec(`DELETE FROM action_log WHERE actor_id IS NULL`); err != nil {
+			t.Fatal(err)
 		}
 
 		if err := rec.SaveSettings(ctx, Settings{KeepDays: 1, GroupsOff: []string{"logins"}}); err != nil {

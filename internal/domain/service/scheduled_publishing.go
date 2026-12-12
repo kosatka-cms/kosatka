@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -49,6 +50,7 @@ func (p *ScheduledPublishing) Job() Job {
 // joined) isn't: its schedule is cleared.
 func (p *ScheduledPublishing) Run(ctx context.Context) error {
 	now := p.now()
+	ctx = audit.WithReason(ctx, i18n.T(ctx, "the content's schedule"))
 	var errs []error
 	publish, err := p.schedule.DueToPublish(ctx, now)
 	if err != nil {

@@ -689,7 +689,9 @@ the latest first, with who deleted it and when:
 Content stays in the trash for 30 days, then is deleted for good - the
 `content.trash_days` setting
 ([Configuration](../reference/configuration.md#content-content); `0` -
-until the trash is emptied by hand). While it is there its address stays
+until the trash is emptied by hand). The [action
+log](../modules/builtin/action-log.md) shows that deletion as done by
+*System*, not by a user. While an item is in the trash its address stays
 taken: new content with the same title gets another one.
 
 The modules' types - forum topics, polls, forms - have no trash: their

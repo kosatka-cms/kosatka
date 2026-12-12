@@ -3,7 +3,8 @@
 // core and the modules Record them, a listener (the action log module,
 // OnAction) stores them. Without a listener recording costs nothing.
 // Who acted comes from the context (WithActor - the HTTP layer puts the
-// client's address and the signed-in user there).
+// client's address and the signed-in user there, the scheduler - the site
+// itself).
 package audit
 
 import (
@@ -12,14 +13,17 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // Actor - who acted: the signed-in user (0 - none: a guest, or the site
-// itself, a background job) and the client's address ("" - not over
-// HTTP).
+// itself), the client's address ("" - not over HTTP), or System - the
+// site itself, in a background job.
 type Actor struct {
 	UserID int
 	IP     string
+	System bool
 }
 
 type actorKey struct{}
@@ -32,7 +36,7 @@ func WithActor(ctx context.Context, a Actor) context.Context {
 // WithUser - ctx with the signed-in user as who acts, the address kept.
 func WithUser(ctx context.Context, userID int) context.Context {
 	a := ActorFrom(ctx)
-	a.UserID = userID
+	a.UserID, a.System = userID, false
 	return WithActor(ctx, a)
 }
 
@@ -171,6 +175,15 @@ func ResetListeners() {
 	listeners = nil
 }
 
+type reasonKey struct{}
+
+// WithReason - ctx whose recorded actions say why they were done (the
+// change "Reason", added to theirs): what a background job did by itself
+// is clear in the log. text - as shown to people.
+func WithReason(ctx context.Context, text string) context.Context {
+	return context.WithValue(ctx, reasonKey{}, text)
+}
+
 type recordedKey struct{}
 
 // WithRecordedMark - ctx that keeps whether an action was recorded in it
@@ -182,7 +195,8 @@ func WithRecordedMark(ctx context.Context) (context.Context, func() bool) {
 	return context.WithValue(ctx, recordedKey{}, recorded), recorded.Load
 }
 
-// Record tells the listeners of a: who did it (ctx's actor) and now.
+// Record tells the listeners of a: who did it (ctx's actor), why
+// (WithReason) and now.
 func Record(ctx context.Context, a Action) {
 	if recorded, ok := ctx.Value(recordedKey{}).(*atomic.Bool); ok {
 		recorded.Store(true)
@@ -192,6 +206,9 @@ func Record(ctx context.Context, a Action) {
 	mu.RUnlock()
 	if len(ls) == 0 {
 		return
+	}
+	if reason, _ := ctx.Value(reasonKey{}).(string); reason != "" {
+		a.Changes = append(slices.Clone(a.Changes), Change{Field: i18n.T(ctx, "Reason"), To: reason})
 	}
 	e := Event{Action: a, Actor: ActorFrom(ctx), At: time.Now()}
 	for _, fn := range ls {

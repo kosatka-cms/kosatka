@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 )
 
@@ -142,8 +143,8 @@ func (f fakeTrash) TrashedBefore(_ context.Context, before time.Time) ([]int, er
 // TestNodeTrash - Remove puts a content type's node in the trash (by
 // whom, when) and a module's type's - no trash - deletes it for good;
 // Restore takes it out; Purge and the job delete for good, the job only
-// what stayed longer than the days; a node not in the trash is neither
-// restored nor purged.
+// what stayed longer than the days, saying so in the action log; a node
+// not in the trash is neither restored nor purged.
 func TestNodeTrash(t *testing.T) {
 	entity.Modules = append(entity.Modules, entity.Module{Name: "trash_test", NodeTypes: []entity.ModuleNodeType{{Name: "trash_test_topic"}}})
 	t.Cleanup(func() { entity.Modules = entity.Modules[:len(entity.Modules)-1] })
@@ -178,14 +179,22 @@ func TestNodeTrash(t *testing.T) {
 	now = now.AddDate(0, 0, 20)
 	_, _ = s.Remove(ctx, 2, user)
 	now = now.AddDate(0, 0, 11)
+	actions := captureActions(t)
 	if err := s.TrashJob().Run(ctx); err != nil {
 		t.Fatal(err)
 	}
+	if a := *actions; len(a) != 1 || a[0].Type != audit.NodeDelete || len(a[0].Changes) != 1 || a[0].Changes[0].To != "30 days in the trash" {
+		t.Errorf("the job recorded %+v", a)
+	}
+	*actions = nil
 	if len(repo.deleted) != 2 || repo.deleted[1] != 1 {
 		t.Errorf("the job deleted %v, want node 1 only", repo.deleted)
 	}
 	if err := s.Purge(ctx, 2); err != nil || repo.deleted[len(repo.deleted)-1] != 2 {
 		t.Errorf("purge: %v %v", err, repo.deleted)
+	}
+	if a := *actions; len(a) != 1 || a[0].Type != audit.NodeDelete || len(a[0].Changes) != 0 {
+		t.Errorf("the purge by hand recorded %+v", a)
 	}
 	if refreshed == 0 {
 		t.Error("the cache wasn't refreshed")

@@ -8,9 +8,12 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
@@ -18,6 +21,8 @@ import (
 // gone, the trash lists it (who, the type); restored, it is back;
 // deleted again and deleted for good, its row is gone. A bulk delete
 // puts the content in the trash too, and the trash is emptied at once.
+// What stayed there its days the background job deletes, and the action
+// log says it was the site and why.
 func TestContentTrash(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, db testdb.DB) {
 		s := serveSite(t, db)
@@ -98,5 +103,28 @@ func TestContentTrash(t *testing.T) {
 		if err := db.DB.QueryRow(`SELECT COUNT(*) FROM nodes WHERE deleted_at IS NOT NULL`).Scan(&n); err != nil || n != 0 {
 			t.Errorf("in the trash after emptying: %d %v", n, err)
 		}
+
+		kept, _ := create("Kept long")
+		del = fmt.Sprintf("/node/%d/delete", kept)
+		_ = s.post(del, url.Values{"csrf_token": {s.csrf(del)}})
+		if _, err := db.DB.Exec(db.Dialect.Rebind(`UPDATE nodes SET deleted_at = ? WHERE id = ?`), time.Now().AddDate(0, 0, -31), kept); err != nil {
+			t.Fatal(err)
+		}
+		service.RunJobSoon("trash_empty")
+		for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+			if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT COUNT(*) FROM action_log WHERE type = 'node.delete' AND object_id = ?`), strconv.Itoa(kept)).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			if n > 0 || time.Now().After(deadline) {
+				break
+			}
+		}
+		_, page := s.get(fmt.Sprintf("/admin/reports/action-log?system=1&kind=node&id=%d", kept))
+		for _, want := range []string{"Kept long", ">System</a>", "Reason: 30 days in the trash"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("no %q in the action log of what the site did", want)
+			}
+		}
+		s.checkLog()
 	})
 }

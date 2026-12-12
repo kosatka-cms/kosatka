@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 )
 
 // TestSchedulerTick - a job runs on the first tick and again once its
@@ -51,6 +53,21 @@ func TestSchedulerTick(t *testing.T) {
 	}
 	if !s.LastTick().Equal(now) {
 		t.Errorf("last tick %v, want %v", s.LastTick(), now)
+	}
+}
+
+// TestSchedulerActor - what a job records for the action log is the
+// site's own action.
+func TestSchedulerActor(t *testing.T) {
+	got := captureActions(t)
+	s := NewScheduler(slog.New(slog.DiscardHandler))
+	s.Add(Job{Name: "records", Every: time.Minute, Run: func(ctx context.Context) error {
+		audit.Record(ctx, audit.Action{Type: audit.NodeDelete})
+		return nil
+	}})
+	s.Tick(context.Background())
+	if len(*got) != 1 || (*got)[0].Actor != (audit.Actor{System: true}) {
+		t.Errorf("recorded: %+v", *got)
 	}
 }
 

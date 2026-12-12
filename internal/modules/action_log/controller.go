@@ -78,7 +78,8 @@ var kindLabels = map[string]string{
 }
 
 // List renders GET /admin/reports/action-log: the entries the filter
-// (who, the group, the object, the days; a user's or an object's own)
+// (who, the group, the object, the days; a user's, the site's or an
+// object's own)
 // shows, newest first.
 func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 	if !c.allowed(w, r) {
@@ -88,6 +89,7 @@ func (c *Controller) List(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f := Filter{Actor: q.Get("actor"), Group: q.Get("group"), Object: q.Get("object"), ObjectKind: q.Get("kind"), ObjectID: q.Get("id")}
 	f.ActorID, _ = strconv.Atoi(q.Get("actor_id"))
+	f.System = q.Get("system") == "1"
 	f.From, _ = time.ParseInLocation(time.DateOnly, q.Get("from"), time.Local)
 	f.To, _ = time.ParseInLocation(time.DateOnly, q.Get("to"), time.Local)
 	if f.ObjectKind == "" {
