@@ -16,6 +16,16 @@ func deletedUserPlaceholder() *entity.User {
 	return &entity.User{Username: i18n.T(context.Background(), "Deleted user")}
 }
 
+// guestPlaceholder - the author shown for a guest's comment (one
+// imported from another site): the guest's name, no account (ID 0, no
+// profile).
+func guestPlaceholder(name string) *entity.User {
+	if name == "" {
+		name = i18n.T(context.Background(), "Guest")
+	}
+	return &entity.User{Username: name}
+}
+
 // ToCommentsEntity converts generated comments to entity.Comments.
 func ToCommentsEntity(cs []*generated.Comment) entity.Comments {
 	comments := make([]entity.Comment, len(cs))
@@ -38,6 +48,7 @@ func ToCommentEntity(c *generated.Comment) *entity.Comment {
 		ID:         c.ID,
 		Nid:        c.Nid,
 		CreatedBy:  c.CreatedBy,
+		AuthorName: c.AuthorName,
 		Content:    c.Content,
 		CreatedAt:  c.CreatedAt,
 		UpdatedAt:  c.UpdatedAt,
@@ -66,10 +77,13 @@ func ToCommentEntity(c *generated.Comment) *entity.Comment {
 		comment.Node = &node
 	}
 
-	if c.Edges.Author != nil {
+	switch {
+	case c.Edges.Author != nil:
 		author := ToUserEntity(c.Edges.Author)
 		comment.Author = &author
-	} else {
+	case c.CreatedBy == 0:
+		comment.Author = guestPlaceholder(c.AuthorName)
+	default:
 		comment.Author = deletedUserPlaceholder()
 	}
 

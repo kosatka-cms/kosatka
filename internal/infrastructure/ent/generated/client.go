@@ -45,6 +45,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/importitem"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/integrationsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacepack"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacestring"
@@ -159,6 +160,8 @@ type Client struct {
 	File *FileClient
 	// ImageStyle is the client for interacting with the ImageStyle builders.
 	ImageStyle *ImageStyleClient
+	// ImportItem is the client for interacting with the ImportItem builders.
+	ImportItem *ImportItemClient
 	// IntegrationSettings is the client for interacting with the IntegrationSettings builders.
 	IntegrationSettings *IntegrationSettingsClient
 	// InterfacePack is the client for interacting with the InterfacePack builders.
@@ -290,6 +293,7 @@ func (c *Client) init() {
 	c.FieldValueUser = NewFieldValueUserClient(c.config)
 	c.File = NewFileClient(c.config)
 	c.ImageStyle = NewImageStyleClient(c.config)
+	c.ImportItem = NewImportItemClient(c.config)
 	c.IntegrationSettings = NewIntegrationSettingsClient(c.config)
 	c.InterfacePack = NewInterfacePackClient(c.config)
 	c.InterfaceString = NewInterfaceStringClient(c.config)
@@ -457,6 +461,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		FieldValueUser:           NewFieldValueUserClient(cfg),
 		File:                     NewFileClient(cfg),
 		ImageStyle:               NewImageStyleClient(cfg),
+		ImportItem:               NewImportItemClient(cfg),
 		IntegrationSettings:      NewIntegrationSettingsClient(cfg),
 		InterfacePack:            NewInterfacePackClient(cfg),
 		InterfaceString:          NewInterfaceStringClient(cfg),
@@ -551,6 +556,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		FieldValueUser:           NewFieldValueUserClient(cfg),
 		File:                     NewFileClient(cfg),
 		ImageStyle:               NewImageStyleClient(cfg),
+		ImportItem:               NewImportItemClient(cfg),
 		IntegrationSettings:      NewIntegrationSettingsClient(cfg),
 		InterfacePack:            NewInterfacePackClient(cfg),
 		InterfaceString:          NewInterfaceStringClient(cfg),
@@ -632,7 +638,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
 		c.FieldValueListMulti, c.FieldValueNumber, c.FieldValueReference,
 		c.FieldValueReferenceMulti, c.FieldValueTaxonomy, c.FieldValueTaxonomyMulti,
-		c.FieldValueText, c.FieldValueUser, c.File, c.ImageStyle,
+		c.FieldValueText, c.FieldValueUser, c.File, c.ImageStyle, c.ImportItem,
 		c.IntegrationSettings, c.InterfacePack, c.InterfaceString, c.MailLog,
 		c.MailSettings, c.MailTemplate, c.MailTransportSetting, c.MaintenanceSettings,
 		c.MenuDef, c.MenuLinkDef, c.Module, c.Node, c.NodeCounter, c.NodeRevision,
@@ -659,7 +665,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
 		c.FieldValueListMulti, c.FieldValueNumber, c.FieldValueReference,
 		c.FieldValueReferenceMulti, c.FieldValueTaxonomy, c.FieldValueTaxonomyMulti,
-		c.FieldValueText, c.FieldValueUser, c.File, c.ImageStyle,
+		c.FieldValueText, c.FieldValueUser, c.File, c.ImageStyle, c.ImportItem,
 		c.IntegrationSettings, c.InterfacePack, c.InterfaceString, c.MailLog,
 		c.MailSettings, c.MailTemplate, c.MailTransportSetting, c.MaintenanceSettings,
 		c.MenuDef, c.MenuLinkDef, c.Module, c.Node, c.NodeCounter, c.NodeRevision,
@@ -738,6 +744,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.File.mutate(ctx, m)
 	case *ImageStyleMutation:
 		return c.ImageStyle.mutate(ctx, m)
+	case *ImportItemMutation:
+		return c.ImportItem.mutate(ctx, m)
 	case *IntegrationSettingsMutation:
 		return c.IntegrationSettings.mutate(ctx, m)
 	case *InterfacePackMutation:
@@ -5717,6 +5725,139 @@ func (c *ImageStyleClient) mutate(ctx context.Context, m *ImageStyleMutation) (V
 		return (&ImageStyleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generated: unknown ImageStyle mutation op: %q", m.Op())
+	}
+}
+
+// ImportItemClient is a client for the ImportItem schema.
+type ImportItemClient struct {
+	config
+}
+
+// NewImportItemClient returns a client for the ImportItem from the given config.
+func NewImportItemClient(c config) *ImportItemClient {
+	return &ImportItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `importitem.Hooks(f(g(h())))`.
+func (c *ImportItemClient) Use(hooks ...Hook) {
+	c.hooks.ImportItem = append(c.hooks.ImportItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `importitem.Intercept(f(g(h())))`.
+func (c *ImportItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ImportItem = append(c.inters.ImportItem, interceptors...)
+}
+
+// Create returns a builder for creating a ImportItem entity.
+func (c *ImportItemClient) Create() *ImportItemCreate {
+	mutation := newImportItemMutation(c.config, OpCreate)
+	return &ImportItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ImportItem entities.
+func (c *ImportItemClient) CreateBulk(builders ...*ImportItemCreate) *ImportItemCreateBulk {
+	return &ImportItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ImportItemClient) MapCreateBulk(slice any, setFunc func(*ImportItemCreate, int)) *ImportItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ImportItemCreateBulk{err: fmt.Errorf("calling to ImportItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ImportItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ImportItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ImportItem.
+func (c *ImportItemClient) Update() *ImportItemUpdate {
+	mutation := newImportItemMutation(c.config, OpUpdate)
+	return &ImportItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ImportItemClient) UpdateOne(_m *ImportItem) *ImportItemUpdateOne {
+	mutation := newImportItemMutation(c.config, OpUpdateOne, withImportItem(_m))
+	return &ImportItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ImportItemClient) UpdateOneID(id int) *ImportItemUpdateOne {
+	mutation := newImportItemMutation(c.config, OpUpdateOne, withImportItemID(id))
+	return &ImportItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ImportItem.
+func (c *ImportItemClient) Delete() *ImportItemDelete {
+	mutation := newImportItemMutation(c.config, OpDelete)
+	return &ImportItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ImportItemClient) DeleteOne(_m *ImportItem) *ImportItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ImportItemClient) DeleteOneID(id int) *ImportItemDeleteOne {
+	builder := c.Delete().Where(importitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ImportItemDeleteOne{builder}
+}
+
+// Query returns a query builder for ImportItem.
+func (c *ImportItemClient) Query() *ImportItemQuery {
+	return &ImportItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeImportItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ImportItem entity by its id.
+func (c *ImportItemClient) Get(ctx context.Context, id int) (*ImportItem, error) {
+	return c.Query().Where(importitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ImportItemClient) GetX(ctx context.Context, id int) *ImportItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *ImportItemClient) Hooks() []Hook {
+	return c.hooks.ImportItem
+}
+
+// Interceptors returns the client interceptors.
+func (c *ImportItemClient) Interceptors() []Interceptor {
+	return c.inters.ImportItem
+}
+
+func (c *ImportItemClient) mutate(ctx context.Context, m *ImportItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ImportItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ImportItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ImportItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ImportItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generated: unknown ImportItem mutation op: %q", m.Op())
 	}
 }
 
@@ -12516,16 +12657,16 @@ type (
 		FieldValueDate, FieldValueFile, FieldValueFileMulti, FieldValueLink,
 		FieldValueList, FieldValueListMulti, FieldValueNumber, FieldValueReference,
 		FieldValueReferenceMulti, FieldValueTaxonomy, FieldValueTaxonomyMulti,
-		FieldValueText, FieldValueUser, File, ImageStyle, IntegrationSettings,
-		InterfacePack, InterfaceString, MailLog, MailSettings, MailTemplate,
-		MailTransportSetting, MaintenanceSettings, MenuDef, MenuLinkDef, Module, Node,
-		NodeCounter, NodeRevision, NodeViewDay, OAuthSettings, PageSeo, PreviewLink,
-		Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule, SeoTemplate,
-		SiteInformation, StatisticsSettings, TaxonomyIndex, TaxonomyTermData,
-		TaxonomyVocabulary, TextFormatDef, ThemeSettings, UploadSettings, User,
-		UserAuthToken, UserField, UserFieldValue, UserOAuthIdentity, UserRecoveryCode,
-		UserTwoFactor, View, ViewDisplayDef, ViewFieldDef, ViewFilterDef,
-		ViewSortDef []ent.Hook
+		FieldValueText, FieldValueUser, File, ImageStyle, ImportItem,
+		IntegrationSettings, InterfacePack, InterfaceString, MailLog, MailSettings,
+		MailTemplate, MailTransportSetting, MaintenanceSettings, MenuDef, MenuLinkDef,
+		Module, Node, NodeCounter, NodeRevision, NodeViewDay, OAuthSettings, PageSeo,
+		PreviewLink, Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule,
+		SeoTemplate, SiteInformation, StatisticsSettings, TaxonomyIndex,
+		TaxonomyTermData, TaxonomyVocabulary, TextFormatDef, ThemeSettings,
+		UploadSettings, User, UserAuthToken, UserField, UserFieldValue,
+		UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View, ViewDisplayDef,
+		ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Hook
 	}
 	inters struct {
 		AccountSettings, BlockDef, BlockPlacementDef, BlockedBot, BlockedIP,
@@ -12534,16 +12675,16 @@ type (
 		FieldValueDate, FieldValueFile, FieldValueFileMulti, FieldValueLink,
 		FieldValueList, FieldValueListMulti, FieldValueNumber, FieldValueReference,
 		FieldValueReferenceMulti, FieldValueTaxonomy, FieldValueTaxonomyMulti,
-		FieldValueText, FieldValueUser, File, ImageStyle, IntegrationSettings,
-		InterfacePack, InterfaceString, MailLog, MailSettings, MailTemplate,
-		MailTransportSetting, MaintenanceSettings, MenuDef, MenuLinkDef, Module, Node,
-		NodeCounter, NodeRevision, NodeViewDay, OAuthSettings, PageSeo, PreviewLink,
-		Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule, SeoTemplate,
-		SiteInformation, StatisticsSettings, TaxonomyIndex, TaxonomyTermData,
-		TaxonomyVocabulary, TextFormatDef, ThemeSettings, UploadSettings, User,
-		UserAuthToken, UserField, UserFieldValue, UserOAuthIdentity, UserRecoveryCode,
-		UserTwoFactor, View, ViewDisplayDef, ViewFieldDef, ViewFilterDef,
-		ViewSortDef []ent.Interceptor
+		FieldValueText, FieldValueUser, File, ImageStyle, ImportItem,
+		IntegrationSettings, InterfacePack, InterfaceString, MailLog, MailSettings,
+		MailTemplate, MailTransportSetting, MaintenanceSettings, MenuDef, MenuLinkDef,
+		Module, Node, NodeCounter, NodeRevision, NodeViewDay, OAuthSettings, PageSeo,
+		PreviewLink, Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule,
+		SeoTemplate, SiteInformation, StatisticsSettings, TaxonomyIndex,
+		TaxonomyTermData, TaxonomyVocabulary, TextFormatDef, ThemeSettings,
+		UploadSettings, User, UserAuthToken, UserField, UserFieldValue,
+		UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View, ViewDisplayDef,
+		ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Interceptor
 	}
 )
 

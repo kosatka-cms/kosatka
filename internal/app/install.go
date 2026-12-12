@@ -249,6 +249,10 @@ type siteOptions struct {
 	siteEmail string
 	baseURL   string
 	timezone  string
+	// modules - the modules chosen to install (installModules): on,
+	// with those whose set is installed - a module with nothing to
+	// install (no tables, no install step) leaves no trace of it.
+	modules map[string]bool
 }
 
 // createSite names the site, sets its language and theme, creates its
@@ -268,6 +272,9 @@ func createSite(ctx context.Context, r migrations.Runner, client *generated.Clie
 	installed, err := installedModules(ctx, r)
 	if err != nil {
 		return "", err
+	}
+	for name, chosen := range opts.modules {
+		installed[name] = installed[name] || chosen
 	}
 	set, err := starter.Load()
 	if err != nil {

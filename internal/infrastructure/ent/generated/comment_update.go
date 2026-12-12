@@ -78,6 +78,12 @@ func (_u *CommentUpdate) SetNillableCreatedBy(v *int) *CommentUpdate {
 	return _u
 }
 
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *CommentUpdate) ClearCreatedBy() *CommentUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
 // SetSubject sets the "subject" field.
 func (_u *CommentUpdate) SetSubject(v string) *CommentUpdate {
 	_u.mutation.SetSubject(v)
@@ -108,6 +114,20 @@ func (_u *CommentUpdate) SetContent(v string) *CommentUpdate {
 func (_u *CommentUpdate) SetNillableContent(v *string) *CommentUpdate {
 	if v != nil {
 		_u.SetContent(*v)
+	}
+	return _u
+}
+
+// SetAuthorName sets the "author_name" field.
+func (_u *CommentUpdate) SetAuthorName(v string) *CommentUpdate {
+	_u.mutation.SetAuthorName(v)
+	return _u
+}
+
+// SetNillableAuthorName sets the "author_name" field if the given value is not nil.
+func (_u *CommentUpdate) SetNillableAuthorName(v *string) *CommentUpdate {
+	if v != nil {
+		_u.SetAuthorName(*v)
 	}
 	return _u
 }
@@ -201,6 +221,14 @@ func (_u *CommentUpdate) SetNode(v *Node) *CommentUpdate {
 // SetAuthorID sets the "author" edge to the User entity by ID.
 func (_u *CommentUpdate) SetAuthorID(id int) *CommentUpdate {
 	_u.mutation.SetAuthorID(id)
+	return _u
+}
+
+// SetNillableAuthorID sets the "author" edge to the User entity by ID if the given value is not nil.
+func (_u *CommentUpdate) SetNillableAuthorID(id *int) *CommentUpdate {
+	if id != nil {
+		_u = _u.SetAuthorID(*id)
+	}
 	return _u
 }
 
@@ -321,6 +349,11 @@ func (_u *CommentUpdate) check() error {
 			return &ValidationError{Name: "content", err: fmt.Errorf(`generated: validator failed for field "Comment.content": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AuthorName(); ok {
+		if err := comment.AuthorNameValidator(v); err != nil {
+			return &ValidationError{Name: "author_name", err: fmt.Errorf(`generated: validator failed for field "Comment.author_name": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Path(); ok {
 		if err := comment.PathValidator(v); err != nil {
 			return &ValidationError{Name: "path", err: fmt.Errorf(`generated: validator failed for field "Comment.path": %w`, err)}
@@ -333,9 +366,6 @@ func (_u *CommentUpdate) check() error {
 	}
 	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "Comment.node"`)
-	}
-	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "Comment.author"`)
 	}
 	return nil
 }
@@ -360,6 +390,9 @@ func (_u *CommentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(comment.FieldContent, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AuthorName(); ok {
+		_spec.SetField(comment.FieldAuthorName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreatedAt(); ok {
 		_spec.SetField(comment.FieldCreatedAt, field.TypeTime, value)
@@ -582,6 +615,12 @@ func (_u *CommentUpdateOne) SetNillableCreatedBy(v *int) *CommentUpdateOne {
 	return _u
 }
 
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *CommentUpdateOne) ClearCreatedBy() *CommentUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
 // SetSubject sets the "subject" field.
 func (_u *CommentUpdateOne) SetSubject(v string) *CommentUpdateOne {
 	_u.mutation.SetSubject(v)
@@ -612,6 +651,20 @@ func (_u *CommentUpdateOne) SetContent(v string) *CommentUpdateOne {
 func (_u *CommentUpdateOne) SetNillableContent(v *string) *CommentUpdateOne {
 	if v != nil {
 		_u.SetContent(*v)
+	}
+	return _u
+}
+
+// SetAuthorName sets the "author_name" field.
+func (_u *CommentUpdateOne) SetAuthorName(v string) *CommentUpdateOne {
+	_u.mutation.SetAuthorName(v)
+	return _u
+}
+
+// SetNillableAuthorName sets the "author_name" field if the given value is not nil.
+func (_u *CommentUpdateOne) SetNillableAuthorName(v *string) *CommentUpdateOne {
+	if v != nil {
+		_u.SetAuthorName(*v)
 	}
 	return _u
 }
@@ -705,6 +758,14 @@ func (_u *CommentUpdateOne) SetNode(v *Node) *CommentUpdateOne {
 // SetAuthorID sets the "author" edge to the User entity by ID.
 func (_u *CommentUpdateOne) SetAuthorID(id int) *CommentUpdateOne {
 	_u.mutation.SetAuthorID(id)
+	return _u
+}
+
+// SetNillableAuthorID sets the "author" edge to the User entity by ID if the given value is not nil.
+func (_u *CommentUpdateOne) SetNillableAuthorID(id *int) *CommentUpdateOne {
+	if id != nil {
+		_u = _u.SetAuthorID(*id)
+	}
 	return _u
 }
 
@@ -838,6 +899,11 @@ func (_u *CommentUpdateOne) check() error {
 			return &ValidationError{Name: "content", err: fmt.Errorf(`generated: validator failed for field "Comment.content": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.AuthorName(); ok {
+		if err := comment.AuthorNameValidator(v); err != nil {
+			return &ValidationError{Name: "author_name", err: fmt.Errorf(`generated: validator failed for field "Comment.author_name": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Path(); ok {
 		if err := comment.PathValidator(v); err != nil {
 			return &ValidationError{Name: "path", err: fmt.Errorf(`generated: validator failed for field "Comment.path": %w`, err)}
@@ -850,9 +916,6 @@ func (_u *CommentUpdateOne) check() error {
 	}
 	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "Comment.node"`)
-	}
-	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "Comment.author"`)
 	}
 	return nil
 }
@@ -894,6 +957,9 @@ func (_u *CommentUpdateOne) sqlSave(ctx context.Context) (_node *Comment, err er
 	}
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(comment.FieldContent, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AuthorName(); ok {
+		_spec.SetField(comment.FieldAuthorName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.CreatedAt(); ok {
 		_spec.SetField(comment.FieldCreatedAt, field.TypeTime, value)

@@ -38,6 +38,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/importitem"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/integrationsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacepack"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/interfacestring"
@@ -950,6 +951,33 @@ func (f TraverseImageStyle) Traverse(ctx context.Context, q generated.Query) err
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generated.ImageStyleQuery", q)
+}
+
+// The ImportItemFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ImportItemFunc func(context.Context, *generated.ImportItemQuery) (generated.Value, error)
+
+// Query calls f(ctx, q).
+func (f ImportItemFunc) Query(ctx context.Context, q generated.Query) (generated.Value, error) {
+	if q, ok := q.(*generated.ImportItemQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generated.ImportItemQuery", q)
+}
+
+// The TraverseImportItem type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseImportItem func(context.Context, *generated.ImportItemQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseImportItem) Intercept(next generated.Querier) generated.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseImportItem) Traverse(ctx context.Context, q generated.Query) error {
+	if q, ok := q.(*generated.ImportItemQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generated.ImportItemQuery", q)
 }
 
 // The IntegrationSettingsFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2230,6 +2258,8 @@ func NewQuery(q generated.Query) (Query, error) {
 		return &query[*generated.FileQuery, predicate.File, file.OrderOption]{typ: generated.TypeFile, tq: q}, nil
 	case *generated.ImageStyleQuery:
 		return &query[*generated.ImageStyleQuery, predicate.ImageStyle, imagestyle.OrderOption]{typ: generated.TypeImageStyle, tq: q}, nil
+	case *generated.ImportItemQuery:
+		return &query[*generated.ImportItemQuery, predicate.ImportItem, importitem.OrderOption]{typ: generated.TypeImportItem, tq: q}, nil
 	case *generated.IntegrationSettingsQuery:
 		return &query[*generated.IntegrationSettingsQuery, predicate.IntegrationSettings, integrationsettings.OrderOption]{typ: generated.TypeIntegrationSettings, tq: q}, nil
 	case *generated.InterfacePackQuery:

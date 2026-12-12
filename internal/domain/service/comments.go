@@ -286,8 +286,8 @@ func (s *DefaultCommentsService) Create(ctx context.Context, c *entity.Comment) 
 		return nil, fmt.Errorf("node id is required")
 	}
 
-	if c.CreatedBy == 0 {
-		return nil, fmt.Errorf("author id is required")
+	if c.CreatedBy == 0 && c.AuthorName == "" {
+		return nil, fmt.Errorf("an author: an account or a guest's name is required")
 	}
 
 	// The parent comment, if given, must exist and be on the same node.

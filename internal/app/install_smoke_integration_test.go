@@ -381,6 +381,15 @@ func TestInstallAndServe(t *testing.T) {
 		}
 
 		s.signIn()
+		// The standard modules on - one with nothing to install too (no
+		// tables, no install step: no trace of its install) - the others
+		// off.
+		for _, m := range entity.Modules {
+			var enabled bool
+			if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT enabled FROM modules WHERE name = ?`), m.Name).Scan(&enabled); err != nil || enabled != m.InstallByDefault {
+				t.Errorf("module %s: enabled %v (%v), want %v", m.Name, enabled, err, m.InstallByDefault)
+			}
+		}
 		// The standard modules only (entity.Module.InstallByDefault): the
 		// feeds aren't installed; enabled on the Modules page, they are.
 		if code, _ := s.get("/admin/config/feeds"); code != http.StatusNotFound {

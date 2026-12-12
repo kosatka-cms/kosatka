@@ -355,10 +355,13 @@ func (r CommentRepository) Create(ctx context.Context, c *entity.Comment) (*enti
 		}
 		query := client.Comment.Create().
 			SetNid(c.Nid).
-			SetCreatedBy(c.CreatedBy).
+			SetAuthorName(c.AuthorName).
 			SetContent(c.Content).
 			SetStatus(c.Status).
 			SetHoldReason(c.HoldReason)
+		if c.CreatedBy != 0 {
+			query = query.SetCreatedBy(c.CreatedBy)
+		}
 		if c.ParentID != nil {
 			query = query.SetParentID(*c.ParentID)
 		}

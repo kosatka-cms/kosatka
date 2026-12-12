@@ -34,13 +34,15 @@ For a worked example, see [Write a module](./write-a-module.md).
 | `modulekit/manifestkit` | The manifest: the module's description (`Module` and its parts), its schema, install and data steps |
 | `modulekit/schemakit` | The module's own ent schema: table and column conventions, "not found" |
 | `modulekit/demokit` | The module's demo step for `app install -demo` |
+| `modulekit/importkit` | The module's import source for `app import` (see [Import sources](./import-sources.md)) |
 | `modulekit/testkit` | The module's tests: rendering, handler fakes, the database (build tag `dbintegration`) |
 | `github.com/kosatka-cms/kosatka` | `Main()` - the engine, for a site's own binary; `GenerateMigrations()` - the migrations generator, for a module's tree |
 | `github.com/kosatka-cms/kosatka/pkg/...` | Utilities with no domain: `i18n`, `csrf`, `httputil`, `pagination`, `ratelimit`, `slug` and others |
 
-`manifestkit`, `schemakit` and `demokit` are light: they don't pull in
-the core's services. A manifest built on them, without `modulekit`, can
-live in a package of its own, as the engine's modules' manifests do.
+`manifestkit`, `schemakit`, `demokit` and `importkit` are light: they
+don't pull in the core's services. A manifest built on them, without
+`modulekit`, can live in a package of its own, as the engine's modules'
+manifests do.
 
 ## Registration
 
@@ -113,6 +115,8 @@ registration), each under the module's name:
   placeholders (`env.Dialect` is `manifestkit.DialectPostgres` on
   PostgreSQL).
 - `demokit.Register(name, fn)` - the demo step (below).
+- `importkit.Register(source)` - an import source of `app import`
+  ([Import sources](./import-sources.md)).
 
 The core's rows an install or data step changes go through
 `manifestkit`'s helpers:

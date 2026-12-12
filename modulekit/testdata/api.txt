@@ -260,6 +260,7 @@ package modulekit
 		field UpdatedAt time.Time
 		field Status int8
 		field HoldReason string
+		field AuthorName string
 		field Depth int
 		field Node *internal/domain/entity.Node
 		field Author *internal/domain/entity.User
@@ -1445,6 +1446,124 @@ package modulekit/demokit
 		field Direction string
 		field Params map[string]string
 	func modulekit/demokit.Vocabulary(ctx context.Context, env modulekit/demokit.Env, name string, slug string, prefix string) (int, error)
+package modulekit/importkit
+	type Comment struct
+		field Node int
+		field Parent int
+		field Author int
+		field AuthorName string
+		field Body string
+		field Pending bool
+		field Created time.Time
+	const modulekit/importkit.CommentModeClosed string
+	const modulekit/importkit.CommentModeHidden string
+	const modulekit/importkit.CommentModeOpen string
+	type ContentType struct
+		field Name string
+		field Promote bool
+		field CommentMode string
+		field Body int
+		field Image int
+	var modulekit/importkit.ErrDryRun error
+	type FieldSpec struct
+		field Name string
+		field Label string
+		field Widget string
+	type File struct
+		field Path string
+		field Data []byte
+		field Alt string
+		field Author int
+		field Created time.Time
+	type Import interface
+		method AllowTextFormat(ctx context.Context, ct *modulekit/importkit.ContentType, format int) (added bool, err error)
+		method ContentType(ctx context.Context, name string) (*modulekit/importkit.ContentType, error)
+		method CreateComment(ctx context.Context, c modulekit/importkit.Comment) (int, error)
+		method CreateNode(ctx context.Context, n modulekit/importkit.Node) (id int, path string, err error)
+		method CreateTextFormat(ctx context.Context, f modulekit/importkit.NewTextFormat) (*modulekit/importkit.TextFormat, error)
+		method CreateUser(ctx context.Context, p modulekit/importkit.Person) (int, error)
+		method DryRun() bool
+		method Fetch(ctx context.Context, rawURL string) ([]byte, error)
+		method Files(ctx context.Context, ids []int) (map[int]modulekit/importkit.StoredFile, error)
+		method FindUser(ctx context.Context, p modulekit/importkit.Person) (int, error)
+		method Imported(kind string, id string) (int, bool)
+		method Now() time.Time
+		method Origin(ctx context.Context, origin string) error
+		method Out() io.Writer
+		method Progress(format string, args ...any)
+		method Record(ctx context.Context, kind string, id string, target int) error
+		method Redirect(ctx context.Context, to string, olds ...string) error
+		method SetTermParent(ctx context.Context, id int, parent int) error
+		method Source() string
+		method StoreFile(ctx context.Context, f modulekit/importkit.File) (modulekit/importkit.StoredFile, error)
+		method Term(ctx context.Context, t modulekit/importkit.Term) (ref modulekit/importkit.TermRef, created bool, err error)
+		method TermByID(ctx context.Context, id int) (modulekit/importkit.TermRef, error)
+		method TermField(ctx context.Context, ct *modulekit/importkit.ContentType, vid int, spec modulekit/importkit.FieldSpec) (f modulekit/importkit.TermField, created bool, err error)
+		method TextFormat(ctx context.Context, name string) (*modulekit/importkit.TextFormat, error)
+		method Tx(ctx context.Context, fn func(ctx context.Context) error) error
+		method User() int
+		method Vocabulary(ctx context.Context, slug string, name string) (id int, created bool, err error)
+	func modulekit/importkit.Lookup(name string) (modulekit/importkit.Source, bool)
+	const modulekit/importkit.MaxDownload untyped int
+	type NewTextFormat struct
+		field Name string
+		field Label string
+		field Tags string
+		field Weight int
+	type Node struct
+		field Type *modulekit/importkit.ContentType
+		field Title string
+		field PathTitle string
+		field Published bool
+		field PublishOn *time.Time
+		field Sticky bool
+		field CommentMode string
+		field Author int
+		field Created time.Time
+		field Updated time.Time
+		field Body string
+		field BodyFormat *modulekit/importkit.TextFormat
+		field Image int
+		field Terms map[modulekit/importkit.TermField][]int
+		field SEOTitle string
+		field SEODescription string
+	type Person struct
+		field Email string
+		field Name string
+		field Login string
+	func modulekit/importkit.Register(s modulekit/importkit.Source)
+	type Runner func(ctx context.Context, imp modulekit/importkit.Import, args []string) error
+	func modulekit/importkit.SafePath(rel string) (string, bool)
+	type Source struct
+		field Name string
+		field Module string
+		field Summary string
+		field Args string
+		field New func(fs *flag.FlagSet) modulekit/importkit.Runner
+	func modulekit/importkit.Sources() []modulekit/importkit.Source
+	type StoredFile struct
+		field ID int
+		field URL string
+		field Alt string
+	type Term struct
+		field Vocabulary int
+		field Slug string
+		field Name string
+		field Description string
+	type TermField struct
+		field Field int
+		field Multiple bool
+	type TermRef struct
+		field ID int
+		field Path string
+		field Public bool
+	type TextFormat struct
+		field ID int
+		field Name string
+		field Tags string
+		field Class bool
+	const modulekit/importkit.WidgetAutocomplete string
+	const modulekit/importkit.WidgetCheckboxes string
 package modulekit/manifestkit
 	var modulekit/manifestkit.AdminGroupModules string
 	var modulekit/manifestkit.AdminGroupSite string

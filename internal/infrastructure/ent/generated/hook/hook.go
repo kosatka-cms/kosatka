@@ -369,6 +369,18 @@ func (f ImageStyleFunc) Mutate(ctx context.Context, m generated.Mutation) (gener
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.ImageStyleMutation", m)
 }
 
+// The ImportItemFunc type is an adapter to allow the use of ordinary
+// function as ImportItem mutator.
+type ImportItemFunc func(context.Context, *generated.ImportItemMutation) (generated.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ImportItemFunc) Mutate(ctx context.Context, m generated.Mutation) (generated.Value, error) {
+	if mv, ok := m.(*generated.ImportItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.ImportItemMutation", m)
+}
+
 // The IntegrationSettingsFunc type is an adapter to allow the use of ordinary
 // function as IntegrationSettings mutator.
 type IntegrationSettingsFunc func(context.Context, *generated.IntegrationSettingsMutation) (generated.Value, error)

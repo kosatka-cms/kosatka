@@ -74,6 +74,8 @@ type Tx struct {
 	File *FileClient
 	// ImageStyle is the client for interacting with the ImageStyle builders.
 	ImageStyle *ImageStyleClient
+	// ImportItem is the client for interacting with the ImportItem builders.
+	ImportItem *ImportItemClient
 	// IntegrationSettings is the client for interacting with the IntegrationSettings builders.
 	IntegrationSettings *IntegrationSettingsClient
 	// InterfacePack is the client for interacting with the InterfacePack builders.
@@ -325,6 +327,7 @@ func (tx *Tx) init() {
 	tx.FieldValueUser = NewFieldValueUserClient(tx.config)
 	tx.File = NewFileClient(tx.config)
 	tx.ImageStyle = NewImageStyleClient(tx.config)
+	tx.ImportItem = NewImportItemClient(tx.config)
 	tx.IntegrationSettings = NewIntegrationSettingsClient(tx.config)
 	tx.InterfacePack = NewInterfacePackClient(tx.config)
 	tx.InterfaceString = NewInterfaceStringClient(tx.config)

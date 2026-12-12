@@ -50,7 +50,7 @@
                         <span class="admin-table-sub">{{.Node.Title}}</span>
                         {{else}}<span class="admin-table-title">{{.Summary}}</span>{{end}}
                     </td>
-                    <td>{{if .Author}}<a href="{{userURL .Author.Slug}}">{{.Author.Username}}</a>{{if $held}}<span class="admin-table-sub">{{plural .AuthorPublished "@count published comment" "@count published comments"}}</span>{{end}}{{else}}-{{end}}</td>
+                    <td>{{if .Author}}{{if .Author.Slug}}<a href="{{userURL .Author.Slug}}">{{.Author.Username}}</a>{{else}}{{.Author.Username}}{{end}}{{if $held}}<span class="admin-table-sub">{{plural .AuthorPublished "@count published comment" "@count published comments"}}</span>{{end}}{{else}}-{{end}}</td>
                     {{if $held}}<td>{{with .Reason}}<span class="admin-pill admin-pill--warn">{{.}}</span>{{end}}</td>{{end}}
                     <td class="text-nowrap admin-table-muted">{{formatDate .CreatedAt}}</td>
                     <td class="text-nowrap admin-table-muted">{{formatDate .UpdatedAt}}</td>

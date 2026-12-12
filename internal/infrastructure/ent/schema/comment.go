@@ -29,9 +29,14 @@ func (Comment) Fields() []ent.Field {
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
 		field.Int("nid").SchemaType(mysqlType("int unsigned")),
 		field.Int("parent_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
-		field.Int("created_by"),
+		// created_by - the author's account; NULL - a guest's comment
+		// (imported from another site: author_name).
+		field.Int("created_by").Optional(),
 		field.String("subject").MaxLen(255).Optional(),
 		field.Text("content").SchemaType(mysqlType("mediumtext")).NotEmpty(),
+		// author_name - the name of a commenter without an account here
+		// (a guest's comment imported from another site), "" - none.
+		field.String("author_name").MaxLen(100).Default(""),
 		field.Time("created_at").Default(time.Now).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		field.Int8("status").SchemaType(mysqlType("tinyint(1)")).Default(1),
@@ -49,7 +54,7 @@ func (Comment) Edges() []ent.Edge {
 		edge.To("node", Node.Type).Field("nid").Required().Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
 
 		// Author.
-		edge.To("author", User.Type).Field("created_by").Required().Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("author", User.Type).Field("created_by").Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
 
 		// Parent comment.
 		edge.To("parent", Comment.Type).Field("parent_id").Unique().Annotations(entsql.OnDelete(entsql.Cascade)),

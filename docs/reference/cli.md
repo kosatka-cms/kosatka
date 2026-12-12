@@ -222,6 +222,30 @@ content changed past the site (rows imported into the database) or an
 index to mend. The search keeps working meanwhile. See
 [Search](../guides/search.md#the-search-index).
 
+## `app import`
+
+```bash
+app import <source> [-dry-run] [-user <name>] [source flags] <arguments>
+app import <source> -h
+```
+
+Brings content in from elsewhere - another site's export, a service -
+through a source a module brings (a module's import source, see [Import
+sources](../modules/import-sources.md)). `app import` alone lists the
+sources the binary has; `app import <source> -h` - a source's flags.
+Every source takes:
+
+- `-dry-run` - read and tell what would be imported, change nothing;
+- `-user <name>` - the account the import is done as: what has no
+  author of its own is its (default: the first administrator).
+
+What an import brought is recorded (`import_items`): run again, it
+brings only what is new. It refuses while the source's module is off,
+and a database with pending migrations. A source that adds redirects
+says so: restart the site after it (the redirects are read at start).
+Exits with code 1 on an error: what was imported stays, and a second
+run goes on.
+
 ## `app translations`
 
 ```bash

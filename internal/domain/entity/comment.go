@@ -112,6 +112,10 @@ type Comment struct {
 	// HoldReason - why it waits for approval or is spam (CommentReason*),
 	// "" - none.
 	HoldReason string
+	// AuthorName - a guest's name, CreatedBy 0: a commenter without an
+	// account here, whose comment came from another site (an import);
+	// "" - none.
+	AuthorName string
 	Depth      int // Nesting depth (0 = root comment)
 	Node       *Node
 	Author     *User

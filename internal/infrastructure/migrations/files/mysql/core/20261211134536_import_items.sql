@@ -1,0 +1,2 @@
+-- Create "import_items" table
+CREATE TABLE `import_items` (`id` int unsigned NOT NULL AUTO_INCREMENT, `source` varchar(255) NOT NULL, `kind` varchar(32) NOT NULL, `source_id` varchar(191) NOT NULL, `target_id` int unsigned NOT NULL, `created_at` timestamp NOT NULL DEFAULT (CURRENT_TIMESTAMP), PRIMARY KEY (`id`), UNIQUE INDEX `importitem_source_kind_source_id` (`source`, `kind`, `source_id`)) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
