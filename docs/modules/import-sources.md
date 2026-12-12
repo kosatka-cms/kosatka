@@ -1,18 +1,19 @@
 ---
 title: Import sources
-description: Write a module that brings content in from elsewhere with app import - the source, the core's writes, the records of what came, dry runs and redirects.
+description: Write a module that brings content in from elsewhere with app import or from the admin - the source, its page, the core's writes, the records of what came, dry runs and redirects.
 sidebar:
   order: 4
 ---
 
 An import source brings content into a site from elsewhere: another
 CMS's export, a comments service, a catalog. The source is a module's;
-the core runs it as `app import <source>` and gives it what every import
-needs. The source reads its format, and the core writes the rows the
-site's way: a content item's address follows its type's pattern, a
-text is sanitized by its text format, a comment as the site's are, a
-redirect doesn't hide a page of the site. The core also records what
-came, so a second run brings only what is new.
+the core runs it as `app import <source>`, and from [a page in the
+admin](#a-page-in-the-admin) if the source describes one, and gives it
+what every import needs. The source reads its format, and the core
+writes the rows the site's way: a content item's address follows its
+type's pattern, a text is sanitized by its text format, a comment as
+the site's are, a redirect doesn't hide a page of the site. The core
+also records what came, so a second run brings only what is new.
 
 The source is built on `modulekit/importkit` (see [The module
 SDK](./sdk.md)). The package is light, like `manifestkit`: it holds the
@@ -60,6 +61,73 @@ source's flags.
 After the run, `app import` rebuilds the search index if anything was
 written and reports the redirects added.
 
+## A page in the admin
+
+With `Page`, the source has a page in the admin at
+`/admin/config/import/<source>`, for those with full access:
+
+```go
+importkit.Register(importkit.Source{
+	Name: "shopcsv", Module: Name, New: newRunner,
+	// …
+	Page: &importkit.Page{
+		Title:       i18n.N("Import from the shop"),
+		Description: i18n.N("Brings the products from the shop's CSV export."),
+		File: &importkit.FileInput{
+			Label:      i18n.N("Products file"),
+			Help:       i18n.N("In the shop: Products → Export."),
+			Extensions: []string{".csv"},
+		},
+		Options: []importkit.Option{
+			{Flag: "type", Kind: importkit.OptionContentType, Label: i18n.N("Products become")},
+		},
+	},
+})
+```
+
+The module only describes the page; the core makes it:
+
+- `File` - the file the source reads. The page uploads it in parts and
+  runs the source with its path as the only argument. The file isn't
+  under the name it was uploaded with, only its extension is kept. A
+  source without a file (`nil`) runs with no arguments.
+- `Options` - which of the source's flags the page asks for, and how:
+  `OptionText`, `OptionSwitch` (a bool flag), `OptionContentType`,
+  `OptionVocabulary` (by its slug; the flag's default is offered though
+  the site doesn't have it, for a source that creates it). The other
+  flags keep their defaults. Leave out a flag that names a file or a
+  directory of the server: it is for the command line only.
+
+Every import there starts with a dry run. Its report is shown, and only
+then can the import be started, with the same file and options. Both run
+in the background, one import at a time on the site. The page shows the
+last `Progress` line, then what the source wrote to `Out()`. After the
+import the site takes the redirects and the text formats at once.
+
+The run's context is cancelled when the administrator stops the import
+or the site stops, so pass `ctx` on and return its error: a file that
+wasn't downloaded for that reason isn't a missing one. The import can
+then be gone on with, as after an error.
+
+Write the progress and the report in the context's language
+(`i18n.T(ctx, …)`): the page is in the administrator's, the command
+prints English. An error for the person - the file is of another kind,
+say - is an `i18n.Errorf`: the page shows it as it is, and it isn't
+logged as an error of the site.
+
+The page has no link by itself. Give it an item in the admin's menu in
+the module's manifest:
+
+```go
+AdminMenu: []manifestkit.ModuleMenuItem{{
+	Section: manifestkit.AdminSectionConfiguration,
+	Item: manifestkit.AdminMenuItem{
+		Label: i18n.N("Shop import"), Path: importkit.PagePath("shopcsv"),
+		Group: manifestkit.AdminGroupModules, Permission: manifestkit.PermFullAccess,
+	},
+}},
+```
+
 ## What came, and a second run
 
 An import is run again with a newer export, and it must not bring the
@@ -101,8 +169,8 @@ site's history, not news.
 `imp.Tx(ctx, fn)` runs `fn` in a transaction. Import one item with its
 parts in one, say a post with its comments: if the run stops, the item
 is there whole or not at all, and a second run goes on from it.
-`imp.Progress(format, …)` writes a line about the progress, and
-`imp.Out()` is where the source writes its report.
+`imp.Progress(line)` tells a line about the progress, and `imp.Out()` is
+where the source writes its report.
 
 ## A dry run
 
@@ -116,4 +184,5 @@ allowed: `Imported`, `FindUser`, `ContentType`, `TextFormat`.
 `Import` is an interface, so a source's own logic can be tested against
 a fake of it. A test of the real writes needs a site's database. The
 engine's `TestImport` (in `internal/app`) runs a made-up source as `app
-import` does and checks the rows it wrote.
+import` does and checks the rows it wrote; `TestImportPage` runs one
+from its page in the admin.

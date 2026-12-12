@@ -1,10 +1,11 @@
 // Package importkit - the part of the module SDK an import source uses: a
 // module that brings content from elsewhere (another CMS's export, a
-// comments service, an accounting system's catalog) registers its source,
-// "app import <source>" runs it, and it writes through an Import - the
-// core's accounts, vocabularies and terms, fields, text formats, content,
-// comments, files and redirects - which records what came (a second run
-// brings only what is new). See docs/modules/import-sources.md.
+// comments service, an accounting system's catalog) registers its source.
+// "app import <source>" runs it, and so does its page in the admin
+// (Source.Page). It writes through an Import - the core's accounts,
+// vocabularies and terms, fields, text formats, content, comments, files
+// and redirects - which records what came (a second run brings only what
+// is new). See docs/modules/import-sources.md.
 //
 // The source reads its format; the rows are the core's business: the
 // content's address follows its type's pattern, a body is sanitized by
@@ -47,6 +48,8 @@ type Source struct {
 	// -dry-run, -user) and returns the run the values parsed into them
 	// configure: each run its own.
 	New func(fs *flag.FlagSet) Runner
+	// Page - its page in the admin; nil - none, only the command.
+	Page *Page
 }
 
 // Runner runs an import of its source: args - what follows the flags (a
@@ -66,7 +69,8 @@ type Import interface {
 	User() int
 	// Now - the import's time.
 	Now() time.Time
-	// Out - where the progress and the source's report go.
+	// Out - where the source's report goes: printed by the command, shown
+	// on the source's page. Write it in ctx's language (i18n.T).
 	Out() io.Writer
 
 	// Origin sets what is imported from - the old site's address, an
@@ -84,8 +88,10 @@ type Import interface {
 	// Tx runs fn in a transaction: what it writes stays whole or not at
 	// all (a post with its comments).
 	Tx(ctx context.Context, fn func(ctx context.Context) error) error
-	// Progress writes a line about the import's progress.
-	Progress(format string, args ...any)
+	// Progress tells how far the import is, a line at a time: printed by
+	// the command, the latest shown on the source's page. Write it in
+	// ctx's language (i18n.T), as the report.
+	Progress(line string)
 
 	// FindUser - the account with p's email; 0 - none.
 	FindUser(ctx context.Context, p Person) (int, error)

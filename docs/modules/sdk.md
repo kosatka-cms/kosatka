@@ -34,7 +34,7 @@ For a worked example, see [Write a module](./write-a-module.md).
 | `modulekit/manifestkit` | The manifest: the module's description (`Module` and its parts), its schema, install and data steps |
 | `modulekit/schemakit` | The module's own ent schema: table and column conventions, "not found" |
 | `modulekit/demokit` | The module's demo step for `app install -demo` |
-| `modulekit/importkit` | The module's import source for `app import` (see [Import sources](./import-sources.md)) |
+| `modulekit/importkit` | The module's import source for `app import` and its page in the admin (see [Import sources](./import-sources.md)) |
 | `modulekit/testkit` | The module's tests: rendering, handler fakes, the database (build tag `dbintegration`) |
 | `github.com/kosatka-cms/kosatka` | `Main()` - the engine, for a site's own binary; `GenerateMigrations()` - the migrations generator, for a module's tree |
 | `github.com/kosatka-cms/kosatka/pkg/...` | Utilities with no domain: `i18n`, `csrf`, `httputil`, `pagination`, `ratelimit`, `slug` and others |
@@ -115,7 +115,8 @@ registration), each under the module's name:
   placeholders (`env.Dialect` is `manifestkit.DialectPostgres` on
   PostgreSQL).
 - `demokit.Register(name, fn)` - the demo step (below).
-- `importkit.Register(source)` - an import source of `app import`
+- `importkit.Register(source)` - an import source of `app import`, with
+  a page in the admin if it describes one
   ([Import sources](./import-sources.md)).
 
 The core's rows an install or data step changes go through

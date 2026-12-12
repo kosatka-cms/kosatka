@@ -19,6 +19,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wxr"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // SourceName - the source's name: "app import wordpress".
@@ -94,6 +95,22 @@ comments; the old addresses redirect to the new ones.`,
 				return err
 			}
 		},
+		Page: &importkit.Page{
+			Title:       i18n.N("Import from WordPress"),
+			Description: i18n.N("Brings a WordPress site from its export: authors, categories and tags, media, posts and pages with their comments; the old addresses redirect to the new ones. The media are downloaded from the old site, so it must be online."),
+			File: &importkit.FileInput{
+				Label:      i18n.N("Export file"),
+				Help:       i18n.N("In WordPress's admin: Tools → Export, All content, Download Export File."),
+				Extensions: []string{".xml"},
+			},
+			// Not -uploads, a directory of the server: the command's only.
+			Options: []importkit.Option{
+				{Flag: "post-type", Kind: importkit.OptionContentType, Label: i18n.N("Posts become"), Help: i18n.N("The content type of the posts.")},
+				{Flag: "page-type", Kind: importkit.OptionContentType, Label: i18n.N("Pages become"), Help: i18n.N("The content type of the pages.")},
+				{Flag: "categories", Kind: importkit.OptionVocabulary, Label: i18n.N("Categories go to"), Help: i18n.N("The vocabulary of the posts' categories.")},
+				{Flag: "tags", Kind: importkit.OptionVocabulary, Label: i18n.N("Tags go to"), Help: i18n.N("The vocabulary of the posts' tags.")},
+			},
+		},
 	}
 }
 
@@ -138,17 +155,18 @@ func Run(ctx context.Context, imp importkit.Import, opts Options) (*Report, erro
 		authors: map[string]int{}, authorIDs: map[int]string{}, terms: map[string]int{}, types: map[string]*target{},
 		vocabularies: map[string]int{},
 	}
-	imp.Progress("reading %s", opts.File)
+	imp.Progress(i18n.T(ctx, "reading the export"))
 	s, err := readScan(opts.File)
 	if err != nil {
 		return nil, err
 	}
 	im.scan = s
 	im.rep.Site, im.rep.Title, im.rep.Version = s.siteURL, s.site.Title, s.site.Version
+	im.rep.Download = opts.Uploads == ""
 	if err := imp.Origin(ctx, s.siteURL); err != nil {
 		return nil, err
 	}
-	defer im.rep.Write(imp.Out())
+	defer im.rep.Write(ctx, imp.Out())
 	im.media = newMedia(s, im.rep)
 	if imp.DryRun() {
 		return im.rep, im.dryRun(ctx)
@@ -157,15 +175,15 @@ func Run(ctx context.Context, imp importkit.Import, opts Options) (*Report, erro
 		name string
 		run  func(context.Context) error
 	}{
-		{"text format", im.prepareFormat},
-		{"content types", im.prepareTypes},
-		{"authors", im.importUsers},
-		{"categories and tags", im.importTerms},
-		{"media", im.importMedia},
-		{"posts and pages", im.importItems},
+		{i18n.N("text format"), im.prepareFormat},
+		{i18n.N("content types"), im.prepareTypes},
+		{i18n.N("authors"), im.importUsers},
+		{i18n.N("categories and tags"), im.importTerms},
+		{i18n.N("media"), im.importMedia},
+		{i18n.N("posts and pages"), im.importItems},
 	}
 	for _, step := range steps {
-		imp.Progress("%s", step.name)
+		imp.Progress(i18n.T(ctx, step.name))
 		if err := step.run(ctx); err != nil {
 			return im.rep, fmt.Errorf("%s: %w", step.name, err)
 		}
@@ -205,10 +223,10 @@ func openFile(name string) (*os.File, error) {
 	return f, nil
 }
 
-// errNotWXR - the file isn't an export.
-func errNotWXR(name string, err error) error {
+// errRead - the export couldn't be read: the file isn't one, say.
+func errRead(err error) error {
 	if errors.Is(err, wxr.ErrNotWXR) {
-		return fmt.Errorf("%s: not a WordPress export (WXR): %w", name, err)
+		return fmt.Errorf("%w: %w", i18n.Errorf("The file isn't a WordPress export (WXR)."), err)
 	}
-	return fmt.Errorf("%s: %w", name, err)
+	return fmt.Errorf("the export: %w", err)
 }

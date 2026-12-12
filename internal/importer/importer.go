@@ -71,11 +71,15 @@ type Config struct {
 	// Source - the source's name.
 	Source string
 	DryRun bool
-	// User - the name of the account the import is done as; "" - the
-	// first administrator.
-	User string
-	// Out - the progress and the source's report; nil - none.
+	// User - the name of the account the import is done as, or UserID its
+	// ID; neither - the first administrator.
+	User   string
+	UserID int
+	// Out - the source's report (and the progress without OnProgress);
+	// nil - none.
 	Out io.Writer
+	// OnProgress is given the progress's lines; nil - they go to Out.
+	OnProgress func(line string)
 	// HTTP - the client of the downloads (Fetch); nil - none.
 	HTTP *http.Client
 	// Now - the import's time; zero - now.
@@ -93,6 +97,8 @@ type Import struct {
 	user   int
 	now    time.Time
 	out    io.Writer
+	// onProgress - Config.OnProgress.
+	onProgress func(line string)
 
 	c        *generated.Client
 	http     *http.Client
@@ -130,7 +136,7 @@ func New(ctx context.Context, cfg Config) (*Import, error) {
 		cfg.Out = io.Discard
 	}
 	imp := &Import{
-		source: cfg.Source, dryRun: cfg.DryRun, now: cfg.Now, out: cfg.Out,
+		source: cfg.Source, dryRun: cfg.DryRun, now: cfg.Now, out: cfg.Out, onProgress: cfg.OnProgress,
 		c: cfg.Client, http: cfg.HTTP,
 		uow: database.NewUnitOfWork(cfg.Client), taxonomy: database.NewTaxonomyRepository(cfg.Client),
 		comments: database.NewCommentRepository(cfg.Client), key: cfg.Source,
@@ -138,9 +144,12 @@ func New(ctx context.Context, cfg Config) (*Import, error) {
 	}
 	imp.paths = service.NewNodePathService(nil, database.NewNodeRepository(cfg.Client))
 	q := cfg.Client.User.Query()
-	if cfg.User != "" {
+	switch {
+	case cfg.User != "":
 		q = q.Where(user.Username(cfg.User))
-	} else {
+	case cfg.UserID != 0:
+		q = q.Where(user.ID(cfg.UserID))
+	default:
 		q = q.Where(user.HasRoleWith(role.Name(entity.RoleAdmin))).Order(generated.Asc(user.FieldID))
 	}
 	u, err := q.First(ctx)
@@ -225,9 +234,14 @@ func (imp *Import) Tx(ctx context.Context, fn func(ctx context.Context) error) e
 	return imp.uow.Do(ctx, fn)
 }
 
-// Progress writes a line about the import's progress.
-func (imp *Import) Progress(format string, args ...any) {
-	_, _ = fmt.Fprintf(imp.out, "- "+format+"\n", args...)
+// Progress tells a line about the import's progress (Config.OnProgress,
+// Out).
+func (imp *Import) Progress(line string) {
+	if imp.onProgress != nil {
+		imp.onProgress(line)
+		return
+	}
+	_, _ = fmt.Fprintf(imp.out, "- %s\n", line)
 }
 
 // Redirects - the redirects the import added, and the old addresses it

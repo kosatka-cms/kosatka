@@ -6,12 +6,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wpcontent"
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wxr"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // Report - what an import brought and what it didn't.
@@ -28,6 +28,9 @@ type Report struct {
 	// that couldn't be had, with why.
 	Media, Files int
 	Missing      []string
+	// Download - the files come from the old site: a dry run doesn't know
+	// which are missing.
+	Download     bool
 	Posts, Pages int
 	// Drafts, Scheduled - the posts and pages imported unpublished: drafts
 	// (and pending, private), those to publish later.
@@ -88,7 +91,7 @@ func (im *importer) dryRun(ctx context.Context) error {
 				_, err = os.Stat(filepath.Join(im.opts.Uploads, filepath.FromSlash(rel)))
 			}
 			if !ok || err != nil {
-				im.rep.Missing = append(im.rep.Missing, a.url+": not in the uploads directory")
+				im.rep.Missing = append(im.rep.Missing, a.url+": "+reason(ctx, errNotInUploads))
 				continue
 			}
 		}
@@ -156,7 +159,7 @@ func (im *importer) dryRun(ctx context.Context) error {
 		return nil
 	})
 	if err != nil {
-		return errNotWXR(im.opts.File, err)
+		return errRead(err)
 	}
 	for _, t := range im.scan.site.Terms {
 		if t.Taxonomy == wxr.TaxonomyCategory || t.Taxonomy == wxr.TaxonomyTag {
@@ -168,75 +171,87 @@ func (im *importer) dryRun(ctx context.Context) error {
 	return nil
 }
 
-// Write writes the report for a person.
-func (r *Report) Write(w io.Writer) {
-	p := func(format string, args ...any) { _, _ = fmt.Fprintf(w, format+"\n", args...) }
-	verb := "imported"
+// maxMissing - how many of the missing files Write lists.
+const maxMissing = 20
+
+// Write writes the report for a person, in ctx's language.
+func (r *Report) Write(ctx context.Context, w io.Writer) {
+	line := func(indent, text string) { _, _ = fmt.Fprintln(w, indent+text) }
+	p := func(text string) { line("  ", text) }
 	if r.DryRun {
-		verb = "would import"
-		p("Dry run: nothing was changed.")
+		line("", i18n.T(ctx, "Dry run: nothing was changed."))
 	}
-	title := r.Site
+	site := r.Site
 	if r.Title != "" {
-		title = r.Title + " (" + r.Site + ")"
+		site = r.Title + " (" + r.Site + ")"
 	}
-	p("WordPress site %s (WXR %s)", title, orDash(r.Version))
+	line("", i18n.T(ctx, "WordPress site @site (WXR @version)", "@site", site, "@version", orDash(r.Version)))
 	if r.DryRun {
-		p("  authors: %d", r.Users)
+		p(i18n.T(ctx, "authors: @count", "@count", r.Users))
 	} else {
-		p("  authors: %d accounts created, %d matched by email", r.Users, r.UsersMatched)
+		p(i18n.T(ctx, "authors: created @created, matched by email @matched", "@created", r.Users, "@matched", r.UsersMatched))
 	}
-	p("  categories and tags: %d", r.Terms)
-	p("  media: %d %s of %d, %d missing", r.Files, verb, r.Media, len(r.Missing))
-	p("  posts: %d, pages: %d (%d unpublished, %d scheduled)", r.Posts, r.Pages, r.Drafts, r.Scheduled)
-	p("  comments: %d (%d waiting for approval); not imported: %d spam or trash, %d pingbacks and trackbacks",
-		r.Comments, r.PendingComments, r.SpamComments, r.Pingbacks)
+	p(i18n.T(ctx, "categories and tags: @count", "@count", r.Terms))
+	if r.DryRun && r.Download {
+		p(i18n.T(ctx, "media: @count of @total, to be downloaded from the old site", "@count", r.Files, "@total", r.Media))
+	} else {
+		p(i18n.T(ctx, "media: @count of @total, missing @missing", "@count", r.Files, "@total", r.Media, "@missing", len(r.Missing)))
+	}
+	p(i18n.T(ctx, "posts: @posts, pages: @pages (unpublished @unpublished, scheduled @scheduled)",
+		"@posts", r.Posts, "@pages", r.Pages, "@unpublished", r.Drafts, "@scheduled", r.Scheduled))
+	p(i18n.T(ctx, "comments: @count (waiting for approval @pending); not imported: spam and trash @spam, pingbacks and trackbacks @pingbacks",
+		"@count", r.Comments, "@pending", r.PendingComments, "@spam", r.SpamComments, "@pingbacks", r.Pingbacks))
 	if r.Earlier > 0 {
-		p("  brought by an earlier import, left as it is: %d", r.Earlier)
+		p(i18n.T(ctx, "brought by an earlier import, left as it is: @count", "@count", r.Earlier))
 	}
-	if r.Format != "" {
-		how := "used"
-		if r.FormatCreated {
-			how = "created"
-		}
-		p("  text format: %s (%s)", r.Format, how)
+	switch {
+	case r.Format == "":
+	case r.FormatCreated:
+		p(i18n.T(ctx, "text format: @name (created)", "@name", r.Format))
+	default:
+		p(i18n.T(ctx, "text format: @name", "@name", r.Format))
 	}
 	if len(r.FormatAdded) > 0 {
-		p("  the body of %s takes the text format now", strings.Join(r.FormatAdded, ", "))
+		p(i18n.T(ctx, "the body of @types takes the text format now", "@types", strings.Join(r.FormatAdded, ", ")))
 	}
 	for _, c := range r.Created {
-		p("  created: %s", c)
+		p(i18n.T(ctx, "created: @what", "@what", c))
 	}
-	counts := func(label string, m map[string]int) {
-		if len(m) == 0 {
-			return
+	for _, c := range []struct {
+		source string
+		counts map[string]int
+	}{
+		{i18n.N("not imported, post types: @list"), r.OtherTypes},
+		{i18n.N("not imported, statuses: @list"), r.OtherStatuses},
+		{i18n.N("not imported, taxonomies: @list"), r.OtherTaxonomies},
+		{i18n.N("plugins' shortcodes left in the text: @list"), r.Shortcodes},
+		{i18n.N("blocks without HTML, dropped: @list"), r.DynamicBlocks},
+	} {
+		if len(c.counts) > 0 {
+			p(i18n.T(ctx, c.source, "@list", countsList(c.counts)))
 		}
-		var parts []string
-		for _, name := range wpcontent.Names(m) {
-			parts = append(parts, fmt.Sprintf("%s (%d)", orDash(name), m[name]))
-		}
-		p("  %s: %s", label, strings.Join(parts, ", "))
 	}
-	counts("not imported, post types", r.OtherTypes)
-	counts("not imported, statuses", r.OtherStatuses)
-	counts("not imported, taxonomies", r.OtherTaxonomies)
-	counts("plugins' shortcodes left in the text", r.Shortcodes)
-	counts("blocks without HTML, dropped", r.DynamicBlocks)
 	if len(r.Missing) > 0 {
-		p("  missing media (the text keeps their old address):")
-		missing := slices.Clone(r.Missing)
-		const shown = 20
-		for i, m := range missing {
-			if i == shown {
-				p("    … and %d more", len(missing)-shown)
-				break
-			}
-			p("    %s", m)
+		p(i18n.T(ctx, "missing media (the text keeps their old address):"))
+		for _, m := range r.Missing[:min(len(r.Missing), maxMissing)] {
+			line("    ", m)
+		}
+		if more := len(r.Missing) - maxMissing; more > 0 {
+			line("    ", i18n.T(ctx, "… and @count more", "@count", more))
 		}
 	}
 	if !r.DryRun && r.Users > 0 {
-		p("  the authors sign in by resetting their password")
+		p(i18n.T(ctx, "the authors sign in by resetting their password"))
 	}
+}
+
+// countsList - "name (count), …", by name.
+func countsList(counts map[string]int) string {
+	var parts []string
+	for _, name := range wpcontent.Names(counts) {
+		parts = append(parts, fmt.Sprintf("%s (%d)", orDash(name), counts[name]))
+	}
+	return strings.Join(parts, ", ")
 }
 
 // orDash - s, or "-" when empty.

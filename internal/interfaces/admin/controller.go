@@ -15,6 +15,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/themes"
 	"github.com/kosatka-cms/kosatka/internal/domain/twofactor"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
+	"github.com/kosatka-cms/kosatka/internal/importrun"
 	"github.com/kosatka-cms/kosatka/internal/interfaces"
 	"github.com/kosatka-cms/kosatka/pkg/imagestyle"
 )
@@ -77,6 +78,8 @@ type Controller struct {
 	// interfaceStrings - the interface's strings and the site's own
 	// translations of them (Deps).
 	interfaceStrings *service.InterfaceStrings
+	// imports - the imports run from the sources' pages (Deps).
+	imports *importrun.Runs
 	// mailService - mail settings (Deps).
 	mailService *service.MailService
 	// oauthSettings/oauthRedirects - social login settings (Deps).
@@ -176,6 +179,8 @@ type Deps struct {
 	// InterfaceStrings - the interface's strings and the site's own
 	// translations of them (Interface translations).
 	InterfaceStrings *service.InterfaceStrings
+	// Imports - the imports run from the sources' pages.
+	Imports *importrun.Runs
 }
 
 // NewController creates the admin's Controller on deps and d.
@@ -242,6 +247,7 @@ func NewController(deps interfaces.BaseDeps, d Deps) *Controller {
 		oauthRedirects:      d.OAuthRedirects,
 		modules:             d.Modules,
 		modulesChanged:      d.ModulesChanged,
+		imports:             d.Imports,
 		installModule:       d.InstallModule,
 		uninstall:           d.ModuleUninstall,
 	}

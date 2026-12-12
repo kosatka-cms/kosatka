@@ -7,10 +7,12 @@ import (
 	"testing"
 
 	"github.com/gorilla/sessions"
+
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/i18ntest"
 	"github.com/kosatka-cms/kosatka/internal/interfaces"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/admin"
+	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 
 	actionlog "github.com/kosatka-cms/kosatka/internal/modules/action_log"
@@ -80,6 +82,10 @@ func TestAdminMenuPathsAreRoutes(t *testing.T) {
 	}
 	for _, p := range paths {
 		_, pattern := mux.Handler(httptest.NewRequest(http.MethodGet, p, nil))
+		if strings.HasPrefix(p, importkit.PagesPath+"/") && pattern == "GET "+importkit.PagesPath+"/{source}" {
+			// The import sources' pages are one route of the core's.
+			continue
+		}
 		if pattern != "GET "+p {
 			t.Errorf("%s: matched %q, not its own route", p, pattern)
 		}

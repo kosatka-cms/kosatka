@@ -87,7 +87,7 @@ managed MySQL hosts accept no other connections.
 |---|---|---|---|
 | `public_dir` | `FILES_PUBLIC_DIR` | `./web/uploads` | where uploads go |
 | `public_url` | `FILES_PUBLIC_URL` | `/uploads/` | the URL path they are served at. Content stores the files' URLs: change it only on a new site |
-| `private_dir` | `FILES_PRIVATE_DIR` | `./private` | files never served as they are, only through the application with a permission check (files sent with forms, the files of fields with *Private files*) |
+| `private_dir` | `FILES_PRIVATE_DIR` | `./private` | files never served as they are, only through the application with a permission check (files sent with forms, the files of fields with *Private files*); a file uploaded to import is here too, on this disk whatever `private_storage` is, until it is imported |
 | `storage` | `FILES_STORAGE` | `local` | where the public files are kept: `local` (`public_dir`) or a storage the binary has - `s3`, `azure` ([Files in object storage](../guides/file-storage.md)) |
 | `private_storage` | `FILES_PRIVATE_STORAGE` | `local` | where the private files are kept: `local` (`private_dir`) or a storage the binary has |
 | `<storage>.…` | the storage's own | - | a storage's settings, its section of `files` (`files.s3`, `files.private_s3`, `files.azure`…) and its environment variables: [Files in object storage](../guides/file-storage.md) |
