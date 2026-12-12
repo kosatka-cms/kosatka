@@ -73,6 +73,7 @@ func TestParseChecks(t *testing.T) {
 		"sort builtin":      {"views: [{name: v, sorts: [{builtin: view_count}]}]\n", `no built-in sort "view_count"`},
 		"sort no label":     {"views: [{name: v, sorts: [{builtin: title, exposed: t}]}]\n", `sort offered as "t"`},
 		"sort key twice":    {"views: [{name: v, sorts: [{builtin: title, exposed: t, exposed_label: A}, {builtin: views, exposed: t, exposed_label: B}]}]\n", `sort offered as "t"`},
+		"view dates":        {"field_storages: [{name: f, type: text}]\nviews: [{name: v, each_date: f}]\n", `each_date: no date field storage "f"`},
 		"view vocabulary":   {"views: [{name: v, term_vocabularies: [nope]}]\n", `no vocabulary "nope"`},
 		"type image style":  {"content_types: [{name: t, comments: open, fields: [{storage: f, list_image_style: nope}]}]\n", `no image style "nope"`},
 		"format the core's": {"text_formats: [{name: basic_html, label: B}]\n", "the core's"},

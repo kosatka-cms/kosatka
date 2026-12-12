@@ -216,6 +216,9 @@ func (r ViewRepository) CreateView(ctx context.Context, v entity.ViewDisplayDef)
 	if v.GlossaryFieldStorageID != nil {
 		create = create.SetGlossaryFieldStorageID(*v.GlossaryFieldStorageID)
 	}
+	if v.EachDateFieldStorageID != nil {
+		create = create.SetEachDateFieldStorageID(*v.EachDateFieldStorageID)
+	}
 	if v.CarouselLinkFieldStorageID != nil {
 		create = create.SetCarouselLinkFieldStorageID(*v.CarouselLinkFieldStorageID)
 	}
@@ -286,6 +289,11 @@ func (r ViewRepository) UpdateView(ctx context.Context, v entity.ViewDisplayDef)
 		update = update.SetGlossaryFieldStorageID(*v.GlossaryFieldStorageID)
 	} else {
 		update = update.ClearGlossaryFieldStorageID()
+	}
+	if v.EachDateFieldStorageID != nil {
+		update = update.SetEachDateFieldStorageID(*v.EachDateFieldStorageID)
+	} else {
+		update = update.ClearEachDateFieldStorageID()
 	}
 	if v.CarouselLinkFieldStorageID != nil {
 		update = update.SetCarouselLinkFieldStorageID(*v.CarouselLinkFieldStorageID)

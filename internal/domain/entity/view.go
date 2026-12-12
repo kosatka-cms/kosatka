@@ -148,6 +148,13 @@ type ViewDisplayDef struct {
 	// story shown by one display and "the rest" by another, without
 	// repeats. 0 = none skipped.
 	SkipItems int
+	// EachDateFieldStorageID - a date field with several dates: an item
+	// is listed at each of its dates, every row showing its own, instead
+	// of once (an item without dates - once). The filters on the field
+	// choose among the dates, the sort by it orders the rows, the pager
+	// and SkipItems count them. nil = every item once. Restricted to
+	// FieldTypeDate at the service layer.
+	EachDateFieldStorageID *int
 	// HeaderText/FooterText - rich text rendered before/after the list.
 	// Part of the Settings bundle. Sanitized on save, rendered unescaped
 	// (trusted admin HTML).
@@ -196,6 +203,14 @@ func (v ViewDisplayDef) GlossaryFieldStorageIDValue() int {
 		return 0
 	}
 	return *v.GlossaryFieldStorageID
+}
+
+// EachDateFieldStorageIDValue - EachDateFieldStorageID, 0 when nil.
+func (v ViewDisplayDef) EachDateFieldStorageIDValue() int {
+	if v.EachDateFieldStorageID == nil {
+		return 0
+	}
+	return *v.EachDateFieldStorageID
 }
 
 // CarouselLinkFieldStorageIDValue - CarouselLinkFieldStorageID, 0 when

@@ -268,6 +268,21 @@
                         <input type="number" id="settings-skip-items" name="skip_items" class="form-control admin-max-xs" value="{{.view.SkipItems}}" min="0">
                         <div class="form-text">{{t "0 - none. For example, the lead story in one block and the rest of the list in another, without repeating it."}}</div>
                     </div>
+                    {{/* each_date_field_storage_id (entity.ViewDisplayDef.EachDateFieldStorageID) -
+                         an item listed at each of the dates of a field; content Views only.
+                         Offered are the fields with several dates, and the one chosen. */}}
+                    {{if not .view.IsComment}}
+                    <div class="mb-3">
+                        <label for="settings-each-date-field" class="form-label">{{t "Show an item at each of its dates"}}</label>
+                        <select id="settings-each-date-field" name="each_date_field_storage_id" class="form-select admin-max-sm">
+                            <option value="0"{{if not .view.EachDateFieldStorageID}} selected{{end}}>{{t "No - every item once"}}</option>
+                            {{range .eachDateFieldOptions}}{{$chosen := eq $.view.EachDateFieldStorageIDValue .ID}}{{if or .Multiple $chosen}}
+                            <option value="{{.ID}}"{{if $chosen}} selected{{end}}>{{index $.fieldLabels .ID}} ({{.MachineName}})</option>
+                            {{end}}{{end}}
+                        </select>
+                        <div class="form-text">{{t "For date fields with several dates: the same item is listed once per date, each time with that date. Filters on the field choose among the dates, sorting and grouping by it put the item under each of them. The item itself stays one."}}</div>
+                    </div>
+                    {{end}}
                     {{/* header_text/footer_text (entity.ViewDisplayDef.HeaderText/FooterText) -
                          rich text rendered before/after the list, independent of Fields, in the
                          editor (the "text" preset, data-editor-autoload). */}}

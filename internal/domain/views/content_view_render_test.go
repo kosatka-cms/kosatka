@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -354,6 +355,39 @@ func TestBuildContentListReadingTime(t *testing.T) {
 	for i, want := range []string{"3 min read", "", ""} {
 		if got, _ := items[i].Values[contentViewBuiltinReadingTimeID].(string); got != want {
 			t.Errorf("node %d: %v, want %v", nodes[i].ID, got, want)
+		}
+	}
+}
+
+// TestBuildContentListAtDate - an item listed at each of its dates
+// (entity.Node.AtDate) shows in each row that date of the field and all
+// the dates of its other fields; a module's field gets its ID once.
+func TestBuildContentListAtDate(t *testing.T) {
+	day := func(d int) entity.DateValue {
+		return entity.DateValue{Start: time.Date(2026, 12, d, 0, 0, 0, 0, time.UTC)}
+	}
+	several := map[string]any{"multiple": true}
+	types := &fakeListTypes{
+		storages: map[int]entity.FieldStorageDef{
+			10: {ID: 10, MachineName: "shows", FieldType: entity.FieldTypeDate, Config: several},
+			11: {ID: 11, MachineName: "talks", FieldType: entity.FieldTypeDate, Config: several},
+		},
+		values: map[int]map[int]any{1: {10: []entity.DateValue{day(5), day(9)}, 11: []entity.DateValue{day(1), day(2)}}},
+	}
+	viewFields := entity.ViewFieldDefs{{ID: 1, FieldStorageID: storageID(10)}, {ID: 2, FieldStorageID: storageID(11)}}
+	at := func(d int) entity.Node {
+		return entity.Node{ID: 1, AtDate: &entity.NodeDate{FieldStorageID: 10, Field: "shows", Value: day(d)}}
+	}
+	_, items, err := BuildContentList(t.Context(), ContentListSources{Types: types}, 1, viewFields, entity.Nodes{at(5), at(9), {ID: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range [][]entity.DateValue{{day(5)}, {day(9)}, {day(5), day(9)}} {
+		if got := items[i].Values[10]; !reflect.DeepEqual(got, want) {
+			t.Errorf("row %d: shows %v, want %v", i, got, want)
+		}
+		if got, _ := items[i].Values[11].([]entity.DateValue); len(got) != 2 {
+			t.Errorf("row %d: talks %v, want both", i, got)
 		}
 	}
 }

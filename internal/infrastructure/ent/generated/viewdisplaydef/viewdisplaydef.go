@@ -86,6 +86,8 @@ const (
 	FieldPageSize = "page_size"
 	// FieldSkipItems holds the string denoting the skip_items field in the database.
 	FieldSkipItems = "skip_items"
+	// FieldEachDateFieldStorageID holds the string denoting the each_date_field_storage_id field in the database.
+	FieldEachDateFieldStorageID = "each_date_field_storage_id"
 	// FieldHeaderText holds the string denoting the header_text field in the database.
 	FieldHeaderText = "header_text"
 	// FieldFooterText holds the string denoting the footer_text field in the database.
@@ -122,6 +124,8 @@ const (
 	EdgeViewFields = "view_fields"
 	// EdgeGlossaryFieldStorage holds the string denoting the glossary_field_storage edge name in mutations.
 	EdgeGlossaryFieldStorage = "glossary_field_storage"
+	// EdgeEachDateFieldStorage holds the string denoting the each_date_field_storage edge name in mutations.
+	EdgeEachDateFieldStorage = "each_date_field_storage"
 	// EdgeCarouselLinkFieldStorage holds the string denoting the carousel_link_field_storage edge name in mutations.
 	EdgeCarouselLinkFieldStorage = "carousel_link_field_storage"
 	// Table holds the table name of the viewdisplaydef in the database.
@@ -161,6 +165,13 @@ const (
 	GlossaryFieldStorageInverseTable = "field_storages"
 	// GlossaryFieldStorageColumn is the table column denoting the glossary_field_storage relation/edge.
 	GlossaryFieldStorageColumn = "glossary_field_storage_id"
+	// EachDateFieldStorageTable is the table that holds the each_date_field_storage relation/edge.
+	EachDateFieldStorageTable = "view_displays"
+	// EachDateFieldStorageInverseTable is the table name for the FieldStorageDef entity.
+	// It exists in this package in order to avoid circular dependency with the "fieldstoragedef" package.
+	EachDateFieldStorageInverseTable = "field_storages"
+	// EachDateFieldStorageColumn is the table column denoting the each_date_field_storage relation/edge.
+	EachDateFieldStorageColumn = "each_date_field_storage_id"
 	// CarouselLinkFieldStorageTable is the table that holds the carousel_link_field_storage relation/edge.
 	CarouselLinkFieldStorageTable = "view_displays"
 	// CarouselLinkFieldStorageInverseTable is the table name for the FieldStorageDef entity.
@@ -210,6 +221,7 @@ var Columns = []string{
 	FieldGlossaryFieldStorageID,
 	FieldPageSize,
 	FieldSkipItems,
+	FieldEachDateFieldStorageID,
 	FieldHeaderText,
 	FieldFooterText,
 	FieldOverflowHeaderText,
@@ -521,6 +533,11 @@ func BySkipItems(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSkipItems, opts...).ToFunc()
 }
 
+// ByEachDateFieldStorageID orders the results by the each_date_field_storage_id field.
+func ByEachDateFieldStorageID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEachDateFieldStorageID, opts...).ToFunc()
+}
+
 // ByHeaderText orders the results by the header_text field.
 func ByHeaderText(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHeaderText, opts...).ToFunc()
@@ -642,6 +659,13 @@ func ByGlossaryFieldStorageField(field string, opts ...sql.OrderTermOption) Orde
 	}
 }
 
+// ByEachDateFieldStorageField orders the results by each_date_field_storage field.
+func ByEachDateFieldStorageField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEachDateFieldStorageStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByCarouselLinkFieldStorageField orders the results by carousel_link_field_storage field.
 func ByCarouselLinkFieldStorageField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -681,6 +705,13 @@ func newGlossaryFieldStorageStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(GlossaryFieldStorageInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, GlossaryFieldStorageTable, GlossaryFieldStorageColumn),
+	)
+}
+func newEachDateFieldStorageStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EachDateFieldStorageInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, EachDateFieldStorageTable, EachDateFieldStorageColumn),
 	)
 }
 func newCarouselLinkFieldStorageStep() *sqlgraph.Step {

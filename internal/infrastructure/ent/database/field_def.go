@@ -375,7 +375,8 @@ func (r ContentTypeRepository) DeleteField(ctx context.Context, id int) error {
 }
 
 // FieldStorageUsage counts what still holds the storage: its instances,
-// Views (fields, filters, sorts, carousel link and glossary displays),
+// Views (fields, filters, sorts, displays with it as the carousel link,
+// the glossary's field or the one whose dates items are listed at),
 // breadcrumb rules and SEO rules.
 func (r ContentTypeRepository) FieldStorageUsage(ctx context.Context, storageID int) (entity.FieldStorageUsage, error) {
 	client := GetClient(ctx, r.client)
@@ -401,6 +402,7 @@ func (r ContentTypeRepository) FieldStorageUsage(ctx context.Context, storageID 
 			return client.ViewDisplayDef.Query().Where(viewdisplaydef.Or(
 				viewdisplaydef.CarouselLinkFieldStorageID(storageID),
 				viewdisplaydef.GlossaryFieldStorageID(storageID),
+				viewdisplaydef.EachDateFieldStorageID(storageID),
 			)).Count(ctx)
 		},
 	}

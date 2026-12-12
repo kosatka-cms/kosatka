@@ -33,6 +33,7 @@ type ViewDisplayDefQuery struct {
 	withSorts                    *ViewSortDefQuery
 	withViewFields               *ViewFieldDefQuery
 	withGlossaryFieldStorage     *FieldStorageDefQuery
+	withEachDateFieldStorage     *FieldStorageDefQuery
 	withCarouselLinkFieldStorage *FieldStorageDefQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -173,6 +174,28 @@ func (_q *ViewDisplayDefQuery) QueryGlossaryFieldStorage() *FieldStorageDefQuery
 			sqlgraph.From(viewdisplaydef.Table, viewdisplaydef.FieldID, selector),
 			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, viewdisplaydef.GlossaryFieldStorageTable, viewdisplaydef.GlossaryFieldStorageColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryEachDateFieldStorage chains the current query on the "each_date_field_storage" edge.
+func (_q *ViewDisplayDefQuery) QueryEachDateFieldStorage() *FieldStorageDefQuery {
+	query := (&FieldStorageDefClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(viewdisplaydef.Table, viewdisplaydef.FieldID, selector),
+			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, viewdisplaydef.EachDateFieldStorageTable, viewdisplaydef.EachDateFieldStorageColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -399,6 +422,7 @@ func (_q *ViewDisplayDefQuery) Clone() *ViewDisplayDefQuery {
 		withSorts:                    _q.withSorts.Clone(),
 		withViewFields:               _q.withViewFields.Clone(),
 		withGlossaryFieldStorage:     _q.withGlossaryFieldStorage.Clone(),
+		withEachDateFieldStorage:     _q.withEachDateFieldStorage.Clone(),
 		withCarouselLinkFieldStorage: _q.withCarouselLinkFieldStorage.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -458,6 +482,17 @@ func (_q *ViewDisplayDefQuery) WithGlossaryFieldStorage(opts ...func(*FieldStora
 		opt(query)
 	}
 	_q.withGlossaryFieldStorage = query
+	return _q
+}
+
+// WithEachDateFieldStorage tells the query-builder to eager-load the nodes that are connected to
+// the "each_date_field_storage" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ViewDisplayDefQuery) WithEachDateFieldStorage(opts ...func(*FieldStorageDefQuery)) *ViewDisplayDefQuery {
+	query := (&FieldStorageDefClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withEachDateFieldStorage = query
 	return _q
 }
 
@@ -550,12 +585,13 @@ func (_q *ViewDisplayDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*ViewDisplayDef{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
 			_q.withView != nil,
 			_q.withFilters != nil,
 			_q.withSorts != nil,
 			_q.withViewFields != nil,
 			_q.withGlossaryFieldStorage != nil,
+			_q.withEachDateFieldStorage != nil,
 			_q.withCarouselLinkFieldStorage != nil,
 		}
 	)
@@ -607,6 +643,12 @@ func (_q *ViewDisplayDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withGlossaryFieldStorage; query != nil {
 		if err := _q.loadGlossaryFieldStorage(ctx, query, nodes, nil,
 			func(n *ViewDisplayDef, e *FieldStorageDef) { n.Edges.GlossaryFieldStorage = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withEachDateFieldStorage; query != nil {
+		if err := _q.loadEachDateFieldStorage(ctx, query, nodes, nil,
+			func(n *ViewDisplayDef, e *FieldStorageDef) { n.Edges.EachDateFieldStorage = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -773,6 +815,38 @@ func (_q *ViewDisplayDefQuery) loadGlossaryFieldStorage(ctx context.Context, que
 	}
 	return nil
 }
+func (_q *ViewDisplayDefQuery) loadEachDateFieldStorage(ctx context.Context, query *FieldStorageDefQuery, nodes []*ViewDisplayDef, init func(*ViewDisplayDef), assign func(*ViewDisplayDef, *FieldStorageDef)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*ViewDisplayDef)
+	for i := range nodes {
+		if nodes[i].EachDateFieldStorageID == nil {
+			continue
+		}
+		fk := *nodes[i].EachDateFieldStorageID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(fieldstoragedef.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "each_date_field_storage_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *ViewDisplayDefQuery) loadCarouselLinkFieldStorage(ctx context.Context, query *FieldStorageDefQuery, nodes []*ViewDisplayDef, init func(*ViewDisplayDef), assign func(*ViewDisplayDef, *FieldStorageDef)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*ViewDisplayDef)
@@ -836,6 +910,9 @@ func (_q *ViewDisplayDefQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withGlossaryFieldStorage != nil {
 			_spec.Node.AddColumnOnce(viewdisplaydef.FieldGlossaryFieldStorageID)
+		}
+		if _q.withEachDateFieldStorage != nil {
+			_spec.Node.AddColumnOnce(viewdisplaydef.FieldEachDateFieldStorageID)
 		}
 		if _q.withCarouselLinkFieldStorage != nil {
 			_spec.Node.AddColumnOnce(viewdisplaydef.FieldCarouselLinkFieldStorageID)

@@ -89,3 +89,42 @@ func TestRunViewSkipItems(t *testing.T) {
 		}
 	}
 }
+
+// TestRunViewEachDateField - a run lists the items at each of the dates
+// of the display's field (a display inheriting the settings - its
+// Default's), a preview - of the draft's; a field gone since - each item
+// once.
+func TestRunViewEachDateField(t *testing.T) {
+	viewID, shows, gone := 3, 7, 404
+	repo := &fakeViewRepo{displays: map[int]entity.ViewDisplayDef{
+		1: {ID: 1, ViewID: &viewID, IsDefault: true, PageSize: 5, EachDateFieldStorageID: &shows},
+		2: {ID: 2, ViewID: &viewID, PageSize: 9},
+		3: {ID: 3, PageSize: 5, EachDateFieldStorageID: &gone},
+	}}
+	s := newTestViewService(repo)
+	s.contentTypeRepo = &fakeListTypes{storages: map[int]entity.FieldStorageDef{7: {ID: 7, MachineName: "shows", FieldType: entity.FieldTypeDate}}}
+	ctx := t.Context()
+	for _, id := range []int{1, 2, 3} {
+		if _, _, err := s.RunView(ctx, repo.displays[id], nil, 1); err != nil {
+			t.Fatal(id, err)
+		}
+	}
+	if _, _, err := s.PreviewView(ctx, repo.displays[1], PreviewSettings{PageSize: 4}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.PreviewView(ctx, repo.displays[3], PreviewSettings{PageSize: 4, EachDateFieldStorageID: &shows}); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.runs) != 5 {
+		t.Fatalf("%d runs, want 5", len(repo.runs))
+	}
+	for i, want := range []int{7, 7, 0, 0, 7} {
+		got := 0
+		if f := repo.runs[i].EachDate; f != nil {
+			got = f.ID
+		}
+		if got != want {
+			t.Errorf("run %d: at each date of field %d, want %d", i, got, want)
+		}
+	}
+}

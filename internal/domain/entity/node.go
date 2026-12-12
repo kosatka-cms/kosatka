@@ -68,6 +68,18 @@ type Node struct {
 	// Langcode - the content's language (i18n code); its addresses carry
 	// the language's prefix (LanguagePrefix), the default one's none.
 	Langcode string
+	// AtDate - which of its dates a View lists the node at, when it lists
+	// an item at each of them (ViewDisplayDef.EachDateFieldStorageID); nil
+	// - anywhere else. Not stored.
+	AtDate *NodeDate
+}
+
+// NodeDate - one of the dates of a node's date field: the field's storage
+// and machine name, the date.
+type NodeDate struct {
+	FieldStorageID int
+	Field          string
+	Value          DateValue
 }
 
 // InTrash - whether the node is in the trash (DeletedAt).

@@ -2493,6 +2493,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "view_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "glossary_field_storage_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "each_date_field_storage_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "carousel_link_field_storage_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// ViewDisplaysTable holds the schema information for the "view_displays" table.
@@ -2514,8 +2515,14 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "view_displays_field_storages_carousel_link_field_storage",
+				Symbol:     "view_displays_field_storages_each_date_field_storage",
 				Columns:    []*schema.Column{ViewDisplaysColumns[50]},
+				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "view_displays_field_storages_carousel_link_field_storage",
+				Columns:    []*schema.Column{ViewDisplaysColumns[51]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2523,6 +2530,11 @@ var (
 		Indexes: []*schema.Index{
 			{
 				Name:    "viewdisplaydef_carousel_link_field_storage_id",
+				Unique:  false,
+				Columns: []*schema.Column{ViewDisplaysColumns[51]},
+			},
+			{
+				Name:    "viewdisplaydef_each_date_field_storage_id",
 				Unique:  false,
 				Columns: []*schema.Column{ViewDisplaysColumns[50]},
 			},
@@ -3224,6 +3236,7 @@ func init() {
 	ViewDisplaysTable.ForeignKeys[0].RefTable = ViewsTable
 	ViewDisplaysTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	ViewDisplaysTable.ForeignKeys[2].RefTable = FieldStoragesTable
+	ViewDisplaysTable.ForeignKeys[3].RefTable = FieldStoragesTable
 	ViewDisplaysTable.Annotation = &entsql.Annotation{
 		Table:     "view_displays",
 		Charset:   "utf8mb4",

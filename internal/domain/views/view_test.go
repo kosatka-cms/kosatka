@@ -214,3 +214,21 @@ func TestUpdateViewPathOwner(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckEachDateField - a View lists its items at the dates of a date
+// field only; none is every item once.
+func TestCheckEachDateField(t *testing.T) {
+	s := &DefaultService{contentTypeRepo: &fakeListTypes{storages: map[int]entity.FieldStorageDef{
+		7: {ID: 7, MachineName: "shows", FieldType: entity.FieldTypeDate},
+		8: {ID: 8, MachineName: "subtitle", FieldType: entity.FieldTypeText},
+	}}}
+	date, text, gone := 7, 8, 404
+	for _, tc := range []struct {
+		field *int
+		want  error
+	}{{nil, nil}, {&date, nil}, {&text, ErrEachDateFieldTypeUnsupported}, {&gone, entity.ErrEntityNotFound}} {
+		if err := s.checkEachDateField(t.Context(), entity.ViewDisplayDef{EachDateFieldStorageID: tc.field}); !errors.Is(err, tc.want) {
+			t.Errorf("field %v: %v, want %v", tc.field, err, tc.want)
+		}
+	}
+}

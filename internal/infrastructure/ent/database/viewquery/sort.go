@@ -128,6 +128,8 @@ func sortKeysForCriteria(ctx context.Context, client *generated.Client, ctRepo *
 // sortKey holds one resolved sort criterion's per-node values for
 // sortIDsByKeys. Exactly one of str/num/tim is populated, selected by
 // isNum/isTime (neither set means str).
+// ofRow - the key isn't the node's but the row's own, of a View listing
+// a node at each of its dates (sortDateRows).
 type sortKey struct {
 	str    map[int]string
 	num    map[int]float64
@@ -135,6 +137,7 @@ type sortKey struct {
 	isNum  bool
 	isTime bool
 	desc   bool
+	ofRow  bool
 }
 
 // sortIDsByKeys stably reorders ids by keys: keys[0] is primary, later

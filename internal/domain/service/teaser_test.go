@@ -4,6 +4,7 @@ import (
 	"context"
 	"html/template"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -436,5 +437,49 @@ func TestTeaserDefaultImage(t *testing.T) {
 	}
 	if empty.Image("cover_image").URI != "public://default.png" || empty.MainImage().URI != "public://default.png" || empty.OwnImage("cover_image").URI != "" {
 		t.Errorf("default image: %+v / %+v", empty.Images, empty.DefaultImages)
+	}
+}
+
+// TestTeaserBuilderAtDate - a node a View lists at each of its dates has
+// an item each time: whole, and with that date alone in the field.
+func TestTeaserBuilderAtDate(t *testing.T) {
+	day := func(d int) entity.DateValue {
+		return entity.DateValue{Start: time.Date(2026, 12, d, 0, 0, 0, 0, time.UTC)}
+	}
+	ct := &fakeTeaserContentTypes{
+		defs: entity.ContentTypeDefs{{ID: 1, MachineName: "show", Label: "Show"}},
+		fields: map[int]entity.FieldInstanceDefs{1: {
+			{ID: 1, FieldStorageID: 101, MachineName: "subtitle", FieldType: entity.FieldTypeText},
+			{ID: 2, FieldStorageID: 102, MachineName: "dates", FieldType: entity.FieldTypeDate, Config: map[string]any{"multiple": true}},
+			{ID: 3, FieldStorageID: 103, MachineName: "genre", FieldType: entity.FieldTypeTaxonomy},
+		}},
+		values: map[int]map[int]any{
+			1: {1: "A tragedy", 2: []entity.DateValue{day(5), day(9)}},
+			2: {1: "An opera", 2: []entity.DateValue{day(7)}},
+		},
+		single: map[int]map[int]int{103: {1: 7}},
+	}
+	b := NewTeaserBuilder(ct, &fakeTeaserTaxonomy{terms: map[int]entity.TaxonomyTerm{7: {ID: 7, Name: "Drama"}}}, fakeTeaserComments{1: 4})
+	at := func(id, d int) entity.Node {
+		return entity.Node{ID: id, Type: "show", AtDate: &entity.NodeDate{FieldStorageID: 102, Field: "dates", Value: day(d)}}
+	}
+	items, err := b.Build(t.Context(), entity.Nodes{at(1, 5), at(2, 7), at(1, 9), {ID: 1, Type: "show"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 4 {
+		t.Fatalf("%d items, want 4", len(items))
+	}
+	for i, want := range []struct {
+		node  int
+		dates []entity.DateValue
+	}{{1, []entity.DateValue{day(5)}}, {2, []entity.DateValue{day(7)}}, {1, []entity.DateValue{day(9)}}, {1, []entity.DateValue{day(5), day(9)}}} {
+		item := items[i]
+		if got, _ := item.Fields["dates"].([]entity.DateValue); item.Node.ID != want.node || !slices.Equal(got, want.dates) {
+			t.Errorf("item %d: node %d at %v, want %d at %v", i, item.Node.ID, got, want.node, want.dates)
+		}
+		if want.node == 1 && (item.Text("subtitle") != "A tragedy" || len(item.Terms["genre"]) != 1 || item.CommentCount != 4) {
+			t.Errorf("item %d isn't whole: %+v", i, item)
+		}
 	}
 }

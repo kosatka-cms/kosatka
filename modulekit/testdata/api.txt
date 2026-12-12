@@ -848,6 +848,7 @@ package modulekit
 		field DeletedAt time.Time
 		field DeletedBy int
 		field Langcode string
+		field AtDate *internal/domain/entity.NodeDate
 		method InTrash() bool
 		method IsPublic() bool
 		method URL() string
@@ -1319,6 +1320,7 @@ package modulekit
 		field GlossaryFieldStorageID *int
 		field PageSize int
 		field SkipItems int
+		field EachDateFieldStorageID *int
 		field HeaderText string
 		field FooterText string
 		field OverflowHeaderText string
@@ -1338,6 +1340,7 @@ package modulekit
 		method CanEditSettings() bool
 		method CanEditSort() bool
 		method CarouselLinkFieldStorageIDValue() int
+		method EachDateFieldStorageIDValue() int
 		method GlossaryFieldStorageIDValue() int
 		method HasGroup() bool
 		method HasPublishedSnapshot() bool

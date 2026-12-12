@@ -412,7 +412,10 @@ the display style; without the file the display style is used.
 ```
 
 - `.items` - content items, each an `entity.TeaserItem` as in teasers;
-  `.comments` for a View of comments.
+  `.comments` for a View of comments. With the View's *Show an item at
+  each of its dates* an item is there once per date, that date alone in
+  its field (and in `.Node.AtDate.Value`): don't make an element's `id`
+  of the content item's.
 - `.pagination` and `.showPagination` - the pager. The template
   outputs it itself (`pagination.html` takes the whole data, as above).
 - The display's *Text before the list* and *Text after the list* are

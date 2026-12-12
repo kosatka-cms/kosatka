@@ -527,6 +527,20 @@ func (_c *ViewDisplayDefCreate) SetNillableSkipItems(v *int) *ViewDisplayDefCrea
 	return _c
 }
 
+// SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
+func (_c *ViewDisplayDefCreate) SetEachDateFieldStorageID(v int) *ViewDisplayDefCreate {
+	_c.mutation.SetEachDateFieldStorageID(v)
+	return _c
+}
+
+// SetNillableEachDateFieldStorageID sets the "each_date_field_storage_id" field if the given value is not nil.
+func (_c *ViewDisplayDefCreate) SetNillableEachDateFieldStorageID(v *int) *ViewDisplayDefCreate {
+	if v != nil {
+		_c.SetEachDateFieldStorageID(*v)
+	}
+	return _c
+}
+
 // SetHeaderText sets the "header_text" field.
 func (_c *ViewDisplayDefCreate) SetHeaderText(v string) *ViewDisplayDefCreate {
 	_c.mutation.SetHeaderText(v)
@@ -744,6 +758,11 @@ func (_c *ViewDisplayDefCreate) AddViewFields(v ...*ViewFieldDef) *ViewDisplayDe
 // SetGlossaryFieldStorage sets the "glossary_field_storage" edge to the FieldStorageDef entity.
 func (_c *ViewDisplayDefCreate) SetGlossaryFieldStorage(v *FieldStorageDef) *ViewDisplayDefCreate {
 	return _c.SetGlossaryFieldStorageID(v.ID)
+}
+
+// SetEachDateFieldStorage sets the "each_date_field_storage" edge to the FieldStorageDef entity.
+func (_c *ViewDisplayDefCreate) SetEachDateFieldStorage(v *FieldStorageDef) *ViewDisplayDefCreate {
+	return _c.SetEachDateFieldStorageID(v.ID)
 }
 
 // SetCarouselLinkFieldStorage sets the "carousel_link_field_storage" edge to the FieldStorageDef entity.
@@ -1386,6 +1405,23 @@ func (_c *ViewDisplayDefCreate) createSpec() (*ViewDisplayDef, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.GlossaryFieldStorageID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.EachDateFieldStorageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewdisplaydef.EachDateFieldStorageTable,
+			Columns: []string{viewdisplaydef.EachDateFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.EachDateFieldStorageID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.CarouselLinkFieldStorageIDs(); len(nodes) > 0 {

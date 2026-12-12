@@ -11,6 +11,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/nodecounter"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/nodeviewday"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
 // RunView implements entity.ViewQuery.RunView. Filters are
@@ -20,7 +21,13 @@ import (
 func (e *Engine) RunView(ctx context.Context, params entity.ViewRunParams) (entity.Nodes, int, error) {
 	client := database.GetClient(ctx, e.client)
 
-	predicates, impossible, similar, err := buildFilterPredicates(ctx, client, params.Filters, params.FieldStorages, params.QueryParams, params.ContextCreatedByID, params.ContextNodeID, params.ContextTermID)
+	filters := params.Filters
+	// ofDate - the filters each date of an item must pass (EachDate).
+	var ofDate entity.ViewFilterDefs
+	if params.EachDate != nil {
+		filters, ofDate = splitDateFilters(filters, params.EachDate.ID)
+	}
+	predicates, impossible, similar, err := buildFilterPredicates(ctx, client, filters, params.FieldStorages, params.QueryParams, params.ContextCreatedByID, params.ContextNodeID, params.ContextTermID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -39,6 +46,10 @@ func (e *Engine) RunView(ctx context.Context, params entity.ViewRunParams) (enti
 	}
 	if !ok {
 		return entity.Nodes{}, 0, nil
+	}
+
+	if params.EachDate != nil {
+		return e.runEachDate(ctx, client, params, predicates, ofDate, similar)
 	}
 
 	skip, offset, pageSize := pageWindow(params)
@@ -63,13 +74,10 @@ func (e *Engine) RunView(ctx context.Context, params entity.ViewRunParams) (enti
 		return nodesPage(ctx, client, afterSkip(sortIDsByKeys(ids, append(similar.sortKeys(), tieBreaks...)), skip), offset-skip, pageSize)
 	}
 
-	// Empty sorts means "created_at desc". A single builtin criterion uses
-	// the SQL ORDER BY + LIMIT/OFFSET fast path; multiple criteria or any
-	// generic-field or module's criterion go through sortNodeIDsByCriteria.
-	sorts := params.Sorts
-	if len(sorts) == 0 {
-		sorts = []entity.ViewRunSort{{Builtin: entity.ViewSortBuiltinCreatedAt, Direction: "desc"}}
-	}
+	// A single builtin criterion uses the SQL ORDER BY + LIMIT/OFFSET fast
+	// path; multiple criteria or any generic-field or module's criterion go
+	// through sortNodeIDsByCriteria.
+	sorts := sortsOrDefault(params.Sorts)
 
 	// Several criteria on the node's own columns (sticky first, then the
 	// newest…): one SQL ORDER BY too, not every matching ID sorted in Go.
@@ -93,22 +101,8 @@ func (e *Engine) RunView(ctx context.Context, params entity.ViewRunParams) (enti
 		return nodesFromGenerated(res), total, nil
 	}
 
-	// "Viewed today", alone or with other criteria, also filters:
-	// node_counter.daycount isn't reset daily, so nodes with a stale count
-	// from a previous day must be excluded, not just sorted last. Added
-	// before Count() so the total matches.
-	// The views of the last days likewise: the nodes viewed in them only.
-	for _, s := range sorts {
-		if s.FieldStorage == nil && s.Builtin == entity.ViewSortBuiltinViewsToday {
-			predicates = append(predicates, node.HasNodeCounterWith(nodecounter.LastViewedGTE(database.TodayStartSite())))
-			break
-		}
-	}
-	for _, s := range sorts {
-		if days := s.Builtin.ViewDays(); s.FieldStorage == nil && s.Module == nil && days > 0 {
-			predicates = append(predicates, node.HasViewDaysWith(nodeviewday.DayGTE(database.ViewDaysSince(days))))
-		}
-	}
+	// Added before Count() so the total matches.
+	predicates = append(predicates, viewedPredicates(sorts)...)
 
 	if len(sorts) == 1 && sorts[0].FieldStorage == nil && sorts[0].Module == nil {
 		total, err := client.Node.Query().Where(predicates...).Count(ctx)
@@ -183,6 +177,35 @@ func (e *Engine) RunView(ctx context.Context, params entity.ViewRunParams) (enti
 		return nil, 0, err
 	}
 	return nodesPage(ctx, client, afterSkip(sortedIDs, skip), offset-skip, pageSize)
+}
+
+// sortsOrDefault - a run's sorts; none means "created_at desc".
+func sortsOrDefault(sorts []entity.ViewRunSort) []entity.ViewRunSort {
+	if len(sorts) == 0 {
+		return []entity.ViewRunSort{{Builtin: entity.ViewSortBuiltinCreatedAt, Direction: "desc"}}
+	}
+	return sorts
+}
+
+// viewedPredicates - what sorting by recent views also filters. "Viewed
+// today", alone or with other criteria: node_counter.daycount isn't reset
+// daily, so nodes with a stale count from a previous day must be
+// excluded, not just sorted last. The views of the last days likewise:
+// the nodes viewed in them only.
+func viewedPredicates(sorts []entity.ViewRunSort) []predicate.Node {
+	var out []predicate.Node
+	for _, s := range sorts {
+		if s.FieldStorage == nil && s.Builtin == entity.ViewSortBuiltinViewsToday {
+			out = append(out, node.HasNodeCounterWith(nodecounter.LastViewedGTE(database.TodayStartSite())))
+			break
+		}
+	}
+	for _, s := range sorts {
+		if days := s.Builtin.ViewDays(); s.FieldStorage == nil && s.Module == nil && days > 0 {
+			out = append(out, node.HasViewDaysWith(nodeviewday.DayGTE(database.ViewDaysSince(days))))
+		}
+	}
+	return out
 }
 
 // pageWindow - the run's skipped items (ViewRunParams.Skip), the offset

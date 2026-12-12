@@ -12,9 +12,9 @@ import (
 // GlossaryForView implements entity.ViewQuery.GlossaryForView.
 // A nil glossaryFieldStorageID groups by Node.Title, otherwise by that
 // generic text field's value.
-func (e *Engine) GlossaryForView(ctx context.Context, filters entity.ViewFilterDefs, moduleFilters []entity.ViewRunModuleFilter, fieldStorages map[int]entity.FieldStorageDef, glossaryFieldStorageID *int, queryParams map[string]string) (entity.GlossaryData, error) {
+func (e *Engine) GlossaryForView(ctx context.Context, params entity.ViewRunParams, glossaryFieldStorageID *int) (entity.GlossaryData, error) {
 	client := database.GetClient(ctx, e.client)
-	ids, err := matchingNodeIDs(ctx, client, filters, moduleFilters, fieldStorages, queryParams)
+	ids, err := matchingNodeIDs(ctx, client, params)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,15 @@ func (e *Engine) GlossaryForView(ctx context.Context, filters entity.ViewFilterD
 	if err != nil {
 		return nil, err
 	}
-	return buildGlossaryFromValues(values), nil
+	if params.EachDate == nil {
+		return buildGlossaryFromValues(values), nil
+	}
+	// The list's rows counted: an item at each of its dates.
+	ofRows := make(map[int]string, len(ids))
+	for i, id := range ids {
+		ofRows[i] = values[id]
+	}
+	return buildGlossaryFromValues(ofRows), nil
 }
 
 // buildGlossaryFromValues is the pure core of GlossaryForView: groups

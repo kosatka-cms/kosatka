@@ -4,6 +4,7 @@ package viewquery_test
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strconv"
 	"testing"
@@ -757,6 +758,136 @@ func TestRunViewSkip(t *testing.T) {
 		}
 		if total != 2 || !slices.Equal(got, []int{2, 3}) {
 			t.Errorf("comments, skip 1: %v of %d, want [2 3] of 2", got, total)
+		}
+	})
+}
+
+// TestRunViewEachDate - a View listing its items at each of their dates
+// (ViewRunParams.EachDate): a row per date, with it; the filters on the
+// field choose among the dates, the sort by it orders the rows, the
+// total, the skipped items and the pages count them. An item without
+// dates is there once, unless a filter asks for a date.
+func TestRunViewEachDate(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		seedUser(t, db)
+		client := entClient(db)
+		now := time.Now()
+		config := map[string]any{"multiple": true, "date_time": "optional", "date_end": "optional"}
+		storage := func(name string) entity.FieldStorageDef {
+			t.Helper()
+			st, err := client.FieldStorageDef.Create().SetMachineName(name).SetFieldType(string(entity.FieldTypeDate)).SetConfig(config).
+				SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return entity.FieldStorageDef{ID: st.ID, MachineName: name, FieldType: entity.FieldTypeDate, Config: config}
+		}
+		shows, other := storage("field_shows"), storage("field_other")
+		today := entity.Today(now, time.UTC)
+		// The days from today of each node's dates: 1 - a show played once
+		// and twice to come, 2 - one to come, 3 - no date, 4 - played. Node
+		// 2's other field has a date of its own.
+		days := map[int][]int{1: {3, -5, 1}, 2: {2}, 4: {-1}}
+		for id, title := range map[int]string{1: "Hamlet", 2: "Faust", 3: "Anna", 4: "Faust"} {
+			seedNode(t, db, id, "show", title, "show/"+strconv.Itoa(id))
+			for delta, d := range days[id] {
+				if err := client.FieldValueDate.Create().SetNodeID(id).SetFieldID(shows.ID).SetValue(today.AddDate(0, 0, d)).SetDelta(delta).Exec(ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if err := client.FieldValueDate.Create().SetNodeID(2).SetFieldID(other.ID).SetValue(today).SetDelta(0).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		repo := viewquery.New(client)
+		storages := map[int]entity.FieldStorageDef{shows.ID: shows, other.ID: other}
+		// run - the rows as "node@days from today" ("node" - no date).
+		run := func(p entity.ViewRunParams) ([]string, int) {
+			t.Helper()
+			p.FieldStorages, p.EachDate = storages, &shows
+			if p.PageSize == 0 {
+				p.PageSize = 10
+			}
+			nodes, total, err := repo.RunView(ctx, p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rows := []string{}
+			for _, n := range nodes {
+				row := strconv.Itoa(n.ID)
+				if n.AtDate != nil {
+					if n.AtDate.FieldStorageID != shows.ID || n.AtDate.Field != "field_shows" {
+						t.Errorf("the date of node %d is of %+v", n.ID, n.AtDate)
+					}
+					row += "@" + strconv.Itoa(int(n.AtDate.Value.Start.Sub(today).Hours()/24))
+				}
+				rows = append(rows, row)
+			}
+			return rows, total
+		}
+		byDate := []entity.ViewRunSort{{FieldStorage: &shows, Direction: "asc"}}
+		byTitle := []entity.ViewRunSort{{Builtin: entity.ViewSortBuiltinTitle, Direction: "asc"}}
+		on := func(id int, op entity.ViewFilterOperator, value string) entity.ViewFilterDef {
+			return entity.ViewFilterDef{FieldStorageID: &id, Operator: op, Value: value}
+		}
+		state := func(op entity.ViewFilterOperator) entity.ViewFilterDefs {
+			return entity.ViewFilterDefs{on(shows.ID, op, "")}
+		}
+		exposed := on(shows.ID, entity.ViewFilterOperatorEq, "")
+		exposed.Exposed, exposed.ExposedParam = true, "day"
+		for _, tc := range []struct {
+			name   string
+			params entity.ViewRunParams
+			want   []string
+			total  int
+		}{
+			{"every date, an item without one first", entity.ViewRunParams{Sorts: byDate}, []string{"3", "1@-5", "4@-1", "1@1", "2@2", "1@3"}, 6},
+			{"the dates to come", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorNotEnded)}, []string{"1@1", "2@2", "1@3"}, 3},
+			{"the dates past, the latest first", entity.ViewRunParams{Sorts: []entity.ViewRunSort{{FieldStorage: &shows, Direction: "desc"}}, Filters: state(entity.ViewFilterOperatorEnded)},
+				[]string{"4@-1", "1@-5"}, 2},
+			{"the first page", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorNotEnded), PageSize: 2}, []string{"1@1", "2@2"}, 3},
+			{"the second page", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorNotEnded), PageSize: 2, Page: 2}, []string{"1@3"}, 3},
+			{"past the last page", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorNotEnded), PageSize: 2, Page: 3}, []string{}, 3},
+			{"the first row skipped", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorNotEnded), Skip: 1}, []string{"2@2", "1@3"}, 2},
+			{"a day chosen by a visitor", entity.ViewRunParams{Sorts: byDate, Filters: entity.ViewFilterDefs{exposed}, QueryParams: map[string]string{"day": today.AddDate(0, 0, 3).Format("2006-01-02")}},
+				[]string{"1@3"}, 1},
+			{"no day chosen", entity.ViewRunParams{Sorts: byDate, Filters: entity.ViewFilterDefs{exposed}}, []string{"3", "1@-5", "4@-1", "1@1", "2@2", "1@3"}, 6},
+			{"between two days", entity.ViewRunParams{Sorts: byDate, Filters: entity.ViewFilterDefs{
+				on(shows.ID, entity.ViewFilterOperatorGte, today.AddDate(0, 0, -1).Format("2006-01-02")),
+				on(shows.ID, entity.ViewFilterOperatorLte, today.AddDate(0, 0, 1).Format("2006-01-02"))}}, []string{"4@-1", "1@1"}, 2},
+			{"by title: an item's dates in their order", entity.ViewRunParams{Sorts: byTitle}, []string{"3", "2@2", "4@-1", "1@-5", "1@1", "1@3"}, 6},
+			{"by title and date", entity.ViewRunParams{Sorts: append(slices.Clone(byTitle), entity.ViewRunSort{FieldStorage: &shows, Direction: "desc"})},
+				[]string{"3", "2@2", "4@-1", "1@3", "1@1", "1@-5"}, 6},
+			{"items with dates", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorNotEmpty)}, []string{"1@-5", "4@-1", "1@1", "2@2", "1@3"}, 5},
+			{"items without dates", entity.ViewRunParams{Sorts: byDate, Filters: state(entity.ViewFilterOperatorEmpty)}, []string{"3"}, 1},
+			{"another field's filter is of the item", entity.ViewRunParams{Sorts: byDate, Filters: entity.ViewFilterDefs{on(other.ID, entity.ViewFilterOperatorEq, today.Format("2006-01-02"))}},
+				[]string{"2@2"}, 1},
+		} {
+			got, total := run(tc.params)
+			if !slices.Equal(got, tc.want) || total != tc.total {
+				t.Errorf("%s: %v of %d, want %v of %d", tc.name, got, total, tc.want, tc.total)
+			}
+		}
+		// The default order and a random one list every row too.
+		for _, sorts := range [][]entity.ViewRunSort{nil, {{Builtin: entity.ViewSortBuiltinRandom}}} {
+			got, total := run(entity.ViewRunParams{Sorts: sorts})
+			slices.Sort(got)
+			if want := []string{"1@-5", "1@1", "1@3", "2@2", "3", "4@-1"}; !slices.Equal(got, want) || total != 6 {
+				t.Errorf("sorted by %v: %v of %d, want %v", sorts, got, total, want)
+			}
+		}
+		// The letters count the rows.
+		letters, err := repo.GlossaryForView(ctx, entity.ViewRunParams{Filters: state(entity.ViewFilterOperatorNotEnded), FieldStorages: storages, EachDate: &shows}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		counts := map[string]int{}
+		for _, l := range letters {
+			counts[l.Letter] = l.Count
+		}
+		if !maps.Equal(counts, map[string]int{"F": 1, "H": 2}) {
+			t.Errorf("letters: %v, want F 1, H 2", counts)
 		}
 	})
 }

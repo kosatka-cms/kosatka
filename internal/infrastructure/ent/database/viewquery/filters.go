@@ -332,13 +332,20 @@ func viaParents(ctx context.Context, client *generated.Client, f entity.ViewFilt
 	return dedupeInts(parents), nil
 }
 
-// matchingNodeIDs resolves filters to the full set of matching node IDs,
-// without pagination or sorting - used by GlossaryForView.
-func matchingNodeIDs(ctx context.Context, client *generated.Client, filters entity.ViewFilterDefs, moduleFilters []entity.ViewRunModuleFilter, fieldStorages map[int]entity.FieldStorageDef, queryParams map[string]string) ([]int, error) {
+// matchingNodeIDs resolves the run's filters to the full set of matching
+// node IDs, without pagination or sorting - used by GlossaryForView. A
+// node is there as many times as a View listing it at each of its dates
+// (EachDate) has rows of it.
+func matchingNodeIDs(ctx context.Context, client *generated.Client, params entity.ViewRunParams) ([]int, error) {
+	filters := params.Filters
+	var ofDate entity.ViewFilterDefs
+	if params.EachDate != nil {
+		filters, ofDate = splitDateFilters(filters, params.EachDate.ID)
+	}
 	// A glossary query has no "currently viewed node", so contextual filters
 	// degrade to "impossible" rather than leaking unfiltered content.
 	// The similar ranking is irrelevant here.
-	predicates, impossible, _, err := buildFilterPredicates(ctx, client, filters, fieldStorages, queryParams, 0, 0, 0)
+	predicates, impossible, _, err := buildFilterPredicates(ctx, client, filters, params.FieldStorages, params.QueryParams, 0, 0, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -346,11 +353,23 @@ func matchingNodeIDs(ctx context.Context, client *generated.Client, filters enti
 		return nil, nil
 	}
 	predicates = database.WithContentListFilter(ctx, predicates)
-	predicates, ok, err := withModuleFilters(ctx, client, predicates, moduleFilters, queryParams)
+	predicates, ok, err := withModuleFilters(ctx, client, predicates, params.ModuleFilters, params.QueryParams)
 	if err != nil || !ok {
 		return nil, err
 	}
-	return client.Node.Query().Where(predicates...).IDs(ctx)
+	ids, err := client.Node.Query().Where(predicates...).IDs(ctx)
+	if err != nil || params.EachDate == nil {
+		return ids, err
+	}
+	rows, err := dateRowsOf(ctx, client, ids, params.EachDate.ID, ofDate, params.QueryParams)
+	if err != nil {
+		return nil, err
+	}
+	ids = make([]int, len(rows))
+	for i, r := range rows {
+		ids[i] = r.nodeID
+	}
+	return ids, nil
 }
 
 // resolveViewFilterValue returns the filter's effective value for the
@@ -518,28 +537,9 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 		return ids, nil
 
 	case entity.FieldTypeDate:
-		var t time.Time
-		var err error
-		if valueIsRelative {
-			t, err = entity.ParseRelativeDate(value, time.Now())
-		} else {
-			t, err = time.Parse("2006-01-02", value)
-		}
+		pred, err := dateFilterCond(operator, value, valueIsRelative)
 		if err != nil {
-			return nil, fmt.Errorf("RunView: invalid date filter value %q: %w", value, err)
-		}
-		// The start compared; a date (not a relative instant) covers its
-		// whole day, so a start with a time on it is "equal" and "not
-		// later" too. A date alone is stored at UTC midnight, a start with
-		// a time as its instant: the day of those is the site's.
-		var pred predicate.FieldValueDate
-		if valueIsRelative {
-			pred = dateFrom(operator, t, true)
-		} else {
-			inSite := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, sitetime.Location())
-			pred = fieldvaluedate.Or(
-				fieldvaluedate.And(fieldvaluedate.WithTime(false), dateFrom(operator, t, false)),
-				fieldvaluedate.And(fieldvaluedate.WithTime(true), dateFrom(operator, inSite, false)))
+			return nil, err
 		}
 		rows, err := client.FieldValueDate.Query().
 			Where(fieldvaluedate.FieldIDEQ(fs.ID), pred).
@@ -681,28 +681,7 @@ func intersectInts(a, b []int) []int {
 // the start), one with a time by now (its end, else its start). Several
 // dates: any going on or not ended; ended - none not ended.
 func nodeIDsByDateState(ctx context.Context, client *generated.Client, fs entity.FieldStorageDef, op entity.ViewFilterOperator, now time.Time, zone *time.Location) ([]int, error) {
-	today := entity.Today(now, zone)
-	// last ≥ t: the end when there is one, else the start.
-	lastFrom := func(t time.Time, strict bool) predicate.FieldValueDate {
-		if strict {
-			return fieldvaluedate.Or(
-				fieldvaluedate.And(fieldvaluedate.EndValueNotNil(), fieldvaluedate.EndValueGT(t)),
-				fieldvaluedate.And(fieldvaluedate.EndValueIsNil(), fieldvaluedate.ValueGT(t)))
-		}
-		return fieldvaluedate.Or(
-			fieldvaluedate.And(fieldvaluedate.EndValueNotNil(), fieldvaluedate.EndValueGTE(t)),
-			fieldvaluedate.And(fieldvaluedate.EndValueIsNil(), fieldvaluedate.ValueGTE(t)))
-	}
-	notEnded := fieldvaluedate.Or(
-		fieldvaluedate.And(fieldvaluedate.WithTime(false), lastFrom(today, false)),
-		fieldvaluedate.And(fieldvaluedate.WithTime(true), lastFrom(now, true)))
-	cond := notEnded
-	if op == entity.ViewFilterOperatorOngoing {
-		cond = fieldvaluedate.And(notEnded, fieldvaluedate.Or(
-			fieldvaluedate.And(fieldvaluedate.WithTime(false), fieldvaluedate.ValueLTE(today)),
-			fieldvaluedate.And(fieldvaluedate.WithTime(true), fieldvaluedate.ValueLTE(now))))
-	}
-	ids, err := client.FieldValueDate.Query().Where(fieldvaluedate.FieldIDEQ(fs.ID), cond).Select(fieldvaluedate.FieldNodeID).Ints(ctx)
+	ids, err := client.FieldValueDate.Query().Where(fieldvaluedate.FieldIDEQ(fs.ID), dateStateCond(op, now, zone)).Select(fieldvaluedate.FieldNodeID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("nodeIDsByDateState: %w", err)
 	}
@@ -724,6 +703,58 @@ func nodeIDsByDateState(ctx context.Context, client *generated.Client, fs entity
 		}
 	}
 	return uniqueInts(ended), nil
+}
+
+// dateStateCond - a date going on (ViewFilterOperatorOngoing) or, any
+// other op, not ended at now (see nodeIDsByDateState).
+func dateStateCond(op entity.ViewFilterOperator, now time.Time, zone *time.Location) predicate.FieldValueDate {
+	today := entity.Today(now, zone)
+	// last ≥ t: the end when there is one, else the start.
+	lastFrom := func(t time.Time, strict bool) predicate.FieldValueDate {
+		if strict {
+			return fieldvaluedate.Or(
+				fieldvaluedate.And(fieldvaluedate.EndValueNotNil(), fieldvaluedate.EndValueGT(t)),
+				fieldvaluedate.And(fieldvaluedate.EndValueIsNil(), fieldvaluedate.ValueGT(t)))
+		}
+		return fieldvaluedate.Or(
+			fieldvaluedate.And(fieldvaluedate.EndValueNotNil(), fieldvaluedate.EndValueGTE(t)),
+			fieldvaluedate.And(fieldvaluedate.EndValueIsNil(), fieldvaluedate.ValueGTE(t)))
+	}
+	notEnded := fieldvaluedate.Or(
+		fieldvaluedate.And(fieldvaluedate.WithTime(false), lastFrom(today, false)),
+		fieldvaluedate.And(fieldvaluedate.WithTime(true), lastFrom(now, true)))
+	if op != entity.ViewFilterOperatorOngoing {
+		return notEnded
+	}
+	return fieldvaluedate.And(notEnded, fieldvaluedate.Or(
+		fieldvaluedate.And(fieldvaluedate.WithTime(false), fieldvaluedate.ValueLTE(today)),
+		fieldvaluedate.And(fieldvaluedate.WithTime(true), fieldvaluedate.ValueLTE(now))))
+}
+
+// dateFilterCond - a date passing a filter by value (valueIsRelative - by
+// a moment counted from now).
+// The start compared; a date (not a relative instant) covers its
+// whole day, so a start with a time on it is "equal" and "not
+// later" too. A date alone is stored at UTC midnight, a start with
+// a time as its instant: the day of those is the site's.
+func dateFilterCond(operator entity.ViewFilterOperator, value string, valueIsRelative bool) (predicate.FieldValueDate, error) {
+	var t time.Time
+	var err error
+	if valueIsRelative {
+		t, err = entity.ParseRelativeDate(value, time.Now())
+	} else {
+		t, err = time.Parse("2006-01-02", value)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("RunView: invalid date filter value %q: %w", value, err)
+	}
+	if valueIsRelative {
+		return dateFrom(operator, t, true), nil
+	}
+	inSite := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, sitetime.Location())
+	return fieldvaluedate.Or(
+		fieldvaluedate.And(fieldvaluedate.WithTime(false), dateFrom(operator, t, false)),
+		fieldvaluedate.And(fieldvaluedate.WithTime(true), dateFrom(operator, inSite, false))), nil
 }
 
 // uniqueInts - ids, each once, sorted.

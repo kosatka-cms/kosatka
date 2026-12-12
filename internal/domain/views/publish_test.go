@@ -284,7 +284,7 @@ func (r *fakeViewRepo) RunCommentView(_ context.Context, params entity.ViewRunPa
 	r.runs = append(r.runs, params)
 	return nil, 0, nil
 }
-func (r *fakeViewRepo) GlossaryForView(context.Context, entity.ViewFilterDefs, []entity.ViewRunModuleFilter, map[int]entity.FieldStorageDef, *int, map[string]string) (entity.GlossaryData, error) {
+func (r *fakeViewRepo) GlossaryForView(context.Context, entity.ViewRunParams, *int) (entity.GlossaryData, error) {
 	return nil, errors.New("not implemented")
 }
 
@@ -312,7 +312,7 @@ func newTestViewService(repo *fakeViewRepo) *DefaultService {
 }
 
 func TestViewSnapshotSettingsApplyTo(t *testing.T) {
-	fieldStorageID := 7
+	fieldStorageID, eachDateID := 7, 8
 	snap := entity.ViewSnapshotSettings{
 		DisplayStyle:           entity.ViewDisplayStyleTable,
 		GridColumns:            3,
@@ -320,6 +320,7 @@ func TestViewSnapshotSettingsApplyTo(t *testing.T) {
 		PaginationAjax:         true,
 		ShowGlossary:           true,
 		GlossaryFieldStorageID: &fieldStorageID,
+		EachDateFieldStorageID: &eachDateID,
 		PageSize:               20,
 		HeaderText:             "header",
 		FooterText:             "footer",
@@ -343,7 +344,7 @@ func TestViewSnapshotSettingsApplyTo(t *testing.T) {
 		t.Fatalf("ApplyTo must overwrite Label/MetaTitle/MetaDescription too, got %+v", got)
 	}
 	if got.DisplayStyle != entity.ViewDisplayStyleTable || got.GridColumns != 3 || !got.ShowPagination ||
-		!got.PaginationAjax || !got.ShowGlossary || got.GlossaryFieldStorageID != &fieldStorageID ||
+		!got.PaginationAjax || !got.ShowGlossary || got.GlossaryFieldStorageID != &fieldStorageID || got.EachDateFieldStorageID != &eachDateID ||
 		got.PageSize != 20 || got.HeaderText != "header" || got.FooterText != "footer" || got.CustomCSS != ".x{}" ||
 		got.RowTemplate != `<a href="{{url}}">{{field:title}}</a>` ||
 		got.GroupByField != "premiere_us" || got.GroupDateFormat != "month" {

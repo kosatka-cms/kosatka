@@ -167,6 +167,7 @@ views:
     display_type: page
     path: items-list
     theme_template: cards
+    each_date: field_walks
     style: grid
     grid_columns: 2
     pager: true
