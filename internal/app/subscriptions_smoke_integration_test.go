@@ -16,8 +16,9 @@ import (
 
 // TestSubscriptionsModule - the subscriptions module end to end (on by
 // default on a new site):
-//   - the author of an article follows its comments; a reader follows them
-//     with the button of its page, not those of a draft;
+//   - the author of an article is told of its comments with no
+//     subscription to it, and its page's button offers to unsubscribe; a
+//     reader follows them with that button, not those of a draft;
 //   - a comment tells the followers, a reply its comment's author (as a
 //     reply, not a comment too), the commenter not; the reader's
 //     Notifications tab shows the comments as one item, the user menu
@@ -71,8 +72,11 @@ func TestSubscriptionsModule(t *testing.T) {
 			t.Helper()
 			return count(`SELECT COUNT(*) FROM subscriptions WHERE user_id = ? AND node_id = ? AND muted = ?`, user, node, false)
 		}
-		if subscribed(admin, article) != 1 {
-			t.Error("the author doesn't follow the article's comments")
+		if subscribed(admin, article) != 0 {
+			t.Error("creating the article subscribed its author")
+		}
+		if _, html := s.get(page); !strings.Contains(html, `name="action" value="unsubscribe"`) {
+			t.Error("the article doesn't offer its author to unsubscribe")
 		}
 
 		r := s.visitor()
@@ -133,6 +137,14 @@ func TestSubscriptionsModule(t *testing.T) {
 			if got := kinds(user); got != want {
 				t.Errorf("user %d's notifications: %q, want %q", user, got, want)
 			}
+		}
+
+		// The author unsubscribes from the article on its page.
+		if resp := s.post(follow, url.Values{"csrf_token": {s.csrf(page)}, "action": {"unsubscribe"}}); resp.StatusCode != http.StatusSeeOther {
+			t.Errorf("the author unsubscribing: %d", resp.StatusCode)
+		}
+		if _, html := s.get(page); strings.Contains(html, `name="action" value="unsubscribe"`) {
+			t.Error("unsubscribed, the author is still offered to unsubscribe")
 		}
 
 		code, tab := r.get("/me/notifications")
@@ -200,6 +212,9 @@ func TestSubscriptionsModule(t *testing.T) {
 		comment(w, 0)
 		if got := kinds(reader); got != "comment,comment" {
 			t.Errorf("unsubscribed, the reader was told: %q", got)
+		}
+		if got := kinds(admin); got != "comment" {
+			t.Errorf("unsubscribed, the author was told: %q", got)
 		}
 		if subscribed(reader, article) != 0 {
 			t.Error("commenting subscribed the reader again after they unsubscribed")

@@ -98,6 +98,9 @@ func describe(ctx context.Context, d describeDeps, ns []Notification, group bool
 			it.NodeURL += fmt.Sprintf("#comment-%d", n.CommentID)
 			if c, err := d.comments.ByID(ctx, n.CommentID); err == nil && c != nil {
 				it.Excerpt = textcut.Ellipsis(htmlsanitize.StripToText(c.Content), excerptLength)
+				if it.Actor == "" && c.AuthorName != "" { // a guest
+					it.Actor, it.Actors = c.AuthorName, []string{c.AuthorName}
+				}
 			}
 		}
 		out = append(out, it)

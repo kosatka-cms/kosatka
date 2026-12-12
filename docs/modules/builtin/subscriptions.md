@@ -8,7 +8,7 @@ sidebar:
 The *Subscriptions* module (`subscriptions`) tells signed-in users of
 what happens where they care:
 
-- a new comment on content they follow;
+- a new comment on content they created or follow;
 - a reply to their own comment;
 - new content with a term (a tag, a section) they follow.
 
@@ -33,25 +33,29 @@ each new comment on it becomes a notification for them. The button then
 reads *You are subscribed* with **Unsubscribe** next to it. A guest sees
 *Log in to subscribe*, which brings them back after signing in.
 
-A user follows content without clicking too:
-
-- the content they create, once it is published;
-- the content they comment on.
-
-Both are on by default; each user can turn them off in their settings
-(see [The user's settings](#the-users-settings)). Unsubscribing is
-remembered: a user who unsubscribed from a content item isn't subscribed
-again by commenting on it.
+A user follows the content they comment on without clicking too. This is
+on by default; each user can turn it off in their settings (see [The
+user's settings](#the-users-settings)). Unsubscribing is remembered: a
+user who unsubscribed from a content item isn't subscribed again by
+commenting on it.
 
 Only published content can be followed, and only comments on published
 content are told of.
+
+### Comments on one's own content
+
+A comment always tells the author of the content, unless they turned
+*Comments on my content* off. It takes no subscription, so their own
+content doesn't fill their list of subscriptions. Its page shows *You
+are subscribed* to them: **Unsubscribe** there stops the notifications
+of that one item.
 
 ### Replies
 
 A reply to a user's comment always tells that user (a *reply*), whether
 or not they follow the content, unless they turned *Replies to my
 comments* off. Someone told of a reply isn't told of the same comment
-again as a follower.
+again as a follower or as the content's author.
 
 ### Terms
 
@@ -104,7 +108,7 @@ Each user decides on their profile's *Edit* page (`/me/edit`), in the
 |---|---|
 | *E-mails* | **At once** (the default): an e-mail of what happened, several things in a row in one e-mail; **Once a day**: a digest in the morning; **Never**: on the site only |
 | *Replies to my comments* | on by default |
-| *Subscribe me to the comments of content I create* | on by default |
+| *Comments on my content* | on by default |
 | *Subscribe me to the comments of content I comment on* | on by default |
 
 ## The e-mails
@@ -118,8 +122,8 @@ jobs](../../guides/content-types.md#background-jobs)):
 
 An e-mail of one thing has its own subject (*A new comment - Title*);
 of several, *N new notifications*. Each item links to it through the
-site (which marks it read), and, for a comment or new content, ends with
-the link to unsubscribe from that content or term.
+site (which marks it read), and, when it comes from a subscription, ends
+with the link to unsubscribe from that content or term.
 
 The unsubscribe link works without signing in: it opens a page that
 asks first, and only its button unsubscribes (an e-mail client or a
