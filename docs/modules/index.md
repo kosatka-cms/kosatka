@@ -38,6 +38,7 @@ These modules are built into the engine:
 | [Complaints](./builtin/complaints.md) | `complaints` | Signed-in visitors report content and comments (a reason, details); the queue under **Content → Complaints**, the new ones counted in the menu; enough complaints hide the item until a moderator decides |
 | [Content API](./builtin/content-api.md) | `content_api` | The site's content as JSON at `/api/v1/`: content types, a content item by ID or by its page's address, every field's value; read with tokens made for the site's accounts, or by guests if allowed; rates, fields left out |
 | [Webhooks](./builtin/webhooks.md) | `webhooks` | The site's changes told to other services: content created, published, changed, unpublished, deleted, restored, comments published and deleted - a POST with JSON signed as Standard Webhooks says, sent in the background with retries; a log of the deliveries (**Configuration → Webhooks**) |
+| [WordPress import](./builtin/wordpress-import.md) | `wordpress_import` | A WordPress site brought in from its export with `app import wordpress`: authors, categories and tags, media, posts and pages with their comments; redirects from the old addresses |
 
 The name is the module's machine name: you type it to confirm an
 uninstall and pass it to `app install -modules`. Each module's page
@@ -47,7 +48,7 @@ describes what it adds and how to use it.
 
 A new site (`app install`) installs the standard modules: **Forms**,
 **Private messages**, **Subscriptions**, **Video embeds**, **Action
-log** and **404 log**. The others are there but not
+log**, **404 log** and **WordPress import**. The others are there but not
 installed; enabling one on the Modules page installs it. To choose a
 different set at install time, pass `-modules` (see
 [Choose the modules of a new site](./using-modules.md#choose-the-modules-of-a-new-site)).

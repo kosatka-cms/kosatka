@@ -80,7 +80,7 @@ their values written in `docker-compose.yml`: change them there.
 | `DEMO_CONTENT` | `1` | `1` - with the demo content (`app install -demo`), `0` - without it |
 | `DEMO_SET` | - | another demo set (`app install -demo-set`, see [Demo sets](../contributing/demo-sets.md)) |
 | `SITE_THEME` | - | the site's theme (`app install -theme`), a directory of `themes/`; empty - the demo set's, else `kosatka` |
-| `MODULES` | `all` | the site's modules (`app install -modules`): names separated by commas, `all` or `none`; set but empty (`MODULES=`) - the standard ones (forms, private messages, subscriptions, video embeds, the action log and the 404 log), the others installed when enabled on the Modules page |
+| `MODULES` | `all` | the site's modules (`app install -modules`): names separated by commas, `all` or `none`; set but empty (`MODULES=`) - the standard ones (forms, private messages, subscriptions, video embeds, the action log, the 404 log and the WordPress import), the others installed when enabled on the Modules page |
 
 The defaults are the compose file's. Run without it (`docker run`), the
 image installs nothing unless `SITE_NAME` is set: it serves the web
