@@ -111,13 +111,57 @@ the set's users). Its `fields`, by the storage's type:
 |---|---|
 | text | a string (HTML in the field's first text format) |
 | number, bool | a number, `true`/`false` |
-| date | `2006-01-02`, `2006-01-02 15:04`, or relative to the install in days, years or hours: `+10d`, `-2y`, `+5h` - a release calendar stays in the future |
+| date | `2006-01-02`, `2006-01-02 15:04`, or relative to the install in days, years or hours: `+10d`, `-2y`, `+3d 19:00`, `+5h` - a release calendar stays in the future; with an end - `{start, end}`, see [below](#dates-and-periods) (several - a list) |
 | taxonomy | a term's name (several - a list) |
 | list | an option's value (several - a list) |
 | reference | a node's key (several - a list) |
 | image | a generated picture's number (several - a list), `{picture, alt}`, or a picture of the set's own: `{file, alt}` - a `.jpg`, `.png` or `.webp` by its path in the set's directory (a theme's `demo/`), copied into the site's files |
 | file | a document of the set's own: `{file, name}` - by its path in the set's directory, of a format a file field allows by default (`.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.zip`, `.txt`), copied into the site's files; `name` - the name its link shows (the file's by default). A number, as for an image, is a generated picture |
 | link | an address, or `{url, title}` (several - a list) |
+
+### Dates and periods
+
+A show from 19:00 to 21:30 in three days, an exhibition going on since
+two weeks ago, a fair on two days with its own hours each:
+
+```yaml
+field_storages:
+  - name: field_when
+    type: date
+    multiple: true
+    config: {date_time: optional, date_end: optional}
+
+nodes:
+  - key: concert
+    …
+    fields:
+      field_when: {start: +3d 19:00, end: 21:30}
+  - key: exhibition
+    …
+    fields:
+      field_when: {start: -14d, end: +36d}
+  - key: fair
+    …
+    fields:
+      field_when:
+        - {start: 2026-12-19 11:00, end: 18:00}
+        - {start: 2026-12-20 11:00, end: 16:00}
+```
+
+- `config` says what the field's values have, as on the field's page:
+  `date_time` and `date_end` are `optional` or `required` (none - the
+  field has no time, no end).
+- `start` and `end` are dates as above. `+0d` is the day of the install;
+  days and years are counted from it, hours from its hour.
+- An end that is a time alone is on the start's day. A show past midnight
+  names the next day: `{start: +3d 22:00, end: +4d 01:30}`.
+- Both have a time or neither does, and both are counted alike: dates,
+  days (years) from the install, or hours from it.
+- Times are in the site's time zone: the one the web installer asks for,
+  UTC after `app install`.
+
+Loading the set and `app theme check` refuse an end before its start, one
+the field doesn't have and a missing one it requires.
 
 ## Modules' content
 

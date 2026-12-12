@@ -300,6 +300,10 @@ func createSite(ctx context.Context, r migrations.Runner, client *generated.Clie
 		}
 		password = base64.RawURLEncoding.EncodeToString(secret)
 	}
+	zone, err := time.LoadLocation(opts.timezone)
+	if err != nil {
+		return "", fmt.Errorf("the time zone: %w", err)
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return "", err
@@ -309,7 +313,7 @@ func createSite(ctx context.Context, r migrations.Runner, client *generated.Clie
 		return "", err
 	}
 	c := tx.Client()
-	demo := installDemo{set: opts.demoSet, lang: lang, data: demoSet}
+	demo := installDemo{set: opts.demoSet, lang: lang, data: demoSet, zone: zone}
 	err = func() error {
 		info := c.SiteInformation.UpdateOneID(1).
 			SetSiteName(siteName).SetSiteEmail(cmp.Or(opts.siteEmail, adminEmail)).SetDefaultLanguage(lang).
@@ -390,10 +394,11 @@ func setModuleStates(ctx context.Context, client *generated.Client, installed ma
 
 // installDemo - the demo content of a new site: its set ("" - none;
 // defaultDemoSet - the blog of createDemoContent, else data, a set of
-// demoset) in lang.
+// demoset) in lang, its times in zone (the site's).
 type installDemo struct {
 	set, lang string
 	data      *demoset.Set
+	zone      *time.Location
 }
 
 // createStarterContent sets up what a new site starts with, through c
@@ -418,7 +423,7 @@ func createStarterContent(ctx context.Context, c *generated.Client, set *starter
 			name string
 			run  func() error
 		}{"demo set " + demo.set, func() error {
-			_, err := demo.data.Apply(ctx, demoset.Target{Client: c, CreatedBy: createdBy, Theme: set.Site.Theme, Now: time.Now(),
+			_, err := demo.data.Apply(ctx, demoset.Target{Client: c, CreatedBy: createdBy, Theme: set.Site.Theme, Now: time.Now(), Zone: demo.zone,
 				Lang: demo.lang, Dialect: dialect, Installed: installed})
 			return err
 		}})

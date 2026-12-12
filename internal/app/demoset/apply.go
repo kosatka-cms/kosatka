@@ -29,16 +29,26 @@ import (
 // Target - where Apply creates a set: the install transaction's client,
 // the administrator (the author of what has none), the site's theme (its
 // directory: the blocks and menus go in its regions), the time of the
-// install, the site's language, the database's dialect and the modules
-// the site has (by name; their demo steps get the set's content).
+// install, the site's time zone (the content's times are in it; nil -
+// UTC), its language, the database's dialect and the modules the site
+// has (by name; their demo steps get the set's content).
 type Target struct {
 	Client    *generated.Client
 	CreatedBy int
 	Theme     string
 	Now       time.Time
+	Zone      *time.Location
 	Lang      string
 	Dialect   string
 	Installed map[string]bool
+}
+
+// zone - the time zone of the content's times.
+func (t Target) zone() *time.Location {
+	if t.Zone == nil {
+		return time.UTC
+	}
+	return t.Zone
 }
 
 // Result - what Apply created that more steps may build on: the users'
@@ -443,7 +453,7 @@ func (a *applier) values(ctx context.Context, n Node, fields entity.FieldInstanc
 		case entity.FieldTypeDate:
 			var dates []entity.DateValue
 			for _, item := range items {
-				d, err := a.date(item)
+				d, err := fieldDate(item, f.DateEnd(), a.Now, a.zone())
 				if err != nil {
 					return nil, nil, nil, fmt.Errorf("%s: %w", name, err)
 				}
@@ -540,39 +550,6 @@ func number(raw any) (float64, error) {
 		return n, nil
 	}
 	return 0, fmt.Errorf("a number, not %v", raw)
-}
-
-// relativeDate - a date relative to the install: "+10d", "-2y", "+5h".
-var relativeDate = regexp.MustCompile(`^([+-]\d+)([hdy])$`)
-
-// date - a date value: absolute ("2006-01-02", "2006-01-02 15:04") or
-// relative to the install (relativeDate; hours - with the time).
-func (a *applier) date(raw any) (entity.DateValue, error) {
-	// YAML reads an unquoted 2006-01-02 as a time.
-	if t, ok := raw.(time.Time); ok {
-		return entity.DateValue{Start: t, WithTime: t.Hour() != 0 || t.Minute() != 0}, nil
-	}
-	s := strings.TrimSpace(fmt.Sprint(raw))
-	if m := relativeDate.FindStringSubmatch(s); m != nil {
-		n, _ := strconv.Atoi(m[1])
-		day := time.Date(a.Now.Year(), a.Now.Month(), a.Now.Day(), 0, 0, 0, 0, time.UTC)
-		switch m[2] {
-		case "h":
-			return entity.DateValue{Start: a.Now.Add(time.Duration(n) * time.Hour).Truncate(time.Hour), WithTime: true}, nil
-		case "d":
-			return entity.DateValue{Start: day.AddDate(0, 0, n)}, nil
-		default:
-			return entity.DateValue{Start: day.AddDate(n, 0, 0)}, nil
-		}
-	}
-	if t, err := time.Parse("2006-01-02 15:04", s); err == nil {
-		return entity.DateValue{Start: t, WithTime: true}, nil
-	}
-	t, err := time.Parse("2006-01-02", s)
-	if err != nil {
-		return entity.DateValue{}, fmt.Errorf("a date, not %q", s)
-	}
-	return entity.DateValue{Start: t}, nil
 }
 
 // termIDs - the terms named of taxonomy field f's vocabulary.
