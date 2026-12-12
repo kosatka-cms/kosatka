@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 
@@ -18,9 +19,10 @@ import (
 // runMigrate is "app migrate": the schema migrations of the core and of
 // every module that is enabled or already installed
 // (internal/infrastructure/migrations). Without a flag it lists what
-// would run; -apply runs it (with -additive only, per set, the steps
-// before its first schema file that drops or changes something - what an
-// older binary still running is fine with, before its restart);
+// would run, naming the data a schema file deletes; -apply runs it (with
+// -additive only, per set, the steps before its first schema file that
+// drops or changes something - what an older binary still running is fine
+// with, before its restart);
 // -baseline records every file as applied without running it - once, for
 // a database whose schema already matches them (scripts/schema_drift.sh
 // shows whether it does). -if-installed: nothing on a database with no
@@ -102,7 +104,7 @@ func runMigrate(args []string) int {
 		}
 		return site.DefaultLanguage, nil
 	}
-	total, left := 0, 0
+	total, left, deleting := 0, 0, 0
 	for _, set := range migrations.Sets() {
 		applied, err := r.Applied(ctx, set.Name)
 		if err != nil {
@@ -160,7 +162,12 @@ func runMigrate(args []string) int {
 				}
 				fmt.Printf("%s: recorded %s (baseline, not run)\n", set.Name, label)
 			default:
-				fmt.Printf("%s: pending %s %s\n", set.Name, st.Kind, label)
+				deletes := ""
+				if data := st.Deletes(); len(data) > 0 {
+					deletes = " - deletes: " + strings.Join(data, ", ")
+					deleting++
+				}
+				fmt.Printf("%s: pending %s %s%s\n", set.Name, st.Kind, label, deletes)
 			}
 		}
 		if stop != nil {
@@ -178,6 +185,8 @@ func runMigrate(args []string) int {
 		fmt.Printf("migrate: %d set(s) stopped before a step that drops or changes something: run -apply once the older binary is stopped\n", left)
 	case total == 0:
 		fmt.Println("migrate: nothing to do")
+	case deleting > 0:
+		fmt.Printf("migrate: %d of them would delete data - back the database up first; run with -apply to apply them\n", deleting)
 	case !*apply && !*baseline:
 		fmt.Println("migrate: run with -apply to apply them")
 	}

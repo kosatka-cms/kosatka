@@ -190,17 +190,59 @@ func (s Step) Additive() bool {
 		return true
 	}
 	for _, stmt := range s.file.Stmts {
-		var code []string
-		for _, line := range strings.Split(stmt, "\n") {
-			if !strings.HasPrefix(strings.TrimSpace(line), "--") {
-				code = append(code, line)
-			}
-		}
-		if changing.MatchString(fkAction.ReplaceAllString(strings.Join(code, "\n"), "")) {
+		if changing.MatchString(fkAction.ReplaceAllString(withoutComments(stmt), "")) {
 			return false
 		}
 	}
 	return true
+}
+
+// withoutComments - stmt without its comment lines ("-- Drop table …").
+func withoutComments(stmt string) string {
+	var code []string
+	for _, line := range strings.Split(stmt, "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(line), "--") {
+			code = append(code, line)
+		}
+	}
+	return strings.Join(code, "\n")
+}
+
+// The statements that delete data, the names in them quoted the MySQL way
+// or PostgreSQL's, with a schema or without.
+const sqlName = "(?:[`\"]?\\w+[`\"]?\\.)?[`\"]?(\\w+)[`\"]?"
+
+var (
+	dropsTable   = regexp.MustCompile(`(?i)\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?` + sqlName)
+	deletesRows  = regexp.MustCompile(`(?i)\b(?:TRUNCATE(?:\s+TABLE)?|DELETE\s+FROM)\s+` + sqlName)
+	altersTable  = regexp.MustCompile(`(?i)\bALTER\s+TABLE\s+` + sqlName)
+	dropsColumns = regexp.MustCompile(`(?i)\bDROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?` + sqlName)
+)
+
+// Deletes - the data a schema file deletes: "column nodes.subtitle",
+// "table tags", "rows of tags"; none - it adds, or changes what is there
+// (an index or a constraint dropped is no data). A Go step isn't looked
+// into: none.
+func (s Step) Deletes() []string {
+	if s.Kind != "schema" {
+		return nil
+	}
+	var out []string
+	for _, stmt := range s.file.Stmts {
+		code := withoutComments(stmt)
+		for _, m := range dropsTable.FindAllStringSubmatch(code, -1) {
+			out = append(out, "table "+m[1])
+		}
+		for _, m := range deletesRows.FindAllStringSubmatch(code, -1) {
+			out = append(out, "rows of "+m[1])
+		}
+		if table := altersTable.FindStringSubmatch(code); table != nil {
+			for _, m := range dropsColumns.FindAllStringSubmatch(code, -1) {
+				out = append(out, "column "+table[1]+"."+m[1])
+			}
+		}
+	}
+	return out
 }
 
 // AdditivePrefix - steps (a set's plan, in order) up to the first that

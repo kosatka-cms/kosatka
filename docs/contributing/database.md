@@ -160,6 +160,11 @@ its plan (`Runner.Plan`):
   recorded first file are a newer binary's, from a site rolled back: no
   error.
 
+Without `-apply` the plan names the data each schema file deletes
+(`Step.Deletes`: tables and columns dropped, rows deleted), for whoever
+updates the site - and for a deploy script, which can look for
+` - deletes: ` and ask before it goes on.
+
 `-additive` runs each plan only up to its first schema file that drops,
 truncates, deletes, renames or changes something
 (`migrations.AdditivePrefix`; a Go step counts as additive): what the

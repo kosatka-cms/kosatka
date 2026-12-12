@@ -503,6 +503,9 @@ database updates it needs, recorded in the `schema_migrations` table.
    ./kosatka migrate -apply   # apply it
    ```
 
+   The plan names the columns and tables a step deletes, with their
+   data; most releases delete none.
+
    The old binary keeps serving until the restart, and the new one reads
    its new columns as soon as it starts: a step that drops or changes a
    column, run before the restart, can break the old one for that
