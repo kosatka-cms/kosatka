@@ -28,7 +28,7 @@ func (PollOption) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("poll_id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("label").MaxLen(500).NotEmpty(),
+		field.String("label").MaxRuneLen(500).NotEmpty(),
 		field.Int("weight").SchemaType(schemakit.MySQLType("int")).Default(0),
 	}
 }

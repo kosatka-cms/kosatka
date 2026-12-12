@@ -32,18 +32,18 @@ func (Comment) Fields() []ent.Field {
 		// created_by - the author's account; NULL - a guest's comment
 		// (imported from another site: author_name).
 		field.Int("created_by").Optional(),
-		field.String("subject").MaxLen(255).Optional(),
+		field.String("subject").MaxRuneLen(255).Optional(),
 		field.Text("content").SchemaType(mysqlType("mediumtext")).NotEmpty(),
 		// author_name - the name of a commenter without an account here
 		// (a guest's comment imported from another site), "" - none.
-		field.String("author_name").MaxLen(100).Default(""),
+		field.String("author_name").MaxRuneLen(100).Default(""),
 		field.Time("created_at").Default(time.Now).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		field.Int8("status").SchemaType(mysqlType("tinyint(1)")).Default(1),
-		field.String("path").MaxLen(500).Optional().Nillable(),
+		field.String("path").MaxRuneLen(500).Optional().Nillable(),
 		// hold_reason - why the comment waits for approval or is spam
 		// (entity.CommentReason*), "" - none.
-		field.String("hold_reason").MaxLen(255).Default(""),
+		field.String("hold_reason").MaxRuneLen(255).Default(""),
 	}
 }
 

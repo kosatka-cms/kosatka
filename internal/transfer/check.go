@@ -28,7 +28,11 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 	if e.label == "" && e.kind.labelled() {
 		p.add("no label")
 	}
+	if err := checkLengths(p, e); err != nil {
+		return nil, err
+	}
 	isNew := !c.here.has(e.kind, e.name)
+	var err error
 	switch v := e.value.(type) {
 	case *DateFormat:
 		if isNew && !machineName.MatchString(v.Name) {
@@ -47,7 +51,7 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 			p.add("max_file_size: not negative")
 		}
 	case *Role:
-		return p.list, c.checkRole(ctx, p, v, isNew)
+		err = c.checkRole(ctx, p, v, isNew)
 	case *ProfileField:
 		c.checkProfileField(p, v, isNew)
 	case *Vocabulary:
@@ -59,23 +63,21 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 	case *ContentType:
 		c.checkContentType(p, v, isNew)
 	case *Field:
-		if err := c.checkField(ctx, p, v, isNew); err != nil {
-			return nil, err
-		}
+		err = c.checkField(ctx, p, v, isNew)
 	case *TypeField:
 		c.checkTypeField(p, e.owner, v)
 	case *View:
-		return p.list, c.checkView(ctx, p, v, isNew)
+		err = c.checkView(ctx, p, v, isNew)
 	case *ViewDisplay:
-		return p.list, c.checkViewDisplay(ctx, p, v, isNew)
+		err = c.checkViewDisplay(ctx, p, v, isNew)
 	case *Menu:
 		c.checkMenu(p, v, isNew)
 	case *MenuLink:
-		return p.list, c.checkMenuLink(ctx, p, e.owner, v)
+		err = c.checkMenuLink(ctx, p, e.owner, v)
 	case *Block:
 		c.checkBlock(p, v, isNew)
 	case *BlockPlacement:
-		return p.list, c.checkPlacement(ctx, p, v)
+		err = c.checkPlacement(ctx, p, v)
 	case *FrontPage:
 		if v.View != "" {
 			c.checkDisplay(p, v.View, "")
@@ -91,7 +93,7 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 	case *Search:
 		c.checkSearch(p, v)
 	}
-	return p.list, nil
+	return p.list, err
 }
 
 // problemList - the problems of one thing.

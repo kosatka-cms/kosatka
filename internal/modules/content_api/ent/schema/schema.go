@@ -34,9 +34,9 @@ func (ContentAPIToken) Annotations() []schema.Annotation {
 func (ContentAPIToken) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("label").MaxLen(255),
+		field.String("label").MaxRuneLen(255),
 		field.String("token_hash").SchemaType(schemakit.FixedChar(64)),
-		field.String("token_prefix").MaxLen(16),
+		field.String("token_prefix").MaxRuneLen(16),
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("rate_limit").SchemaType(schemakit.MySQLType("int")).Default(0),
 		// unpublished - the token reads its account's unpublished content

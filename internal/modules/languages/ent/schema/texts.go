@@ -22,9 +22,9 @@ func (TextTranslation) Annotations() []schema.Annotation {
 func (TextTranslation) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("kind").MaxLen(64),
-		field.String("ref").MaxLen(64),
-		field.String("lang").MaxLen(12),
+		field.String("kind").MaxRuneLen(64),
+		field.String("ref").MaxRuneLen(64),
+		field.String("lang").MaxRuneLen(12),
 		field.Text("value").SchemaType(schemakit.MySQLType("text")),
 	}
 }
@@ -49,8 +49,8 @@ func (LanguageVisibility) Annotations() []schema.Annotation {
 func (LanguageVisibility) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("kind").MaxLen(64),
-		field.String("ref").MaxLen(64),
+		field.String("kind").MaxRuneLen(64),
+		field.String("ref").MaxRuneLen(64),
 		field.JSON("langs", []string{}),
 	}
 }

@@ -25,11 +25,11 @@ func (BlockDef) Annotations() []schema.Annotation {
 func (BlockDef) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("title").MaxLen(255).NotEmpty(),
+		field.String("title").MaxRuneLen(255).NotEmpty(),
 		// machine_name - entity.BlockDef.MachineName: what a text or a
 		// template embeds the block by ([[block:<name>]]). NULL only on the
 		// blocks from before it, till their data step names them.
-		field.String("machine_name").MaxLen(64).Optional().Nillable().Unique(),
+		field.String("machine_name").MaxRuneLen(64).Optional().Nillable().Unique(),
 		// show_title - whether Title renders as an <h2>; Title itself is always
 		// non-empty. See entity.BlockDef.ShowTitle.
 		field.Bool("show_title").Default(true),

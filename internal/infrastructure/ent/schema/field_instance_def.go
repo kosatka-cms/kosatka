@@ -35,7 +35,7 @@ func (FieldInstanceDef) Fields() []ent.Field {
 		// such as cardinality, allowed values and max length live in
 		// FieldStorageDef.config. See entity.FieldInstanceDef.WidgetConfig.
 		field.JSON("config", map[string]any{}).Optional(),
-		field.String("label").MaxLen(255).NotEmpty(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
 		field.Bool("required").Default(false),
 		// hidden_in_form - hides the input on the create/edit form; the stored value
 		// is carried forward on save instead of being cleared (see
@@ -58,16 +58,16 @@ func (FieldInstanceDef) Fields() []ent.Field {
 		// imagestyle.ImageStyleDef.Name used on the detail/list page. NULL on an
 		// image field means not configured - nothing is rendered. Per instance, so
 		// the same field can use different styles on different content types.
-		field.String("detail_image_style").MaxLen(64).Optional(),
-		field.String("list_image_style").MaxLen(64).Optional(),
+		field.String("detail_image_style").MaxRuneLen(64).Optional(),
+		field.String("list_image_style").MaxRuneLen(64).Optional(),
 		// detail_formatter/detail_layout - FieldTypeLink only: the formatter
 		// showing the field on the detail page ("" - links) and how its several
 		// values show (entity.FieldLayout). See entity.FieldInstanceDef.DetailFormatter.
-		field.String("detail_formatter").MaxLen(64).Optional(),
-		field.String("detail_layout").MaxLen(16).Optional(),
+		field.String("detail_formatter").MaxRuneLen(64).Optional(),
+		field.String("detail_layout").MaxRuneLen(16).Optional(),
 		// date_format - FieldTypeDate only: date_formats machine name used to
 		// display the value; empty means the default format.
-		field.String("date_format").MaxLen(64).Optional(),
+		field.String("date_format").MaxRuneLen(64).Optional(),
 		// sort_order - order in the create/edit form (node/edit_dynamic.html).
 		field.Int("sort_order").SchemaType(mysqlType("int")).Default(0),
 		// display_order - order on the detail page, independent of sort_order.

@@ -28,7 +28,7 @@ func (SubscriptionNotification) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("kind").MaxLen(16),
+		field.String("kind").MaxRuneLen(16),
 		field.Int("node_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("comment_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
 		field.Int("actor_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),

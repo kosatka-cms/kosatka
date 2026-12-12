@@ -21,9 +21,9 @@ func (DateFormat) Annotations() []schema.Annotation {
 func (DateFormat) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("machine_name").MaxLen(64),
-		field.String("label").MaxLen(255),
-		field.String("pattern").MaxLen(255),
+		field.String("machine_name").MaxRuneLen(64),
+		field.String("label").MaxRuneLen(255),
+		field.String("pattern").MaxRuneLen(255),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),
 	}

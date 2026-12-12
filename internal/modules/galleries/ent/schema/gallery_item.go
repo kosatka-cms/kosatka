@@ -32,7 +32,7 @@ func (GalleryItem) Fields() []ent.Field {
 		field.Int("gallery_id").SchemaType(schemakit.MySQLType("int unsigned")).Comment("The gallery (galleries.id)"),
 		field.Int("fid").SchemaType(schemakit.MySQLType("int unsigned")).Comment("The image file (files.id)"),
 		field.String("title").
-			MaxLen(255).
+			MaxRuneLen(255).
 			Optional().
 			Comment("The image's title"),
 		field.Text("description").SchemaType(schemakit.MySQLType("text")).

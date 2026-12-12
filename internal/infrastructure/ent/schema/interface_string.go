@@ -25,11 +25,11 @@ func (InterfaceString) Annotations() []schema.Annotation {
 func (InterfaceString) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("lang").MaxLen(12),
+		field.String("lang").MaxRuneLen(12),
 		// origin - whose translation it is: "site" - changed in the admin,
 		// "pack" - a downloaded language's.
-		field.String("origin").MaxLen(8).Default("site"),
-		field.String("context").MaxLen(255).Default(""),
+		field.String("origin").MaxRuneLen(8).Default("site"),
+		field.String("context").MaxRuneLen(255).Default(""),
 		field.Text("source").SchemaType(mysqlType("text")),
 		// key_hash - the SHA-256 of context and source (hex): the source
 		// is too long to index.

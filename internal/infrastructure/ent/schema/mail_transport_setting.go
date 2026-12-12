@@ -25,8 +25,8 @@ func (MailTransportSetting) Annotations() []schema.Annotation {
 func (MailTransportSetting) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("transport").MaxLen(16),
-		field.String("name").MaxLen(64),
+		field.String("transport").MaxRuneLen(16),
+		field.String("name").MaxRuneLen(64),
 		field.Text("value").SchemaType(mysqlType("text")),
 	}
 }

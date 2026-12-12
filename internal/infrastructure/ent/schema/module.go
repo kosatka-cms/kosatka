@@ -22,7 +22,7 @@ func (Module) Annotations() []schema.Annotation {
 // Fields of the Module.
 func (Module) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("id").StorageKey("name").MaxLen(64).NotEmpty(),
+		field.String("id").StorageKey("name").MaxRuneLen(64).NotEmpty(),
 		field.Bool("enabled").Default(true),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")).UpdateDefault(time.Now),
 	}

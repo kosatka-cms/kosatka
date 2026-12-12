@@ -29,13 +29,13 @@ func (MenuLinkDef) Fields() []ent.Field {
 		field.Int("menu_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		// parent_id - self-reference; nil means a top-level item.
 		field.Int("parent_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
-		field.String("title").MaxLen(255).NotEmpty(),
+		field.String("title").MaxRuneLen(255).NotEmpty(),
 		// link_type - selects which of link_url/link_node_id/link_term_id/
 		// link_view_id is used (see entity.MenuLinkType).
-		field.String("link_type").MaxLen(16).Default("url"),
+		field.String("link_type").MaxRuneLen(16).Default("url"),
 		// link_url - link_type == "url" only: an internal path (starting with "/")
 		// or a full external URL, stored as typed.
-		field.String("link_url").MaxLen(2048).Optional(),
+		field.String("link_url").MaxRuneLen(2048).Optional(),
 		// link_node_id/link_term_id/link_view_id - link_type "node"/"term"/"view"
 		// only: the target's ID, resolved to its current URL at render time (see
 		// service.DefaultMenuService.ResolveMenuLinkURL). No FK: a deleted target

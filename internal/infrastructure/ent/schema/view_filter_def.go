@@ -38,10 +38,10 @@ func (ViewFilterDef) Fields() []ent.Field {
 		field.Int("via_field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// builtin_field - entity.ViewFilterBuiltinField, meaningful only when
 		// field_storage_id is nil.
-		field.String("builtin_field").MaxLen(32).Optional(),
+		field.String("builtin_field").MaxRuneLen(32).Optional(),
 		// operator - entity.ViewFilterOperator; the allowed ones depend on
 		// the target field's type (the Views catalog).
-		field.String("operator").MaxLen(32).NotEmpty(),
+		field.String("operator").MaxRuneLen(32).NotEmpty(),
 		// value - the fixed filter value, used only when exposed=false.
 		field.Text("value").SchemaType(mysqlType("mediumtext")).Optional(),
 		// value_is_relative - FieldTypeDate only: value is a relative expression
@@ -52,10 +52,10 @@ func (ViewFilterDef) Fields() []ent.Field {
 		field.Bool("exposed").Default(false),
 		// exposed_param - query parameter read when exposed=true (e.g. "category"
 		// for ?category=news). Required only in that case.
-		field.String("exposed_param").MaxLen(64).Optional(),
+		field.String("exposed_param").MaxRuneLen(64).Optional(),
 		// exposed_label - label on the public exposed-filters form; empty falls
 		// back to the field's label at render time (never defaulted here).
-		field.String("exposed_label").MaxLen(255).Optional(),
+		field.String("exposed_label").MaxRuneLen(255).Optional(),
 		// contextual - the value comes from the page (the node, term or user
 		// it is for) instead of value/exposed_param: entity.ViewFilterDef.
 		// Contextual.

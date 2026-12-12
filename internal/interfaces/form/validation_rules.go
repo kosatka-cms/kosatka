@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -48,10 +49,10 @@ func validateRequiredTrimmed(value, message string) (string, bool) {
 	return "", false
 }
 
-// validateMaxLen reports whether value exceeds limit bytes, returning
-// message verbatim if so.
+// validateMaxLen reports whether value is longer than limit characters,
+// returning message verbatim if so.
 func validateMaxLen(value string, limit int, message string) (string, bool) {
-	if len(value) > limit {
+	if utf8.RuneCountInString(value) > limit {
 		return message, true
 	}
 	return "", false

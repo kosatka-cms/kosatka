@@ -39,14 +39,14 @@ func (Webform) Fields() []ent.Field {
 		field.Text("confirmation").SchemaType(schemakit.MySQLType("mediumtext")).Optional(),
 		// confirmation_url - the page a submission leads to instead of the
 		// message (a path on the site; "" - the message).
-		field.String("confirmation_url").MaxLen(500).Default(""),
+		field.String("confirmation_url").MaxRuneLen(500).Default(""),
 		// submit_label - the submit button's text ("" - the default).
-		field.String("submit_label").MaxLen(128).Default(""),
+		field.String("submit_label").MaxRuneLen(128).Default(""),
 		// closed - the form takes no submissions.
 		field.Bool("closed").Default(false),
 		// notify_email - addresses told about every submission, comma
 		// separated ("" - nobody).
-		field.String("notify_email").MaxLen(500).Default(""),
+		field.String("notify_email").MaxRuneLen(500).Default(""),
 		// limit_per_user - one submission per signed-in user (visitors
 		// must sign in to send it).
 		field.Bool("limit_per_user").Default(false),
@@ -89,10 +89,10 @@ func (WebformElement) Fields() []ent.Field {
 		field.Int("webform_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		// machine_name - the element's key in exports and e-mails, unique
 		// within its form, kept when the label changes.
-		field.String("machine_name").MaxLen(64).NotEmpty(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty(),
 		// type - entity.WebformElementType.
-		field.String("type").MaxLen(32).NotEmpty(),
-		field.String("label").MaxLen(500).NotEmpty(),
+		field.String("type").MaxRuneLen(32).NotEmpty(),
+		field.String("label").MaxRuneLen(500).NotEmpty(),
 		field.Text("description").SchemaType(schemakit.MySQLType("text")).Optional(),
 		field.Bool("required").Default(false),
 		// options - the choices of a select/radios/checkboxes element, one
@@ -102,12 +102,12 @@ func (WebformElement) Fields() []ent.Field {
 		// visible_if_element / visible_if_value - the element is shown
 		// only when an earlier element (machine name) has this value
 		// ("" - any value); "" - always shown.
-		field.String("visible_if_element").MaxLen(64).Default(""),
-		field.String("visible_if_value").MaxLen(500).Default(""),
+		field.String("visible_if_element").MaxRuneLen(64).Default(""),
+		field.String("visible_if_value").MaxRuneLen(500).Default(""),
 		// prefill_param - the address's query parameter whose value fills
 		// the element when the form opens ("" - none): a product's page
 		// links to /form/…?product=… and the question is answered.
-		field.String("prefill_param").MaxLen(64).Default(""),
+		field.String("prefill_param").MaxRuneLen(64).Default(""),
 	}
 }
 
@@ -142,11 +142,11 @@ func (WebformSubmission) Fields() []ent.Field {
 		// user_id - the signed-in sender (NULL - anonymous, or the
 		// account was deleted).
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
-		field.String("remote_ip").MaxLen(64).Default(""),
+		field.String("remote_ip").MaxRuneLen(64).Default(""),
 		// source_url - the site's page the form was sent from (a path; "" -
 		// unknown): the page it's embedded in, or the one that linked to
 		// the form's own page.
-		field.String("source_url").MaxLen(500).Default(""),
+		field.String("source_url").MaxRuneLen(500).Default(""),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")).Default(time.Now),
 	}
 }

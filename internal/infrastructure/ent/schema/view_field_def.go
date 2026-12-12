@@ -35,34 +35,34 @@ func (ViewFieldDef) Fields() []ent.Field {
 		// builtin_field: "title" | "main_image", used only when field_storage_id
 		// is nil. These have no field_storages row, so they are synthesized
 		// separately (see views.BuildContentFieldInstances).
-		field.String("builtin_field").MaxLen(32).Optional(),
+		field.String("builtin_field").MaxRuneLen(32).Optional(),
 		// label - display label in this View. Empty falls back to the field's
 		// machine name at render time; never defaulted here, so the admin UI can
 		// distinguish "left blank" from "set to the same text".
-		field.String("label").MaxLen(255),
+		field.String("label").MaxRuneLen(255),
 		field.Bool("show_label").Default(true),
 		// image_style - FieldTypeImage only.
-		field.String("image_style").MaxLen(64).Optional(),
+		field.String("image_style").MaxRuneLen(64).Optional(),
 		// date_format - date fields (and the created_at builtin) only: date_formats
 		// machine name; empty uses the field instance's format, else the default.
-		field.String("date_format").MaxLen(64).Optional(),
+		field.String("date_format").MaxRuneLen(64).Optional(),
 		// tag_format - FieldTypeTaxonomy only: "plain" (default, comma-joined
 		// names), "linked" (comma-joined links) or "badges" (linked pill list).
-		field.String("tag_format").MaxLen(20).Optional(),
+		field.String("tag_format").MaxRuneLen(20).Optional(),
 		// image_display - FieldTypeImage only: "" (the first image) or
 		// "all" (every image of a field with several).
-		field.String("image_display").MaxLen(10).Optional(),
+		field.String("image_display").MaxRuneLen(10).Optional(),
 		// formatter/layout - FieldTypeLink only: the formatter showing the
 		// field ("" - links) and how its several values show
 		// (entity.FieldLayout), like the instance's detail_formatter/detail_layout.
-		field.String("formatter").MaxLen(64).Optional(),
-		field.String("layout").MaxLen(16).Optional(),
+		field.String("formatter").MaxRuneLen(64).Optional(),
+		field.String("layout").MaxRuneLen(16).Optional(),
 		// link_to: "" | "content" | "file" (see entity.ViewFieldLinkTarget);
 		// "file" applies only to FieldTypeImage/main_image.
-		field.String("link_to").MaxLen(20).Optional(),
+		field.String("link_to").MaxRuneLen(20).Optional(),
 		// css_class - extra class on the field's wrapper (grid card / table cell),
 		// added to the default item-field-{FieldType} class.
-		field.String("css_class").MaxLen(255).Optional(),
+		field.String("css_class").MaxRuneLen(255).Optional(),
 		// rewrite_html - admin HTML wrapping the rendered value via a literal
 		// "{{value}}" token, substituted with strings.Replace (never parsed as a
 		// Go template; see rewriteFieldValue in service.DefaultTemplateService).
@@ -82,7 +82,7 @@ func (ViewFieldDef) Fields() []ent.Field {
 		// fallback_field_key - when this field is empty for a node, show the value
 		// of another field in the same row instead (same key namespace as
 		// rewrite_html's {{field:<key>}} tokens).
-		field.String("fallback_field_key").MaxLen(64).Optional(),
+		field.String("fallback_field_key").MaxRuneLen(64).Optional(),
 		// params - a module's field's settings in this View (how it is
 		// shown); empty for the others.
 		field.JSON("params", map[string]string{}).Optional(),

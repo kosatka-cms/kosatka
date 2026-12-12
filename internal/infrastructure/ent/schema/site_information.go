@@ -22,19 +22,19 @@ func (SiteInformation) Annotations() []schema.Annotation {
 func (SiteInformation) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int")).Annotations(notIncremental(), entsql.Default("1")),
-		field.String("site_name").MaxLen(255).Default("Kosatka CMS"),
-		field.String("slogan").MaxLen(512).Default(""),
-		field.String("site_email").MaxLen(255).Default(""),
-		field.String("logo").MaxLen(255).Optional().Nillable(),
+		field.String("site_name").MaxRuneLen(255).Default("Kosatka CMS"),
+		field.String("slogan").MaxRuneLen(512).Default(""),
+		field.String("site_email").MaxRuneLen(255).Default(""),
+		field.String("logo").MaxRuneLen(255).Optional().Nillable(),
 		// icon - the site's icon (favicon), entity.SiteInformation.Icon.
-		field.String("icon").MaxLen(255).Optional().Nillable(),
-		field.String("front_feed_view").MaxLen(64).Default(""),
-		field.String("timezone").MaxLen(64).Optional().Nillable(),
-		field.String("default_language").MaxLen(12).Optional().Nillable(),
+		field.String("icon").MaxRuneLen(255).Optional().Nillable(),
+		field.String("front_feed_view").MaxRuneLen(64).Default(""),
+		field.String("timezone").MaxRuneLen(64).Optional().Nillable(),
+		field.String("default_language").MaxRuneLen(12).Optional().Nillable(),
 		field.Text("page_404").SchemaType(mysqlType("text")).Optional().Nillable(),
 		field.Text("page_403").SchemaType(mysqlType("text")).Optional().Nillable(),
-		field.String("theme").MaxLen(64).Optional().Nillable(),
-		field.String("base_url").MaxLen(255).Optional().Nillable(),
+		field.String("theme").MaxRuneLen(64).Optional().Nillable(),
+		field.String("base_url").MaxRuneLen(255).Optional().Nillable(),
 		field.Text("robots_extra").SchemaType(mysqlType("text")).Optional().Nillable(),
 		// languages - the site's languages besides the default one, each
 		// with its addresses' prefix (entity.SiteLanguage); none - one

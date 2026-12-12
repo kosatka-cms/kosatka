@@ -28,7 +28,7 @@ func (PreviewLink) Fields() []ent.Field {
 		field.Int("nid").SchemaType(mysqlType("int unsigned")),
 		// token_hash - the link's token's SHA-256, hex: the token itself
 		// is shown once, when the link is made.
-		field.String("token_hash").MaxLen(64).Unique(),
+		field.String("token_hash").MaxRuneLen(64).Unique(),
 		field.Time("expires_at").SchemaType(mysqlType("datetime")),
 		field.Int("created_by").Optional(),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),

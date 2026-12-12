@@ -25,7 +25,7 @@ func (RatingContentType) Annotations() []schema.Annotation {
 func (RatingContentType) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("content_type").MaxLen(64).NotEmpty(),
+		field.String("content_type").MaxRuneLen(64).NotEmpty(),
 	}
 }
 

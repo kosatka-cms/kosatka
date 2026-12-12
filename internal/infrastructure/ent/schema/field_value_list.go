@@ -30,7 +30,7 @@ func (FieldValueList) Fields() []ent.Field {
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("value").MaxLen(255).NotEmpty(),
+		field.String("value").MaxRuneLen(255).NotEmpty(),
 	}
 }
 

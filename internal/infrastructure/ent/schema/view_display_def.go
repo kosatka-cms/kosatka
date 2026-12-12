@@ -34,7 +34,7 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		// base_entity - which underlying table this display's Filters/
 		// Sort/Fields/RunView target (the "base table"). Immutable
 		// once created - see entity.ViewBaseEntity's own doc comment.
-		field.String("base_entity").MaxLen(16).Default("content"),
+		field.String("base_entity").MaxRuneLen(16).Default("content"),
 		// view_id - the owning View (container). Nil for a "lone" display
 		// that's never been cloned (see entity.ViewDisplayDef.ViewID).
 		field.Int("view_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
@@ -49,37 +49,37 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		field.Bool("override_filters").Default(false),
 		field.Bool("override_sort").Default(false),
 		field.Bool("override_fields").Default(false),
-		field.String("machine_name").MaxLen(64).NotEmpty().Unique(),
-		field.String("label").MaxLen(255).NotEmpty(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty().Unique(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
 		// meta_title/meta_description - SEO fields distinct from
 		// Label (the on-page heading/nav title): meaningful only for
 		// display_type == "page". Empty meta_title falls back to
 		// Label.
-		field.String("meta_title").MaxLen(255).Optional(),
+		field.String("meta_title").MaxRuneLen(255).Optional(),
 		field.Text("meta_description").SchemaType(mysqlType("mediumtext")).Optional(),
 		// url_path - the display's page path. Empty/NULL for display_type ==
 		// "block"; a never-resolved placeholder when is_default is true.
-		field.String("url_path").MaxLen(255).Optional().Unique(),
+		field.String("url_path").MaxRuneLen(255).Optional().Unique(),
 		// display_type - entity.ViewDisplayType: "page" (own URL), "block" (no
 		// URL; placed as a block), "attachment", "term", "user_tab".
-		field.String("display_type").MaxLen(10).Default("page"),
+		field.String("display_type").MaxRuneLen(10).Default("page"),
 		// attach_* - display_type == "attachment" only (a View attached to node
 		// detail pages), see entity.ViewDisplayDef.AttachContentTypes.
-		field.String("attach_content_types").MaxLen(255).Optional(),
+		field.String("attach_content_types").MaxRuneLen(255).Optional(),
 		field.Int("attach_weight").SchemaType(mysqlType("int")).Default(0),
 		// term_vocabularies - entity.ViewDisplayDef.TermVocabularies.
-		field.String("term_vocabularies").MaxLen(255).Default(""),
+		field.String("term_vocabularies").MaxRuneLen(255).Default(""),
 		// profile_tab_path / profile_tab_access -
 		// entity.ViewDisplayDef.ProfileTabPath/ProfileTabAccess.
-		field.String("profile_tab_path").MaxLen(64).Default(""),
-		field.String("profile_tab_access").MaxLen(16).Default("all"),
+		field.String("profile_tab_path").MaxRuneLen(64).Default(""),
+		field.String("profile_tab_access").MaxRuneLen(16).Default("all"),
 		// theme_template - entity.ViewDisplayDef.ThemeTemplate.
-		field.String("theme_template").MaxLen(64).Default(""),
-		field.String("attach_title").MaxLen(255).Optional(),
+		field.String("theme_template").MaxRuneLen(64).Default(""),
+		field.String("attach_title").MaxRuneLen(255).Optional(),
 		field.Bool("attach_show_title").Default(true),
 		// display_style - entity.ViewDisplayStyle: "grid" | "list" | "table"
 		// (columns from view_fields) | "carousel".
-		field.String("display_style").MaxLen(10).Default("grid"),
+		field.String("display_style").MaxRuneLen(10).Default("grid"),
 		// grid_columns - display_style == "grid" only. Default 5 matches the
 		// default .list-grid CSS.
 		field.Int("grid_columns").SchemaType(mysqlType("int")).Default(5),
@@ -102,7 +102,7 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		field.Int("carousel_link_field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// carousel_effect - Swiper transition: "slide" (default) or "fade". A plain
 		// string so other Swiper effects need no schema change.
-		field.String("carousel_effect").MaxLen(10).Default("slide"),
+		field.String("carousel_effect").MaxRuneLen(10).Default("slide"),
 		field.Bool("show_pagination").Default(true),
 		// pagination_ajax - only when show_pagination is true: pager links fetch
 		// the next page and replace #view-list-container's content (see
@@ -126,7 +126,7 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		field.Text("footer_text").SchemaType(mysqlType("mediumtext")).Optional(),
 		// overflow_header_text - plain-text heading rendered before the compact
 		// overflow list (see overflow_after), only when that list is non-empty.
-		field.String("overflow_header_text").MaxLen(255).Optional(),
+		field.String("overflow_header_text").MaxRuneLen(255).Optional(),
 		// custom_css - raw CSS rendered as an inline <style> on the display's page.
 		// Not HTML-sanitized; only "</style>" is rejected on save. Not namespaced:
 		// #view-list-container is shared by all View pages, so admins must scope
@@ -139,8 +139,8 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		// group_by_field/group_date_format - machine name of a display field whose
 		// value groups the rows (one heading per group); group_date_format for a
 		// date field: "" (as rendered), "year", "month", "day".
-		field.String("group_by_field").MaxLen(64).Optional(),
-		field.String("group_date_format").MaxLen(8).Optional(),
+		field.String("group_by_field").MaxRuneLen(64).Optional(),
+		field.String("group_date_format").MaxRuneLen(8).Optional(),
 		// published_snapshot/published_at - published_snapshot is a JSON-encoded
 		// entity.ViewSnapshot (the last-published effective settings, filters, sorts
 		// and fields); published_at nil means never published. Written only via

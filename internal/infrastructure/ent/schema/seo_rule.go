@@ -23,11 +23,11 @@ func (SeoRule) Annotations() []schema.Annotation {
 func (SeoRule) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("content_type").MaxLen(64),
+		field.String("content_type").MaxRuneLen(64),
 		field.Int("field_storage_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
-		field.String("term_ids").MaxLen(1024).Default(""),
-		field.String("title_template").MaxLen(512).Default(""),
-		field.String("description_template").MaxLen(512).Default(""),
+		field.String("term_ids").MaxRuneLen(1024).Default(""),
+		field.String("title_template").MaxRuneLen(512).Default(""),
+		field.String("description_template").MaxRuneLen(512).Default(""),
 		field.Int("weight").SchemaType(mysqlType("int")).Default(0),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),

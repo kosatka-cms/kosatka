@@ -35,7 +35,7 @@ func (NodeRevision) Fields() []ent.Field {
 		field.Int("user_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		// kind - entity.RevisionKind: create, edit, revert, baseline.
-		field.String("kind").MaxLen(16),
+		field.String("kind").MaxRuneLen(16),
 		// reverted_from_at - when the revision a revert brought back was
 		// saved (kept here: that one may be pruned since).
 		field.Time("reverted_from_at").SchemaType(mysqlType("datetime")).Optional().Nillable(),

@@ -29,11 +29,11 @@ func (ErrorReport) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int")),
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
-		field.String("page_url").MaxLen(2048),
+		field.String("page_url").MaxRuneLen(2048),
 		field.Text("selected_text").SchemaType(schemakit.MySQLType("mediumtext")),
 		field.Text("comment").SchemaType(schemakit.MySQLType("text")).Optional().Nillable(),
-		field.String("client_ip").MaxLen(45).Optional().Nillable(),
-		field.String("user_agent").MaxLen(512).Optional().Nillable(),
+		field.String("client_ip").MaxRuneLen(45).Optional().Nillable(),
+		field.String("user_agent").MaxRuneLen(512).Optional().Nillable(),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		// resolved_at - when an editor marked the report done; NULL - new.
 		field.Time("resolved_at").SchemaType(schemakit.MySQLType("datetime")).Optional().Nillable(),

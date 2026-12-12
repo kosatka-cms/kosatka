@@ -25,12 +25,12 @@ func (MailLog) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("bigint unsigned")),
 		field.Time("sent_at").SchemaType(mysqlType("datetime")),
-		field.String("mail_key").MaxLen(128).Default(""),
-		field.String("recipient").MaxLen(255),
-		field.String("subject").MaxLen(512).Default(""),
+		field.String("mail_key").MaxRuneLen(128).Default(""),
+		field.String("recipient").MaxRuneLen(255),
+		field.String("subject").MaxRuneLen(512).Default(""),
 		// status - entity.MailStatus*: sent, failed, unsent (email off).
-		field.String("status").MaxLen(16),
-		field.String("error").MaxLen(1024).Default(""),
+		field.String("status").MaxRuneLen(16),
+		field.String("error").MaxRuneLen(1024).Default(""),
 	}
 }
 

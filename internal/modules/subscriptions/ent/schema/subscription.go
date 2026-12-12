@@ -30,7 +30,7 @@ func (Subscription) Fields() []ent.Field {
 		field.Int("node_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
 		field.Int("term_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
 		field.Bool("muted").Default(false),
-		field.String("token").MaxLen(32),
+		field.String("token").MaxRuneLen(32),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")),
 	}
 }

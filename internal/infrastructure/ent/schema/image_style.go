@@ -28,21 +28,21 @@ func (ImageStyle) Fields() []ent.Field {
 		// name is immutable once created - derivative URLs
 		// (/uploads/styles/{name}/...) and Go call sites reference
 		// styles by it.
-		field.String("name").MaxLen(64).NotEmpty().Unique(),
-		field.String("label").MaxLen(255).NotEmpty(),
-		field.String("description").MaxLen(255).Optional(),
+		field.String("name").MaxRuneLen(64).NotEmpty().Unique(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
+		field.String("description").MaxRuneLen(255).Optional(),
 		field.Int("width").SchemaType(mysqlType("int")),
 		// height=0 means "preserve aspect ratio" (see imagestyle.ImageStyle).
 		field.Int("height").SchemaType(mysqlType("int")).Default(0),
 		// fill | fit | resize - imagestyle.ResizeMode.
-		field.String("mode").MaxLen(20).NotEmpty(),
+		field.String("mode").MaxRuneLen(20).NotEmpty(),
 		// One of imaging.Anchor's 9 values, lowercase/hyphenated (center,
 		// top, top-left, top-right, left, right, bottom-left, bottom,
 		// bottom-right) - see entity.ImageStyleDef's anchor mapping.
-		field.String("anchor").MaxLen(20).Default("center"),
+		field.String("anchor").MaxRuneLen(20).Default("center"),
 		field.Int("quality").SchemaType(mysqlType("int")).Default(85),
 		// webp | jpeg - imagestyle.Format, the derivatives' encoding.
-		field.String("format").MaxLen(8).Default("webp"),
+		field.String("format").MaxRuneLen(8).Default("webp"),
 		// hidpi - its derivatives are made at double size too, for
 		// high-density screens (srcset 2x, imagestyle.ImageStyle.HiDPI).
 		field.Bool("hidpi").Default(false),

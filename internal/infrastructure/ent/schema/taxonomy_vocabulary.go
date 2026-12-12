@@ -28,12 +28,12 @@ func (TaxonomyVocabulary) Annotations() []schema.Annotation {
 func (TaxonomyVocabulary) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("name").SchemaType(mysqlType("varchar(255)")).MaxLen(100),
+		field.String("name").SchemaType(mysqlType("varchar(255)")).MaxRuneLen(100),
 		field.Text("description").Optional(),
 		field.Int("weight").SchemaType(mysqlType("int")).Optional().Annotations(entsql.Default("0")),
-		field.String("slug").MaxLen(255).Unique(),
+		field.String("slug").MaxRuneLen(255).Unique(),
 		// term_path_prefix - entity.TaxonomyVocabulary.TermPathPrefix.
-		field.String("term_path_prefix").MaxLen(255).Default(""),
+		field.String("term_path_prefix").MaxRuneLen(255).Default(""),
 		// public_term_pages - entity.TaxonomyVocabulary.PublicTermPages.
 		field.Bool("public_term_pages").Default(false),
 		field.Int("created_by").SchemaType(mysqlType("int unsigned")).Optional(),

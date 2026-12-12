@@ -33,8 +33,8 @@ func (ViewSortDef) Fields() []ent.Field {
 		field.Int("field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// builtin_field: "created_at" | "views" | "title" - meaningful
 		// only when field_storage_id is nil.
-		field.String("builtin_field").MaxLen(32).Optional(),
-		field.String("direction").MaxLen(4).Default("desc"),
+		field.String("builtin_field").MaxRuneLen(32).Optional(),
+		field.String("direction").MaxRuneLen(4).Default("desc"),
 		// sort_order - position in the list; 0 is the primary sort key.
 		field.Int("sort_order").SchemaType(mysqlType("int")).Default(0),
 		// params - a module's criterion's settings in this View (its
@@ -42,9 +42,9 @@ func (ViewSortDef) Fields() []ent.Field {
 		field.JSON("params", map[string]string{}).Optional(),
 		// exposed_key - the criterion offered to visitors: its value of the
 		// page's "sort" parameter (?sort=<key>); empty - not offered.
-		field.String("exposed_key").MaxLen(64).Default(""),
+		field.String("exposed_key").MaxRuneLen(64).Default(""),
 		// exposed_label - the option's label in the visitors' choice.
-		field.String("exposed_label").MaxLen(255).Default(""),
+		field.String("exposed_label").MaxRuneLen(255).Default(""),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),
 	}

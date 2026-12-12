@@ -31,7 +31,7 @@ func (SearchWord) Fields() []ent.Field {
 		field.Int("nid").SchemaType(mysqlType("int unsigned")),
 		// field_id - the field storage of the word's value; 0 - the title.
 		field.Int("field_id").SchemaType(mysqlType("int unsigned")).Default(0),
-		field.String("word").MaxLen(64),
+		field.String("word").MaxRuneLen(64),
 	}
 }
 

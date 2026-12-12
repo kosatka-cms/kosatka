@@ -28,15 +28,15 @@ func (VideoEmbed) Annotations() []schema.Annotation {
 func (VideoEmbed) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("url_hash").MaxLen(64).NotEmpty(),
+		field.String("url_hash").MaxRuneLen(64).NotEmpty(),
 		field.Text("url").SchemaType(schemakit.MySQLType("text")),
-		field.String("provider").MaxLen(32),
-		field.String("title").MaxLen(512).Default(""),
+		field.String("provider").MaxRuneLen(32),
+		field.String("title").MaxRuneLen(512).Default(""),
 		field.Text("thumbnail_url").SchemaType(schemakit.MySQLType("text")).Default(""),
-		field.String("thumbnail_file").MaxLen(255).Default(""),
+		field.String("thumbnail_file").MaxRuneLen(255).Default(""),
 		field.Int("width").SchemaType(schemakit.MySQLType("int")).Default(0),
 		field.Int("height").SchemaType(schemakit.MySQLType("int")).Default(0),
-		field.String("status").MaxLen(16).Default("ok"),
+		field.String("status").MaxRuneLen(16).Default("ok"),
 		field.Time("fetched_at").SchemaType(schemakit.MySQLType("datetime")),
 	}
 }
@@ -63,7 +63,7 @@ func (VideoEmbedSettings) Annotations() []schema.Annotation {
 func (VideoEmbedSettings) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("providers").MaxLen(255).Default(""),
+		field.String("providers").MaxRuneLen(255).Default(""),
 		field.Bool("click_to_play").Default(true),
 		field.Bool("local_previews").Default(true),
 	}

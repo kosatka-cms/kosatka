@@ -22,8 +22,8 @@ func (BlockedIP) Annotations() []schema.Annotation {
 func (BlockedIP) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int")),
-		field.String("ip").MaxLen(45),
-		field.String("comment").MaxLen(255).Optional().Nillable(),
+		field.String("ip").MaxRuneLen(45),
+		field.String("comment").MaxRuneLen(255).Optional().Nillable(),
 		field.Time("created_at").SchemaType(mysqlType("datetime")).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 	}
 }

@@ -5,6 +5,7 @@ package transfer
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"path/filepath"
 	"reflect"
@@ -373,13 +374,48 @@ func TestTransferAllOrNothing(t *testing.T) {
 		s := newTestSite(t, db)
 		before := s.export()
 		f := fixture(t)
-		// Longer than the column: only the database refuses it.
-		find[ContentType](t, f, KindContentType, "dish").Description = strings.Repeat("long ", 100)
-		if _, err := s.Apply(context.Background(), f, s.opts); err == nil || !strings.Contains(err.Error(), "content type dish") {
+		// What no check foresees: the database refuses the type.
+		refused := errors.New("the disk is full")
+		s.client.ContentTypeDef.Use(func(next generated.Mutator) generated.Mutator {
+			return generated.MutateFunc(func(ctx context.Context, m generated.Mutation) (generated.Value, error) {
+				if name, _ := m.Field("machine_name"); name == "dish" {
+					return nil, refused
+				}
+				return next.Mutate(ctx, m)
+			})
+		})
+		if _, err := s.Apply(context.Background(), f, s.opts); !errors.Is(err, refused) || !strings.Contains(err.Error(), "content type dish") {
 			t.Fatalf("%v, want the content type named", err)
 		}
 		if got := s.export(); !reflect.DeepEqual(got, before) {
 			t.Error("a part of the file was applied")
+		}
+	})
+}
+
+// TestTransferLongTexts - a text's length is in characters, not bytes; one
+// longer than the site takes is told with the thing it is of, and doesn't
+// keep the rest out.
+func TestTransferLongTexts(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		s := newTestSite(t, db)
+		whole, over := strings.Repeat("я", 100), strings.Repeat("я", 101)
+		f := &File{Vocabularies: []Vocabulary{{Name: "tags", Label: "Tags", Path: "tags", Terms: []Term{
+			{Slug: "tags/whole", Name: whole}, {Slug: "tags/over", Name: over}, {Slug: "tags/below", Name: "Below", Parent: "tags/over"},
+		}}}}
+		p, err := s.Apply(context.Background(), f, s.opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c := change(t, p, KindTerm, "tags: tags/over"); c.Applied() || !slices.Equal(c.Problems, []string{"name: 101 characters, at most 100"}) {
+			t.Errorf("a name too long: %+v", c)
+		}
+		if c := change(t, p, KindTerm, "tags: tags/below"); c.Applied() {
+			t.Errorf("a term below one that can't be applied: %+v", c)
+		}
+		got := s.export().Vocabularies
+		if len(got) != 1 || len(got[0].Terms) != 1 || got[0].Terms[0].Name != whole {
+			t.Errorf("the vocabulary is %+v", got)
 		}
 	})
 }

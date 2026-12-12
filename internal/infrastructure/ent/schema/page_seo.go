@@ -25,7 +25,7 @@ func (PageSeo) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
 		field.Int("nid").SchemaType(mysqlType("int unsigned")),
-		field.String("title").MaxLen(200).Optional(),
+		field.String("title").MaxRuneLen(200).Optional(),
 		field.Text("description").SchemaType(mysqlType("text")).Optional(),
 	}
 }
