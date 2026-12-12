@@ -12,7 +12,7 @@ import (
 
 // Most things have a machine name, the same on every site. Those here don't:
 // a View's display is named by its ID (view_12) until it is renamed, a menu's
-// link and a block's placement have no name at all. align finds which of the
+// link, a block's placement and a rule have no name at all. align finds which of the
 // site's each of the file's is and gives it the name that has here, where
 // the file refers to it too.
 
@@ -24,14 +24,16 @@ func (c *comparison) align(f *File, h *File) {
 	c.renamed = alignDisplays(h.ViewDisplays, f.ViewDisplays)
 	f.renameDisplays(c.renamed)
 	alignViews(h, f)
+	renamedLinks := map[string]string{}
 	for i := range f.Menus {
 		for j := range h.Menus {
 			if h.Menus[j].Name == f.Menus[i].Name {
-				alignLinks(&h.Menus[j], &f.Menus[i])
+				f.Menus[i].renaming(renamedLinks, func() { alignLinks(&h.Menus[j], &f.Menus[i]) })
 			}
 		}
 	}
 	alignPlacements(h.BlockPlacements, f.BlockPlacements)
+	f.alignRules(h, renamedLinks)
 }
 
 // alignDisplays - the names here of the file's displays that are named

@@ -46,6 +46,10 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 		if v.MaxFileSize < 0 {
 			p.add("max_file_size: not negative")
 		}
+	case *Role:
+		return p.list, c.checkRole(ctx, p, v, isNew)
+	case *ProfileField:
+		c.checkProfileField(p, v, isNew)
 	case *Vocabulary:
 		if isNew && !handle.MatchString(v.Name) {
 			p.add("the name: lowercase Latin letters, digits, _ and -")
@@ -76,6 +80,16 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 		if v.View != "" {
 			c.checkDisplay(p, v.View, "")
 		}
+	case *SEOTemplate:
+		c.checkSEOTemplate(p, v)
+	case *SEORule:
+		c.checkSEORule(p, v)
+	case *BreadcrumbRule:
+		c.checkBreadcrumb(p, v)
+	case *SearchType:
+		c.checkSearchType(p, v)
+	case *Search:
+		c.checkSearch(p, v)
 	}
 	return p.list, nil
 }
@@ -357,6 +371,14 @@ func (c *comparison) checkSettings(p *problemList, table []fieldSetting, t entit
 	}
 }
 
+// isFieldSet - the type named name is a field set once the file is applied.
+func (c *comparison) isFieldSet(name string) bool {
+	if c.brought(KindContentType, name) {
+		return c.in[entryKey{KindContentType, name}].value.(*ContentType).FieldSet
+	}
+	return c.here.types[name].Embedded
+}
+
 // checkReference checks the names a setting's value v has.
 func (c *comparison) checkReference(p *problemList, key string, ref reference, v any) {
 	switch ref {
@@ -372,17 +394,13 @@ func (c *comparison) checkReference(p *problemList, key string, ref reference, v
 		}
 	case roleReference:
 		for _, name := range v.([]string) {
-			if _, ok := c.here.roles[name]; !ok {
-				p.add("%s: no role %q", key, name)
+			if !c.available(KindRole, name) {
+				p.add("%s: %s", key, c.noRole(name))
 			}
 		}
 	case fieldSetReference:
 		for _, name := range v.([]string) {
-			set := c.here.types[name].Embedded
-			if e, ok := c.in[entryKey{KindContentType, name}]; ok && c.brought(KindContentType, name) {
-				set = e.value.(*ContentType).FieldSet
-			}
-			if !set {
+			if !c.isFieldSet(name) {
 				p.add("no field set %q", name)
 			}
 		}

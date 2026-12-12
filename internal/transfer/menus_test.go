@@ -102,3 +102,21 @@ func TestMenuLinks(t *testing.T) {
 		t.Errorf("%q, want %q", kept, want)
 	}
 }
+
+// TestDropLostLinks - a rule follows its link when one of the same title is
+// taken out before it, and goes with a link taken out.
+func TestDropLostLinks(t *testing.T) {
+	f := &File{Menus: []Menu{{Name: "main", Links: []MenuLink{{Title: "News", lost: true}, {Title: "News", URL: "/news"}}}}}
+	f.nameThings()
+	f.Breadcrumbs = []BreadcrumbRule{
+		{RuleContent: RuleContent{ContentType: "article"}, Link: "main: News (2)"},
+		{RuleContent: RuleContent{ContentType: "page"}, Link: "main: News"},
+	}
+	f.dropLostLinks()
+	if len(f.Breadcrumbs) != 1 || f.Breadcrumbs[0].Link != "main: News" || f.Breadcrumbs[0].ContentType != "article" {
+		t.Errorf("%+v", f.Breadcrumbs)
+	}
+	if len(f.LeftOut) != 1 || f.LeftOut[0].Section != SectionBreadcrumbs {
+		t.Errorf("left out %+v", f.LeftOut)
+	}
+}

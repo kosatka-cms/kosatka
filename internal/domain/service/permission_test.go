@@ -131,6 +131,13 @@ func TestPermissionServiceCatalogAndSave(t *testing.T) {
 	if got := strings.Join(labels, ","); !strings.HasPrefix(got, "General,Articles,Posts,") || !strings.Contains(got, "Form") || !strings.Contains(got, "Poll") {
 		t.Fatalf("groups = %s", got)
 	}
+	var ofType []string
+	for _, p := range catalog[1].Permissions {
+		ofType = append(ofType, p.Key)
+	}
+	if !slices.Equal(ofType, NodeTypePermissions("article")) {
+		t.Errorf("the catalog has %q for a type, NodeTypePermissions %q", ofType, NodeTypePermissions("article"))
+	}
 
 	if err := s.SaveGrants(ctx, 2, map[string]bool{PermEditAny("article"): true}); err != nil {
 		t.Fatal(err)

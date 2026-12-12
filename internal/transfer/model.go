@@ -41,22 +41,29 @@ const (
 // The file's sections, in the order they are applied: what a setting
 // refers to comes before it.
 const (
-	SectionDateFormats  = "date_formats"
-	SectionImageStyles  = "image_styles"
-	SectionTextFormats  = "text_formats"
-	SectionVocabularies = "vocabularies"
-	SectionContentTypes = "content_types"
-	SectionViews        = "views"
-	SectionMenus        = "menus"
-	SectionBlocks       = "blocks"
-	SectionFrontPage    = "front_page"
+	SectionDateFormats = "date_formats"
+	SectionImageStyles = "image_styles"
+	SectionTextFormats = "text_formats"
+	// SectionRoles - applied only when it is named (Options.Sections).
+	SectionRoles         = "roles"
+	SectionProfileFields = "profile_fields"
+	SectionVocabularies  = "vocabularies"
+	SectionContentTypes  = "content_types"
+	SectionViews         = "views"
+	SectionMenus         = "menus"
+	SectionBlocks        = "blocks"
+	SectionFrontPage     = "front_page"
+	SectionSEO           = "seo"
+	SectionBreadcrumbs   = "breadcrumbs"
+	SectionSearch        = "search"
 )
 
 // Sections - every section, in their order.
 func Sections() []string {
 	return []string{
-		SectionDateFormats, SectionImageStyles, SectionTextFormats, SectionVocabularies, SectionContentTypes,
-		SectionViews, SectionMenus, SectionBlocks, SectionFrontPage,
+		SectionDateFormats, SectionImageStyles, SectionTextFormats, SectionRoles, SectionProfileFields,
+		SectionVocabularies, SectionContentTypes, SectionViews, SectionMenus, SectionBlocks, SectionFrontPage,
+		SectionSEO, SectionBreadcrumbs, SectionSearch,
 	}
 }
 
@@ -73,9 +80,14 @@ type File struct {
 	// LeftOut - what of these settings the file couldn't take.
 	LeftOut []LeftOut `yaml:"left_out,omitempty"`
 
-	DateFormats     []DateFormat     `yaml:"date_formats,omitempty"`
-	ImageStyles     []ImageStyle     `yaml:"image_styles,omitempty"`
-	TextFormats     []TextFormat     `yaml:"text_formats,omitempty"`
+	DateFormats []DateFormat `yaml:"date_formats,omitempty"`
+	ImageStyles []ImageStyle `yaml:"image_styles,omitempty"`
+	TextFormats []TextFormat `yaml:"text_formats,omitempty"`
+	// Permissions - every permission there is on the site, granted to a
+	// role or not: what the roles are told among (Role).
+	Permissions     []string         `yaml:"permissions,omitempty"`
+	Roles           []Role           `yaml:"roles,omitempty"`
+	ProfileFields   []ProfileField   `yaml:"profile_fields,omitempty"`
 	Vocabularies    []Vocabulary     `yaml:"vocabularies,omitempty"`
 	Fields          []Field          `yaml:"fields,omitempty"`
 	ContentTypes    []ContentType    `yaml:"content_types,omitempty"`
@@ -85,6 +97,11 @@ type File struct {
 	Blocks          []Block          `yaml:"blocks,omitempty"`
 	BlockPlacements []BlockPlacement `yaml:"block_placements,omitempty"`
 	FrontPage       *FrontPage       `yaml:"front_page,omitempty"`
+	SEOTemplates    []SEOTemplate    `yaml:"seo_templates,omitempty"`
+	SEORules        []SEORule        `yaml:"seo_rules,omitempty"`
+	Breadcrumbs     []BreadcrumbRule `yaml:"breadcrumbs,omitempty"`
+	SearchTypes     []SearchType     `yaml:"search_types,omitempty"`
+	Search          *Search          `yaml:"search,omitempty"`
 }
 
 // LeftOut - a setting the file doesn't have: of which section, of what (a
@@ -297,6 +314,10 @@ func (f *File) normalize() {
 		t := &f.TextFormats[i]
 		trim(&t.Name, &t.Label, &t.AllowedTags, &t.Plugins, &t.Toolbar)
 	}
+	f.normalizeRoles()
+	for i := range f.ProfileFields {
+		trim(&f.ProfileFields[i].Name, &f.ProfileFields[i].Label)
+	}
 	for i := range f.Vocabularies {
 		v := &f.Vocabularies[i]
 		trim(&v.Name, &v.Label, &v.Description)
@@ -345,16 +366,37 @@ func (f *File) normalize() {
 		slices.Sort(p.ContentTypes)
 		slices.Sort(p.Roles)
 	}
+	for i := range f.SEOTemplates {
+		f.SEOTemplates[i].normalize()
+	}
+	for _, r := range append(f.seoRules(), f.breadcrumbRules()...) {
+		r.normalize()
+	}
+	for i := range f.SEORules {
+		trim(&f.SEORules[i].Title, &f.SEORules[i].Description)
+	}
+	for i := range f.Breadcrumbs {
+		trim(&f.Breadcrumbs[i].Link)
+	}
+	for i := range f.SearchTypes {
+		t := &f.SearchTypes[i]
+		trim(&t.ContentType, &t.Label)
+	}
+	if f.Search != nil {
+		trim(&f.Search.PlaceholderImage, &f.Search.CategoriesMenu)
+	}
 	f.nameThings()
 }
 
-// nameThings names the menus' links and the blocks' placements: they have
-// no names of their own.
+// nameThings names the menus' links, the blocks' placements and the rules:
+// they have no names of their own.
 func (f *File) nameThings() {
 	for i := range f.Menus {
 		f.Menus[i].nameLinks()
 	}
 	namePlacements(f.BlockPlacements)
+	nameRules(f.seoRules())
+	nameRules(f.breadcrumbRules())
 }
 
 // trim - the texts without the spaces around them.

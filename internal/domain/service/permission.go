@@ -64,6 +64,12 @@ func PermEditAny(nodeType string) string { return fmt.Sprintf("edit any %s conte
 // PermDeleteAny - the permission to delete any node of the type.
 func PermDeleteAny(nodeType string) string { return fmt.Sprintf("delete any %s content", nodeType) }
 
+// NodeTypePermissions - the permissions of a node type, those Catalog has
+// for it.
+func NodeTypePermissions(nodeType string) []string {
+	return []string{PermCreate(nodeType), PermEditOwn(nodeType), PermEditAny(nodeType), PermDeleteAny(nodeType)}
+}
+
 // PermUseTextFormat - choosing a text format when saving a field value.
 func PermUseTextFormat(machineName string) string { return permTextFormatPrefix + machineName }
 

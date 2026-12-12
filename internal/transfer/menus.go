@@ -103,6 +103,20 @@ func (m *Menu) nameLinks() {
 	name(m.Links, "")
 }
 
+// renaming notes in names the keys the menu's links have before change by
+// those they have after it.
+func (m *Menu) renaming(names map[string]string, change func()) {
+	links := m.allLinks()
+	before := make([]string, len(links))
+	for i, l := range links {
+		before[i] = l.key
+	}
+	change()
+	for i, l := range links {
+		names[before[i]] = l.key
+	}
+}
+
 // alignLinks gives the links of the file's menu the keys of the same links
 // of the site's: a link keeps its place or its target, whichever stays -
 // under the same parent one leading there, else titled so; else one titled
@@ -232,6 +246,27 @@ func withoutLost(links []MenuLink) []MenuLink {
 		}
 	}
 	return out
+}
+
+// dropLostLinks takes the links whose target is gone out of the file, with
+// the breadcrumb rules that lead to them.
+func (f *File) dropLostLinks() {
+	names := map[string]string{}
+	for i := range f.Menus {
+		m := &f.Menus[i]
+		m.Links = withoutLost(m.Links)
+		m.renaming(names, m.nameLinks)
+	}
+	f.Breadcrumbs = slices.DeleteFunc(f.Breadcrumbs, func(r BreadcrumbRule) bool {
+		_, ok := names[r.Link]
+		if !ok {
+			f.LeftOut = append(f.LeftOut, LeftOut{Section: SectionBreadcrumbs, Name: r.key, Setting: "the rule: its menu link isn't in the file"})
+		}
+		return !ok
+	})
+	for i := range f.Breadcrumbs {
+		f.Breadcrumbs[i].Link = names[f.Breadcrumbs[i].Link]
+	}
 }
 
 // contentAddresses - the addresses of the content items with ids.

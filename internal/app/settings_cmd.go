@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -36,6 +37,7 @@ const settingsUsage = `usage:
                    nothing is deleted. The settings as they were are first
                    saved beside the file
         -only      the sections of the file to take; default: all it has
+                   but roles - who may do what is taken only when named
         -user      the account new things are created as; default: the first
                    administrator
   The exit code is 1 when something of the file can't be applied.
@@ -193,8 +195,15 @@ func (s *settingsSite) apply(ctx context.Context, f *transfer.File, opts transfe
 	if err != nil {
 		return err
 	}
-	saved := strings.TrimSuffix(file, filepath.Ext(file)) + ".before-" + time.Now().Format("20060102-150405") + ".yaml"
-	if err := writeSettings(before, saved); err != nil {
+	name := strings.TrimSuffix(file, filepath.Ext(file)) + ".before-" + time.Now().Format("20060102-150405")
+	saved := name + ".yaml"
+	err = writeSettings(before, saved)
+	// Applied twice within a second: the rest, then the roles.
+	for n := 2; errors.Is(err, fs.ErrExist); n++ {
+		saved = fmt.Sprintf("%s-%d.yaml", name, n)
+		err = writeSettings(before, saved)
+	}
+	if err != nil {
 		return fmt.Errorf("saving the settings as they are, nothing is changed: %w", err)
 	}
 	_, _ = fmt.Fprintf(out, "The settings as they were: %s\n", saved)
@@ -246,7 +255,13 @@ func printPlan(out io.Writer, p *transfer.Plan) {
 	if len(p.MissingThemes) > 0 {
 		_, _ = fmt.Fprintf(out, "Themes not here, their blocks' places are passed over: %s\n", strings.Join(p.MissingThemes, ", "))
 	}
+	if len(p.MissingPermissions) > 0 {
+		_, _ = fmt.Fprintf(out, "Permissions not here, of a module that isn't on or a content type that isn't here, are passed over: %s\n", strings.Join(p.MissingPermissions, "; "))
+	}
 	printLeftOut(out, p.LeftOut)
+	if p.RolesLeft {
+		_, _ = fmt.Fprintf(out, "The file has roles and their permissions: they are compared and applied only with -only %s\n", transfer.SectionRoles)
+	}
 	added := p.Count(func(c transfer.Change) bool { return c.Applied() && c.Status == transfer.Added })
 	only := p.Count(func(c transfer.Change) bool { return c.Status == transfer.OnlyHere })
 	_, _ = fmt.Fprintf(out, "+ to add: %d, ~ to change: %d, ! can't be applied: %d, = only on this site, stays: %d\n",

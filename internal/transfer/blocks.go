@@ -398,8 +398,8 @@ func (c *comparison) placementWarnings(was, v *BlockPlacement) []string {
 		}
 	}
 	for _, r := range v.Roles {
-		if _, ok := c.here.roles[r]; !ok && r != entity.RoleAnonymous {
-			out = append(out, fmt.Sprintf("no role %q here: nobody sees it by that", r))
+		if r != entity.RoleAnonymous && !c.available(KindRole, r) {
+			out = append(out, c.noRole(r)+": nobody sees it by that")
 		}
 	}
 	if was != nil && !slices.Equal(was.Roles, v.Roles) {

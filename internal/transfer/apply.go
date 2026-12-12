@@ -70,6 +70,8 @@ func (w *writer) write(ctx context.Context) error {
 		kind Kind
 		save func(ctx context.Context, e entry) error
 	}{
+		{KindRole, w.createRole},
+		{KindProfileField, w.saveProfileField},
 		{KindDateFormat, w.saveDateFormat},
 		{KindImageStyle, w.saveImageStyle},
 		{KindTextFormat, w.saveTextFormat},
@@ -81,6 +83,7 @@ func (w *writer) write(ctx context.Context) error {
 		{KindTypeField, w.createTypeField},
 		{KindTypeField, w.saveTypeField},
 		{KindContentType, w.saveContentType},
+		{KindRole, w.saveRole},
 		{KindView, w.saveView},
 		{KindDisplay, w.saveDisplay},
 		{KindMenu, w.saveMenu},
@@ -88,6 +91,11 @@ func (w *writer) write(ctx context.Context) error {
 		{KindBlock, w.saveBlock},
 		{KindPlacement, w.savePlacement},
 		{KindFrontPage, w.saveFrontPage},
+		{KindSEOTemplate, w.saveSEOTemplate},
+		{KindSEORule, w.saveSEORule},
+		{KindBreadcrumb, w.saveBreadcrumb},
+		{KindSearchType, w.saveSearchType},
+		{KindSearch, w.saveSearch},
 	}
 	for _, step := range steps {
 		for _, e := range w.entries {

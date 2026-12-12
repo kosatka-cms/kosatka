@@ -14,6 +14,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockdef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockplacementdef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/breadcrumbruledef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
@@ -21,9 +22,15 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menudef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menulinkdef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/role"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchsettings"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchtype"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/seorule"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/seotemplate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/textformatdef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
 	viewdef "github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/view"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewdisplaydef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfielddef"
@@ -109,6 +116,17 @@ func TestColumnsKnown(t *testing.T) {
 			"menu_start_level": "menu_start", "menu_levels_to_show": "menu_depth", "visibility_scope": "scope", "visibility_content_type": "content_types",
 			"visibility_pages": "pages", "visibility_pages_mode": "pages_mode", "visibility_roles": "roles",
 		}, map[string]string{"placement_type": "by what it places"}},
+		{role.Columns, Role{}, map[string]string{"description": "label"}, nil},
+		{userfield.Columns, ProfileField{}, map[string]string{"machine_name": "name"}, nil},
+		{seotemplate.Columns, SEOTemplate{}, map[string]string{
+			"scope": "pages", "title_template": "title", "description_template": "description", "image_template": "image",
+		}, nil},
+		{seorule.Columns, SEORule{}, map[string]string{
+			"field_storage_id": "field", "term_ids": "terms", "title_template": "title", "description_template": "description",
+		}, nil},
+		{breadcrumbruledef.Columns, BreadcrumbRule{}, map[string]string{"field_storage_id": "field", "term_ids": "terms", "menu_link_id": "link"}, nil},
+		{searchtype.Columns, SearchType{}, map[string]string{"node_type": "content_type", "result_limit": "limit", "badge_vocabulary_id": "badge_vocabulary"}, nil},
+		{searchsettings.Columns, Search{}, nil, nil},
 	} {
 		typ := reflect.TypeOf(table.in)
 		keys := map[string]bool{}

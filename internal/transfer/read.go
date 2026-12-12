@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/buildinfo"
+	"github.com/kosatka-cms/kosatka/internal/domain/accounts"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
@@ -28,18 +29,24 @@ type Site struct {
 	imageStyles  service.ImageStyleService
 	dateFormats  *service.DateFormatService
 	taxonomy     service.TaxonomyService
+	permissions  *service.PermissionService
 	roles        entity.RoleRepository
+	profile      *accounts.UserFieldService
 	views        views.Service
 	menus        service.MenuService
 	blocks       service.BlockService
+	seo          *service.SEOService
+	breadcrumbs  *service.BreadcrumbService
+	search       *service.SearchService
 	siteInfo     *database.SiteInformationRepository
 	nodes        *database.NodeRepository
 	users        entity.UserRepository
-	// viewRows, placements - the repositories, for what the services don't
-	// do.
-	viewRows   entity.ViewRepository
-	placements entity.BlockRepository
-	client     *generated.Client
+	// viewRows, placements, searchConfig - the repositories, for what the
+	// services don't do.
+	viewRows     entity.ViewRepository
+	placements   entity.BlockRepository
+	searchConfig entity.SearchConfigRepository
+	client       *generated.Client
 }
 
 // New - the site on its database: db and the ent client over it. Its
@@ -49,6 +56,7 @@ func New(db *sql.DB, client *generated.Client, logger *slog.Logger) *Site {
 	uow := database.NewUnitOfWork(client)
 	viewRows, placements := database.NewViewRepository(client), database.NewBlockRepository(client)
 	nodes, fields := database.NewNodeRepository(client), database.NewContentTypeRepository(client)
+	profileFields, searchConfig, seo := database.NewUserFieldRepository(db), database.NewSearchConfigRepository(db), database.NewSEORepository(db)
 	s := &Site{
 		uow:          uow,
 		contentTypes: service.NewContentTypeService(fields, nodes, uow, logger),
@@ -57,15 +65,22 @@ func New(db *sql.DB, client *generated.Client, logger *slog.Logger) *Site {
 		dateFormats:  service.NewDateFormatService(database.NewDateFormatRepository(db), logger),
 		taxonomy:     service.NewTaxonomyService(database.NewTaxonomyRepository(client), logger),
 		roles:        database.NewRoleRepository(client.Role),
+		profile:      accounts.NewUserFieldService(profileFields),
 		menus:        service.NewMenuService(database.NewMenuRepository(client), nodes, database.NewTaxonomyRepository(client), viewRows, uow, logger),
 		blocks:       service.NewBlockService(placements, uow, logger),
 		siteInfo:     database.NewSiteInformationRepository(db),
 		nodes:        nodes,
-		users:        database.NewUserRepository(client.User, database.NewUserFieldRepository(db)),
+		users:        database.NewUserRepository(client.User, profileFields),
 		viewRows:     viewRows,
 		placements:   placements,
+		searchConfig: searchConfig,
 		client:       client,
 	}
+	s.permissions = service.NewPermissionService(s.roles, fields, s.textFormats, logger)
+	// Of these three only the settings are used here, no page is made.
+	s.seo = service.NewSEOService(seo, seo, s.taxonomy, nil, logger)
+	s.breadcrumbs = service.NewBreadcrumbService(nil, database.NewBreadcrumbRuleRepository(client), nil, s.taxonomy, fields, logger)
+	s.search = service.NewSearchService(nil, searchConfig, nil, logger)
 	s.views = views.NewService(viewRows, viewquery.New(client), fields, uow, s.addressOwner, logger)
 	return s
 }
@@ -93,9 +108,7 @@ func (s *Site) Read(ctx context.Context, opts ReadOptions) (*File, error) {
 		}
 	}
 	f := h.file
-	for i := range f.Menus {
-		f.Menus[i].Links = withoutLost(f.Menus[i].Links)
-	}
+	f.dropLostLinks()
 	f.keepSections(opts.Sections)
 	for i := range f.Vocabularies {
 		if !opts.AllTerms && !slices.Contains(opts.Terms, f.Vocabularies[i].Name) {
@@ -137,6 +150,12 @@ func (f *File) keepSections(names []string) {
 	if drop(SectionTextFormats) {
 		f.TextFormats = nil
 	}
+	if drop(SectionRoles) {
+		f.Roles, f.Permissions = nil, nil
+	}
+	if drop(SectionProfileFields) {
+		f.ProfileFields = nil
+	}
 	if drop(SectionVocabularies) {
 		f.Vocabularies = nil
 	}
@@ -155,6 +174,15 @@ func (f *File) keepSections(names []string) {
 	if drop(SectionFrontPage) {
 		f.FrontPage = nil
 	}
+	if drop(SectionSEO) {
+		f.SEOTemplates, f.SEORules = nil, nil
+	}
+	if drop(SectionBreadcrumbs) {
+		f.Breadcrumbs = nil
+	}
+	if drop(SectionSearch) {
+		f.SearchTypes, f.Search = nil, nil
+	}
 	f.LeftOut = slices.DeleteFunc(slices.Clone(f.LeftOut), func(l LeftOut) bool { return drop(l.Section) })
 	if len(f.LeftOut) == 0 {
 		f.LeftOut = nil
@@ -172,11 +200,12 @@ type snapshot struct {
 	textFormats  map[string]entity.TextFormatDef
 	vocabularies map[string]entity.TaxonomyVocabulary
 	// terms, typeFields - by termName, typeFieldName.
-	terms      map[string]entity.TaxonomyTerm
-	types      map[string]entity.ContentTypeDef
-	storages   map[string]entity.FieldStorageDef
-	typeFields map[string]entity.FieldInstanceDef
-	roles      map[string]int
+	terms         map[string]entity.TaxonomyTerm
+	types         map[string]entity.ContentTypeDef
+	storages      map[string]entity.FieldStorageDef
+	typeFields    map[string]entity.FieldInstanceDef
+	roles         map[string]entity.Role
+	profileFields map[string]entity.UserFieldDef
 	// views - the Default displays by their View's name, displays - the
 	// others.
 	views    map[string]entity.ViewDisplayDef
@@ -186,6 +215,10 @@ type snapshot struct {
 	links      map[string]entity.MenuLinkDef
 	blocks     map[string]entity.BlockDef
 	placements map[string]entity.BlockPlacementDef
+	// seoRules, breadcrumbs - by RuleContent.key.
+	seoRules    map[string]entity.SEORuleDef
+	breadcrumbs map[string]entity.BreadcrumbRuleDef
+	searchTypes map[string]entity.SearchTypeDef
 	// theme - the key of the site's theme.
 	theme string
 	// storageNames, termRefs - the fields and terms by ID.
@@ -196,22 +229,26 @@ type snapshot struct {
 // snapshot reads the site.
 func (s *Site) snapshot(ctx context.Context) (*snapshot, error) {
 	h := &snapshot{
-		file:         &File{Format: Format, Version: Version, Engine: buildinfo.Get().Version, Sections: Sections()},
-		dateFormats:  map[string]entity.DateFormat{},
-		imageStyles:  map[string]entity.ImageStyleDef{},
-		textFormats:  map[string]entity.TextFormatDef{},
-		vocabularies: map[string]entity.TaxonomyVocabulary{},
-		terms:        map[string]entity.TaxonomyTerm{},
-		types:        map[string]entity.ContentTypeDef{},
-		storages:     map[string]entity.FieldStorageDef{},
-		typeFields:   map[string]entity.FieldInstanceDef{},
-		roles:        map[string]int{},
-		views:        map[string]entity.ViewDisplayDef{},
-		displays:     map[string]entity.ViewDisplayDef{},
-		menus:        map[string]entity.MenuDef{},
-		links:        map[string]entity.MenuLinkDef{},
-		blocks:       map[string]entity.BlockDef{},
-		placements:   map[string]entity.BlockPlacementDef{},
+		file:          &File{Format: Format, Version: Version, Engine: buildinfo.Get().Version, Sections: Sections()},
+		dateFormats:   map[string]entity.DateFormat{},
+		imageStyles:   map[string]entity.ImageStyleDef{},
+		textFormats:   map[string]entity.TextFormatDef{},
+		vocabularies:  map[string]entity.TaxonomyVocabulary{},
+		terms:         map[string]entity.TaxonomyTerm{},
+		types:         map[string]entity.ContentTypeDef{},
+		storages:      map[string]entity.FieldStorageDef{},
+		typeFields:    map[string]entity.FieldInstanceDef{},
+		roles:         map[string]entity.Role{},
+		profileFields: map[string]entity.UserFieldDef{},
+		views:         map[string]entity.ViewDisplayDef{},
+		displays:      map[string]entity.ViewDisplayDef{},
+		menus:         map[string]entity.MenuDef{},
+		links:         map[string]entity.MenuLinkDef{},
+		blocks:        map[string]entity.BlockDef{},
+		placements:    map[string]entity.BlockPlacementDef{},
+		seoRules:      map[string]entity.SEORuleDef{},
+		breadcrumbs:   map[string]entity.BreadcrumbRuleDef{},
+		searchTypes:   map[string]entity.SearchTypeDef{},
 	}
 	for _, m := range entity.Modules {
 		if service.ModuleEnabled(m.Name) {
@@ -220,8 +257,8 @@ func (s *Site) snapshot(ctx context.Context) (*snapshot, error) {
 	}
 	slices.Sort(h.file.Modules)
 	for _, read := range []func(context.Context, *snapshot) error{
-		s.readDateFormats, s.readImageStyles, s.readTextFormats, s.readVocabularies, s.readRoles, s.readContentTypes,
-		s.readViews, s.readMenus, s.readBlocks, s.readFrontPage,
+		s.readDateFormats, s.readImageStyles, s.readTextFormats, s.readRoles, s.readProfileFields, s.readVocabularies, s.readContentTypes,
+		s.readViews, s.readMenus, s.readBlocks, s.readFrontPage, s.readSEOTemplates, s.readSEORules, s.readBreadcrumbs, s.readSearch,
 	} {
 		if err := read(ctx, h); err != nil {
 			return nil, err
@@ -344,17 +381,6 @@ func parentsFirst(terms []Term) ([]Term, bool) {
 		}
 	}
 	return out, true
-}
-
-func (s *Site) readRoles(ctx context.Context, h *snapshot) error {
-	list, err := s.roles.List(ctx)
-	if err != nil {
-		return err
-	}
-	for _, r := range *list {
-		h.roles[r.Name] = r.ID
-	}
-	return nil
 }
 
 func (s *Site) readContentTypes(ctx context.Context, h *snapshot) error {

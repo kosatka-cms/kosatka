@@ -2,7 +2,7 @@
 # of a made-up cooking club has them.
 format: kosatka-settings
 version: 1
-sections: [date_formats, image_styles, text_formats, vocabularies, content_types, views, menus, blocks, front_page]
+sections: [date_formats, image_styles, text_formats, roles, profile_fields, vocabularies, content_types, views, menus, blocks, front_page, seo, breadcrumbs, search]
 modules: [ratings]
 date_formats:
   - {name: club_day, label: Club day, pattern: "j F"}
@@ -24,6 +24,16 @@ text_formats:
     max_file_size: 1048576
     filters: [embed_codes]
   - {name: recipe_old, label: Old recipes, allowed_tags: p}
+permissions: [access administration pages, create dish content, edit own dish content, edit any dish content, delete any dish content, moderate content, use_text_format_recipe_html]
+roles:
+  - {name: admin, label: Administrator, full_access: true}
+  - name: moderator
+    label: Moderators
+    permissions: [create dish content, edit own dish content, moderate content, use_text_format_recipe_html]
+  - {name: club_head, label: Head of the club, full_access: true}
+profile_fields:
+  - {name: club_since, label: In the club since, max_len: 40, required: true, weight: 5}
+  - {name: club_motto, label: Motto, max_len: 255}
 vocabularies:
   - name: cuisines
     label: Cuisines
@@ -126,6 +136,7 @@ content_types:
       - {field: club_link, label: Links, sort_order: 15, formatter: club_player, layout: first}
       - {field: club_cook, label: Cook, sort_order: 16}
       - {field: club_steps, label: Steps, sort_order: 17}
+  - {name: club_talk, label: Talk, enabled: true, publishing: published, comments: open}
 views:
   - name: dishes
     label: Dishes
@@ -254,3 +265,34 @@ block_placements:
   - {theme: fixture, region: header_nav, menu: club, menu_start: 1, menu_depth: 2, scope: all}
   - {theme: fixture, region: sidebar, weight: 3, plugin: tag_cloud, settings: {vocabulary: cuisines, count: "20"}, scope: homepage}
 front_page: {view: new_dishes}
+seo_templates:
+  - {pages: content, title: "[node:title] - the club", schema_type: Article}
+  - pages: content
+    content_type: dish
+    title: "[node:title]{ ([node:field:club_cuisine])}"
+    description: "[node:field:club_text|node:summary]"
+    image: "[node:field:club_photo]"
+    schema_type: Product
+    schema_props: {offers.price: "[node:field:club_price]", offers.priceCurrency: EUR}
+  - {pages: terms, title: "[term:title] - the club"}
+  - {pages: terms, vocabulary: cuisines, title: "Dishes: [term:name]", description: "[term:description]"}
+seo_rules:
+  - {content_type: dish, field: club_cuisine, terms: [{vocabulary: cuisines, slug: kitchen/italy}, {vocabulary: cuisines, slug: kitchen/europe}], title: "[node:title], Italian", description: Of the South, weight: 3}
+  - {content_type: dish, title: "[node:title], a dish", weight: 10}
+breadcrumbs:
+  - {content_type: dish, field: club_cuisine, terms: [{vocabulary: cuisines, slug: kitchen/sicily}], link: "club: Dishes / Sicily", weight: 4}
+  - {content_type: dish, link: "club: Dishes", weight: 8}
+search_types:
+  - content_type: dish
+    enabled: true
+    weight: 10
+    limit: 7
+    label: A dish
+    match_fields: [club_story, club_text]
+    title_field: club_text
+    subtitle_field: club_story
+    image_field: club_photo
+    image_style: dish_card
+    badge_vocabulary: cuisines
+  - {content_type: club_talk, limit: 3, all_fields: true, weight: 20}
+search: {placeholder_image: /static/dish.png, categories_menu: club}

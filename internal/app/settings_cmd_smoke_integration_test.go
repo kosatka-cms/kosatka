@@ -57,6 +57,12 @@ func TestSettingsCommands(t *testing.T) {
 			}
 		}
 
+		// A role the bare site hasn't.
+		if err := database.ClientFor(demo.DB).Role.Create().SetName("editor").SetDescription("Editors").
+			SetPermissions(map[string]any{"create article content": true, "publish content": true}).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+
 		dir := t.TempDir()
 		file := filepath.Join(dir, "site.yaml")
 		has(t, run(t, demo, 0, "export", "-terms", "all", file), "settings: "+file, "content_types")
@@ -75,14 +81,20 @@ func TestSettingsCommands(t *testing.T) {
 		if again := run(t, bare, 0, "import", file); again != out {
 			t.Errorf("comparing changed the site:\n%s", again)
 		}
-		has(t, run(t, bare, 0, "import", "-apply", file), "The settings as they were: ", "Applied: ", "Restart the site")
-		has(t, run(t, bare, 0, "import", file), "to add: 0, ~ to change: 0, ! can't be applied: 0", "Nothing to apply.")
+		applied := run(t, bare, 0, "import", "-apply", file)
+		has(t, applied, "Applied: ", "Restart the site")
+		_, saved, _ := strings.Cut(applied, "The settings as they were: ")
+		saved, _, _ = strings.Cut(saved, "\n")
+		has(t, run(t, bare, 0, "import", file), "to add: 0, ~ to change: 0, ! can't be applied: 0", "Nothing to apply.", "only with -only roles")
+		// The roles are taken only when named.
+		has(t, run(t, bare, 0, "import", "-apply", "-only", "roles", file), "+ role editor (Editors)", "Applied: 1")
+		has(t, run(t, bare, 0, "import", "-only", "roles", file), "Nothing to apply.")
 
-		saved, err := filepath.Glob(filepath.Join(dir, "site.before-*.yaml"))
-		if err != nil || len(saved) != 1 {
-			t.Fatalf("the settings as they were: %v, %v", saved, err)
+		// Each time what the site was is saved, beside the file.
+		if all, err := filepath.Glob(filepath.Join(dir, "site.before-*.yaml")); err != nil || len(all) != 2 {
+			t.Errorf("the settings as they were: %v, %v", all, err)
 		}
-		has(t, run(t, bare, 0, "import", "-only", "vocabularies", saved[0]), "= vocabulary ")
+		has(t, run(t, bare, 0, "import", "-only", "vocabularies", saved), "= vocabulary ")
 
 		// The two sites write the same file.
 		again := filepath.Join(dir, "again.yaml")

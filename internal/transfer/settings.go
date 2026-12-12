@@ -392,7 +392,7 @@ func (h *snapshot) named(ref reference, v any) (any, bool) {
 		})
 	case roleReference:
 		return namesByID(v, func(id int) (string, bool) {
-			return nameByID(h.roles, id, func(x int) int { return x })
+			return nameByID(h.roles, id, func(x entity.Role) int { return x.ID })
 		})
 	case typeReference:
 		// Comma-separated names in the config.
@@ -425,8 +425,8 @@ func (h *snapshot) identified(ref reference, v any) (any, error) {
 		})
 	case roleReference:
 		return idsByName(v.([]string), "role", func(name string) (int, bool) {
-			id, ok := h.roles[name]
-			return id, ok
+			r, ok := h.roles[name]
+			return r.ID, ok
 		})
 	case typeReference:
 		return strings.Join(v.([]string), ","), nil
