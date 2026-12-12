@@ -132,6 +132,7 @@ var adminMenu = []AdminMenuSection{
 		{Label: i18n.N("Site information"), Path: "/admin/config/system/site-information", Group: AdminGroupSite, Keywords: i18n.N("site name, slogan, site address, URL, e-mail, language, time zone, front page, 404 page, 403 page, logo, icon, favicon, organization")},
 		{Label: i18n.N("Date formats"), Path: "/admin/config/date-formats", Group: AdminGroupSite, Keywords: i18n.N("dates, time, format")},
 		{Label: i18n.N("Interface translations"), Path: "/admin/config/translations", Group: AdminGroupSite, Keywords: i18n.N("languages, translation, localization, strings, language packs")},
+		{Label: i18n.N("Settings transfer"), Path: "/admin/config/settings-transfer", Group: AdminGroupSite, Permission: "full_access", Keywords: i18n.N("export, import, copy settings, another site, configuration file, backup")},
 		{Label: i18n.N("Maintenance mode"), Path: "/admin/config/maintenance", Group: AdminGroupSite, Keywords: i18n.N("offline, closed, downtime")},
 		{Label: i18n.N("Performance"), Path: "/admin/config/performance", Group: AdminGroupSite, Keywords: i18n.N("cache, clear cache, speed, thumbnails")},
 		{Label: i18n.N("Statistics"), Path: "/admin/config/statistics", Group: AdminGroupSite, Keywords: i18n.N("views, view counts, counters")},

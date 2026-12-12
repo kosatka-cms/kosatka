@@ -96,7 +96,7 @@ func TestTransferViews(t *testing.T) {
 		}
 		file := first.export()
 		plan := second.compare(file)
-		if c := change(t, plan, KindDisplay, same.MachineName); c.Status != Changed || !strings.Contains(strings.Join(c.Warnings, "\n"), `there it is "`+news.MachineName) {
+		if c := change(t, plan, KindDisplay, same.MachineName); c.Status != Changed || !strings.Contains(c.Warnings.String(), `there it is "`+news.MachineName) {
 			t.Errorf("the page at the same address: %+v", c)
 		}
 		if c := change(t, plan, KindDisplay, "latest"); c.Status != Added {
@@ -197,7 +197,7 @@ func TestTransferPlaces(t *testing.T) {
 		if c := change(t, p, KindPlacement, "fixture: block club_hidden"); c.Status != OnlyHere {
 			t.Errorf("a place the file doesn't have: %+v", c)
 		}
-		if c := change(t, p, KindPlacement, "fixture: block club_contacts"); !strings.Contains(strings.Join(c.Warnings, "\n"), "anonymous, moderator -> everyone") {
+		if c := change(t, p, KindPlacement, "fixture: block club_contacts"); !strings.Contains(c.Warnings.String(), "anonymous, moderator -> everyone") {
 			t.Errorf("who sees the block: %q", c.Warnings)
 		}
 		if again := s.compare(f); again.Applicable() != 0 {
@@ -302,8 +302,8 @@ func TestTransferSiteRefuses(t *testing.T) {
 			kind       Kind
 			name, want string
 		}{
-			{KindDisplay, "at_content", "a content item's"},
-			{KindDisplay, "at_term", "a term's of the vocabulary cuisines"},
+			{KindDisplay, "at_content", "is taken here: a content item"},
+			{KindDisplay, "at_term", "a term of the vocabulary cuisines"},
 			{KindDisplay, "at_display", "the view display here has its address"},
 			{KindDisplay, "no_path", "a page without a path"},
 			{KindDisplay, "bad_tab", `tab_path "a b"`},
@@ -329,11 +329,11 @@ func TestTransferSiteRefuses(t *testing.T) {
 			{KindPlacement, "fixture: menu club", `scope "some"`},
 			{KindFrontPage, "view", `no view display "closes_style"`},
 		} {
-			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(strings.Join(c.Problems, "\n"), w.want) {
+			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(c.Problems.String(), w.want) {
 				t.Errorf("%s %s: the problems %q, want %q", w.kind, w.name, c.Problems, w.want)
 			}
 		}
-		if c := change(t, p, KindBlock, "other"); len(c.Warnings) != 2 || !strings.Contains(c.Warnings[0], "[[view:view_7]]") || !strings.Contains(c.Warnings[1], "[[block:gone]]") {
+		if c := change(t, p, KindBlock, "other"); len(c.Warnings) != 2 || !strings.Contains(c.Warnings[0].Error(), "[[view:view_7]]") || !strings.Contains(c.Warnings[1].Error(), "[[block:gone]]") {
 			t.Errorf("what the block's text shows: %q", c.Warnings)
 		}
 		if !slices.Equal(p.MissingThemes, []string{"nowhere"}) {

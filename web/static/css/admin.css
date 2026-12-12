@@ -1982,6 +1982,228 @@ body.admin-shell .admin-segmented input:focus-visible + label {
     outline: 2px solid var(--admin-accent);
 }
 
+/* Settings transfer (admin/config/settings_transfer*.html): what the file
+   takes, the comparison's sections with their switches, the tables of
+   what changes (settings_transfer.js). */
+body.admin-shell .admin-transfer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px 20px;
+    margin-top: 14px;
+}
+body.admin-shell .admin-transfer-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    margin: 0;
+}
+body.admin-shell .admin-transfer-grid {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px 24px;
+    width: 100%;
+}
+body.admin-shell .admin-transfer-count {
+    color: var(--admin-muted);
+    font-size: 13px;
+}
+body.admin-shell .admin-transfer-vocabularies {
+    display: none;
+    gap: 8px;
+    max-height: 320px;
+    margin-top: 14px;
+    overflow-y: auto;
+}
+body.admin-shell .admin-segmented:has(#transfer-terms-chosen:checked) + .admin-transfer-vocabularies {
+    display: grid;
+}
+body.admin-shell .admin-transfer-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding: 16px 22px;
+}
+body.admin-shell .admin-transfer-summary .admin-setting-help {
+    display: inline;
+    margin-left: 8px;
+}
+body.admin-shell .admin-transfer-summary > [hidden] {
+    display: none;
+}
+body.admin-shell .admin-transfer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding: 14px 22px;
+    border: 1px solid #a9d3da;
+    border-radius: 12px;
+    background: var(--admin-accent-soft);
+}
+body.admin-shell .admin-transfer-bar-text {
+    display: grid;
+    flex: 1 1 320px;
+    gap: 2px;
+}
+body.admin-shell .admin-transfer-bar-buttons {
+    display: flex;
+    gap: 10px;
+}
+body.admin-shell form[aria-busy="true"] .admin-transfer-section {
+    opacity: .6;
+}
+body.admin-shell .admin-transfer-section .admin-settings-fold-title {
+    flex: 0 0 250px;
+}
+body.admin-shell .admin-transfer-section .form-switch {
+    min-height: 0;
+    margin: 0;
+}
+body.admin-shell .admin-transfer-section .form-switch .form-check-input {
+    margin-top: 0;
+}
+body.admin-shell .admin-transfer-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+body.admin-shell .admin-transfer-hint {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 14px;
+}
+body.admin-shell .admin-settings-fold > .admin-transfer-hint {
+    padding: 12px 22px;
+    border-top: 1px solid var(--admin-line-soft);
+}
+body.admin-shell .admin-transfer-table {
+    margin: 0;
+}
+body.admin-shell .admin-transfer-table > tbody td {
+    padding: 12px 22px;
+    vertical-align: top;
+}
+body.admin-shell .admin-transfer-table > tbody td:first-child {
+    padding-left: 22px;
+}
+body.admin-shell .admin-transfer-table > tbody td:last-child {
+    padding-right: 22px;
+}
+body.admin-shell .admin-transfer-table > tbody .admin-transfer-status {
+    width: 170px;
+    text-align: right;
+    white-space: nowrap;
+}
+body.admin-shell .admin-transfer-table code,
+body.admin-shell .admin-transfer-list code {
+    padding: 0;
+    background: none;
+    color: var(--admin-muted);
+    overflow-wrap: anywhere;
+}
+/* Cut: the first ten rows, "Show all" under them; not while filtered. */
+body.admin-shell .admin-settings:not(.is-filtered) .admin-table-card.is-cut tbody > tr:nth-child(n+11),
+body.admin-shell .admin-settings.is-filtered .admin-transfer-more {
+    display: none;
+}
+body.admin-shell .admin-transfer-more {
+    padding: 12px 22px;
+    border-top: 1px solid var(--admin-line-soft);
+}
+body.admin-shell .admin-transfer-diff,
+body.admin-shell .admin-transfer-note,
+body.admin-shell .admin-transfer-problem,
+body.admin-shell .admin-transfer-inside {
+    margin-top: 6px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+body.admin-shell .admin-transfer-diff del {
+    color: var(--admin-muted);
+}
+body.admin-shell .admin-transfer-diff ins {
+    font-weight: 600;
+    text-decoration: none;
+}
+body.admin-shell .admin-transfer-note {
+    padding-left: 12px;
+    border-left: 3px solid #f0b429;
+}
+body.admin-shell .admin-transfer-problem {
+    color: #9b1c1c;
+}
+body.admin-shell .admin-transfer-inside > summary {
+    color: var(--admin-accent);
+    cursor: pointer;
+}
+body.admin-shell .admin-transfer-inside > ul {
+    display: grid;
+    gap: 10px;
+    margin: 10px 0 0;
+    padding-left: 20px;
+}
+body.admin-shell .admin-transfer-list,
+body.admin-shell .admin-transfer-steps {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-left: 20px;
+}
+body.admin-shell .admin-transfer-steps {
+    /* As wide as the card, however long the names in the steps are. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+body.admin-shell .admin-transfer-steps .admin-transfer-list {
+    margin-top: 8px;
+}
+body.admin-shell .admin-settings-fold > .admin-transfer-list--card {
+    padding: 14px 22px 16px 42px;
+    border-top: 1px solid var(--admin-line-soft);
+}
+body.admin-shell .admin-settings > .admin-import-run {
+    margin-bottom: 0;
+}
+body.admin-shell .admin-import-run > .admin-meter {
+    width: 100%;
+    margin-top: 12px;
+}
+@media (max-width: 575.98px) {
+    body.admin-shell .admin-transfer-section .admin-settings-fold-title {
+        flex: 1 1 60%;
+    }
+    body.admin-shell .admin-transfer-pills {
+        order: 3;
+        flex-basis: 100%;
+    }
+    body.admin-shell .admin-transfer-table > tbody td {
+        padding: 12px 14px;
+    }
+    body.admin-shell .admin-transfer-table > tbody .admin-transfer-status {
+        width: 1%;
+    }
+    body.admin-shell .admin-transfer-bar-buttons {
+        width: 100%;
+    }
+    body.admin-shell .admin-transfer-bar-buttons .btn {
+        flex: 1;
+    }
+    body.admin-shell .admin-transfer-bar,
+    body.admin-shell .admin-transfer-summary {
+        padding: 14px 16px;
+    }
+}
+
 /* A phone, a narrow window: the menu off the screen, "Menu" opens it
    over the page (admin.js). */
 @media (max-width: 991.98px) {

@@ -130,7 +130,8 @@ func (s *SearchService) Settings(ctx context.Context) (entity.SearchSettings, er
 	return *settings, nil
 }
 
-func (s *SearchService) reset() {
+// Reset drops what is kept of the settings: they were written elsewhere.
+func (s *SearchService) Reset() {
 	s.mu.Lock()
 	s.cacheTypes, s.cacheSettings = nil, nil
 	s.mu.Unlock()
@@ -159,14 +160,14 @@ func (s *SearchService) SaveType(ctx context.Context, t entity.SearchTypeDef, is
 		}
 		t.Weight = weight
 	}
-	defer s.reset()
+	defer s.Reset()
 	return s.config.SaveSearchType(ctx, t)
 }
 
 // ReorderTypes sets weights 0, 10, 20… in the order of nodeTypes; a type
 // searched by default gets its row first.
 func (s *SearchService) ReorderTypes(ctx context.Context, nodeTypes []string) error {
-	defer s.reset()
+	defer s.Reset()
 	rows, err := s.rows(ctx)
 	if err != nil {
 		return err
@@ -195,7 +196,7 @@ func (s *SearchService) SetUnitOfWork(uow entity.UnitOfWork) { s.uow = uow }
 // RemoveType leaves the node type out of the search: its row, switched
 // off (a type with no row is searched by default), keeps its settings.
 func (s *SearchService) RemoveType(ctx context.Context, nodeType string) error {
-	defer s.reset()
+	defer s.Reset()
 	rows, err := s.rows(ctx)
 	if err != nil {
 		return err
@@ -212,7 +213,7 @@ func (s *SearchService) RemoveType(ctx context.Context, nodeType string) error {
 
 // SaveSettings saves the site-wide search settings.
 func (s *SearchService) SaveSettings(ctx context.Context, settings entity.SearchSettings) error {
-	defer s.reset()
+	defer s.Reset()
 	return s.config.SaveSearchSettings(ctx, settings)
 }
 

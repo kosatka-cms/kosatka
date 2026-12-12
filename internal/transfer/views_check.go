@@ -2,7 +2,6 @@ package transfer
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/pkg/embedtag"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // normalizeViews - normalize for the Views: their texts as the admin's forms
@@ -89,36 +89,36 @@ var (
 	displayStyles = []entity.ViewDisplayStyle{entity.ViewDisplayStyleGrid, entity.ViewDisplayStyleList, entity.ViewDisplayStyleTable, entity.ViewDisplayStyleCarousel}
 )
 
-func checkBase(p *problemList, b entity.ViewBaseEntity) {
+func checkBase(p *Messages, b entity.ViewBaseEntity) {
 	if b != entity.ViewBaseEntityContent && b != entity.ViewBaseEntityComment {
-		p.add("base %q: content or comment", b)
+		p.add(i18n.Errorf("base \"@value\": content or comment", "@value", b))
 	}
 }
 
-func (c *comparison) checkView(ctx context.Context, p *problemList, v *View, isNew bool) error {
+func (c *comparison) checkView(ctx context.Context, p *Messages, v *View, isNew bool) error {
 	checkBase(p, v.Base)
 	if !isNew && baseOf(c.here.views[v.Name]) != v.Base {
-		p.add("one lists %s, the other %s", baseName(baseOf(c.here.views[v.Name])), baseName(v.Base))
+		p.add(i18n.Errorf("one lists @here, the other @file", "@here", baseName(baseOf(c.here.views[v.Name])), "@file", baseName(v.Base)))
 	}
 	if isNew && !slices.ContainsFunc(c.entries, func(e entry) bool {
 		return e.kind == KindDisplay && e.owner == v.Name && len(c.refused[e.entryKey]) == 0
 	}) {
-		p.add("none of its displays can be applied")
+		p.add(i18n.Errorf("none of its displays can be applied"))
 	}
 	return c.checkViewConfig(ctx, p, v.ViewConfig, nil)
 }
 
 // checkDisplay - the display named name is there, or the file brings it,
 // and is of the type wanted.
-func (c *comparison) checkDisplay(p *problemList, name string, want entity.ViewDisplayType) {
+func (c *comparison) checkDisplay(p *Messages, name string, want entity.ViewDisplayType) {
 	e, inFile := c.all[entryKey{KindDisplay, name}]
 	if !inFile && autoName.MatchString(name) {
 		// Another site's number: the View here may be any.
-		p.add("the file doesn't tell which View %q is: export it with the views", name)
+		p.add(i18n.Errorf("the file doesn't tell which View \"@name\" is: export it with the views", "@name", name))
 		return
 	}
 	if !c.available(KindDisplay, name) {
-		p.add("no view display %q", name)
+		p.add(i18n.Errorf("no view display \"@name\"", "@name", name))
 		return
 	}
 	typ := c.here.displays[name].DisplayType
@@ -126,21 +126,21 @@ func (c *comparison) checkDisplay(p *problemList, name string, want entity.ViewD
 		typ = e.value.(*ViewDisplay).Type
 	}
 	if want != "" && typ != want {
-		p.add("the view display %q is of the type %s, not %s", name, typ, want)
+		p.add(i18n.Errorf("the view display \"@name\" is of the type @type, not @wanted", "@name", name, "@type", typ, "@wanted", want))
 	}
 }
 
-func (c *comparison) checkViewDisplay(ctx context.Context, p *problemList, v *ViewDisplay, isNew bool) error {
+func (c *comparison) checkViewDisplay(ctx context.Context, p *Messages, v *ViewDisplay, isNew bool) error {
 	if isNew && !machineName.MatchString(v.Name) {
-		p.add(badName)
+		p.add(errMachineName)
 	}
 	checkBase(p, v.Base)
 	here := c.here.displays[v.Name]
 	if !isNew && baseOf(here) != v.Base {
-		p.add("one lists %s, the other %s", baseName(baseOf(here)), baseName(v.Base))
+		p.add(i18n.Errorf("one lists @here, the other @file", "@here", baseName(baseOf(here)), "@file", baseName(v.Base)))
 	}
 	if !slices.Contains(displayTypes, v.Type) {
-		p.add("type %q: one of %q", v.Type, displayTypes)
+		p.add(i18n.Errorf("type \"@value\": one of @list", "@value", v.Type, "@list", listed(displayTypes)))
 	}
 	if v.View != "" {
 		c.checkGroup(p, v, here)
@@ -148,9 +148,9 @@ func (c *comparison) checkViewDisplay(ctx context.Context, p *problemList, v *Vi
 	for _, f := range v.Follows {
 		switch {
 		case v.View == "":
-			p.add("follows: the display is in no View of several")
+			p.add(i18n.Errorf("follows: the display is in no View of several"))
 		case !slices.Contains([]string{followSettings, followFilters, followSorts, followFields}, f):
-			p.add("follows %q: settings, filters, sorts or fields", f)
+			p.add(i18n.Errorf("follows \"@value\": settings, filters, sorts or fields", "@value", f))
 		}
 	}
 	if err := c.checkPath(ctx, p, v, here); err != nil {
@@ -160,11 +160,11 @@ func (c *comparison) checkViewDisplay(ctx context.Context, p *problemList, v *Vi
 		c.checkTab(p, v)
 	}
 	if !views.ValidThemeTemplate(v.Template) {
-		p.add("template %q: lowercase Latin letters, digits and _", v.Template)
+		p.add(i18n.Errorf("template \"@value\": lowercase Latin letters, digits and _", "@value", v.Template))
 	}
 	for _, name := range v.Vocabularies {
 		if !c.available(KindVocabulary, name) {
-			p.add("no vocabulary %q", name)
+			p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", name))
 		}
 	}
 	return c.checkViewConfig(ctx, p, v.ViewConfig, v.Follows)
@@ -172,9 +172,9 @@ func (c *comparison) checkViewDisplay(ctx context.Context, p *problemList, v *Vi
 
 // checkGroup - the View the display v is in: there, or brought, of the same
 // base; here - the display on the site.
-func (c *comparison) checkGroup(p *problemList, v *ViewDisplay, here entity.ViewDisplayDef) {
+func (c *comparison) checkGroup(p *Messages, v *ViewDisplay, here entity.ViewDisplayDef) {
 	if !c.available(KindView, v.View) {
-		p.add("its view can't be applied")
+		p.add(i18n.Errorf("its view can't be applied"))
 		return
 	}
 	base := baseOf(c.here.views[v.View])
@@ -182,28 +182,28 @@ func (c *comparison) checkGroup(p *problemList, v *ViewDisplay, here entity.View
 		base = e.value.(*View).Base
 	}
 	if base != v.Base {
-		p.add("it lists %s, its view %s", baseName(v.Base), baseName(base))
+		p.add(i18n.Errorf("it lists @own, its view @view", "@own", baseName(v.Base), "@view", baseName(base)))
 	}
 	if here.ViewID != nil && *here.ViewID != c.here.views[v.View].ViewIDValue() {
-		p.add("here it is a display of another view")
+		p.add(i18n.Errorf("here it is a display of another view"))
 	}
 }
 
 // checkPath - a page's address: valid, no other display's, no content's or
 // term's; here - the display on the site.
-func (c *comparison) checkPath(ctx context.Context, p *problemList, v *ViewDisplay, here entity.ViewDisplayDef) error {
+func (c *comparison) checkPath(ctx context.Context, p *Messages, v *ViewDisplay, here entity.ViewDisplayDef) error {
 	if !v.Type.HasURL() {
 		if v.Path != "" {
-			p.add("path: only a page has one")
+			p.add(i18n.Errorf("path: only a page has one"))
 		}
 		return nil
 	}
 	if v.Path == "" {
-		p.add("a page without a path")
+		p.add(i18n.Errorf("a page without a path"))
 		return nil
 	}
 	if err := views.CheckURLArgument(v.Path); err != nil {
-		p.add("path %q: %v", v.Path, err)
+		p.add(i18n.Errorf("path \"@value\": @error", "@value", v.Path, "@error", err))
 		return nil
 	}
 	if v.Path == here.URLPath {
@@ -212,16 +212,16 @@ func (c *comparison) checkPath(ctx context.Context, p *problemList, v *ViewDispl
 	for name, d := range c.here.displays {
 		if name != v.Name && d.URLPath == v.Path {
 			if e, ok := c.in[entryKey{KindDisplay, name}]; ok && c.brought(KindDisplay, name) && e.value.(*ViewDisplay).Path != v.Path {
-				p.add("the view display %s has its address %q until the file moves it: apply the file once more then", name, v.Path)
+				p.add(i18n.Errorf("the view display @name has its address \"@path\" until the file moves it: apply the file once more then", "@name", name, "@path", v.Path))
 			} else {
-				p.add("the view display %s here has its address %q", name, v.Path)
+				p.add(i18n.Errorf("the view display @name here has its address \"@path\"", "@name", name, "@path", v.Path))
 			}
 			return nil
 		}
 	}
 	for _, e := range c.entries {
 		if o, ok := e.value.(*ViewDisplay); ok && o.Name < v.Name && o.Path == v.Path && len(c.refused[e.entryKey]) == 0 {
-			p.add("the view display %s in the file has its address %q", o.Name, v.Path)
+			p.add(i18n.Errorf("the view display @name in the file has its address \"@path\"", "@name", o.Name, "@path", v.Path))
 			return nil
 		}
 	}
@@ -229,47 +229,47 @@ func (c *comparison) checkPath(ctx context.Context, p *problemList, v *ViewDispl
 	if err != nil {
 		return err
 	}
-	if owner != "" {
-		p.add("its address %q is %s here", v.Path, owner)
+	if owner != nil {
+		p.add(i18n.Errorf("its address \"@path\" is taken here: @owner", "@path", v.Path, "@owner", owner))
 	}
 	return nil
 }
 
 // checkTab - a profile tab: a valid address, no other tab's.
-func (c *comparison) checkTab(p *problemList, v *ViewDisplay) {
+func (c *comparison) checkTab(p *Messages, v *ViewDisplay) {
 	if !views.ValidProfileTabPath(v.TabPath) {
-		p.add("tab_path %q: lowercase Latin letters, digits and -, not a tab of the engine's", v.TabPath)
+		p.add(i18n.Errorf("tab_path \"@value\": lowercase Latin letters, digits and -, not a tab of the engine's", "@value", v.TabPath))
 	}
 	if v.TabAccess != entity.ViewProfileTabAccessAll && v.TabAccess != entity.ViewProfileTabAccessOwner {
-		p.add("tab_access %q: all or owner", v.TabAccess)
+		p.add(i18n.Errorf("tab_access \"@value\": all or owner", "@value", v.TabAccess))
 	}
 	for name, d := range c.here.displays {
 		if name != v.Name && d.DisplayType == entity.ViewDisplayTypeUserTab && d.ProfileTabPath == v.TabPath {
-			p.add("the view display %s here has the tab %q", name, v.TabPath)
+			p.add(i18n.Errorf("the view display @name here has the tab \"@path\"", "@name", name, "@path", v.TabPath))
 		}
 	}
 	for _, e := range c.entries {
 		if o, ok := e.value.(*ViewDisplay); ok && o.Name < v.Name && o.Type == v.Type && o.TabPath == v.TabPath && len(c.refused[e.entryKey]) == 0 {
-			p.add("the view display %s in the file has the tab %q", o.Name, v.TabPath)
+			p.add(i18n.Errorf("the view display @name in the file has the tab \"@path\"", "@name", o.Name, "@path", v.TabPath))
 		}
 	}
 }
 
 // checkViewConfig checks a display's settings, filters, sorts and fields;
 // follows - those it has none of its own.
-func (c *comparison) checkViewConfig(ctx context.Context, p *problemList, v ViewConfig, follows []string) error {
+func (c *comparison) checkViewConfig(ctx context.Context, p *Messages, v ViewConfig, follows []string) error {
 	for _, own := range []struct {
 		name string
 		has  bool
 	}{{followSettings, v.Settings != nil}, {followFilters, len(v.Filters) > 0}, {followSorts, len(v.Sorts) > 0}, {followFields, len(v.Fields) > 0}} {
 		if own.has && slices.Contains(follows, own.name) {
-			p.add("%s: both its own and its view's", own.name)
+			p.add(i18n.Errorf("@name: both its own and its view's", "@name", own.name))
 		}
 	}
 	if v.Settings != nil {
 		c.checkViewSettings(p, v.Settings)
 	} else if !slices.Contains(follows, followSettings) {
-		p.add("no settings")
+		p.add(i18n.Errorf("no settings"))
 	}
 	exposed := map[string]bool{}
 	for _, f := range v.Filters {
@@ -277,7 +277,7 @@ func (c *comparison) checkViewConfig(ctx context.Context, p *problemList, v View
 			return err
 		}
 		if f.Exposed != "" && exposed[f.Exposed] {
-			p.add("filter %s: exposed %q is another filter's too", f.target(), f.Exposed)
+			p.add(i18n.Errorf("filter @name: exposed \"@value\" is another filter's too", "@name", f.target(), "@value", f.Exposed))
 		}
 		exposed[f.Exposed] = true
 	}
@@ -285,7 +285,7 @@ func (c *comparison) checkViewConfig(ctx context.Context, p *problemList, v View
 	for _, s := range v.Sorts {
 		c.checkSort(p, s)
 		if s.Exposed != "" && exposed[s.Exposed] {
-			p.add("sort %s: exposed %q is another sort's too", s.target(), s.Exposed)
+			p.add(i18n.Errorf("sort @name: exposed \"@value\" is another sort's too", "@name", s.target(), "@value", s.Exposed))
 		}
 		exposed[s.Exposed] = true
 	}
@@ -295,31 +295,31 @@ func (c *comparison) checkViewConfig(ctx context.Context, p *problemList, v View
 	return nil
 }
 
-func (c *comparison) checkViewSettings(p *problemList, s *ViewSettings) {
+func (c *comparison) checkViewSettings(p *Messages, s *ViewSettings) {
 	if !slices.Contains(displayStyles, s.Style) {
-		p.add("style %q: one of %q", s.Style, displayStyles)
+		p.add(i18n.Errorf("style \"@value\": one of @list", "@value", s.Style, "@list", listed(displayStyles)))
 	}
 	if s.Columns < 1 || s.PageSize < 1 || s.Skip < 0 || s.OverflowAfter < 0 || s.Carousel.Slides < 1 {
-		p.add("columns, page_size and the carousel's slides: from 1, skip and overflow_after: not negative")
+		p.add(i18n.Errorf("columns, page_size and the carousel's slides: from 1, skip and overflow_after: not negative"))
 	}
 	if s.Carousel.Effect != "slide" && s.Carousel.Effect != "fade" {
-		p.add("the carousel's effect %q: slide or fade", s.Carousel.Effect)
+		p.add(i18n.Errorf("the carousel's effect \"@value\": slide or fade", "@value", s.Carousel.Effect))
 	}
 	if s.GlossaryField != "" {
 		if t, ok := c.availableField(s.GlossaryField); !ok || !views.GlossaryFieldType(t) {
-			p.add("glossary_field: no text field %q", s.GlossaryField)
+			p.add(i18n.Errorf("glossary_field: no text field \"@name\"", "@name", s.GlossaryField))
 		}
 	}
 	if s.Carousel.LinkField != "" {
 		if _, ok := c.availableField(s.Carousel.LinkField); !ok {
-			p.add("the carousel's link_field: no field %q", s.Carousel.LinkField)
+			p.add(i18n.Errorf("the carousel's link_field: no field \"@name\"", "@name", s.Carousel.LinkField))
 		}
 	}
 	if !entity.ValidViewGroupDateFormat(s.GroupDates) {
-		p.add("group_dates %q: year, month or day", s.GroupDates)
+		p.add(i18n.Errorf("group_dates \"@value\": year, month or day", "@value", s.GroupDates))
 	}
 	if strings.Contains(strings.ToLower(s.CSS), "</style") {
-		p.add("css: it closes its <style>")
+		p.add(i18n.Errorf("css: it closes its <style>"))
 	}
 }
 
@@ -334,9 +334,9 @@ func (c *comparison) availableField(name string) (entity.ContentTypeFieldType, b
 
 // rowTarget - the type of the field a View's row is by, "" for a builtin;
 // false - there is no such field, or the row names both or none.
-func (c *comparison) rowTarget(p *problemList, what, field, builtin string) (entity.ContentTypeFieldType, bool) {
+func (c *comparison) rowTarget(p *Messages, what, field, builtin string) (entity.ContentTypeFieldType, bool) {
 	if (field == "") == (builtin == "") {
-		p.add("%s: one of field and builtin", what)
+		p.add(i18n.Errorf("@row: one of field and builtin", "@row", what))
 		return "", false
 	}
 	if field == "" {
@@ -344,12 +344,12 @@ func (c *comparison) rowTarget(p *problemList, what, field, builtin string) (ent
 	}
 	t, ok := c.availableField(field)
 	if !ok {
-		p.add("%s: no field %q", what, field)
+		p.add(i18n.Errorf("@row: no field \"@name\"", "@row", what, "@name", field))
 	}
 	return t, ok
 }
 
-func (c *comparison) checkFilter(ctx context.Context, p *problemList, f ViewFilter) error {
+func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter) error {
 	what := "filter " + f.target()
 	typ, ok := c.rowTarget(p, what, f.Field, f.Builtin)
 	if !ok {
@@ -357,7 +357,7 @@ func (c *comparison) checkFilter(ctx context.Context, p *problemList, f ViewFilt
 	}
 	if f.Exposed != "" {
 		if err := views.ValidExposedParam(f.Exposed); err != nil {
-			p.add("%s: %v", what, err)
+			p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))
 		}
 	}
 	// A module's criterion: the module checks it, when it is on.
@@ -365,32 +365,32 @@ func (c *comparison) checkFilter(ctx context.Context, p *problemList, f ViewFilt
 		return nil
 	}
 	if f.In != "" && !c.inBlocks(f.In, f.Field) {
-		p.add("%s: the blocks of %q have no field %q", what, f.In, f.Field)
+		p.add(i18n.Errorf("@row: the blocks of \"@blocks\" have no field \"@name\"", "@row", what, "@blocks", f.In, "@name", f.Field))
 	}
 	def := entity.ViewFilterDef{
 		BuiltinField: entity.ViewFilterBuiltinField(f.Builtin), Operator: f.Operator, Value: f.Value,
 		ValueIsRelative: f.Relative, Contextual: f.Contextual, Exposed: f.Exposed != "", ExposedParam: f.Exposed,
 	}
 	if err := views.CheckFilter(def, typ); err != nil {
-		p.add("%s: %v", what, err)
+		p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))
 	}
 	switch {
 	case len(f.Terms) > 0 && typ != entity.FieldTypeTaxonomy:
-		p.add("%s: terms are a term field's", what)
+		p.add(i18n.Errorf("@row: terms are a term field's", "@row", what))
 	case len(f.Users) > 0 && !userBuiltin(f.Builtin):
-		p.add("%s: users are an author's", what)
+		p.add(i18n.Errorf("@row: users are an author's", "@row", what))
 	case f.Vocabulary != "" && !vocabularyBuiltin(f.Builtin):
-		p.add("%s: it compares with no vocabulary", what)
+		p.add(i18n.Errorf("@row: it compares with no vocabulary", "@row", what))
 	case f.Value != "" && (typ == entity.FieldTypeTaxonomy || userBuiltin(f.Builtin) || vocabularyBuiltin(f.Builtin)):
-		p.add("%s: value: name terms, users or vocabulary", what)
+		p.add(i18n.Errorf("@row: value: name terms, users or vocabulary", "@row", what))
 	}
 	for _, t := range f.Terms {
 		if !c.available(KindTerm, t.name()) {
-			p.add("%s: no term %q in the vocabulary %q: export it with -terms %s", what, t.Slug, t.Vocabulary, t.Vocabulary)
+			p.add(i18n.Errorf("@row: @error", "@row", what, "@error", noTerm(t)))
 		}
 	}
 	if f.Vocabulary != "" && !c.available(KindVocabulary, f.Vocabulary) {
-		p.add("%s: no vocabulary %q", what, f.Vocabulary)
+		p.add(i18n.Errorf("@row: no vocabulary \"@name\"", "@row", what, "@name", f.Vocabulary))
 	}
 	for _, name := range f.Users {
 		id, err := c.site.userID(ctx, name)
@@ -398,7 +398,7 @@ func (c *comparison) checkFilter(ctx context.Context, p *problemList, f ViewFilt
 			return err
 		}
 		if id == 0 {
-			p.add("%s: no account %q", what, name)
+			p.add(i18n.Errorf("@row: no account \"@name\"", "@row", what, "@name", name))
 		}
 	}
 	return nil
@@ -418,63 +418,72 @@ func (c *comparison) inBlocks(blocks, field string) bool {
 	})
 }
 
-func (c *comparison) checkSort(p *problemList, s ViewSort) {
+func (c *comparison) checkSort(p *Messages, s ViewSort) {
 	what := "sort " + s.target()
 	typ, ok := c.rowTarget(p, what, s.Field, s.Builtin)
 	if !ok {
 		return
 	}
 	if s.Direction != "asc" && s.Direction != "desc" {
-		p.add("%s: direction %q: asc or desc", what, s.Direction)
+		p.add(i18n.Errorf("@row: direction \"@value\": asc or desc", "@row", what, "@value", s.Direction))
 	}
 	if s.Exposed != "" {
 		if err := views.ValidSortExposure(s.Exposed, s.ExposedLabel); err != nil {
-			p.add("%s: %v", what, err)
+			p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))
 		}
 	}
 	if typ != "" && !views.SortableFieldType(typ) || typ == "" && !views.IsModuleKey(s.Builtin) && !views.SortBuiltinAllowed(entity.ViewSortBuiltin(s.Builtin)) {
-		p.add("%s: views don't sort by it", what)
+		p.add(i18n.Errorf("@row: views don't sort by it", "@row", what))
 	}
 }
 
-func (c *comparison) checkShownField(p *problemList, f ViewField) {
+func (c *comparison) checkShownField(p *Messages, f ViewField) {
 	what := "field " + f.target()
 	typ, ok := c.rowTarget(p, what, f.Field, f.Builtin)
 	if !ok {
 		return
 	}
 	if f.LinkTo != entity.ViewFieldLinkNone && f.LinkTo != entity.ViewFieldLinkContent && f.LinkTo != entity.ViewFieldLinkFile {
-		p.add("%s: link_to %q: content or file", what, f.LinkTo)
+		p.add(i18n.Errorf("@row: link_to \"@value\": content or file", "@row", what, "@value", f.LinkTo))
 	}
 	if views.IsModuleKey(f.Builtin) {
 		return
 	}
 	if err := views.FitField(&entity.ViewFieldDef{BuiltinField: entity.ViewFieldBuiltinField(f.Builtin)}, typ); err != nil {
-		p.add("%s: %v", what, err)
+		p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))
 	}
 }
 
-// addressOwner - what of the site's content has the address path ("" -
+// addressOwner - what of the site's content has the address path (nil -
 // nothing). The engine's own pages aren't known here.
-func (s *Site) addressOwner(ctx context.Context, path string) (string, error) {
+func (s *Site) addressOwner(ctx context.Context, path string) (owner, err error) {
 	n, err := s.contentAt(ctx, path)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if n.ID != 0 {
-		return "a content item's", nil
+		return i18n.Errorf("a content item"), nil
 	}
 	t, err := s.taxonomy.TermBySlug(ctx, path)
 	if entity.IsNotFound(err) {
-		return "", nil
+		return nil, nil
 	}
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if t.Vocabulary.PublicTermPages {
-		return fmt.Sprintf("a term's of the vocabulary %s", t.Vocabulary.Slug), nil
+		return i18n.Errorf("a term of the vocabulary @name", "@name", t.Vocabulary.Slug), nil
 	}
-	return "", nil
+	return nil, nil
+}
+
+// pathOwner - addressOwner for the Views' service.
+func (s *Site) pathOwner(ctx context.Context, path string) (string, error) {
+	owner, err := s.addressOwner(ctx, path)
+	if owner == nil || err != nil {
+		return "", err
+	}
+	return owner.Error(), nil
 }
 
 // userID - the ID of the account named name; 0 - there is none.
@@ -500,55 +509,51 @@ func (c *comparison) hasPages(t string) bool { return c.knownType(t) && !c.isFie
 
 // displayWarnings - what to know before saving the display v over was (nil
 // - none).
-func (c *comparison) displayWarnings(was, v *ViewDisplay) []string {
-	var out []string
-	add := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
-	if note := c.renamedNote(v.Name, was == nil); note != "" {
-		out = append(out, note)
+func (c *comparison) displayWarnings(was, v *ViewDisplay) Messages {
+	var out Messages
+	add := out.add
+	if note := c.renamedNote(v.Name, was == nil); note != nil {
+		add(note)
 	}
 	if v.Unpublished {
-		add("there it has changes not published yet: here they are published")
+		add(i18n.Errorf("there it has changes not published yet: here they are published"))
 	}
 	if was != nil {
 		if was.Unpublished {
-			add("its changes not published here yet are replaced")
+			add(i18n.Errorf("its changes not published here yet are replaced"))
 		}
 		if was.Path != v.Path && was.Path != "" {
-			add("its address changes: /%s is no longer there", was.Path)
+			add(i18n.Errorf("its address changes: /@path is no longer there", "@path", was.Path))
 		}
 	}
 	for _, t := range v.ContentTypes {
 		if !c.knownType(t) {
-			add("no content type %q here to attach it to", t)
+			add(i18n.Errorf("no content type \"@name\" here to attach it to", "@name", t))
 		}
 	}
 	return append(out, c.configWarnings(v.ViewConfig)...)
 }
 
 // viewWarnings - displayWarnings for a View of several displays.
-func (c *comparison) viewWarnings(was, v *View) []string {
+func (c *comparison) viewWarnings(was, v *View) Messages {
 	out := c.configWarnings(v.ViewConfig)
 	if was != nil && slices.ContainsFunc(c.here.file.ViewDisplays, func(d ViewDisplay) bool { return d.View == v.Name && d.Unpublished && len(d.Follows) > 0 }) {
-		out = append(out, "its displays that follow it are published again, with their changes not published yet")
+		out.add(i18n.Errorf("its displays that follow it are published again, with their changes not published yet"))
 	}
 	return out
 }
 
 // configWarnings - what of a display's filters, sorts and fields won't work
 // here.
-func (c *comparison) configWarnings(v ViewConfig) []string {
-	var out []string
-	add := func(format string, args ...any) {
-		if s := fmt.Sprintf(format, args...); !slices.Contains(out, s) {
-			out = append(out, s)
-		}
-	}
+func (c *comparison) configWarnings(v ViewConfig) Messages {
+	var out Messages
+	add := out.add
 	if s := v.Settings; s != nil {
 		out = append(out, c.embedWarnings(s.Header+"\n"+s.Footer)...)
 	}
 	module := func(key string) {
 		if name, _, ok := strings.Cut(key, "."); ok && slices.Contains(c.missingModules, name) {
-			add("%s does nothing until the module %s is on", key, name)
+			add(i18n.Errorf("@name does nothing until the module @module is on", "@name", key, "@module", name))
 		}
 	}
 	for _, f := range v.Filters {
@@ -556,7 +561,7 @@ func (c *comparison) configWarnings(v ViewConfig) []string {
 		if typeBuiltin(f.Builtin) && f.Exposed == "" {
 			for _, t := range trimmedList(f.Value) {
 				if !c.knownType(t) {
-					add("filter %s: no content type %q here", f.Builtin, t)
+					add(i18n.Errorf("filter @name: no content type \"@type\" here", "@name", f.Builtin, "@type", t))
 				}
 			}
 		}
@@ -567,10 +572,10 @@ func (c *comparison) configWarnings(v ViewConfig) []string {
 	for _, f := range v.Fields {
 		module(f.Builtin)
 		if f.ImageStyle != "" && !c.available(KindImageStyle, f.ImageStyle) {
-			add("field %s: no image style %q here", f.target(), f.ImageStyle)
+			add(i18n.Errorf("field @name: no image style \"@style\" here", "@name", f.target(), "@style", f.ImageStyle))
 		}
 		if f.DateFormat != "" && !c.available(KindDateFormat, f.DateFormat) {
-			add("field %s: no date format %q here: dates show in the default one", f.target(), f.DateFormat)
+			add(i18n.Errorf("field @name: no date format \"@format\" here: dates show in the default one", "@name", f.target(), "@format", f.DateFormat))
 		}
 	}
 	return out
@@ -578,8 +583,8 @@ func (c *comparison) configWarnings(v ViewConfig) []string {
 
 // embedWarnings - the Views and blocks the text shows ([[view:…]],
 // [[block:…]]) that won't be found here.
-func (c *comparison) embedWarnings(text string) []string {
-	var out []string
+func (c *comparison) embedWarnings(text string) Messages {
+	var out Messages
 	embedtag.Replace(text, func(t embedtag.Tag) (string, bool) {
 		missing := false
 		switch t.Kind {
@@ -589,8 +594,8 @@ func (c *comparison) embedWarnings(text string) []string {
 		case service.EmbedBlock:
 			missing = !c.available(KindBlock, t.Name)
 		}
-		if note := fmt.Sprintf("%s in its text shows nothing here: the site hasn't it, nor does the file", t); missing && !slices.Contains(out, note) {
-			out = append(out, note)
+		if missing {
+			out.add(i18n.Errorf("@tag in its text shows nothing here: the site hasn't it, nor does the file", "@tag", t))
 		}
 		return "", false
 	})

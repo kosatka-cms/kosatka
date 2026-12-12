@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // Menu - a menu (entity.MenuDef). Links - its links, each with those below
@@ -198,7 +199,7 @@ func (s *Site) readMenus(ctx context.Context, h *snapshot) error {
 		for _, l := range m.allLinks() {
 			h.links[l.key] = l.record
 			if l.lost {
-				h.leaveOut(SectionMenus, l.key, "the link and those below it: what it leads to has no address or is deleted")
+				h.leaveOut(SectionMenus, l.key, i18n.N("the link and those below it: what it leads to has no address or is deleted"))
 			}
 		}
 		h.menus[d.MachineName] = d
@@ -260,7 +261,7 @@ func (f *File) dropLostLinks() {
 	f.Breadcrumbs = slices.DeleteFunc(f.Breadcrumbs, func(r BreadcrumbRule) bool {
 		_, ok := names[r.Link]
 		if !ok {
-			f.LeftOut = append(f.LeftOut, LeftOut{Section: SectionBreadcrumbs, Name: r.key, Setting: "the rule: its menu link isn't in the file"})
+			f.LeftOut = append(f.LeftOut, LeftOut{Section: SectionBreadcrumbs, Name: r.key, Setting: i18n.N("the rule: its menu link isn't in the file")})
 		}
 		return !ok
 	})
@@ -294,18 +295,18 @@ func (s *Site) contentAt(ctx context.Context, address string) (entity.Node, erro
 	return *n, nil
 }
 
-func (c *comparison) checkMenu(p *problemList, v *Menu, isNew bool) {
+func (c *comparison) checkMenu(p *Messages, v *Menu, isNew bool) {
 	if isNew && !machineName.MatchString(v.Name) {
-		p.add(badName)
+		p.add(errMachineName)
 	}
 }
 
-func (c *comparison) checkMenuLink(ctx context.Context, p *problemList, menu string, v *MenuLink) error {
+func (c *comparison) checkMenuLink(ctx context.Context, p *Messages, menu string, v *MenuLink) error {
 	if !c.brought(KindMenu, menu) {
-		p.add("its menu can't be applied")
+		p.add(i18n.Errorf("its menu can't be applied"))
 	}
 	if v.parent != "" && !c.brought(KindMenuLink, v.parent) {
-		p.add("the link it is below can't be applied")
+		p.add(i18n.Errorf("the link it is below can't be applied"))
 	}
 	targets := 0
 	for _, set := range []bool{v.URL != "", v.Content != "", v.Term != nil, v.View != ""} {
@@ -314,7 +315,7 @@ func (c *comparison) checkMenuLink(ctx context.Context, p *problemList, menu str
 		}
 	}
 	if targets > 1 {
-		p.add("it leads to more than one of url, content, term and view")
+		p.add(i18n.Errorf("it leads to more than one of url, content, term and view"))
 	}
 	if v.Content != "" {
 		n, err := c.site.contentAt(ctx, v.Content)
@@ -322,7 +323,7 @@ func (c *comparison) checkMenuLink(ctx context.Context, p *problemList, menu str
 			return err
 		}
 		if n.ID == 0 {
-			p.add("no content at the address %q: bring it first", v.Content)
+			p.add(i18n.Errorf("no content at the address \"@path\": bring it first", "@path", v.Content))
 		}
 	}
 	if v.Term != nil {
@@ -335,9 +336,9 @@ func (c *comparison) checkMenuLink(ctx context.Context, p *problemList, menu str
 }
 
 // checkTermRef - the term is there, or the file brings it.
-func (c *comparison) checkTermRef(p *problemList, r TermRef) {
+func (c *comparison) checkTermRef(p *Messages, r TermRef) {
 	if !c.available(KindTerm, r.name()) {
-		p.add("no term %q in the vocabulary %q: export it with -terms %s", r.Slug, r.Vocabulary, r.Vocabulary)
+		p.add(noTerm(r))
 	}
 }
 

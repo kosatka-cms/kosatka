@@ -17,7 +17,7 @@ import (
 var adminSaveAuditPaths = []string{"/admin/config/", "/admin/users/fields", "/admin/performance/"}
 
 // adminSaveAuditSkip - under adminSaveAuditPaths, but recorded otherwise.
-var adminSaveAuditSkip = []string{"/admin/config/modules", "/admin/config/import"}
+var adminSaveAuditSkip = []string{"/admin/config/modules", "/admin/config/import", "/admin/config/settings-transfer"}
 
 // AdminSaveAuditMiddleware records a saved admin settings page for the
 // action log (audit.SettingsSave): a POST answered with a redirect that

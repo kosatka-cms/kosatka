@@ -254,9 +254,7 @@ func (s *PermissionService) SaveGrants(ctx context.Context, roleID int, granted 
 	if len(changes) > 0 {
 		audit.Record(ctx, audit.Action{Type: audit.RolePermissions, Object: roleObject(*role, true), Changes: changes})
 	}
-	s.mu.Lock()
-	s.baseRole = nil
-	s.mu.Unlock()
+	s.Reset()
 	return nil
 }
 
@@ -289,9 +287,7 @@ func (s *PermissionService) Revoke(ctx context.Context, keys []string) error {
 			return err
 		}
 	}
-	s.mu.Lock()
-	s.baseRole = nil
-	s.mu.Unlock()
+	s.Reset()
 	return nil
 }
 
@@ -305,6 +301,14 @@ func (s *PermissionService) HasPermission(ctx context.Context, user *entity.User
 		return true
 	}
 	return HasGrant(s.base(ctx), key)
+}
+
+// Reset drops the base role kept: the grants were written, here or
+// elsewhere.
+func (s *PermissionService) Reset() {
+	s.mu.Lock()
+	s.baseRole = nil
+	s.mu.Unlock()
 }
 
 // base - the base role (entity.RoleUser), cached until grants change.

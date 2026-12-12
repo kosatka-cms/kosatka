@@ -1,0 +1,67 @@
+{{/* admin/config/settings-transfer/result - the settings being applied,
+     with how far it is (settings_transfer.js asks for it), or what came of
+     the last file (Controller.SettingsTransferResult): .state
+     (settingsrun.State), .refused - what wasn't applied, .leftOut - what is
+     left to do by hand. */}}
+{{template "layout.html" .}}
+
+{{define "title"}}<h1 class="article-title">{{t "Settings transfer"}}</h1>{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{$st := .state}}
+<div class="admin-settings">
+{{if .running}}
+<section class="admin-settings-card admin-import-run" data-transfer-run="{{.url}}" aria-labelledby="transfer-run">
+    <h2 class="admin-import-title" id="transfer-run"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{t "Applying the settings…"}}</h2>
+    <p class="admin-setting-help">{{$st.FileName}}</p>
+    <div class="admin-meter" aria-hidden="true"><span style="width: 0" data-transfer-meter></span></div>
+    <p class="admin-import-progress" role="status" data-transfer-progress>{{if $st.Total}}{{t "@done of @total" "@done" $st.Done "@total" $st.Total}}{{else}}{{t "Comparing the file with the site…"}}{{end}}</p>
+    <p class="admin-setting-help">{{t "It runs on the server: this page may be closed and opened again."}}</p>
+    <noscript><p class="admin-setting-help">{{t "Reload the page to see how it goes."}}</p></noscript>
+</section>
+{{else}}
+<section class="admin-settings-card admin-import-run" aria-labelledby="transfer-result">
+    <h2 class="admin-import-title" id="transfer-result">{{if eq $st.Stage "done"}}{{t "The settings are applied"}}{{else}}{{t "The settings weren't applied"}}{{end}}</h2>
+    <p class="admin-setting-help">{{$st.FileName}} · {{date $st.Last "datetime"}}</p>
+    {{if eq $st.Stage "done"}}
+    <p>{{t "Applied: @count." "@count" $st.Applied}}{{if $st.RefusedCount}} {{t "Couldn't be applied: @count." "@count" $st.RefusedCount}}{{end}} {{t "The site already works with the new settings, no restart is needed."}}</p>
+    {{if $st.Before}}<p><a href="{{.url}}/before">{{t "Download the settings as they were"}}</a> <span class="admin-setting-help">- {{t "if something went wrong, upload this file here: what was changed comes back. What was added stays, delete it by hand."}}</span></p>{{end}}
+    {{else}}
+    <div class="alert alert-danger" role="alert">{{if eq $st.Stage "stopped"}}{{t "The site was restarted meanwhile."}}{{else if $st.Error}}{{$st.Error}}{{else}}{{t "It ended with an error:"}} <code>{{$st.Detail}}</code>{{end}}</div>
+    <p>{{t "Nothing is changed on the site: the settings are applied all together or not at all."}}</p>
+    {{if $st.HasFile}}<p><a href="{{.url}}/compare" class="btn btn-primary">{{t "Compare again"}}</a></p>{{end}}
+    {{end}}
+</section>
+
+{{if and (eq $st.Stage "done") (or (and $st.RolesLeft $st.HasFile) .leftOut)}}
+<section class="admin-settings-card admin-import-run" aria-labelledby="transfer-next">
+    <h2 class="admin-import-title" id="transfer-next">{{t "What is next"}}</h2>
+    <ol class="admin-transfer-steps">
+        {{if and $st.RolesLeft $st.HasFile}}<li><strong>{{t "The roles and permissions weren't taken."}}</strong> {{t "Now that the content types are there, they can be compared too."}} <a href="{{.url}}/compare?chosen=1&amp;section=roles" class="btn btn-sm btn-outline-primary">{{t "Compare the roles"}}</a></li>{{end}}
+        {{with .leftOut}}<li>{{t "Bring over by hand what the file couldn't have:"}}{{template "settings_transfer_left" .}}</li>{{end}}
+    </ol>
+</section>
+{{end}}
+
+{{with .refused}}
+<details class="admin-settings-group admin-settings-fold admin-transfer-section">
+    <summary class="admin-settings-fold-head"><h2 class="admin-settings-fold-title">{{t "Couldn't be applied"}}</h2><span class="admin-transfer-pills"><span class="admin-pill admin-pill--danger">{{$st.RefusedCount}}</span></span></summary>
+    <div class="admin-table-card" data-transfer-rows>
+        <table class="table admin-table admin-transfer-table">
+            <thead class="visually-hidden"><tr><th scope="col">{{t "Setting"}}</th></tr></thead>
+            <tbody>
+                {{range .}}
+                <tr><td><span class="admin-table-title">{{.Title}}</span><span class="admin-table-sub">{{.Kind}}{{if ne .Name .Title}} · <code>{{.Name}}</code>{{end}}</span>{{template "settings_transfer_details" .}}</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+</details>
+{{end}}
+<div class="admin-transfer-actions"><a href="{{.url}}" class="btn btn-outline-secondary">{{t "Back to the start"}}</a></div>
+{{end}}
+</div>
+<script src="{{ staticJS "settings_transfer" }}" defer></script>
+{{end}}

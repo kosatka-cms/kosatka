@@ -260,6 +260,7 @@ func TestParseRefuses(t *testing.T) {
 	head := "format: kosatka-settings\nversion: 1\nsections: [date_formats]\n"
 	for _, c := range []struct{ name, text, want string }{
 		{"another file", "hello: world\n", "not a file of a Kosatka site's settings"},
+		{"a web page", "<html></html>", "not a file of a Kosatka site's settings"},
 		{"no YAML", "\tx", "yaml"},
 		{"a later format", "format: kosatka-settings\nversion: 2\nengine: v9.0.0\nnew_section: []\n", "engine v9.0.0"},
 		{"an unknown key", head + "date_formats: [{name: a, label: A, pattern: Y, colour: red}]\n", "colour"},
@@ -332,7 +333,7 @@ func TestParentsFirst(t *testing.T) {
 // TestKeepSections - only the sections chosen stay, those it has.
 func TestKeepSections(t *testing.T) {
 	f := fixture(t)
-	f.LeftOut = []LeftOut{{SectionContentTypes, "dish.club_photo", "default file"}}
+	f.LeftOut = []LeftOut{{Section: SectionContentTypes, Name: "dish.club_photo", Setting: "default file"}}
 	f.keepSections([]string{SectionVocabularies, SectionDateFormats})
 	kinds := map[Kind]bool{}
 	for _, e := range f.entries() {

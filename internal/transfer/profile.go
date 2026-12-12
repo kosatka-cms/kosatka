@@ -2,10 +2,10 @@ package transfer
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // ProfileField - a field of the users' profiles (entity.UserFieldDef).
@@ -33,24 +33,24 @@ func (s *Site) readProfileFields(ctx context.Context, h *snapshot) error {
 	return nil
 }
 
-func (c *comparison) checkProfileField(p *problemList, v *ProfileField, isNew bool) {
+func (c *comparison) checkProfileField(p *Messages, v *ProfileField, isNew bool) {
 	if isNew && !machineName.MatchString(v.Name) {
-		p.add(badName)
+		p.add(errMachineName)
 	}
 	if v.MaxLen < 1 || v.MaxLen > maxProfileLen {
-		p.add("max_len %d: 1 to %d", v.MaxLen, maxProfileLen)
+		p.add(i18n.Errorf("max_len @value: 1 to @max", "@value", v.MaxLen, "@max", maxProfileLen))
 	}
 }
 
 // profileWarnings - what saving the field v over was (nil - none) means for
 // the accounts there are.
-func profileWarnings(was, v *ProfileField) []string {
-	var out []string
+func profileWarnings(was, v *ProfileField) Messages {
+	var out Messages
 	if v.Required && (was == nil || !was.Required) {
-		out = append(out, "it is required: those who haven't filled it in have to when they next save their profile")
+		out.add(i18n.Errorf("it is required: those who haven't filled it in have to when they next save their profile"))
 	}
 	if was != nil && was.MaxLen > v.MaxLen {
-		out = append(out, fmt.Sprintf("longer values than %d stay until their owners next save their profile", v.MaxLen))
+		out.add(i18n.Errorf("longer values than @count stay until their owners next save their profile", "@count", v.MaxLen))
 	}
 	return out
 }

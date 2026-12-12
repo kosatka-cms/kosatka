@@ -312,7 +312,8 @@ func (s *BreadcrumbService) Rules(ctx context.Context) (entity.BreadcrumbRuleDef
 	return rules, nil
 }
 
-func (s *BreadcrumbService) resetRules() {
+// Reset drops the rules kept: they were written, here or elsewhere.
+func (s *BreadcrumbService) Reset() {
 	s.rulesMu.Lock()
 	s.rulesCache = nil
 	s.rulesMu.Unlock()
@@ -330,19 +331,19 @@ func (s *BreadcrumbService) CreateRule(ctx context.Context, r entity.BreadcrumbR
 		return nil, err
 	}
 	r.Weight = lastWeight(rules, func(x entity.BreadcrumbRuleDef) int { return x.Weight })
-	defer s.resetRules()
+	defer s.Reset()
 	return s.rules.CreateBreadcrumbRule(ctx, r)
 }
 
 // UpdateRule saves rule r (and drops the cached rules).
 func (s *BreadcrumbService) UpdateRule(ctx context.Context, r entity.BreadcrumbRuleDef) (*entity.BreadcrumbRuleDef, error) {
-	defer s.resetRules()
+	defer s.Reset()
 	return s.rules.UpdateBreadcrumbRule(ctx, r)
 }
 
 // ReorderRules sets weights 0, 10, 20… in the order of ids.
 func (s *BreadcrumbService) ReorderRules(ctx context.Context, ids []int) error {
-	defer s.resetRules()
+	defer s.Reset()
 	return reorder(ctx, s.uow, ids, s.rules.UpdateBreadcrumbRuleWeight, "the breadcrumb rules")
 }
 
@@ -351,7 +352,7 @@ func (s *BreadcrumbService) SetUnitOfWork(uow entity.UnitOfWork) { s.uow = uow }
 
 // DeleteRule deletes rule id (and drops the cached rules).
 func (s *BreadcrumbService) DeleteRule(ctx context.Context, id int) error {
-	defer s.resetRules()
+	defer s.Reset()
 	return s.rules.DeleteBreadcrumbRule(ctx, id)
 }
 

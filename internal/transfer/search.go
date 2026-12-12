@@ -2,10 +2,10 @@ package transfer
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // SearchType - how the search takes the content of a type
@@ -83,20 +83,20 @@ func (s *Site) readSearch(ctx context.Context, h *snapshot) error {
 	return nil
 }
 
-func (c *comparison) checkSearchType(p *problemList, v *SearchType) {
+func (c *comparison) checkSearchType(p *Messages, v *SearchType) {
 	if !c.hasPages(v.ContentType) {
-		p.add("no content type %q", v.ContentType)
+		p.add(i18n.Errorf("no content type \"@name\"", "@name", v.ContentType))
 		return
 	}
 	if v.Limit < 0 {
-		p.add("limit: not negative")
+		p.add(i18n.Errorf("limit: not negative"))
 	}
 	field := func(key, name string, want entity.ContentTypeFieldType) {
 		if name == "" {
 			return
 		}
 		if t, _ := c.fieldType(name); t != want || !c.available(KindTypeField, typeFieldName(v.ContentType, name)) {
-			p.add("%s: the type has no %s field %q", key, want, name)
+			p.add(i18n.Errorf("@key: the type has no @type field \"@name\"", "@key", key, "@type", want, "@name", name))
 		}
 	}
 	for _, name := range v.MatchFields {
@@ -106,25 +106,25 @@ func (c *comparison) checkSearchType(p *problemList, v *SearchType) {
 	field("subtitle_field", v.SubtitleField, entity.FieldTypeText)
 	field("image_field", v.ImageField, entity.FieldTypeImage)
 	if v.BadgeVocabulary != "" && !c.available(KindVocabulary, v.BadgeVocabulary) {
-		p.add("no vocabulary %q", v.BadgeVocabulary)
+		p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", v.BadgeVocabulary))
 	}
 }
 
-func (c *comparison) checkSearch(p *problemList, v *Search) {
+func (c *comparison) checkSearch(p *Messages, v *Search) {
 	if v.CategoriesMenu != "" && !c.available(KindMenu, v.CategoriesMenu) {
-		p.add("no menu %q", v.CategoriesMenu)
+		p.add(i18n.Errorf("no menu \"@name\"", "@name", v.CategoriesMenu))
 	}
 }
 
 // searchWarnings - what to know before saving how the search takes a type
 // over was (nil - as it takes a type that isn't listed).
-func (c *comparison) searchWarnings(was, v *SearchType) []string {
-	var out []string
+func (c *comparison) searchWarnings(was, v *SearchType) Messages {
+	var out Messages
 	if !v.Enabled && (was == nil || was.Enabled) {
-		out = append(out, "the search no longer finds content of the type")
+		out.add(i18n.Errorf("the search no longer finds content of the type"))
 	}
 	if v.ImageStyle != "" && !c.available(KindImageStyle, v.ImageStyle) {
-		out = append(out, fmt.Sprintf("no image style %q here", v.ImageStyle))
+		out.add(i18n.Errorf("no image style \"@name\" here", "@name", v.ImageStyle))
 	}
 	return out
 }

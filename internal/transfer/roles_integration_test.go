@@ -90,10 +90,13 @@ func TestTransferRoles(t *testing.T) {
 		}; !slices.Equal(c.Differences, want) {
 			t.Errorf("the role differs in %+v, want %+v", c.Differences, want)
 		}
-		if !strings.Contains(strings.Join(c.Warnings, "\n"), "taken away from those who have it: 1") {
+		if !strings.Contains(c.Warnings.String(), "taken away from those who have it: 1") {
 			t.Errorf("the warnings of the role: %q", c.Warnings)
 		}
-		if c := change(t, p, KindRole, "club_head"); c.Status != Added || !strings.Contains(strings.Join(c.Warnings, "\n"), "gets full access") {
+		if gets, loses := []string{"create dish content", "edit own dish content", "use_text_format_recipe_html"}, []string{"access administration pages"}; !slices.Equal(c.Gets, gets) || !slices.Equal(c.Loses, loses) {
+			t.Errorf("the role gets %q and loses %q, want %q and %q", c.Gets, c.Loses, gets, loses)
+		}
+		if c := change(t, p, KindRole, "club_head"); c.Status != Added || !strings.Contains(c.Warnings.String(), "gets full access") {
 			t.Errorf("a new role with full access: %+v", c)
 		}
 		if c := change(t, p, KindRole, "user"); c.Status != OnlyHere {
@@ -137,7 +140,7 @@ func TestTransferRolesRefused(t *testing.T) {
 			{entity.RoleAnonymous, "they have no permissions"},
 			{"Head cook", "the name: "},
 		} {
-			if c := change(t, p, KindRole, w.name); c.Applied() || !strings.Contains(strings.Join(c.Problems, "\n"), w.want) {
+			if c := change(t, p, KindRole, w.name); c.Applied() || !strings.Contains(c.Problems.String(), w.want) {
 				t.Errorf("%s: the problems %q, want %q", w.name, c.Problems, w.want)
 			}
 		}
@@ -161,7 +164,7 @@ func TestTransferRolesRefused(t *testing.T) {
 			t.Fatal(err)
 		}
 		f.Roles, f.ContentTypes = f.Roles[:1], nil
-		if c := change(t, s.apply(f), KindRole, entity.RoleAdmin); !c.Applied() || !strings.Contains(strings.Join(c.Warnings, "\n"), "loses full access") {
+		if c := change(t, s.apply(f), KindRole, entity.RoleAdmin); !c.Applied() || !strings.Contains(c.Warnings.String(), "loses full access") {
 			t.Errorf("the role that loses full access: %+v", c)
 		}
 		if got := s.granted(entity.RoleAdmin); !slices.Equal(got, []string{"moderate content"}) {
@@ -180,13 +183,13 @@ func TestTransferRoleWithTheType(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c := change(t, p, KindField, "club_cook"); !strings.Contains(strings.Join(c.Problems, "\n"), `no role "moderator" here (the file has it: -only roles)`) {
+		if c := change(t, p, KindField, "club_cook"); !strings.Contains(c.Problems.String(), `no role "moderator" here (the file has it: take its roles too)`) {
 			t.Errorf("the field of a role that isn't here: %q", c.Problems)
 		}
-		if c := change(t, p, KindContentType, "dish"); !strings.Contains(strings.Join(c.Warnings, "\n"), `no role "moderator" here`) {
+		if c := change(t, p, KindContentType, "dish"); !strings.Contains(c.Warnings.String(), `no role "moderator" here`) {
 			t.Errorf("the type viewed by a role that isn't here: %q", c.Warnings)
 		}
-		if c := change(t, s.apply(file), KindContentType, "dish"); strings.Contains(strings.Join(c.Warnings, "\n"), "no role") {
+		if c := change(t, s.apply(file), KindContentType, "dish"); strings.Contains(c.Warnings.String(), "no role") {
 			t.Errorf("the role comes with the file: %q", c.Warnings)
 		}
 	})

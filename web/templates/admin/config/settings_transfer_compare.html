@@ -1,0 +1,138 @@
+{{/* admin/config/settings-transfer/compare - what applying the uploaded
+     file would change (Controller.SettingsTransferCompare): .comparison
+     (settingsComparison) - the sections as tables, .state - the file. A
+     section's switch takes it into the transfer: the comparison is made
+     again (settings_transfer.js; without it - "Compare again"). The form
+     carries the file's ID and the comparison's fingerprint: only what is
+     seen here is applied. */}}
+{{template "layout.html" .}}
+
+{{define "title"}}<h1 class="article-title">{{t "Settings transfer"}}</h1>{{end}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t "What would change on this site. Nothing is changed yet."}}</span>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "settings_transfer_bar"}}
+{{$n := .comparison.Applicable}}
+<div class="admin-transfer-bar">
+    <div class="admin-transfer-bar-text">
+        <strong>{{if $n}}{{plural $n "@count setting will be applied" "@count settings will be applied"}}{{else}}{{t "Nothing to apply"}}{{end}}</strong>
+        <span class="admin-setting-help">{{if $n}}{{t "The settings as they are now are saved to a file first. Content and users don't change, nothing is deleted."}}{{else}}{{t "The site has nothing to take from the chosen sections."}}{{end}}</span>
+    </div>
+    <div class="admin-transfer-bar-buttons">
+        <a href="{{.url}}" class="btn btn-outline-secondary">{{t "Another file"}}</a>
+        <button type="submit" class="btn btn-primary" data-transfer-apply{{if not $n}} disabled{{end}}>{{t "Apply"}}</button>
+    </div>
+</div>
+{{end}}
+
+{{define "content"}}
+{{$c := .comparison}}
+<form method="post" action="{{.url}}/apply" class="admin-settings" id="transfer-compare" data-transfer-compare="{{.url}}/compare">
+    {{with .problem}}<div class="alert alert-warning mb-0" role="alert">{{.}}</div>{{end}}
+    <input type="hidden" name="id" value="{{.state.ID}}">
+    <input type="hidden" name="fingerprint" value="{{$c.Fingerprint}}">
+    <input type="hidden" name="chosen" value="1">
+
+    <div class="admin-settings-card admin-transfer-summary">
+        <div><strong>{{.state.FileName}}</strong> <span class="admin-setting-help">{{with .state.Engine}}{{t "engine @version" "@version" .}} · {{end}}{{humanFileSize .state.FileSize}} · {{t "uploaded @time" "@time" (date .state.Uploaded "datetime")}}</span></div>
+        <div class="admin-segmented" role="radiogroup" aria-label="{{t "Show"}}" data-transfer-filter hidden>
+            <input type="radio" name="show" id="transfer-show-all" value="" checked><label for="transfer-show-all">{{t "Everything"}}</label>
+            {{if $c.Changed}}<input type="radio" name="show" id="transfer-show-changed" value="changed"><label for="transfer-show-changed">{{t "Will change: @count" "@count" $c.Changed}}</label>{{end}}
+            {{if $c.Noted}}<input type="radio" name="show" id="transfer-show-note" value="note"><label for="transfer-show-note">{{t "With a warning: @count" "@count" $c.Noted}}</label>{{end}}
+            {{if $c.Refused}}<input type="radio" name="show" id="transfer-show-refused" value="refused"><label for="transfer-show-refused">{{t "Can't be applied: @count" "@count" $c.Refused}}</label>{{end}}
+            {{if $c.New}}<input type="radio" name="show" id="transfer-show-new" value="new"><label for="transfer-show-new">{{t "New: @count" "@count" $c.New}}</label>{{end}}
+        </div>
+    </div>
+
+    {{template "settings_transfer_bar" .}}
+    <noscript><p class="admin-transfer-hint">{{t "Switched a section on or off? Compare again before applying."}} <button type="submit" class="btn btn-sm btn-outline-primary" formmethod="get" formaction="{{.url}}/compare">{{t "Compare again"}}</button></p></noscript>
+
+    {{if $c.Short}}
+    <div class="alert alert-warning mb-0" role="status">{{t "Something can't be applied, and some sections are switched off: what it needs may be there."}}</div>
+    {{end}}
+    {{with $c.MissingModules}}
+    <div class="alert alert-warning mb-0" role="status">{{t "Modules that are on there and not on this site: @modules. The settings that need them start working once they are on." "@modules" .}} <a href="/admin/config/modules" class="alert-link">{{t "Modules"}}</a></div>
+    {{end}}
+
+    <div class="admin-settings-fold-toolbar">
+        <button type="button" class="admin-settings-fold-all" data-settings-fold-all data-expand="{{t "Expand all"}}" data-collapse="{{t "Collapse all"}}">{{t "Expand all"}}</button>
+    </div>
+
+    {{range $c.Sections}}
+    <details class="admin-settings-group admin-settings-fold admin-transfer-section" id="transfer-{{.Name}}" data-settings-fold{{if or .Changed .Refused (and (not .Chosen) (eq .Name "roles"))}} open{{end}}>
+        <summary class="admin-settings-fold-head">
+            <span class="form-check form-switch"><input type="checkbox" role="switch" class="form-check-input" name="section" value="{{.Name}}" aria-label="{{t "Take: @section" "@section" .Label}}"{{if .Chosen}} checked{{end}}></span>
+            <h2 class="admin-settings-fold-title">{{.Label}}</h2>
+            <span class="admin-transfer-pills">
+                {{if not .Chosen}}<span class="admin-pill admin-pill--warn">{{t "not chosen"}}</span>
+                {{else if .Rows}}
+                {{if .New}}<span class="admin-pill admin-pill--ok">{{t "new: @count" "@count" .New}}</span>{{end}}
+                {{if .Changed}}<span class="admin-pill admin-pill--scheduled">{{t "to change: @count" "@count" .Changed}}</span>{{end}}
+                {{if .Refused}}<span class="admin-pill admin-pill--danger">{{t "can't be applied: @count" "@count" .Refused}}</span>{{end}}
+                {{else}}<span class="admin-transfer-count">{{t "the same here"}}</span>{{end}}
+            </span>
+        </summary>
+        {{if and (not .Chosen) (eq .Name "roles")}}
+        <p class="admin-transfer-hint"><strong>{{t "Not taken unless you say so."}}</strong> {{t "A mistake here lets people do what they shouldn't. Switch the section on to see every permission a role gets or loses. It is easier as a second step, when the content types and the text formats are there."}}</p>
+        {{else if not .Chosen}}
+        <p class="admin-transfer-hint">{{t "This section stays as it is on the site."}}</p>
+        {{else if not (or .Rows .Notes)}}
+        <p class="admin-transfer-hint">{{t "The site has everything this section of the file has."}}</p>
+        {{end}}
+        {{range .Notes}}<p class="admin-transfer-hint">{{.}}</p>{{end}}
+        {{if .Rows}}
+        <div class="admin-table-card" data-transfer-rows>
+            <table class="table admin-table admin-transfer-table">
+                <thead class="visually-hidden"><tr><th scope="col">{{t "Setting"}}</th><th scope="col">{{t "What happens"}}</th></tr></thead>
+                <tbody>
+                    {{range .Rows}}
+                    {{$named := and .Name (ne .Name .Title)}}
+                    <tr data-marks="{{.Marks}}">
+                        <td>
+                            <span class="admin-table-title">{{.Title}}</span>
+                            {{if or $named .Counts}}<span class="admin-table-sub">{{if $named}}<code>{{.Name}}</code>{{end}}{{if .Counts}}{{if $named}} · {{end}}{{.Kind}} - {{.Counts}}{{end}}</span>{{end}}
+                            {{template "settings_transfer_details" .}}
+                            {{if .Inside}}
+                            <details class="admin-transfer-inside">
+                                <summary>{{t "What changes or needs attention"}}</summary>
+                                <ul>
+                                    {{range .Inside}}<li data-marks="{{.Status}}{{if .Warnings}} note{{end}}">{{.Title}}{{if ne .Name .Title}} <code>{{.Name}}</code>{{end}} {{template "settings_transfer_pill" .Status}}{{template "settings_transfer_details" .}}</li>{{end}}
+                                    {{with .InsideMore}}<li>{{t "and @count more" "@count" .}}</li>{{end}}
+                                </ul>
+                            </details>
+                            {{end}}
+                        </td>
+                        <td class="admin-transfer-status">{{with .Status}}{{template "settings_transfer_pill" .}}{{end}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{end}}
+    </details>
+    {{end}}
+
+    {{with $c.LeftOut}}
+    <details class="admin-settings-group admin-settings-fold" data-settings-fold>
+        <summary class="admin-settings-fold-head"><h2 class="admin-settings-fold-title">{{t "Left to do by hand"}}</h2><span class="admin-transfer-count">{{len .}}</span></summary>
+        {{template "settings_transfer_left" .}}
+    </details>
+    {{end}}
+
+    {{if $c.OnlyHere}}
+    <details class="admin-settings-group admin-settings-fold" data-settings-fold>
+        <summary class="admin-settings-fold-head"><h2 class="admin-settings-fold-title">{{t "Only on this site"}}</h2><span class="admin-transfer-count">{{t "@count, they stay as they are" "@count" $c.OnlyHereCount}}</span></summary>
+        <ul class="admin-transfer-list admin-transfer-list--card">
+            {{range $c.OnlyHere}}<li><strong>{{.Label}} ({{.Count}})</strong>: {{.Names}}{{if .More}}…{{end}}</li>{{end}}
+        </ul>
+    </details>
+    {{end}}
+
+    {{template "settings_transfer_bar" .}}
+</form>
+<script src="{{ staticJS "settings_transfer" }}" defer></script>
+{{end}}

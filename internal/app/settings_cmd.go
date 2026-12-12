@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -121,27 +120,13 @@ func parseSettingsExport(args []string, errOut io.Writer) settingsCommand {
 		if file == "-" {
 			return 0, f.Write(out)
 		}
-		if err := writeSettings(f, file); err != nil {
+		if err := f.WriteFile(file); err != nil {
 			return 1, err
 		}
 		_, _ = fmt.Fprintf(out, "settings: %s (%s)\n", file, strings.Join(f.Sections, ", "))
 		printLeftOut(out, f.LeftOut)
 		return 0, nil
 	}
-}
-
-// writeSettings writes f to a new file; one that is there is not written
-// over.
-func writeSettings(f *transfer.File, file string) error {
-	w, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return err
-	}
-	if err := errors.Join(f.Write(w), w.Close()); err != nil {
-		_ = os.Remove(file)
-		return err
-	}
-	return nil
 }
 
 // parseSettingsImport - "app settings import …"; nil - the flags are wrong.
@@ -195,14 +180,7 @@ func (s *settingsSite) apply(ctx context.Context, f *transfer.File, opts transfe
 	if err != nil {
 		return err
 	}
-	name := strings.TrimSuffix(file, filepath.Ext(file)) + ".before-" + time.Now().Format("20060102-150405")
-	saved := name + ".yaml"
-	err = writeSettings(before, saved)
-	// Applied twice within a second: the rest, then the roles.
-	for n := 2; errors.Is(err, fs.ErrExist); n++ {
-		saved = fmt.Sprintf("%s-%d.yaml", name, n)
-		err = writeSettings(before, saved)
-	}
+	saved, err := before.WriteBefore(strings.TrimSuffix(file, filepath.Ext(file))+".before-", time.Now())
 	if err != nil {
 		return fmt.Errorf("saving the settings as they are, nothing is changed: %w", err)
 	}
@@ -242,6 +220,9 @@ func printPlan(out io.Writer, p *transfer.Plan) {
 		for _, d := range c.Differences {
 			_, _ = fmt.Fprintf(out, "      %s: %s -> %s\n", d.Key, orNone(d.Here), orNone(d.File))
 		}
+		if c.Status == transfer.Added && len(c.Gets) > 0 {
+			_, _ = fmt.Fprintf(out, "      permissions: %s\n", strings.Join(c.Gets, "; "))
+		}
 		for _, t := range c.Problems {
 			_, _ = fmt.Fprintf(out, "      can't be applied: %s\n", t)
 		}
@@ -271,7 +252,7 @@ func printPlan(out io.Writer, p *transfer.Plan) {
 // printLeftOut tells what of the settings the file doesn't have.
 func printLeftOut(out io.Writer, left []transfer.LeftOut) {
 	for _, l := range left {
-		_, _ = fmt.Fprintf(out, "Not in the file: %s - %s\n", l.Name, l.Setting)
+		_, _ = fmt.Fprintf(out, "Not in the file: %s - %s\n", l.Name, l.Text(context.Background()))
 	}
 }
 

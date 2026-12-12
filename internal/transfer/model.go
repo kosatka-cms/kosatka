@@ -15,8 +15,8 @@ package transfer
 
 import (
 	"bytes"
+	"context"
 	"errors"
-	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -26,6 +26,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 const (
@@ -67,6 +68,32 @@ func Sections() []string {
 	}
 }
 
+// sectionLabels - the sections for people.
+var sectionLabels = map[string]string{
+	SectionDateFormats:   i18n.N("Date formats"),
+	SectionImageStyles:   i18n.N("Image styles"),
+	SectionTextFormats:   i18n.N("Text formats"),
+	SectionRoles:         i18n.N("Roles and permissions"),
+	SectionProfileFields: i18n.N("User fields"),
+	SectionVocabularies:  i18n.N("Vocabularies and terms"),
+	SectionContentTypes:  i18n.N("Content types and fields"),
+	SectionViews:         i18n.N("Views (lists)"),
+	SectionMenus:         i18n.N("Menus"),
+	SectionBlocks:        i18n.N("Blocks"),
+	SectionFrontPage:     i18n.N("Front page"),
+	SectionSEO:           "SEO",
+	SectionBreadcrumbs:   i18n.N("Breadcrumbs"),
+	SectionSearch:        i18n.N("Search"),
+}
+
+// SectionLabel - the section in the request's language.
+func SectionLabel(ctx context.Context, section string) string {
+	if label := sectionLabels[section]; label != "" {
+		return i18n.T(ctx, label)
+	}
+	return section
+}
+
 // File - a site's settings. Sections - those it has: one it has empty tells
 // that the site has none, one it doesn't have tells nothing.
 type File struct {
@@ -105,11 +132,24 @@ type File struct {
 }
 
 // LeftOut - a setting the file doesn't have: of which section, of what (a
-// name as the comparison shows it) and which (a setting's key, or why).
+// name as the comparison shows it) and which (a setting's key, or why - an
+// interface string).
 type LeftOut struct {
 	Section string `yaml:"section"`
 	Name    string `yaml:"name"`
 	Setting string `yaml:"setting"`
+	// Values - what it is about: the files, the filter.
+	Values []string `yaml:"values,omitempty"`
+}
+
+// Text - which setting it is and what it is about, in the request's
+// language.
+func (l LeftOut) Text(ctx context.Context) string {
+	out := i18n.T(ctx, l.Setting)
+	if len(l.Values) > 0 {
+		out += ": " + strings.Join(l.Values, ", ")
+	}
+	return out
 }
 
 // FrontPage - what the front page lists: the View's display named View
@@ -257,7 +297,7 @@ func (f *File) Write(w io.Writer) error {
 // once; the values are checked by the comparison, setting by setting.
 func Parse(data []byte) (*File, error) {
 	if len(data) > MaxSize {
-		return nil, fmt.Errorf("the file is larger than %d MB", MaxSize>>20)
+		return nil, i18n.Errorf("the file is larger than @size MB", "@size", MaxSize>>20)
 	}
 	// The header first: a later version's file has keys unknown here.
 	var head struct {
@@ -265,20 +305,24 @@ func Parse(data []byte) (*File, error) {
 		Version int    `yaml:"version"`
 		Engine  string `yaml:"engine"`
 	}
-	if err := yaml.Unmarshal(data, &head); err != nil {
-		return nil, err
+	// YAML, but of something else: not a list of keys.
+	var other *yaml.TypeError
+	err := yaml.Unmarshal(data, &head)
+	if err != nil && !errors.As(err, &other) {
+		return nil, i18n.Errorf("the file can't be read: @error", "@error", err)
 	}
-	if head.Format != Format {
-		return nil, errors.New("not a file of a Kosatka site's settings (app settings export writes one)")
+	if err != nil || head.Format != Format {
+		return nil, i18n.Errorf("not a file of a Kosatka site's settings")
 	}
 	if head.Version < 1 || head.Version > Version {
-		return nil, fmt.Errorf("the file's format is version %d (engine %s), this engine reads up to %d: update the engine", head.Version, head.Engine, Version)
+		return nil, i18n.Errorf("the file's format is version @version (engine @engine), this engine reads up to @latest: update the engine",
+			"@version", head.Version, "@engine", head.Engine, "@latest", Version)
 	}
 	f := &File{}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(f); err != nil {
-		return nil, err
+		return nil, i18n.Errorf("the file can't be read: @error", "@error", err)
 	}
 	f.normalize()
 	return f, f.check()
@@ -409,19 +453,19 @@ func trim(list ...*string) {
 // check reports unknown sections, things without a name and names used
 // twice.
 func (f *File) check() error {
-	var errs []error
+	var errs Messages
 	for _, s := range f.Sections {
 		if !slices.Contains(Sections(), s) {
-			errs = append(errs, fmt.Errorf("unknown section %q", s))
+			errs.add(i18n.Errorf("unknown section \"@name\"", "@name", s))
 		}
 	}
 	seen := map[entryKey]bool{}
 	for _, e := range f.entries() {
 		switch {
 		case e.name == "":
-			errs = append(errs, fmt.Errorf("%s: one without a name", e.kind))
+			errs.add(i18n.Errorf("@kind: one without a name", "@kind", e.kind.label()))
 		case seen[e.entryKey]:
-			errs = append(errs, fmt.Errorf("%s: %q is there twice", e.kind, e.name))
+			errs.add(i18n.Errorf("@kind: \"@name\" is there twice", "@kind", e.kind.label(), "@name", e.name))
 		}
 		seen[e.entryKey] = true
 	}
@@ -429,10 +473,18 @@ func (f *File) check() error {
 	// in the file there is no telling which one it is.
 	for _, d := range f.ViewDisplays {
 		if d.View != "" && !seen[entryKey{KindView, d.View}] {
-			errs = append(errs, fmt.Errorf("%s %s: views has no %q", KindDisplay, d.Name, d.View))
+			errs.add(i18n.Errorf("the view display @name: views has no \"@view\"", "@name", d.Name, "@view", d.View))
 		}
 	}
-	return errors.Join(errs...)
+	if len(errs) > 0 {
+		return errs
+	}
+	return nil
+}
+
+// OwnSections - the sections the file has, if empty, in their order.
+func (f *File) OwnSections() []string {
+	return slices.DeleteFunc(Sections(), func(s string) bool { return !f.has(s) })
 }
 
 // has reports whether the file has the section, if empty.

@@ -589,16 +589,28 @@ func Errorf(source string, args ...any) error { return &Error{Source: source, Ar
 // ErrorText - err's message for the user in the request's language: the
 // translation of an Error anywhere in err's chain; any other error gets a
 // message of its own - its text (paths, queries, addresses) is for the
-// log, not for visitors.
+// log, not for visitors. An Error among the message's values is translated
+// with it: i18n.Errorf("@key: @error", "@key", key, "@error", err).
 func ErrorText(ctx context.Context, err error) string {
 	if err == nil {
 		return ""
 	}
 	var e *Error
 	if errors.As(err, &e) {
-		return T(ctx, e.Source, e.Args...)
+		return T(ctx, e.Source, translatedArgs(ctx, e.Args)...)
 	}
 	return T(ctx, "The operation failed. Try again.")
+}
+
+// translatedArgs - args with the Errors among them as ErrorText has them.
+func translatedArgs(ctx context.Context, args []any) []any {
+	out := slices.Clone(args)
+	for i, arg := range out {
+		if err, ok := arg.(error); ok && IsUserError(err) {
+			out[i] = ErrorText(ctx, err)
+		}
+	}
+	return out
 }
 
 // IsUserError - whether err carries a message for the user (an Error in
@@ -703,8 +715,12 @@ func safeURL(u string) string {
 }
 
 // printValue - v as text the way templates print it: pointers are
-// dereferenced (a nil one prints nothing), not printed as addresses.
+// dereferenced (a nil one prints nothing), not printed as addresses; an
+// error is its message.
 func printValue(v any) string {
+	if err, ok := v.(error); ok {
+		return err.Error()
+	}
 	rv := reflect.ValueOf(v)
 	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
 		if rv.IsNil() {

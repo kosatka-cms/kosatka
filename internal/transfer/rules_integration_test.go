@@ -88,7 +88,7 @@ func TestTransferSearch(t *testing.T) {
 		f.SearchTypes[0].Enabled, f.SearchTypes[1].Enabled = false, true
 		f.Search.CategoriesMenu = ""
 		p := s.apply(f)
-		if c := change(t, p, KindSearchType, "dish"); !strings.Contains(strings.Join(c.Warnings, "\n"), "no longer finds") {
+		if c := change(t, p, KindSearchType, "dish"); !strings.Contains(c.Warnings.String(), "no longer finds") {
 			t.Errorf("a type taken out of the search: %q", c.Warnings)
 		}
 		types, err := s.searchConfig.SearchTypes(ctx)
@@ -171,11 +171,11 @@ func TestTransferRestRefused(t *testing.T) {
 			{KindSearchType, "dish", `no vocabulary "nowhere"`},
 			{KindSearch, "settings", `no menu "nowhere"`},
 		} {
-			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(strings.Join(c.Problems, "\n"), w.want) {
+			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(c.Problems.String(), w.want) {
 				t.Errorf("%s %s: the problems %q, want %q", w.kind, w.name, c.Problems, w.want)
 			}
 		}
-		if c := change(t, p, KindSEOTemplate, "content: club_talk"); !slices.Equal(c.Warnings, []string{`no field "no_such" here: its token is empty`}) {
+		if c := change(t, p, KindSEOTemplate, "content: club_talk"); c.Warnings.String() != `no field "no_such" here: its token is empty` {
 			t.Errorf("a token of a field that isn't here: %q", c.Warnings)
 		}
 		got := s.export()

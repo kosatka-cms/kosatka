@@ -11,6 +11,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/migrate"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // stored - where the site keeps a kind of things: the table's columns;
@@ -110,7 +111,7 @@ func (s stored) key(column string) string {
 
 // checkLengths - the thing's texts fit where the site keeps them: an old
 // site may have longer ones than it takes now.
-func checkLengths(p *problemList, e entry) error {
+func checkLengths(p *Messages, e entry) error {
 	data, err := yaml.Marshal(e.value)
 	if err != nil {
 		return err
@@ -123,7 +124,7 @@ func checkLengths(p *problemList, e entry) error {
 	return nil
 }
 
-func (s stored) checkLengths(p *problemList, path string, tree map[string]any) {
+func (s stored) checkLengths(p *Messages, path string, tree map[string]any) {
 	longest := map[string]int{}
 	for _, c := range s.columns {
 		if c.Size > 0 && c.Size < math.MaxInt32 {
@@ -134,7 +135,7 @@ func (s stored) checkLengths(p *problemList, path string, tree map[string]any) {
 		switch v := tree[key].(type) {
 		case string:
 			if n := utf8.RuneCountInString(v); longest[key] > 0 && n > longest[key] {
-				p.add("%s%s: %d characters, at most %d", path, key, n, longest[key])
+				p.add(i18n.Errorf("@key: @count characters, at most @max", "@key", path+key, "@count", n, "@max", longest[key]))
 			}
 		case map[string]any:
 			if slices.Contains(s.in, key) {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
@@ -167,6 +168,65 @@ func TestUserSessionVersion(t *testing.T) {
 			t.Errorf("after an edit: version %d, %v", version, err)
 		}
 		if _, _, err := users.SessionStateByID(ctx, 999999); !entity.IsNotFound(err) {
+			t.Errorf("no such user: %v", err)
+		}
+	})
+}
+
+// TestTouchAccessedAt - the last visit is written once in the interval and
+// isn't an edit of the account; while it is fresh the row isn't waited
+// for, though a transaction holds it.
+func TestTouchAccessedAt(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		seedUser(t, db)
+		users := database.NewUserRepository(entClient(db).User, nil)
+		ctx := context.Background()
+		seedRow(t, db, `UPDATE users SET accessed_at = NULL, updated_at = '2026-01-01 00:00:00' WHERE id = 1`)
+		was, err := users.ByID(ctx, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		touch := func(ctx context.Context) *entity.User {
+			t.Helper()
+			if err := users.TouchAccessedAtIfStale(ctx, 1, time.Minute); err != nil {
+				t.Fatal(err)
+			}
+			u, err := users.ByID(ctx, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return u
+		}
+		u := touch(ctx)
+		if since := time.Since(u.LastActivity); since > time.Minute || since < -time.Minute {
+			t.Errorf("the first visit: %v", u.LastActivity)
+		}
+		if !u.UpdatedAt.Equal(was.UpdatedAt) {
+			t.Errorf("the account counts as edited: %v, was %v", u.UpdatedAt, was.UpdatedAt)
+		}
+
+		tx, err := db.DB.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback() }()
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET username = 'held' WHERE id = 1`); err != nil {
+			t.Fatal(err)
+		}
+		short, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		if again := touch(short); !again.LastActivity.Equal(u.LastActivity) {
+			t.Errorf("visited again at once: %v, was %v", again.LastActivity, u.LastActivity)
+		}
+		if err := tx.Rollback(); err != nil {
+			t.Fatal(err)
+		}
+
+		seedRow(t, db, `UPDATE users SET accessed_at = '2026-01-02 00:00:00' WHERE id = 1`)
+		if u := touch(ctx); time.Since(u.LastActivity) > time.Minute {
+			t.Errorf("after a while: %v", u.LastActivity)
+		}
+		if err := users.TouchAccessedAtIfStale(ctx, 999999, time.Minute); err != nil {
 			t.Errorf("no such user: %v", err)
 		}
 	})

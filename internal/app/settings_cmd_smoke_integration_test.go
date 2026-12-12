@@ -87,7 +87,7 @@ func TestSettingsCommands(t *testing.T) {
 		saved, _, _ = strings.Cut(saved, "\n")
 		has(t, run(t, bare, 0, "import", file), "to add: 0, ~ to change: 0, ! can't be applied: 0", "Nothing to apply.", "only with -only roles")
 		// The roles are taken only when named.
-		has(t, run(t, bare, 0, "import", "-apply", "-only", "roles", file), "+ role editor (Editors)", "Applied: 1")
+		has(t, run(t, bare, 0, "import", "-apply", "-only", "roles", file), "+ role editor (Editors)", "permissions: create article content; publish content", "Applied: 1")
 		has(t, run(t, bare, 0, "import", "-only", "roles", file), "Nothing to apply.")
 
 		// Each time what the site was is saved, beside the file.

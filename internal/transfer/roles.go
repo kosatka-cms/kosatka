@@ -2,7 +2,6 @@ package transfer
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // Role - a role (entity.Role; Label - its Description) and what it may do:
@@ -129,24 +129,23 @@ func (c *comparison) fitRoles(there func(k Kind, name string) bool) {
 
 // noRole - that there is no role named name, and that the file has it when
 // it does.
-func (c *comparison) noRole(name string) string {
-	out := fmt.Sprintf("no role %q here", name)
+func (c *comparison) noRole(name string) error {
 	if _, ok := c.all[entryKey{KindRole, name}]; ok {
-		out += " (the file has it: -only " + SectionRoles + ")"
+		return i18n.Errorf("no role \"@name\" here (the file has it: take its roles too)", "@name", name)
 	}
-	return out
+	return i18n.Errorf("no role \"@name\" here", "@name", name)
 }
 
-func (c *comparison) checkRole(ctx context.Context, p *problemList, v *Role, isNew bool) error {
+func (c *comparison) checkRole(ctx context.Context, p *Messages, v *Role, isNew bool) error {
 	if isNew && !roleName.MatchString(v.Name) {
-		p.add(badName)
+		p.add(errMachineName)
 	}
 	if v.Name == entity.RoleAnonymous {
-		p.add("%q are the guests: they have no permissions", v.Name)
+		p.add(i18n.Errorf("\"@name\" are the guests: they have no permissions", "@name", v.Name))
 	}
 	here := c.here.roles[v.Name]
 	if v.FullAccess && v.Name == entity.RoleUser {
-		p.add("every signed-in account has this role: it can't have full access")
+		p.add(i18n.Errorf("every signed-in account has this role: it can't have full access"))
 	}
 	if here.Grants(entity.PermFullAccess) && !v.FullAccess {
 		left, err := c.administratorsLeft(ctx)
@@ -154,7 +153,7 @@ func (c *comparison) checkRole(ctx context.Context, p *problemList, v *Role, isN
 			return err
 		}
 		if !left {
-			p.add("it has full access here: without it no account of the site would have it")
+			p.add(i18n.Errorf("it has full access here: without it no account of the site would have it"))
 		}
 	}
 	return nil
@@ -181,28 +180,28 @@ func (c *comparison) administratorsLeft(ctx context.Context) (bool, error) {
 
 // roleWarnings - what to know before saving the role v over was (nil -
 // none): what those who have it may do more and less.
-func roleWarnings(was, v *Role) []string {
-	var out []string
-	add := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
+func roleWarnings(was, v *Role) Messages {
+	var out Messages
+	add := out.add
 	if was == nil {
 		was = &Role{}
 	}
 	if v.FullAccess != was.FullAccess {
 		if v.FullAccess {
-			add("it gets full access: who has the role may do everything")
+			add(i18n.Errorf("it gets full access: who has the role may do everything"))
 		} else {
-			add("it loses full access: who has the role may do only what is listed")
+			add(i18n.Errorf("it loses full access: who has the role may do only what is listed"))
 		}
 	}
 	more := missing(v.Permissions, was.Permissions)
 	if slices.Contains(more, service.PermAdministerPermissions) {
-		add("%q lets the role give itself any permission", service.PermAdministerPermissions)
+		add(i18n.Errorf("\"@name\" lets the role give itself any permission", "@name", service.PermAdministerPermissions))
 	}
 	if v.Name == entity.RoleUser && len(more) > 0 {
-		add("every signed-in account gets what it gets")
+		add(i18n.Errorf("every signed-in account gets what it gets"))
 	}
 	if less := missing(was.Permissions, v.Permissions); len(less) > 0 {
-		add("permissions are taken away from those who have it: %d", len(less))
+		add(i18n.Errorf("permissions are taken away from those who have it: @count", "@count", len(less)))
 	}
 	return out
 }

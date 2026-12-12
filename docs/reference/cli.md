@@ -271,7 +271,8 @@ Moves the site's settings - date formats, image styles, text formats,
 roles, profile fields, vocabularies, content types with their fields,
 Views, menus, blocks, the front page's list, the SEO, breadcrumb and
 search settings - to another site as a YAML file that names everything by
-its machine name. See [Moving settings between
+its machine name. The same is done in the admin, at *Configuration →
+Settings transfer*. See [Moving settings between
 sites](../guides/settings-transfer.md).
 
 | Command | What it does |
