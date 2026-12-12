@@ -92,7 +92,8 @@ func (s *SEOService) Rules(ctx context.Context) (entity.SEORuleDefs, error) {
 	return rules, nil
 }
 
-func (s *SEOService) reset() {
+// Reset drops what is kept of the settings: they were written elsewhere.
+func (s *SEOService) Reset() {
 	s.mu.Lock()
 	s.cacheTpl, s.cacheRules = nil, nil
 	s.mu.Unlock()
@@ -101,7 +102,7 @@ func (s *SEOService) reset() {
 // SaveTemplate saves the templates of t's scope, trimmed (a property's
 // template left empty is dropped).
 func (s *SEOService) SaveTemplate(ctx context.Context, t entity.SEOTemplate) error {
-	defer s.reset()
+	defer s.Reset()
 	t.TitleTemplate = strings.TrimSpace(t.TitleTemplate)
 	t.DescriptionTemplate = strings.TrimSpace(t.DescriptionTemplate)
 	t.ImageTemplate = strings.TrimSpace(t.ImageTemplate)
@@ -128,19 +129,19 @@ func (s *SEOService) CreateRule(ctx context.Context, r entity.SEORuleDef) (*enti
 		return nil, err
 	}
 	r.Weight = lastWeight(rules, func(x entity.SEORuleDef) int { return x.Weight })
-	defer s.reset()
+	defer s.Reset()
 	return s.rules.CreateSEORule(ctx, r)
 }
 
 // UpdateRule saves rule r (and drops the cached rules).
 func (s *SEOService) UpdateRule(ctx context.Context, r entity.SEORuleDef) error {
-	defer s.reset()
+	defer s.Reset()
 	return s.rules.UpdateSEORule(ctx, r)
 }
 
 // ReorderRules sets weights 0, 10, 20… in the order of ids.
 func (s *SEOService) ReorderRules(ctx context.Context, ids []int) error {
-	defer s.reset()
+	defer s.Reset()
 	return reorder(ctx, s.uow, ids, s.rules.UpdateSEORuleWeight, "the SEO rules")
 }
 
@@ -149,7 +150,7 @@ func (s *SEOService) SetUnitOfWork(uow entity.UnitOfWork) { s.uow = uow }
 
 // DeleteRule deletes rule id (and drops the cached rules).
 func (s *SEOService) DeleteRule(ctx context.Context, id int) error {
-	defer s.reset()
+	defer s.Reset()
 	return s.rules.DeleteSEORule(ctx, id)
 }
 

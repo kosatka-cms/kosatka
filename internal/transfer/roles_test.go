@@ -23,7 +23,7 @@ func TestRoleWarnings(t *testing.T) {
 		{name: "no more full access", was: &Role{Name: "cook", FullAccess: true}, v: &Role{Name: "cook"}, want: "loses full access"},
 		{name: "less", was: &Role{Name: "cook", Permissions: []string{"a", "b", "c"}}, v: &Role{Name: "cook", Permissions: []string{"b"}}, want: "who have it: 2"},
 	} {
-		got := strings.Join(roleWarnings(c.was, c.v), "\n")
+		got := roleWarnings(c.was, c.v).String()
 		if (got == "") != c.silence || !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}

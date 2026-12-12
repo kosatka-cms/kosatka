@@ -6,7 +6,12 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
+
+// ErrChanged - the plan isn't the one agreed to (Options.Fingerprint): the
+// site has changed since the comparison.
+var ErrChanged = i18n.Errorf("The site has changed since the comparison: look at what would change now.")
 
 // Apply applies the file to the site in one transaction - all that can be
 // (Plan tells what can't), or nothing. The plan is what was done. What the
@@ -20,7 +25,10 @@ func (s *Site) Apply(ctx context.Context, f *File, opts Options) (*Plan, error) 
 			return err
 		}
 		plan = c.plan
-		w := &writer{comparison: c, user: opts.User, publish: map[string]bool{}}
+		if opts.Fingerprint != "" && plan.Fingerprint() != opts.Fingerprint {
+			return ErrChanged
+		}
+		w := &writer{comparison: c, user: opts.User, progress: opts.Progress, publish: map[string]bool{}, complete: map[string]bool{}}
 		return w.write(ctx)
 	})
 	if err != nil {
@@ -28,6 +36,17 @@ func (s *Site) Apply(ctx context.Context, f *File, opts Options) (*Plan, error) 
 	}
 	return plan, nil
 }
+
+// WriteError - what of the file couldn't be written, for a reason the
+// comparison hadn't seen.
+type WriteError struct {
+	Kind Kind
+	Name string
+	Err  error
+}
+
+func (e *WriteError) Error() string { return fmt.Sprintf("%s %s: %v", e.Kind, e.Name, e.Err) }
+func (e *WriteError) Unwrap() error { return e.Err }
 
 // ImageStyles - the image styles the plan changes: the pictures made in
 // them are of the old settings.
@@ -45,7 +64,10 @@ func (p *Plan) ImageStyles() []string {
 // snapshot, where the next things find its ID.
 type writer struct {
 	*comparison
-	user int
+	user     int
+	progress func(done, total int)
+	// complete - the new terms saved whole when created, by name.
+	complete map[string]bool
 	// publish - the view displays to publish once everything is written.
 	publish map[string]bool
 }
@@ -97,13 +119,26 @@ func (w *writer) write(ctx context.Context) error {
 		{KindSearchType, w.saveSearchType},
 		{KindSearch, w.saveSearch},
 	}
-	for _, step := range steps {
+	// A thing written in two steps counts at its last one, a term saved
+	// whole at the first - then.
+	last := map[Kind]int{}
+	for i, step := range steps {
+		last[step.kind] = i
+	}
+	done := map[entryKey]bool{}
+	for i, step := range steps {
 		for _, e := range w.entries {
 			if e.kind != step.kind || !due[e.entryKey] {
 				continue
 			}
 			if err := step.save(ctx, e); err != nil {
-				return fmt.Errorf("%s %s: %w", e.kind, e.name, err)
+				return &WriteError{Kind: e.kind, Name: e.name, Err: err}
+			}
+			if !done[e.entryKey] && (i == last[e.kind] || e.kind == KindTerm && w.complete[e.name]) {
+				done[e.entryKey] = true
+				if w.progress != nil {
+					w.progress(len(done), len(due))
+				}
 			}
 		}
 	}
@@ -181,11 +216,15 @@ func (w *writer) createTerm(ctx context.Context, e entry) error {
 	created, err := w.site.taxonomy.CreateTermFull(ctx, w.here.vocabularies[e.owner].ID, v.Name, v.Slug, v.Description, v.Weight, 0, w.user)
 	if err == nil {
 		w.here.terms[e.name] = *created
+		w.complete[e.name] = v.Parent == "" && v.PageTitle == ""
 	}
 	return err
 }
 
 func (w *writer) saveTerm(ctx context.Context, e entry) error {
+	if w.complete[e.name] {
+		return nil
+	}
 	v := e.value.(*Term)
 	id := w.here.terms[e.name].ID
 	parent := 0

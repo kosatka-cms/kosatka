@@ -293,3 +293,26 @@ func TestParseCatalog(t *testing.T) {
 		t.Error("a broken catalog parsed")
 	}
 }
+
+// TestErrorInError - an error among another's values is told by its
+// message, and translated with it; one that isn't the user's - as it is.
+func TestErrorInError(t *testing.T) {
+	tr := (&Translator{chain: map[string][]catalog{}}).WithPacks([]Entry{
+		{Lang: "de", Source: "@key: @error", Text: "Feld @key - @error"},
+		{Lang: "de", Source: "no role \"@name\"", Text: "keine Rolle \"@name\""},
+	})
+	before := Current()
+	SetTranslator(tr)
+	defer SetTranslator(before)
+	err := Errorf("@key: @error", "@key", "roles", "@error", Errorf("no role \"@name\"", "@name", "cook"))
+	if got := err.Error(); got != `roles: no role "cook"` {
+		t.Errorf("Error: %q", got)
+	}
+	if got := ErrorText(WithLang(context.Background(), "de"), err); got != `Feld roles - keine Rolle "cook"` {
+		t.Errorf("ErrorText: %q", got)
+	}
+	err = Errorf("@key: @error", "@key", "pattern", "@error", errors.New("missing )"))
+	if got := ErrorText(WithLang(context.Background(), "de"), err); got != "Feld pattern - missing )" {
+		t.Errorf("ErrorText with another error: %q", got)
+	}
+}

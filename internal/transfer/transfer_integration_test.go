@@ -260,7 +260,7 @@ func TestTransferChanges(t *testing.T) {
 			{KindContentType, "dish", "address pattern"},
 			{KindTypeField, "dish.club_file", "become public"},
 		} {
-			if c := change(t, p, w.kind, w.name); !strings.Contains(strings.Join(c.Warnings, "\n"), w.want) {
+			if c := change(t, p, w.kind, w.name); !strings.Contains(c.Warnings.String(), w.want) {
 				t.Errorf("%s %s: the warnings %q, want %q", w.kind, w.name, c.Warnings, w.want)
 			}
 		}
@@ -337,13 +337,13 @@ func TestTransferRefuses(t *testing.T) {
 			{KindTypeField, "dish.club_story", `no text format "no_such"`},
 			{KindField, "club_story", "no content type takes it"},
 			{KindField, "club_cook", `no role "chef"`},
-			{KindField, "club_tools", "1 content items have several"},
+			{KindField, "club_tools", "there is content with several: 1"},
 			{KindField, "club_text", "max_len: a whole number"},
 			{KindContentType, "dish", `no text field "club_text"`},
 			{KindImageStyle, "dish_wide", `mode "stretch"`},
 			{KindTerm, termName("loop", "x"), "below itself"},
 		} {
-			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(strings.Join(c.Problems, "\n"), w.want) {
+			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(c.Problems.String(), w.want) {
 				t.Errorf("%s %s: the problems %q, want %q", w.kind, w.name, c.Problems, w.want)
 			}
 		}
@@ -393,6 +393,40 @@ func TestTransferAllOrNothing(t *testing.T) {
 	})
 }
 
+// TestTransferAgreedPlan - only the plan a person saw is made: the site has
+// changed since - nothing; and it is told how far it is.
+func TestTransferAgreedPlan(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		s, f := newTestSite(t, db), fixture(t)
+		opts := s.opts
+		opts.Fingerprint = s.compare(f).Fingerprint()
+		steps, last, all := 0, 0, 0
+		opts.Progress = func(done, total int) {
+			if steps++; done < last || done > total {
+				t.Errorf("made %d of %d after %d", done, total, last)
+			}
+			last, all = done, total
+		}
+		s.apply(&File{DateFormats: []DateFormat{{Name: "club_day", Label: "Day", Pattern: "d.m"}}})
+		before := s.export()
+		if _, err := s.Apply(ctx, f, opts); !errors.Is(err, ErrChanged) {
+			t.Fatalf("the site has changed since: %v", err)
+		}
+		if got := s.export(); steps != 0 || !reflect.DeepEqual(got, before) {
+			t.Errorf("something is applied, %d steps", steps)
+		}
+		plan := s.compare(f)
+		opts.Fingerprint = plan.Fingerprint()
+		if _, err := s.Apply(ctx, f, opts); err != nil {
+			t.Fatal(err)
+		}
+		if last != all || all < plan.Applicable() {
+			t.Errorf("at the end %d are made of %d, the plan has %d", last, all, plan.Applicable())
+		}
+	})
+}
+
 // TestTransferLongTexts - a text's length is in characters, not bytes; one
 // longer than the site takes is told with the thing it is of, and doesn't
 // keep the rest out.
@@ -407,7 +441,7 @@ func TestTransferLongTexts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c := change(t, p, KindTerm, "tags: tags/over"); c.Applied() || !slices.Equal(c.Problems, []string{"name: 101 characters, at most 100"}) {
+		if c := change(t, p, KindTerm, "tags: tags/over"); c.Applied() || c.Problems.String() != "name: 101 characters, at most 100" {
 			t.Errorf("a name too long: %+v", c)
 		}
 		if c := change(t, p, KindTerm, "tags: tags/below"); c.Applied() {

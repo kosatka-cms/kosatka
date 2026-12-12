@@ -1,8 +1,6 @@
 package transfer
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -157,7 +155,7 @@ func oneOf[T ~string](values ...T) func(any) error {
 		if slices.Contains(values, T(s)) {
 			return nil
 		}
-		return fmt.Errorf("%q is none of %q", s, values)
+		return i18n.Errorf("\"@value\" is none of @list", "@value", s, "@list", listed(values))
 	}
 }
 
@@ -168,14 +166,14 @@ func checkPattern(v any) error {
 
 func checkDecimals(v any) error {
 	if v.(int) > 6 {
-		return errors.New("0 to 6")
+		return i18n.Errorf("0 to 6")
 	}
 	return nil
 }
 
 func checkAffix(v any) error {
 	if len([]rune(v.(string))) > 16 {
-		return errors.New("longer than 16 characters")
+		return i18n.Errorf("longer than 16 characters")
 	}
 	return nil
 }
@@ -183,14 +181,14 @@ func checkAffix(v any) error {
 func checkHosts(v any) error {
 	list := v.([]string)
 	if got := entity.ParseHosts(strings.Join(list, " ")); !slices.Equal(got, list) {
-		return errors.New("site names in lower case, without the www")
+		return i18n.Errorf("site names in lower case, without the www")
 	}
 	return nil
 }
 
 func checkDirectory(v any) error {
 	if err := files.ValidateFileDirectory(v.(string)); err != nil {
-		return errors.New(i18n.ErrorText(context.Background(), err))
+		return err
 	}
 	return nil
 }
@@ -213,32 +211,32 @@ func (s fieldSetting) value(v any) (any, error) {
 		if b, ok := v.(bool); ok {
 			return b, nil
 		}
-		return nil, errors.New("true or false")
+		return nil, i18n.Errorf("true or false")
 	case intSetting:
 		if n, ok := v.(int); ok && n >= 0 {
 			return n, nil
 		}
-		return nil, errors.New("a whole number, not negative")
+		return nil, i18n.Errorf("a whole number, not negative")
 	case numberSetting:
 		switch v.(type) {
 		case int, float64:
 			return v, nil
 		}
-		return nil, errors.New("a number")
+		return nil, i18n.Errorf("a number")
 	case stringSetting:
 		if t, ok := v.(string); ok {
 			return t, nil
 		}
-		return nil, errors.New("a text")
+		return nil, i18n.Errorf("a text")
 	case listSetting:
 		if list, ok := stringList(v); ok {
 			return list, nil
 		}
-		return nil, errors.New("a list of names")
+		return nil, i18n.Errorf("a list of names")
 	case optionsSetting:
 		return optionList(v)
 	}
-	return nil, errors.New("unknown")
+	return nil, i18n.Errorf("unknown")
 }
 
 // empty - the value (value's) is the same as none.
@@ -279,7 +277,7 @@ func stringList(v any) ([]string, bool) {
 
 // optionList - a list field's options as the config keeps them.
 func optionList(v any) ([]any, error) {
-	wrong := errors.New("a list of {value, label}")
+	wrong := i18n.Errorf("a list of {value, label}")
 	list, ok := v.([]any)
 	if !ok {
 		return nil, wrong
@@ -297,7 +295,7 @@ func optionList(v any) ([]any, error) {
 			return nil, wrong
 		}
 		if seen[value] {
-			return nil, fmt.Errorf("the option %q is there twice", value)
+			return nil, i18n.Errorf("the option \"@name\" is there twice", "@name", value)
 		}
 		seen[value] = true
 		out = append(out, map[string]any{"value": value, "label": label})
@@ -365,7 +363,7 @@ func (h *snapshot) configOf(table []fieldSetting, t entity.ContentTypeFieldType,
 	for key, raw := range settings {
 		s, ok := settingOf(table, t, key, false)
 		if !ok {
-			return nil, fmt.Errorf("a field of type %s has no setting %q", t, key)
+			return nil, i18n.Errorf("a field of type @type has no setting \"@key\"", "@type", t, "@key", key)
 		}
 		v, err := s.value(raw)
 		if err != nil {
@@ -419,7 +417,7 @@ func (h *snapshot) identified(ref reference, v any) (any, error) {
 	case vocabularyReference:
 		voc, ok := h.vocabularies[v.(string)]
 		if !ok {
-			return nil, fmt.Errorf("no vocabulary %q", v)
+			return nil, i18n.Errorf("no vocabulary \"@name\"", "@name", v)
 		}
 		return voc.ID, nil
 	case textFormatReference:

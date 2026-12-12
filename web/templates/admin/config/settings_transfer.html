@@ -1,0 +1,92 @@
+{{/* admin/config/settings-transfer - the first page of the transfer
+     (Controller.SettingsTransferPage): another site's file to upload, this
+     site's to download. .state - the transfer (settingsrun.State),
+     .sections, .vocabularies - what the file may have, with how many of
+     each, .problems - what is wrong with what was sent. */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t "Content types, menus, blocks and other settings moved from one site to another as one file."}}</span>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{$st := .state}}
+<div class="admin-settings">
+    {{with .problems}}
+    <div class="alert alert-danger mb-0" role="alert">{{if eq (len .) 1}}{{index . 0}}{{else}}<ul class="admin-transfer-list">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>
+    {{end}}
+    {{if .running}}
+    <div class="alert alert-info mb-0" role="status">{{t "The settings are being applied."}} <a href="{{.url}}/result" class="alert-link">{{t "See how it goes"}}</a></div>
+    {{else if and $st.HasFile (eq $st.Stage "uploaded")}}
+    <div class="alert alert-info admin-transfer-file" role="status">
+        <span>{{t "Uploaded and not applied yet: @name." "@name" $st.FileName}} <a href="{{.url}}/compare" class="alert-link">{{t "See what it would change"}}</a></span>
+        <form method="post" action="{{.url}}/reset"><button type="submit" class="btn btn-sm btn-outline-secondary">{{t "Delete the file"}}</button></form>
+    </div>
+    {{else if $st.Stage}}
+    <p class="admin-transfer-hint">{{t "The last file: @name, @time." "@name" $st.FileName "@time" (date $st.Last "datetime")}} <a href="{{.url}}/result">{{t "What came of it"}}</a></p>
+    {{end}}
+
+    <section class="admin-settings-group" aria-labelledby="transfer-load">
+        <h2 class="admin-settings-title" id="transfer-load">{{t "Upload from another site"}}</h2>
+        <form method="post" action="{{.url}}/file" enctype="multipart/form-data">
+            <div class="admin-settings-card">
+                <div class="admin-setting">
+                    <div class="admin-setting-text">
+                        <label class="admin-setting-label" for="transfer-file">{{t "File with the settings"}}</label>
+                        <span class="admin-setting-help">{{t "Downloaded on this page of the other site. Take only files of your own: the permissions of the roles and the code in the blocks may open the site to a stranger."}}</span>
+                    </div>
+                    <div class="admin-setting-control"><input type="file" id="transfer-file" name="file" class="form-control" accept=".yaml,.yml" required></div>
+                </div>
+            </div>
+            <div class="admin-transfer-actions">
+                <span class="admin-setting-help">{{t "First you see what would change. Nothing changes on the site until you say so."}}</span>
+                <button type="submit" class="btn btn-primary"{{if .running}} disabled{{end}}>{{t "Compare with the site"}}</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="admin-settings-group" aria-labelledby="transfer-save">
+        <h2 class="admin-settings-title" id="transfer-save">{{t "Download this site's settings"}}</h2>
+        <form method="get" action="{{.url}}/export">
+            <div class="admin-settings-card">
+                <div class="admin-setting admin-setting--stacked" role="group" aria-labelledby="transfer-sections-label">
+                    <div class="admin-setting-text">
+                        <span class="admin-setting-label" id="transfer-sections-label">{{t "What to take"}}</span>
+                        <span class="admin-setting-help">{{t "Content, users, comments, passwords and keys never get into the file."}}</span>
+                    </div>
+                    <div class="admin-transfer-grid">
+                        {{range .sections}}
+                        <label class="form-check"><input class="form-check-input" type="checkbox" name="section" value="{{.Name}}" checked><span>{{.Label}}{{with .Count}} <span class="admin-transfer-count">{{.}}</span>{{end}}</span></label>
+                        {{end}}
+                    </div>
+                </div>
+                {{if .vocabularies}}
+                <div class="admin-setting">
+                    <div class="admin-setting-text">
+                        <span class="admin-setting-label" id="transfer-terms-label">{{t "Terms of the vocabularies"}}</span>
+                        <span class="admin-setting-help">{{t "The sections of a site are usually needed on both sites, the tags people add - only on their own."}}</span>
+                    </div>
+                    <div class="admin-setting-control">
+                        <div class="admin-segmented" role="radiogroup" aria-labelledby="transfer-terms-label">
+                            <input type="radio" name="terms" value="none" id="transfer-terms-none" checked><label for="transfer-terms-none">{{t "Don't take"}}</label>
+                            <input type="radio" name="terms" value="chosen" id="transfer-terms-chosen"><label for="transfer-terms-chosen">{{t "Choose vocabularies"}}</label>
+                            <input type="radio" name="terms" value="all" id="transfer-terms-all"><label for="transfer-terms-all">{{t "Take all"}}</label>
+                        </div>
+                        <div class="admin-transfer-vocabularies" role="group" aria-label="{{t "Choose vocabularies"}}">
+                            {{range .vocabularies}}
+                            <label class="form-check"><input class="form-check-input" type="checkbox" name="vocabulary" value="{{.Name}}"><span>{{.Label}} <span class="admin-transfer-count">{{.Count}}</span></span></label>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+            <div class="admin-transfer-actions">
+                <button type="submit" class="btn btn-primary">{{t "Download the file"}}</button>
+            </div>
+        </form>
+    </section>
+</div>
+{{end}}

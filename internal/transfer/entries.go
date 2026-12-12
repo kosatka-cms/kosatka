@@ -1,6 +1,7 @@
 package transfer
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"reflect"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"gopkg.in/yaml.v3"
 )
 
@@ -41,6 +43,20 @@ const (
 	KindSearchType   Kind = "searched type"
 	KindSearch       Kind = "search"
 )
+
+// kindLabels - the kinds as interface strings.
+var kindLabels = []string{
+	i18n.N("date format"), i18n.N("image style"), i18n.N("text format"), i18n.N("role"), i18n.N("profile field"),
+	i18n.N("vocabulary"), i18n.N("term"), i18n.N("content type"), i18n.N("field"), i18n.N("type's field"),
+	i18n.N("view"), i18n.N("view display"), i18n.N("menu"), i18n.N("menu link"), i18n.N("block"), i18n.N("block placement"),
+	i18n.N("front page"), i18n.N("SEO template"), i18n.N("SEO rule"), i18n.N("breadcrumb rule"), i18n.N("searched type"), i18n.N("search"),
+}
+
+// label - the kind in a message (Messages).
+func (k Kind) label() error { return &i18n.Error{Source: string(k)} }
+
+// Label - the kind in the request's language.
+func (k Kind) Label(ctx context.Context) string { return i18n.T(ctx, string(k)) }
 
 // section - the file's section the kind belongs to.
 func (k Kind) section() string {

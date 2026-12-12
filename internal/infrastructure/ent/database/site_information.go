@@ -63,8 +63,9 @@ func (r *SiteInformationRepository) Cached() *entity.SiteInformation {
 	return &cp
 }
 
-// forget drops the kept site information: it was written (afterWrite).
-func (r *SiteInformationRepository) forget() { r.cached.Store(nil) }
+// Forget drops the kept site information: it was written, here (afterWrite)
+// or elsewhere.
+func (r *SiteInformationRepository) Forget() { r.cached.Store(nil) }
 
 func (r *SiteInformationRepository) load(ctx context.Context) (*entity.SiteInformation, error) {
 	s, err := GetClient(ctx, r.client).SiteInformation.Get(ctx, settingsRowID)
@@ -93,7 +94,7 @@ func (r *SiteInformationRepository) load(ctx context.Context) (*entity.SiteInfor
 // RenameFrontFeedView - the front page feed's View (FrontFeedView) from
 // display oldName to newName, if it is oldName: the display was renamed.
 func (r *SiteInformationRepository) RenameFrontFeedView(ctx context.Context, oldName, newName string) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	if _, err := GetClient(ctx, r.client).SiteInformation.Update().
 		Where(siteinformation.FrontFeedView(oldName)).SetFrontFeedView(newName).Save(ctx); err != nil {
 		return fmt.Errorf("renaming the front page feed's View %q: %w", oldName, err)
@@ -106,7 +107,7 @@ func (r *SiteInformationRepository) RenameFrontFeedView(ctx context.Context, old
 // robots.txt rules, the languages and the schema.org data have their own
 // setters and stay.
 func (r *SiteInformationRepository) Update(ctx context.Context, s *entity.SiteInformation) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	u := GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).
 		SetSiteName(s.SiteName).
 		SetSlogan(s.Slogan).
@@ -133,20 +134,20 @@ func (r *SiteInformationRepository) Update(ctx context.Context, s *entity.SiteIn
 // SetRobotsExtra stores the site's own robots.txt rules (Access blocking
 // page); Update leaves them as is.
 func (r *SiteInformationRepository) SetRobotsExtra(ctx context.Context, rules string) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	return GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetRobotsExtra(rules).Exec(ctx)
 }
 
 // SetDefaultLanguage stores the site's interface language alone; the
 // rest stays.
 func (r *SiteInformationRepository) SetDefaultLanguage(ctx context.Context, lang string) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	return GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetDefaultLanguage(lang).Exec(ctx)
 }
 
 // SetTheme stores the active theme (Appearance page); Update leaves it as is.
 func (r *SiteInformationRepository) SetTheme(ctx context.Context, theme string) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	return GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetTheme(theme).Exec(ctx)
 }
 
@@ -160,7 +161,7 @@ func deref(s *string) string {
 // SetLanguages stores the site's languages besides the default one
 // (entity.SiteInformation.Languages).
 func (r *SiteInformationRepository) SetLanguages(ctx context.Context, languages []entity.SiteLanguage) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	if err := GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetLanguages(languages).Exec(ctx); err != nil {
 		return fmt.Errorf("storing the site's languages: %w", err)
 	}
@@ -169,7 +170,7 @@ func (r *SiteInformationRepository) SetLanguages(ctx context.Context, languages 
 
 // SetSchemaOrg stores who runs the site (entity.SiteInformation.SchemaOrg).
 func (r *SiteInformationRepository) SetSchemaOrg(ctx context.Context, o entity.SiteSchemaOrg) error {
-	defer afterWrite(ctx, r.forget)
+	defer afterWrite(ctx, r.Forget)
 	if err := GetClient(ctx, r.client).SiteInformation.UpdateOneID(settingsRowID).SetSchemaOrg(o).Exec(ctx); err != nil {
 		return fmt.Errorf("saving who runs the site: %w", err)
 	}

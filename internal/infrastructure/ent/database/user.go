@@ -382,12 +382,26 @@ func (r UserRepository) ConfirmEmail(ctx context.Context, userID int) error {
 }
 
 // TouchAccessedAtIfStale - see entity.UserRepository.TouchAccessedAtIfStale.
+// The time is read first (the request has the user already): an UPDATE
+// waits for the row's lock even when it changes nothing, and a long
+// transaction that refers to the user holds it.
 func (r UserRepository) TouchAccessedAtIfStale(ctx context.Context, userID int, minInterval time.Duration) error {
 	now := time.Now()
 	cutoff := now.Add(-minInterval)
-	_, err := r.users(ctx).UpdateOneID(userID).
+	u, err := r.ByID(ctx, userID)
+	if entity.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !u.LastActivity.Before(cutoff) {
+		return nil
+	}
+	_, err = r.users(ctx).UpdateOneID(userID).
 		Where(user.Or(user.LastActivityIsNil(), user.LastActivityLT(cutoff))).
 		SetLastActivity(now).
+		SetUpdatedAt(u.UpdatedAt).
 		Save(ctx)
 	if err != nil {
 		if generated.IsNotFound(err) {

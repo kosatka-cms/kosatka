@@ -1,0 +1,29 @@
+{{/* Parts of the settings transfer's pages (settings_transfer_compare.html,
+     settings_transfer_result.html). */}}
+
+{{/* settings_transfer_pill - what applying does with a thing: its status
+     (settingsRow.Status). */}}
+{{define "settings_transfer_pill"}}
+{{- if eq . "new"}}<span class="admin-pill admin-pill--ok">{{t "New"}}</span>
+{{- else if eq . "refused"}}<span class="admin-pill admin-pill--danger">{{t "Can't be applied"}}</span>
+{{- else}}<span class="admin-pill admin-pill--scheduled">{{t "Will change"}}</span>{{end -}}
+{{end}}
+
+{{/* settings_transfer_details - what is told of a thing (settingsRow): its
+     settings as they are and will be, what to know, why it can't be
+     applied. */}}
+{{define "settings_transfer_details"}}
+{{- range .Diffs}}<div class="admin-transfer-diff"><code>{{.Key}}</code> <del>{{.Was}}</del> <span aria-hidden="true">→</span> <ins>{{.Will}}</ins></div>{{end}}
+{{- with .Gets}}<div class="admin-transfer-diff">{{t "Gets:"}} <code>{{.}}</code></div>{{end}}
+{{- with .Loses}}<div class="admin-transfer-diff">{{t "Loses:"}} <code>{{.}}</code></div>{{end}}
+{{- range .Warnings}}<div class="admin-transfer-note">{{.}}</div>{{end}}
+{{- range .Problems}}<div class="admin-transfer-problem">{{.}}</div>{{end -}}
+{{end}}
+
+{{/* settings_transfer_left - what the file couldn't have
+     ([]settingsLeftOut). */}}
+{{define "settings_transfer_left"}}
+<ul class="admin-transfer-list admin-transfer-list--card">
+    {{range .}}<li>{{.Section}} - {{.Text}} <code>({{.Names}})</code></li>{{end}}
+</ul>
+{{end}}

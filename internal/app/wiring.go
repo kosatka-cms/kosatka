@@ -37,6 +37,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/lib/htmlimages"
 	"github.com/kosatka-cms/kosatka/internal/modules"
 	"github.com/kosatka-cms/kosatka/internal/paths"
+	"github.com/kosatka-cms/kosatka/internal/settingsrun"
 	"github.com/kosatka-cms/kosatka/modulekit"
 	"github.com/kosatka-cms/kosatka/pkg/csrf"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -208,7 +209,7 @@ func buildHandler(ctx context.Context, mux *http.ServeMux, drv *sql.Driver, cfg 
 	s.wireModuleLifecycle()
 	s.wireControllers()
 
-	jobs := backgroundJobs{s.cacheService.Done(), s.scheduler.Done(), s.imports.Done()}
+	jobs := backgroundJobs{s.cacheService.Done(), s.scheduler.Done(), s.imports.Done(), s.settingsRuns.Done()}
 	if watch != nil {
 		jobs = append(jobs, watch.Done())
 	}
@@ -300,7 +301,9 @@ type wiring struct {
 	cacheService    *service.CacheService
 	scheduler       *service.Scheduler
 	// imports - the imports run from the admin (import_runs.go).
-	imports             *importrun.Runs
+	imports *importrun.Runs
+	// settingsRuns - the settings transfer in the admin (settings_runs.go).
+	settingsRuns        *settingsrun.Runs
 	teaserBuilder       *service.TeaserBuilder
 	siteInformationRepo *database.SiteInformationRepository
 	siteURL             *service.SiteURL
@@ -939,6 +942,8 @@ func (s *wiring) wireModuleLifecycle() {
 	}
 	s.imports = newImportRuns(s)
 	s.scheduler.Add(s.imports.PurgeJob())
+	s.settingsRuns = newSettingsRuns(s)
+	s.scheduler.Add(s.settingsRuns.PurgeJob())
 	s.scheduler.SetPaused(s.dbWatch.Down)
 	s.scheduler.Start(s.ctx)
 
@@ -1067,6 +1072,7 @@ func (s *wiring) wireControllers() {
 		ModulesChanged:      s.cacheService.ForceUpdate,
 		InstallModule:       s.installModule,
 		Imports:             s.imports,
+		SettingsRuns:        s.settingsRuns,
 		ModuleUninstall:     s.moduleUninstall,
 	})
 	stylesController := interfaces.NewStylesController(

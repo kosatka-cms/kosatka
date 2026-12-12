@@ -8,6 +8,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // View - a View of several displays (entity.View): what they follow, its
@@ -295,7 +296,7 @@ func (s *Site) readDisplay(ctx context.Context, h *snapshot, d entity.ViewDispla
 			if name, ok := h.vocabularyName(id); ok {
 				v.Vocabularies = append(v.Vocabularies, name)
 			} else {
-				h.leaveOut(SectionViews, d.MachineName, "vocabularies: one deleted since")
+				h.leaveOut(SectionViews, d.MachineName, i18n.N("vocabularies: one deleted since"))
 			}
 		}
 	case entity.ViewDisplayTypeUserTab:
@@ -347,11 +348,11 @@ func (s *Site) readViewConfig(ctx context.Context, h *snapshot, d entity.ViewDis
 				return c, err
 			}
 			if f.target() == "" {
-				left("a filter by a field deleted since")
+				left(i18n.N("a filter by a field deleted since"))
 				continue
 			}
 			if f.lost {
-				left("filter " + f.target() + ": what it names, deleted since")
+				h.leaveOut(SectionViews, name, i18n.N("what a filter names, deleted since"), f.target())
 			}
 			c.Filters = append(c.Filters, f.ViewFilter)
 		}
@@ -367,7 +368,7 @@ func (s *Site) readViewConfig(ctx context.Context, h *snapshot, d entity.ViewDis
 				Direction: r.Direction, Params: r.Params, Exposed: r.ExposedKey, ExposedLabel: r.ExposedLabel,
 			}
 			if v.target() == "" {
-				left("a sort by a field deleted since")
+				left(i18n.N("a sort by a field deleted since"))
 				continue
 			}
 			c.Sorts = append(c.Sorts, v)
@@ -386,7 +387,7 @@ func (s *Site) readViewConfig(ctx context.Context, h *snapshot, d entity.ViewDis
 				TrimLength: r.TrimLength, Excluded: r.ExcludeFromDisplay, HideInOverflow: r.HideInOverflow, Fallback: r.FallbackFieldKey, Params: r.Params,
 			}
 			if v.target() == "" {
-				left("a field deleted since")
+				left(i18n.N("a field deleted since"))
 				continue
 			}
 			c.Fields = append(c.Fields, v)

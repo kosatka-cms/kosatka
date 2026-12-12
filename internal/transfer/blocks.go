@@ -14,6 +14,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockplacementdef"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/slug"
 )
 
@@ -145,7 +146,7 @@ func (s *Site) readBlocks(ctx context.Context, h *snapshot) error {
 			names[d.ID], h.blocks[name] = name, d
 			format, ok := nameByID(h.textFormats, d.TextFormatIDValue(), func(x entity.TextFormatDef) int { return x.ID })
 			if !ok && d.TextFormatID != nil {
-				h.leaveOut(SectionBlocks, name, "text_format: deleted since")
+				h.leaveOut(SectionBlocks, name, i18n.N("text_format: deleted since"))
 			}
 			h.leaveFiles(SectionBlocks, name, d.Body)
 			h.file.Blocks = append(h.file.Blocks, Block{Name: name, Title: d.Title, ShowTitle: d.ShowTitle, Enabled: d.Status, TextFormat: format, Body: d.Body})
@@ -236,7 +237,7 @@ func (s *Site) readPluginSettings(ctx context.Context, h *snapshot, p *BlockPlac
 			}
 			n := nodes[id]
 			if !showsContent(p.Plugin, string(n.Type)) || n.Slug == "" {
-				lost = key + ": what it shows isn't content with an address"
+				lost = i18n.N("the block's setting: what it shows isn't content with an address")
 				continue
 			}
 			value = n.Slug
@@ -247,7 +248,7 @@ func (s *Site) readPluginSettings(ctx context.Context, h *snapshot, p *BlockPlac
 			}
 			name, ok := h.vocabularyName(id)
 			if !ok {
-				lost = key + ": deleted since"
+				lost = i18n.N("the block's setting: its vocabulary is deleted since")
 				continue
 			}
 			value = name
@@ -319,22 +320,22 @@ func (c *comparison) formatOf(name string) (tags string, class bool) {
 	return f.AllowedTags, f.AllowClassAttribute
 }
 
-func (c *comparison) checkBlock(p *problemList, v *Block, isNew bool) {
+func (c *comparison) checkBlock(p *Messages, v *Block, isNew bool) {
 	if isNew && !machineName.MatchString(v.Name) {
-		p.add(badName)
+		p.add(errMachineName)
 	}
 	if v.TextFormat != "" && !c.available(KindTextFormat, v.TextFormat) {
-		p.add("no text format %q", v.TextFormat)
+		p.add(i18n.Errorf("no text format \"@name\"", "@name", v.TextFormat))
 	}
 }
 
-func (c *comparison) checkPlacement(ctx context.Context, p *problemList, v *BlockPlacement) error {
+func (c *comparison) checkPlacement(ctx context.Context, p *Messages, v *BlockPlacement) error {
 	info, err := themes.LoadInfoFor(entity.ThemeDir(v.Theme))
 	if err != nil {
 		return fmt.Errorf("the theme %s: %w", v.Theme, err)
 	}
 	if !info.Allows(entity.Region(v.Region)) {
-		p.add("the theme has no region %q here", v.Region)
+		p.add(i18n.Errorf("the theme has no region \"@name\" here", "@name", v.Region))
 	}
 	subjects := 0
 	for _, s := range []string{v.Block, v.Plugin, v.View, v.Menu} {
@@ -343,23 +344,23 @@ func (c *comparison) checkPlacement(ctx context.Context, p *problemList, v *Bloc
 		}
 	}
 	if subjects != 1 {
-		p.add("one of block, plugin, view and menu")
+		p.add(i18n.Errorf("one of block, plugin, view and menu"))
 		return nil
 	}
 	switch {
 	case v.Block != "" && !c.available(KindBlock, v.Block):
-		p.add("no block %q", v.Block)
+		p.add(i18n.Errorf("no block \"@name\"", "@name", v.Block))
 	case v.Block != "" && v.key != v.subject():
-		p.add("a block with a text has one place in a theme")
+		p.add(i18n.Errorf("a block with a text has one place in a theme"))
 	case v.Menu != "" && !c.available(KindMenu, v.Menu):
-		p.add("no menu %q", v.Menu)
+		p.add(i18n.Errorf("no menu \"@name\"", "@name", v.Menu))
 	case v.View != "":
 		c.checkDisplay(p, v.View, entity.ViewDisplayTypeBlock)
 	case v.Plugin != "" && !slices.Contains(entity.PluginBlocks(), entity.PluginBlockID(v.Plugin)):
-		p.add("no module of this site has the block %q", v.Plugin)
+		p.add(i18n.Errorf("no module of this site has the block \"@name\"", "@name", v.Plugin))
 	}
 	if len(v.Settings) > 0 && v.Plugin == "" {
-		p.add("settings are a plugin block's")
+		p.add(i18n.Errorf("settings are a plugin block's"))
 	}
 	if address := v.Settings[entity.PluginBlockTargetKey]; address != "" {
 		n, err := c.site.contentAt(ctx, address)
@@ -367,43 +368,43 @@ func (c *comparison) checkPlacement(ctx context.Context, p *problemList, v *Bloc
 		case err != nil:
 			return err
 		case n.ID == 0:
-			p.add("no content at the address %q to show: bring it first", address)
+			p.add(i18n.Errorf("no content at the address \"@path\" to show: bring it first", "@path", address))
 		case !showsContent(v.Plugin, string(n.Type)):
-			p.add("the content at the address %q isn't what the block shows", address)
+			p.add(i18n.Errorf("the content at the address \"@path\" isn't what the block shows", "@path", address))
 		}
 	}
 	if name := v.Settings[entity.TagCloudVocabularyKey]; v.Plugin == string(entity.PluginBlockTagCloud) && name != "" && !c.available(KindVocabulary, name) {
-		p.add("no vocabulary %q", name)
+		p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", name))
 	}
 	if v.Menu != "" {
 		if start, depth := entity.ClampMenuLevelSettings(v.MenuStart, v.MenuDepth); start != v.MenuStart || depth != v.MenuDepth {
-			p.add("menu_start: 1 to 10, menu_depth: 0 to 9")
+			p.add(i18n.Errorf("menu_start: 1 to 10, menu_depth: 0 to 9"))
 		}
 	}
 	if !slices.Contains([]entity.BlockVisibilityScope{entity.BlockVisibilityAll, entity.BlockVisibilityHomepage, entity.BlockVisibilityContentType, entity.BlockVisibilityPages}, v.Scope) {
-		p.add("scope %q: all, homepage, content_type or pages", v.Scope)
+		p.add(i18n.Errorf("scope \"@value\": all, homepage, content_type or pages", "@value", v.Scope))
 	}
 	if v.Scope == entity.BlockVisibilityPages && v.PagesMode != entity.BlockVisibilityPagesShow && v.PagesMode != entity.BlockVisibilityPagesHide {
-		p.add("pages_mode %q: show or hide", v.PagesMode)
+		p.add(i18n.Errorf("pages_mode \"@value\": show or hide", "@value", v.PagesMode))
 	}
 	return nil
 }
 
 // placementWarnings - what to know before placing v over was (nil - none).
-func (c *comparison) placementWarnings(was, v *BlockPlacement) []string {
-	var out []string
+func (c *comparison) placementWarnings(was, v *BlockPlacement) Messages {
+	var out Messages
 	for _, t := range v.ContentTypes {
 		if !c.knownType(t) {
-			out = append(out, fmt.Sprintf("no content type %q here: it isn't shown by it", t))
+			out.add(i18n.Errorf("no content type \"@name\" here: it isn't shown by it", "@name", t))
 		}
 	}
 	for _, r := range v.Roles {
 		if r != entity.RoleAnonymous && !c.available(KindRole, r) {
-			out = append(out, c.noRole(r)+": nobody sees it by that")
+			out.add(i18n.Errorf("@role: nobody sees it by that", "@role", c.noRole(r)))
 		}
 	}
 	if was != nil && !slices.Equal(was.Roles, v.Roles) {
-		out = append(out, fmt.Sprintf("who sees it changes: %s -> %s", viewers(was.Roles), viewers(v.Roles)))
+		out.add(i18n.Errorf("who sees it changes: @was -> @now", "@was", viewers(was.Roles), "@now", viewers(v.Roles)))
 	}
 	return out
 }

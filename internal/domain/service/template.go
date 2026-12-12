@@ -255,6 +255,7 @@ var sharedTemplates = []string{
 	"admin/list_foot.html",
 	// The Mail page's tabs (admin_mail_tabs).
 	"admin/config/mail_tabs.html",
+	"admin/config/settings_transfer_parts.html",
 	// The Interface translations page's tabs and description
 	// (admin_translations_tabs, admin_translations_meta).
 	"admin/config/translations_tabs.html",

@@ -52,7 +52,9 @@ const (
 	RoleRename      = "role.rename"
 	RolePermissions = "role.permissions"
 
-	SettingsSave    = "settings.save"
+	SettingsSave = "settings.save"
+	// SettingsApply - a file of another site's settings applied.
+	SettingsApply   = "settings.apply"
 	ModuleEnable    = "module.enable"
 	ModuleDisable   = "module.disable"
 	ModuleUninstall = "module.uninstall"
@@ -112,6 +114,7 @@ func init() {
 		{Name: RoleRename, Group: GroupUsers, Label: i18n.N("Role renamed"), Tone: ToneChange},
 		{Name: RolePermissions, Group: GroupUsers, Label: i18n.N("Permissions changed"), Tone: ToneAccess},
 		{Name: SettingsSave, Group: GroupSettings, Label: i18n.N("Settings changed"), Tone: ToneChange},
+		{Name: SettingsApply, Group: GroupSettings, Label: i18n.N("Settings from a file applied"), Tone: ToneChange},
 		{Name: ModuleEnable, Group: GroupSettings, Label: i18n.N("Module enabled"), Tone: ToneChange},
 		{Name: ModuleDisable, Group: GroupSettings, Label: i18n.N("Module disabled"), Tone: ToneChange},
 		{Name: ModuleUninstall, Group: GroupSettings, Label: i18n.N("Module uninstalled"), Tone: ToneDelete},

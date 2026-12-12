@@ -2,13 +2,13 @@ package transfer
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // SEOTemplate - the templates of the pages' titles, descriptions, pictures
@@ -115,28 +115,28 @@ func dropEmptyTemplates(a, b *File) {
 	b.SEOTemplates = slices.DeleteFunc(b.SEOTemplates, func(t SEOTemplate) bool { return t.empty() && !inA[t.name()] })
 }
 
-func (c *comparison) checkSEOTemplate(p *problemList, v *SEOTemplate) {
+func (c *comparison) checkSEOTemplate(p *Messages, v *SEOTemplate) {
 	switch v.Pages {
 	case pagesOfContent:
 		if v.Vocabulary != "" {
-			p.add("a vocabulary's pages are its terms'")
+			p.add(i18n.Errorf("a vocabulary's pages are its terms'"))
 		}
 		if v.ContentType != "" && !c.hasPages(v.ContentType) {
-			p.add("no content type %q", v.ContentType)
+			p.add(i18n.Errorf("no content type \"@name\"", "@name", v.ContentType))
 		}
 	case pagesOfTerms:
 		if v.ContentType != "" {
-			p.add("a content type's pages are its content's")
+			p.add(i18n.Errorf("a content type's pages are its content's"))
 		}
 		if v.Vocabulary != "" && !c.available(KindVocabulary, v.Vocabulary) {
-			p.add("no vocabulary %q", v.Vocabulary)
+			p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", v.Vocabulary))
 		}
 		if v.Image+v.SchemaType != "" || len(v.SchemaProps) > 0 {
-			p.add("the terms' pages have no image and schema.org type")
+			p.add(i18n.Errorf("the terms' pages have no image and schema.org type"))
 		}
 		return
 	default:
-		p.add("pages %q: %s or %s", v.Pages, pagesOfContent, pagesOfTerms)
+		p.add(i18n.Errorf("pages \"@value\": @one or @other", "@value", v.Pages, "@one", pagesOfContent, "@other", pagesOfTerms))
 		return
 	}
 	if v.SchemaType == entity.SchemaNone && v.ContentType != "" {
@@ -144,12 +144,12 @@ func (c *comparison) checkSEOTemplate(p *problemList, v *SEOTemplate) {
 	}
 	def, ok := entity.SchemaTypeByName(v.SchemaType)
 	if !ok && v.SchemaType != "" {
-		p.add("schema_type %q: unknown", v.SchemaType)
+		p.add(i18n.Errorf("schema_type \"@value\": unknown", "@value", v.SchemaType))
 		return
 	}
 	for _, name := range sortedKeys(v.SchemaProps) {
 		if !slices.ContainsFunc(def.Props, func(d entity.SchemaPropDef) bool { return d.Name == name }) {
-			p.add("schema_props: %q is none of its schema type's", name)
+			p.add(i18n.Errorf("schema_props: \"@name\" is none of its schema type's", "@name", name))
 		}
 	}
 }
@@ -158,18 +158,17 @@ func (c *comparison) checkSEOTemplate(p *problemList, v *SEOTemplate) {
 var fieldToken = regexp.MustCompile(`node:field:([a-z0-9_]+)`)
 
 // tokenWarnings - the fields the templates name that aren't here.
-func (c *comparison) tokenWarnings(templates ...string) []string {
-	var out []string
+func (c *comparison) tokenWarnings(templates ...string) Messages {
+	var out Messages
 	for _, m := range fieldToken.FindAllStringSubmatch(strings.Join(templates, "\n"), -1) {
-		note := fmt.Sprintf("no field %q here: its token is empty", m[1])
-		if _, ok := c.availableField(m[1]); !ok && !slices.Contains(out, note) {
-			out = append(out, note)
+		if _, ok := c.availableField(m[1]); !ok {
+			out.add(i18n.Errorf("no field \"@name\" here: its token is empty", "@name", m[1]))
 		}
 	}
 	return out
 }
 
-func (c *comparison) templateWarnings(v *SEOTemplate) []string {
+func (c *comparison) templateWarnings(v *SEOTemplate) Messages {
 	all := []string{v.Title, v.Description, v.Image}
 	for _, name := range sortedKeys(v.SchemaProps) {
 		all = append(all, v.SchemaProps[name])

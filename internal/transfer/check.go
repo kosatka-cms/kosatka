@@ -2,12 +2,12 @@ package transfer
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"slices"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // machineName - the name a new thing may take; terms have addresses for
@@ -18,15 +18,12 @@ var machineName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // its pictures' addresses) and a vocabulary's.
 var handle = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
-// badName - a machine name that isn't one.
-const badName = "the name: lowercase Latin letters, digits and _, starting with a letter"
-
 // problems - why the thing can't be applied; none - it can. An error - the
 // site couldn't be read.
-func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
-	p := &problemList{}
+func (c *comparison) problems(ctx context.Context, e entry) (Messages, error) {
+	p := &Messages{}
 	if e.label == "" && e.kind.labelled() {
-		p.add("no label")
+		p.add(i18n.Errorf("no label"))
 	}
 	if err := checkLengths(p, e); err != nil {
 		return nil, err
@@ -36,19 +33,19 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 	switch v := e.value.(type) {
 	case *DateFormat:
 		if isNew && !machineName.MatchString(v.Name) {
-			p.add(badName)
+			p.add(errMachineName)
 		}
 		if v.Pattern == "" {
-			p.add("no pattern")
+			p.add(i18n.Errorf("no pattern"))
 		}
 	case *ImageStyle:
 		c.checkImageStyle(p, v, isNew)
 	case *TextFormat:
 		if isNew && !machineName.MatchString(v.Name) {
-			p.add(badName)
+			p.add(errMachineName)
 		}
 		if v.MaxFileSize < 0 {
-			p.add("max_file_size: not negative")
+			p.add(i18n.Errorf("max_file_size: not negative"))
 		}
 	case *Role:
 		err = c.checkRole(ctx, p, v, isNew)
@@ -56,7 +53,7 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 		c.checkProfileField(p, v, isNew)
 	case *Vocabulary:
 		if isNew && !handle.MatchString(v.Name) {
-			p.add("the name: lowercase Latin letters, digits, _ and -")
+			p.add(errHandle)
 		}
 	case *Term:
 		c.checkTerm(p, e.owner, v, isNew)
@@ -93,47 +90,40 @@ func (c *comparison) problems(ctx context.Context, e entry) ([]string, error) {
 	case *Search:
 		c.checkSearch(p, v)
 	}
-	return p.list, err
+	return *p, err
 }
 
-// problemList - the problems of one thing.
-type problemList struct{ list []string }
-
-func (p *problemList) add(format string, args ...any) {
-	p.list = append(p.list, fmt.Sprintf(format, args...))
-}
-
-func (c *comparison) checkImageStyle(p *problemList, v *ImageStyle, isNew bool) {
+func (c *comparison) checkImageStyle(p *Messages, v *ImageStyle, isNew bool) {
 	if isNew && !handle.MatchString(v.Name) {
-		p.add("the name: lowercase Latin letters, digits, _ and -")
+		p.add(errHandle)
 	}
 	if v.Width <= 0 || v.Height < 0 {
-		p.add("the size %dx%d: a width, and a height or 0", v.Width, v.Height)
+		p.add(i18n.Errorf("the size @widthx@height: a width, and a height or 0", "@width", v.Width, "@height", v.Height))
 	}
 	if !slices.Contains(entity.ImageStyleResizeModes, v.Mode) {
-		p.add("mode %q: one of %q", v.Mode, entity.ImageStyleResizeModes)
+		p.add(i18n.Errorf("mode \"@value\": one of @list", "@value", v.Mode, "@list", listed(entity.ImageStyleResizeModes)))
 	}
 	if !slices.Contains(entity.ImageStyleAnchors, v.Anchor) {
-		p.add("anchor %q: one of %q", v.Anchor, entity.ImageStyleAnchors)
+		p.add(i18n.Errorf("anchor \"@value\": one of @list", "@value", v.Anchor, "@list", listed(entity.ImageStyleAnchors)))
 	}
 	if v.Quality < 1 || v.Quality > 100 {
-		p.add("quality %d: 1 to 100", v.Quality)
+		p.add(i18n.Errorf("quality @value: 1 to 100", "@value", v.Quality))
 	}
 	if !slices.Contains(entity.ImageStyleFormats, v.Format) {
-		p.add("format %q: one of %q", v.Format, entity.ImageStyleFormats)
+		p.add(i18n.Errorf("format \"@value\": one of @list", "@value", v.Format, "@list", listed(entity.ImageStyleFormats)))
 	}
 }
 
-func (c *comparison) checkTerm(p *problemList, vocabulary string, v *Term, isNew bool) {
+func (c *comparison) checkTerm(p *Messages, vocabulary string, v *Term, isNew bool) {
 	if !c.available(KindVocabulary, vocabulary) {
-		p.add("its vocabulary can't be applied")
+		p.add(i18n.Errorf("its vocabulary can't be applied"))
 	}
 	if v.Parent != "" {
 		if !c.available(KindTerm, termName(vocabulary, v.Parent)) {
-			p.add("no parent term %q", v.Parent)
+			p.add(i18n.Errorf("no parent term \"@name\"", "@name", v.Parent))
 		}
 		if c.inLoop(vocabulary, v.Slug) {
-			p.add("it is below itself: %q", v.Parent)
+			p.add(i18n.Errorf("it is below itself: \"@name\"", "@name", v.Parent))
 		}
 	}
 	if !isNew {
@@ -142,7 +132,7 @@ func (c *comparison) checkTerm(p *problemList, vocabulary string, v *Term, isNew
 	// A term's address is its slug, whatever its vocabulary.
 	for _, other := range c.here.terms {
 		if other.Slug == v.Slug && other.Vocabulary.Slug != vocabulary {
-			p.add("its address %q is a term's of the vocabulary %q here", v.Slug, other.Vocabulary.Slug)
+			p.add(i18n.Errorf("its address \"@path\" is a term's of the vocabulary \"@name\" here", "@path", v.Slug, "@name", other.Vocabulary.Slug))
 			return
 		}
 	}
@@ -174,34 +164,34 @@ func (c *comparison) parentOf(vocabulary, slug string) string {
 	return ""
 }
 
-func (c *comparison) checkContentType(p *problemList, v *ContentType, isNew bool) {
+func (c *comparison) checkContentType(p *Messages, v *ContentType, isNew bool) {
 	if isNew {
 		switch {
 		case !machineName.MatchString(v.Name):
-			p.add(badName)
+			p.add(errMachineName)
 		case slices.Contains(entity.ReservedContentTypeMachineNames(), v.Name):
-			p.add("a module of this site has a type of this name")
+			p.add(i18n.Errorf("a module of this site has a type of this name"))
 		}
 	} else if c.here.types[v.Name].Embedded != v.FieldSet {
-		p.add("one is a content type, the other a field set")
+		p.add(i18n.Errorf("one is a content type, the other a field set"))
 	}
 	if !entity.IsValidCommentMode(string(v.Comments)) {
-		p.add("comments %q: open, closed or hidden", v.Comments)
+		p.add(i18n.Errorf("comments \"@value\": open, closed or hidden", "@value", v.Comments))
 	}
 	if !v.Publishing.Valid() {
-		p.add("publishing %q: published, moderation or unpublished", v.Publishing)
+		p.add(i18n.Errorf("publishing \"@value\": published, moderation or unpublished", "@value", v.Publishing))
 	}
 	if v.RevisionsKeep < 0 {
-		p.add("revisions_keep: not negative")
+		p.add(i18n.Errorf("revisions_keep: not negative"))
 	}
 	fields := c.fieldsOf(v.Name)
 	if err := service.ValidateNodePathPattern(v.Path, fields); err != nil {
-		p.add("path %q: %v", v.Path, err)
+		p.add(i18n.Errorf("path \"@value\": @error", "@value", v.Path, "@error", err))
 	}
 	if v.RedirectField != "" && !slices.ContainsFunc(fields, func(f entity.FieldInstanceDef) bool {
 		return f.MachineName == v.RedirectField && f.FieldType == entity.FieldTypeText
 	}) {
-		p.add("redirect_field: the type has no text field %q", v.RedirectField)
+		p.add(i18n.Errorf("redirect_field: the type has no text field \"@name\"", "@name", v.RedirectField))
 	}
 }
 
@@ -244,23 +234,23 @@ func (c *comparison) fieldType(name string) (entity.ContentTypeFieldType, bool) 
 	return "", false
 }
 
-func (c *comparison) checkField(ctx context.Context, p *problemList, v *Field, isNew bool) error {
+func (c *comparison) checkField(ctx context.Context, p *Messages, v *Field, isNew bool) error {
 	if !slices.Contains(allFieldTypes, v.Type) {
-		p.add("this engine has no fields of type %q", v.Type)
+		p.add(i18n.Errorf("this engine has no fields of type \"@type\"", "@type", v.Type))
 		return nil
 	}
 	multiple, _ := v.Settings["multiple"].(bool)
 	if isNew {
 		if !machineName.MatchString(v.Name) {
-			p.add(badName)
+			p.add(errMachineName)
 		}
 		if !c.taken(v.Name) {
-			p.add("no content type takes it")
+			p.add(i18n.Errorf("no content type takes it"))
 		}
 	} else {
 		here := c.here.storages[v.Name]
 		if here.FieldType != v.Type {
-			p.add("the field here is of another type: %s, not %s", here.FieldType, v.Type)
+			p.add(i18n.Errorf("the field here is of another type: @here, not @file", "@here", here.FieldType, "@file", v.Type))
 			return nil
 		}
 		if here.Multiple() && !multiple {
@@ -269,26 +259,26 @@ func (c *comparison) checkField(ctx context.Context, p *problemList, v *Field, i
 				return err
 			}
 			if len(several) > 0 {
-				p.add("it would hold one value, and %d content items have several", len(several))
+				p.add(i18n.Errorf("it would hold one value, and there is content with several: @count", "@count", len(several)))
 			}
 		}
 	}
 	c.checkSettings(p, storageSettings, v.Type, v.Settings)
 	if symmetric, _ := v.Settings["symmetric"].(bool); symmetric && !multiple {
-		p.add("symmetric: only with several values")
+		p.add(i18n.Errorf("symmetric: only with several values"))
 	}
 	switch v.Type {
 	case entity.FieldTypeTaxonomy:
 		if v.Settings["vocabulary"] == nil {
-			p.add("no vocabulary")
+			p.add(i18n.Errorf("no vocabulary"))
 		}
 	case entity.FieldTypeList:
 		if len(optionValues(v.Settings)) == 0 {
-			p.add("no options")
+			p.add(i18n.Errorf("no options"))
 		}
 	case entity.FieldTypeBlocks:
 		if len(names(v.Settings, "block_types")) == 0 {
-			p.add("no field sets (block_types)")
+			p.add(i18n.Errorf("no field sets (block_types)"))
 		}
 	}
 	return nil
@@ -302,38 +292,38 @@ func (c *comparison) taken(field string) bool {
 	})
 }
 
-func (c *comparison) checkTypeField(p *problemList, typ string, v *TypeField) {
+func (c *comparison) checkTypeField(p *Messages, typ string, v *TypeField) {
 	if !c.brought(KindContentType, typ) {
-		p.add("its content type can't be applied")
+		p.add(i18n.Errorf("its content type can't be applied"))
 	}
 	if _, ok := c.in[entryKey{KindField, v.Field}]; ok && !c.brought(KindField, v.Field) {
-		p.add("the field can't be applied")
+		p.add(i18n.Errorf("the field can't be applied"))
 		return
 	}
 	t, ok := c.fieldType(v.Field)
 	if !ok {
-		p.add("no field %q", v.Field)
+		p.add(i18n.Errorf("no field \"@name\"", "@name", v.Field))
 		return
 	}
 	if e, ok := c.in[entryKey{KindContentType, typ}]; ok && t == entity.FieldTypeBlocks && e.value.(*ContentType).FieldSet {
-		p.add("a field set can't have a blocks field")
+		p.add(i18n.Errorf("a field set can't have a blocks field"))
 	}
 	c.checkSettings(p, instanceSettings, t, v.Settings)
 	widget, _ := v.Settings["widget"].(string)
 	if multiple := c.multiple(v.Field); widget != "" && t != entity.FieldTypeText &&
 		((widget == string(entity.WidgetRadio) && multiple) ||
 			((widget == string(entity.WidgetCheckboxes) || widget == string(entity.WidgetAutocomplete)) && !multiple)) {
-		p.add("widget %q doesn't fit the number of values", widget)
+		p.add(i18n.Errorf("widget \"@value\" doesn't fit the number of values", "@value", widget))
 	}
 	if entity.ParseFieldLayout(string(v.Layout)) != v.Layout {
-		p.add("layout %q: unknown", v.Layout)
+		p.add(i18n.Errorf("layout \"@value\": unknown", "@value", v.Layout))
 	}
 	for _, group := range []string{v.FormGroup, v.PageGroup} {
 		if group == "" {
 			continue
 		}
 		if gt, ok := c.fieldType(group); !ok || gt != entity.FieldTypeGroup || !c.available(KindTypeField, typeFieldName(typ, group)) {
-			p.add("no group %q on the type", group)
+			p.add(i18n.Errorf("no group \"@name\" on the type", "@name", group))
 		}
 	}
 }
@@ -349,16 +339,16 @@ func (c *comparison) multiple(field string) bool {
 
 // checkSettings checks a field's settings: known to its type, of the right
 // kind, what they name there or brought by the file.
-func (c *comparison) checkSettings(p *problemList, table []fieldSetting, t entity.ContentTypeFieldType, settings map[string]any) {
+func (c *comparison) checkSettings(p *Messages, table []fieldSetting, t entity.ContentTypeFieldType, settings map[string]any) {
 	for _, key := range sortedKeys(settings) {
 		s, ok := settingOf(table, t, key, false)
 		if !ok {
-			p.add("a field of type %s has no setting %q", t, key)
+			p.add(i18n.Errorf("a field of type @type has no setting \"@key\"", "@type", t, "@key", key))
 			continue
 		}
 		v, err := s.value(settings[key])
 		if err != nil {
-			p.add("%s: %v", key, err)
+			p.add(keyError(key, err))
 			continue
 		}
 		if s.empty(v) {
@@ -366,7 +356,7 @@ func (c *comparison) checkSettings(p *problemList, table []fieldSetting, t entit
 		}
 		if s.check != nil {
 			if err := s.check(v); err != nil {
-				p.add("%s: %v", key, err)
+				p.add(keyError(key, err))
 			}
 		}
 		c.checkReference(p, key, s.ref, v)
@@ -382,28 +372,28 @@ func (c *comparison) isFieldSet(name string) bool {
 }
 
 // checkReference checks the names a setting's value v has.
-func (c *comparison) checkReference(p *problemList, key string, ref reference, v any) {
+func (c *comparison) checkReference(p *Messages, key string, ref reference, v any) {
 	switch ref {
 	case vocabularyReference:
 		if !c.available(KindVocabulary, v.(string)) {
-			p.add("no vocabulary %q", v)
+			p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", v))
 		}
 	case textFormatReference:
 		for _, name := range v.([]string) {
 			if !c.available(KindTextFormat, name) {
-				p.add("no text format %q", name)
+				p.add(i18n.Errorf("no text format \"@name\"", "@name", name))
 			}
 		}
 	case roleReference:
 		for _, name := range v.([]string) {
 			if !c.available(KindRole, name) {
-				p.add("%s: %s", key, c.noRole(name))
+				p.add(keyError(key, c.noRole(name)))
 			}
 		}
 	case fieldSetReference:
 		for _, name := range v.([]string) {
 			if !c.isFieldSet(name) {
-				p.add("no field set %q", name)
+				p.add(i18n.Errorf("no field set \"@name\"", "@name", name))
 			}
 		}
 	}

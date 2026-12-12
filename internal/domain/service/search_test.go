@@ -86,7 +86,7 @@ func TestSearchServiceConfig(t *testing.T) {
 	}
 	// The results page raises the types' limits to its own, keeping 0 off.
 	cfg.types = append(cfg.types, entity.SearchTypeDef{NodeType: "page", Enabled: true, Weight: 200})
-	s.reset()
+	s.Reset()
 	if _, err := s.SearchAll(ctx, "bat", 200); err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestSearchServiceConfig(t *testing.T) {
 		t.Error("the configured limits must stay")
 	}
 	cfg.types = cfg.types[:2]
-	s.reset()
+	s.Reset()
 	loads := cfg.loads
 	// A new type goes last.
 	if err := s.SaveType(ctx, entity.SearchTypeDef{NodeType: "news", Limit: 5}, true); err != nil {

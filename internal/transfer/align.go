@@ -1,12 +1,12 @@
 package transfer
 
 import (
-	"fmt"
 	"regexp"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/pkg/embedtag"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/slug"
 )
 
@@ -197,23 +197,23 @@ func alignViews(h, f *File) {
 }
 
 // renamedNote - that the thing named name here is named otherwise there.
-func (c *comparison) renamedNote(name string, isNew bool) string {
+func (c *comparison) renamedNote(name string, isNew bool) error {
 	for there, here := range c.renamed {
 		if here != name {
 			continue
 		}
 		if isNew {
-			return fmt.Sprintf("there it is %q, a name of its number: here it is named by its label", there)
+			return i18n.Errorf("there it is \"@name\", a name of its number: here it is named by its label", "@name", there)
 		}
-		return fmt.Sprintf("there it is %q: the name here stays", there)
+		return i18n.Errorf("there it is \"@name\": the name here stays", "@name", there)
 	}
-	return ""
+	return nil
 }
 
 // baseName - what the display or View lists, for messages.
-func baseName(b entity.ViewBaseEntity) string {
+func baseName(b entity.ViewBaseEntity) error {
 	if b == entity.ViewBaseEntityComment {
-		return "comments"
+		return i18n.Errorf("comments")
 	}
-	return "content"
+	return i18n.Errorf("content")
 }

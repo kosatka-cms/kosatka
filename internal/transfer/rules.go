@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // The SEO and breadcrumb rules: what is done with the content of a type,
@@ -145,14 +146,14 @@ func (f *File) alignRules(h *File, links map[string]string) {
 func (h *snapshot) ruleContent(contentType string, fieldStorageID int, termIDs []int) (RuleContent, string) {
 	r := RuleContent{ContentType: contentType}
 	if _, ok := h.types[contentType]; !ok {
-		return r, "the rule: its content type is deleted"
+		return r, i18n.N("the rule: its content type is deleted")
 	}
 	if fieldStorageID == 0 {
 		return r, ""
 	}
 	r.Field = h.storageName(fieldStorageID)
 	if _, ok := h.typeFields[typeFieldName(contentType, r.Field)]; !ok {
-		return r, "the rule: its field is gone from the content type"
+		return r, i18n.N("the rule: its field is gone from the content type")
 	}
 	for _, id := range termIDs {
 		if t, ok := h.termRefs[id]; ok {
@@ -160,7 +161,7 @@ func (h *snapshot) ruleContent(contentType string, fieldStorageID int, termIDs [
 		}
 	}
 	if len(r.Terms) == 0 {
-		return r, "the rule: it has no terms, so it matches nothing"
+		return r, i18n.N("the rule: it has no terms, so it matches nothing")
 	}
 	r.normalize()
 	return r, ""
@@ -197,7 +198,7 @@ func (s *Site) readBreadcrumbs(ctx context.Context, h *snapshot) error {
 		r, lost := h.ruleContent(d.ContentType, d.FieldStorageIDValue(), d.TermIDList())
 		link, ok := nameByID(h.links, d.MenuLinkID, func(l entity.MenuLinkDef) int { return l.ID })
 		if !ok && lost == "" {
-			lost = "the rule: its menu link is deleted"
+			lost = i18n.N("the rule: its menu link is deleted")
 		}
 		if lost != "" {
 			h.leaveOut(SectionBreadcrumbs, r.name(), lost)
@@ -213,28 +214,28 @@ func (s *Site) readBreadcrumbs(ctx context.Context, h *snapshot) error {
 }
 
 // checkRule - the rule's content is there, or the file brings it.
-func (c *comparison) checkRule(p *problemList, r *RuleContent) {
+func (c *comparison) checkRule(p *Messages, r *RuleContent) {
 	if !c.hasPages(r.ContentType) {
-		p.add("no content type %q", r.ContentType)
+		p.add(i18n.Errorf("no content type \"@name\"", "@name", r.ContentType))
 		return
 	}
 	if r.Field == "" {
 		if len(r.Terms) > 0 {
-			p.add("terms of no field")
+			p.add(i18n.Errorf("terms of no field"))
 		}
 		return
 	}
 	if t, _ := c.fieldType(r.Field); t != entity.FieldTypeTaxonomy || !c.available(KindTypeField, typeFieldName(r.ContentType, r.Field)) {
-		p.add("no field of terms %q on the content type", r.Field)
+		p.add(i18n.Errorf("no field of terms \"@name\" on the content type", "@name", r.Field))
 		return
 	}
 	if len(r.Terms) == 0 {
-		p.add("no terms: it matches nothing")
+		p.add(i18n.Errorf("no terms: it matches nothing"))
 	}
 	vocabulary := c.vocabularyOf(r.Field)
 	for _, t := range r.Terms {
 		if t.Vocabulary != vocabulary {
-			p.add("the field's terms are of the vocabulary %q, not %q", vocabulary, t.Vocabulary)
+			p.add(i18n.Errorf("the field's terms are of the vocabulary \"@here\", not \"@file\"", "@here", vocabulary, "@file", t.Vocabulary))
 		} else {
 			c.checkTermRef(p, t)
 		}
@@ -253,21 +254,21 @@ func (c *comparison) vocabularyOf(field string) string {
 	return name
 }
 
-func (c *comparison) checkSEORule(p *problemList, v *SEORule) {
+func (c *comparison) checkSEORule(p *Messages, v *SEORule) {
 	c.checkRule(p, &v.RuleContent)
 	if v.Title+v.Description == "" {
-		p.add("neither a title nor a description")
+		p.add(i18n.Errorf("neither a title nor a description"))
 	}
 }
 
-func (c *comparison) checkBreadcrumb(p *problemList, v *BreadcrumbRule) {
+func (c *comparison) checkBreadcrumb(p *Messages, v *BreadcrumbRule) {
 	c.checkRule(p, &v.RuleContent)
 	switch _, inFile := c.in[entryKey{KindMenuLink, v.Link}]; {
 	case c.available(KindMenuLink, v.Link):
 	case inFile:
-		p.add("the menu link %q can't be applied", v.Link)
+		p.add(i18n.Errorf("the menu link \"@name\" can't be applied", "@name", v.Link))
 	default:
-		p.add("no menu link %q", v.Link)
+		p.add(i18n.Errorf("no menu link \"@name\"", "@name", v.Link))
 	}
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/viewquery"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/paths"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // Site - the site whose settings are read and written, through the services
@@ -81,7 +82,7 @@ func New(db *sql.DB, client *generated.Client, logger *slog.Logger) *Site {
 	s.seo = service.NewSEOService(seo, seo, s.taxonomy, nil, logger)
 	s.breadcrumbs = service.NewBreadcrumbService(nil, database.NewBreadcrumbRuleRepository(client), nil, s.taxonomy, fields, logger)
 	s.search = service.NewSearchService(nil, searchConfig, nil, logger)
-	s.views = views.NewService(viewRows, viewquery.New(client), fields, uow, s.addressOwner, logger)
+	s.views = views.NewService(viewRows, viewquery.New(client), fields, uow, s.pathOwner, logger)
 	return s
 }
 
@@ -435,7 +436,7 @@ func (h *snapshot) readField(typ string, f entity.FieldInstanceDef) {
 	}
 	h.storages[f.MachineName] = entity.FieldStorageDef{ID: f.FieldStorageID, MachineName: f.MachineName, FieldType: f.FieldType, Config: f.Config}
 	settings, left := h.settingsOf(storageSettings, f.FieldType, f.Config)
-	h.leaveOut(SectionContentTypes, f.MachineName, left...)
+	h.leaveSettings(SectionContentTypes, f.MachineName, left)
 	h.file.Fields = append(h.file.Fields, Field{Name: f.MachineName, Type: f.FieldType, Settings: settings})
 }
 
@@ -443,9 +444,9 @@ func (h *snapshot) readField(typ string, f entity.FieldInstanceDef) {
 // names - the type's fields by ID.
 func (h *snapshot) typeField(typ string, f entity.FieldInstanceDef, names map[int]string) TypeField {
 	settings, left := h.settingsOf(instanceSettings, f.FieldType, f.WidgetConfig)
-	h.leaveOut(SectionContentTypes, typeFieldName(typ, f.MachineName), left...)
+	h.leaveSettings(SectionContentTypes, typeFieldName(typ, f.MachineName), left)
 	if f.DefaultImageID != nil {
-		h.leaveOut(SectionContentTypes, typeFieldName(typ, f.MachineName), "default file")
+		h.leaveOut(SectionContentTypes, typeFieldName(typ, f.MachineName), i18n.N("default file"))
 	}
 	return TypeField{
 		Field: f.MachineName, Label: f.Label, Required: f.Required, HiddenInForm: f.HiddenInForm,
@@ -472,11 +473,17 @@ func (s *Site) readFrontPage(ctx context.Context, h *snapshot) error {
 	return nil
 }
 
-// leaveOut notes the settings of the section's thing named name the file
-// doesn't have.
-func (h *snapshot) leaveOut(section, name string, settings ...string) {
-	for _, s := range settings {
-		h.file.LeftOut = append(h.file.LeftOut, LeftOut{Section: section, Name: name, Setting: s})
+// leaveOut notes what of the section's thing named name the file doesn't
+// have: what it is about - values, if it needs telling.
+func (h *snapshot) leaveOut(section, name, setting string, values ...string) {
+	h.file.LeftOut = append(h.file.LeftOut, LeftOut{Section: section, Name: name, Setting: setting, Values: values})
+}
+
+// leaveSettings notes the settings of a field, by their keys, that the
+// engine doesn't know or that name what isn't there (settingsOf).
+func (h *snapshot) leaveSettings(section, name string, keys []string) {
+	for _, key := range keys {
+		h.leaveOut(section, name, i18n.N("a setting the engine doesn't know, or of something deleted"), key)
 	}
 }
 
@@ -493,6 +500,6 @@ func (h *snapshot) leaveFiles(section, name, text string) {
 		}
 	}
 	if len(found) > 0 {
-		h.leaveOut(section, name, "the files its text shows, bring them apart: "+strings.Join(found, ", "))
+		h.leaveOut(section, name, i18n.N("the files its text shows: bring them apart"), found...)
 	}
 }

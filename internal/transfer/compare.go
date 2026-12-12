@@ -2,6 +2,8 @@ package transfer
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"maps"
 	"slices"
@@ -10,6 +12,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/domain/themes"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // Status - what applying does with a thing.
@@ -27,13 +30,21 @@ const (
 // changed one; Problems - why it can't be applied (none - it can);
 // Warnings - what to know before applying it.
 type Change struct {
-	Kind        Kind
-	Name        string
-	Label       string
+	Kind  Kind
+	Name  string
+	Label string
+	// Owner - what the thing is in: a term's vocabulary, a type's field's
+	// content type, a display's View, a link's menu, a placement's theme;
+	// OwnerLabel - its label.
+	Owner       string
+	OwnerLabel  string
 	Status      Status
 	Differences []Difference
-	Problems    []string
-	Warnings    []string
+	// Gets, Loses - of a role, new or not: the permissions it gets and
+	// loses.
+	Gets, Loses []string
+	Problems    Messages
+	Warnings    Messages
 }
 
 // Section - the file's section the change is in.
@@ -83,12 +94,42 @@ func (p *Plan) Refused() int {
 	return p.Count(func(c Change) bool { return len(c.Problems) > 0 })
 }
 
+// Fingerprint - the same for the same plan: what would be made and what is
+// told of it.
+func (p *Plan) Fingerprint() string {
+	h := sha256.New()
+	add := func(parts ...string) { _, _ = fmt.Fprintf(h, "%q\n", parts) }
+	for _, c := range p.Changes {
+		add(string(c.Kind), c.Name, c.Label, string(c.Status))
+		for _, d := range c.Differences {
+			add(d.Key, d.Here, d.File)
+		}
+		add(c.Gets...)
+		add(c.Loses...)
+		for _, m := range []Messages{c.Problems, c.Warnings} {
+			texts := strings.Split(m.String(), "\n")
+			slices.Sort(texts)
+			add(texts...)
+		}
+	}
+	for _, list := range [][]string{p.MissingModules, p.MissingThemes, p.MissingPermissions} {
+		add(list...)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
 // Options - what of a file is compared and applied: Sections (none - every
 // one it has but the roles: a mistake there lets people in). User - the
 // account new things are created as.
 type Options struct {
 	Sections []string
 	User     int
+	// Fingerprint - the Plan.Fingerprint a person agreed to: Apply makes
+	// only that plan (ErrChanged). "" - whatever the plan is now.
+	Fingerprint string
+	// Progress - called while Apply writes: how many of the changes are
+	// made. nil - nobody asks.
+	Progress func(done, total int)
 }
 
 // Compare tells what applying the file would change, changing nothing.
@@ -119,7 +160,7 @@ type comparison struct {
 	// diffs - how the things both have differ; one the same has none, and
 	// is neither checked nor applied.
 	diffs   map[entryKey][]Difference
-	refused map[entryKey][]string
+	refused map[entryKey]Messages
 	plan    *Plan
 }
 
@@ -144,7 +185,7 @@ func (s *Site) compare(ctx context.Context, f *File, opts Options) (*comparison,
 		return nil, err
 	}
 	h.file.normalize()
-	c := &comparison{site: s, here: h, file: f, in: map[entryKey]entry{}, all: map[entryKey]entry{}, diffs: map[entryKey][]Difference{}, refused: map[entryKey][]string{}}
+	c := &comparison{site: s, here: h, file: f, in: map[entryKey]entry{}, all: map[entryKey]entry{}, diffs: map[entryKey][]Difference{}, refused: map[entryKey]Messages{}}
 	c.align(f, h.file)
 	for _, e := range f.entries() {
 		c.all[e.entryKey] = e
@@ -254,16 +295,40 @@ func (c *comparison) refuse(ctx context.Context) error {
 	}
 }
 
+// ownerKinds - what the things that are in another one are in.
+var ownerKinds = map[Kind]Kind{KindTerm: KindVocabulary, KindTypeField: KindContentType, KindDisplay: KindView, KindMenuLink: KindMenu}
+
+// ownerLabel - the label of what the thing is in: the file's, else the
+// site's; "" - it has none.
+func (c *comparison) ownerLabel(e entry, here map[entryKey]entry) string {
+	kind, ok := ownerKinds[e.kind]
+	if !ok {
+		return ""
+	}
+	key := entryKey{kind, e.owner}
+	if o, ok := c.all[key]; ok {
+		return o.label
+	}
+	return here[key].label
+}
+
 // changes fills the plan with what differs; here - the site's things.
 func (c *comparison) changes(here map[entryKey]entry) {
 	for _, e := range c.entries {
 		if c.same(e) {
 			continue
 		}
-		ch := Change{Kind: e.kind, Name: e.name, Label: e.label, Status: Added, Problems: c.refused[e.entryKey]}
+		ch := Change{Kind: e.kind, Name: e.name, Label: e.label, Owner: e.owner, OwnerLabel: c.ownerLabel(e, here), Status: Added, Problems: c.refused[e.entryKey]}
 		var old any
 		if o, ok := here[e.entryKey]; ok {
 			old, ch.Status, ch.Differences = o.value, Changed, c.diffs[e.entryKey]
+		}
+		if r, ok := e.value.(*Role); ok {
+			was, _ := old.(*Role)
+			if was == nil {
+				was = &Role{}
+			}
+			ch.Gets, ch.Loses = missing(r.Permissions, was.Permissions), missing(was.Permissions, r.Permissions)
 		}
 		if len(ch.Problems) == 0 {
 			ch.Warnings = c.warnings(e, old)
@@ -272,7 +337,7 @@ func (c *comparison) changes(here map[entryKey]entry) {
 	}
 	for _, e := range c.here.file.entries() {
 		if _, ok := c.in[e.entryKey]; !ok && c.tellsOnlyHere(e) {
-			c.plan.Changes = append(c.plan.Changes, Change{Kind: e.kind, Name: e.name, Label: e.label, Status: OnlyHere})
+			c.plan.Changes = append(c.plan.Changes, Change{Kind: e.kind, Name: e.name, Label: e.label, Owner: e.owner, OwnerLabel: c.ownerLabel(e, here), Status: OnlyHere})
 		}
 	}
 	// What only the site has goes to the end of its section.
@@ -371,27 +436,27 @@ func (h *snapshot) has(k Kind, name string) bool {
 
 // warnings - what to know before applying the thing e over old, the same
 // here (nil - none).
-func (c *comparison) warnings(e entry, old any) []string {
-	var out []string
-	add := func(format string, args ...any) { out = append(out, fmt.Sprintf(format, args...)) }
+func (c *comparison) warnings(e entry, old any) Messages {
+	var out Messages
+	add := out.add
 	switch v := e.value.(type) {
 	case *TextFormat:
 		was, _ := old.(*TextFormat)
 		if unsafeTags(v) && (was == nil || !unsafeTags(was)) {
-			add("it keeps script or style: only roles with full access may use it")
+			add(i18n.Errorf("it keeps script or style: only roles with full access may use it"))
 		}
 	case *ContentType:
 		was, _ := old.(*ContentType)
 		if was != nil && !slices.Equal(was.ViewRoles, v.ViewRoles) {
-			add("who may view its content changes: %s -> %s", viewers(was.ViewRoles), viewers(v.ViewRoles))
+			add(i18n.Errorf("who may view its content changes: @was -> @now", "@was", viewers(was.ViewRoles), "@now", viewers(v.ViewRoles)))
 		}
 		for _, r := range v.ViewRoles {
 			if r != entity.RoleAnonymous && !c.available(KindRole, r) {
-				add("%s: without it nobody is let in by it", c.noRole(r))
+				add(i18n.Errorf("@role: without it nobody is let in by it", "@role", c.noRole(r)))
 			}
 		}
 		if was != nil && was.Path != v.Path {
-			add("the address pattern changes: content has the new addresses once it is saved")
+			add(i18n.Errorf("the address pattern changes: content has the new addresses once it is saved"))
 		}
 	case *Role:
 		was, _ := old.(*Role)
@@ -424,7 +489,7 @@ func (c *comparison) warnings(e entry, old any) []string {
 		}
 		for _, t := range names(v.Settings, "target") {
 			if !c.knownType(t) {
-				add("no content type %q here to refer to", t)
+				add(i18n.Errorf("no content type \"@name\" here to refer to", "@name", t))
 			}
 		}
 	case *TypeField:
@@ -432,22 +497,22 @@ func (c *comparison) warnings(e entry, old any) []string {
 		private, _ := v.Settings["private_files"].(bool)
 		if was != nil {
 			if before, _ := was.Settings["private_files"].(bool); before != private {
-				to := "public"
 				if private {
-					to = "private"
+					add(i18n.Errorf("new files become private; those already uploaded stay as they are"))
+				} else {
+					add(i18n.Errorf("new files become public; those already uploaded stay as they are"))
 				}
-				add("new files become %s; those already uploaded stay as they are", to)
 			}
 		}
 		for _, style := range []string{v.DetailImageStyle, v.ListImageStyle} {
 			if style != "" && !c.available(KindImageStyle, style) {
-				add("no image style %q here", style)
+				add(i18n.Errorf("no image style \"@name\" here", "@name", style))
 			}
 		}
 		timeFormat, _ := v.Settings["time_format"].(string)
 		for _, f := range []string{v.DateFormat, timeFormat} {
 			if f != "" && !c.available(KindDateFormat, f) {
-				add("no date format %q here: dates show in the default one", f)
+				add(i18n.Errorf("no date format \"@name\" here: dates show in the default one", "@name", f))
 			}
 		}
 	}
@@ -456,10 +521,10 @@ func (c *comparison) warnings(e entry, old any) []string {
 
 // fieldWarnings - what a change of a field's shared settings does to the
 // content that has it.
-func fieldWarnings(was, v *Field) []string {
-	var out []string
+func fieldWarnings(was, v *Field) Messages {
+	var out Messages
 	if a, b := was.Settings["vocabulary"], v.Settings["vocabulary"]; a != b {
-		out = append(out, fmt.Sprintf("the vocabulary changes: content keeps its terms of %v", a))
+		out.add(i18n.Errorf("the vocabulary changes: content keeps its terms of @name", "@name", a))
 	}
 	var gone []string
 	options := optionValues(v.Settings)
@@ -469,7 +534,7 @@ func fieldWarnings(was, v *Field) []string {
 		}
 	}
 	if len(gone) > 0 {
-		out = append(out, "options go: "+strings.Join(gone, ", ")+" - content that has them shows the bare value")
+		out.add(i18n.Errorf("options go: @list - content that has them shows the bare value", "@list", listed(gone)))
 	}
 	return out
 }
@@ -481,11 +546,11 @@ func unsafeTags(f *TextFormat) bool {
 }
 
 // viewers - a type's ViewRoles in words.
-func viewers(roles []string) string {
+func viewers(roles []string) any {
 	if len(roles) == 0 {
-		return "everyone"
+		return i18n.Errorf("everyone")
 	}
-	return strings.Join(roles, ", ")
+	return listed(roles)
 }
 
 // names - a setting that is a list of names.
