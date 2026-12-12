@@ -1475,6 +1475,10 @@ package modulekit/importkit
 		field Alt string
 		field Author int
 		field Created time.Time
+	type FileInput struct
+		field Label string
+		field Help string
+		field Extensions []string
 	type Import interface
 		method AllowTextFormat(ctx context.Context, ct *modulekit/importkit.ContentType, format int) (added bool, err error)
 		method ContentType(ctx context.Context, name string) (*modulekit/importkit.ContentType, error)
@@ -1490,7 +1494,7 @@ package modulekit/importkit
 		method Now() time.Time
 		method Origin(ctx context.Context, origin string) error
 		method Out() io.Writer
-		method Progress(format string, args ...any)
+		method Progress(line string)
 		method Record(ctx context.Context, kind string, id string, target int) error
 		method Redirect(ctx context.Context, to string, olds ...string) error
 		method SetTermParent(ctx context.Context, id int, parent int) error
@@ -1527,6 +1531,23 @@ package modulekit/importkit
 		field Terms map[modulekit/importkit.TermField][]int
 		field SEOTitle string
 		field SEODescription string
+	type Option struct
+		field Flag string
+		field Label string
+		field Help string
+		field Kind modulekit/importkit.OptionKind
+	const modulekit/importkit.OptionContentType modulekit/importkit.OptionKind
+	type OptionKind string
+	const modulekit/importkit.OptionSwitch modulekit/importkit.OptionKind
+	const modulekit/importkit.OptionText modulekit/importkit.OptionKind
+	const modulekit/importkit.OptionVocabulary modulekit/importkit.OptionKind
+	type Page struct
+		field Title string
+		field Description string
+		field File *modulekit/importkit.FileInput
+		field Options []modulekit/importkit.Option
+	func modulekit/importkit.PagePath(name string) string
+	const modulekit/importkit.PagesPath untyped string
 	type Person struct
 		field Email string
 		field Name string
@@ -1540,6 +1561,7 @@ package modulekit/importkit
 		field Summary string
 		field Args string
 		field New func(fs *flag.FlagSet) modulekit/importkit.Runner
+		field Page *modulekit/importkit.Page
 	func modulekit/importkit.Sources() []modulekit/importkit.Source
 	type StoredFile struct
 		field ID int
@@ -1696,6 +1718,7 @@ package modulekit/manifestkit
 		field Key string
 		field Column string
 		field Label string
+	const modulekit/manifestkit.PermFullAccess untyped string
 	func modulekit/manifestkit.PlaceModuleBlocks(ctx context.Context, env modulekit/manifestkit.InstallEnv, module string) error
 	type PluginBlockID = internal/domain/entity.PluginBlockID
 	const modulekit/manifestkit.PluginBlockTargetKey untyped string

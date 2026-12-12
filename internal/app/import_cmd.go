@@ -10,13 +10,11 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/importer"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
@@ -32,13 +30,6 @@ const importUsage = `usage:
                    no author of its own is its (default: the first
                    administrator)
       "app import <source> -h" - the source's own flags.`
-
-// downloadTimeout - one file a source downloads (Import.Fetch).
-const downloadTimeout = 2 * time.Minute
-
-// errPendingMigrations - the database is behind the binary: an import
-// writes what the migrations add.
-var errPendingMigrations = errors.New("the database has pending migrations: run app migrate -apply first")
 
 // runImport is "app import <source> …" (importkit.Sources: the modules
 // register them).
@@ -98,7 +89,7 @@ func runImportSource(src importkit.Source, args []string, out io.Writer) int {
 	}
 	defer func() { _ = db.Close() }()
 	client := generated.NewClient(generated.Driver(drv))
-	if err := r.exec(context.Background(), db, sqldialect.Dialect(cfg.DB.Dialect()), client, outbound.Client(downloadTimeout), out); err != nil {
+	if err := r.exec(context.Background(), db, sqldialect.Dialect(cfg.DB.Dialect()), client, outbound.Client(importer.DownloadTimeout), out); err != nil {
 		fmt.Fprintln(os.Stderr, "import:", err)
 		return 1
 	}
@@ -142,29 +133,14 @@ func parseImport(src importkit.Source, args []string, errOut io.Writer) (*import
 }
 
 // exec runs the import on the site's database db (its client): the
-// source's module on, no migrations pending; the progress, the source's
-// report and the redirects' to out.
+// source's module on, no migrations pending (importer.Check); the
+// progress, the source's report and the redirects' to out.
 func (r *importRun) exec(ctx context.Context, db *sql.DB, d sqldialect.Dialect, client *generated.Client, httpc *http.Client, out io.Writer) error {
 	if err := service.LoadModules(ctx, database.NewModuleRepository(db)); err != nil {
 		return err
 	}
-	if !service.ModuleEnabled(r.src.Module) {
-		return fmt.Errorf("the module %s of the source %s is off: enable it on the Modules page", r.src.Module, r.src.Name)
-	}
-	// The import writes what the core's migrations add (and the source's
-	// module's): none may be pending.
-	runner := migrations.Runner{DB: db, Dialect: d}
-	for _, set := range migrations.Sets() {
-		if set.Name != migrations.CoreSet && set.Name != r.src.Module {
-			continue
-		}
-		steps, err := runner.Plan(ctx, set.Name)
-		if err != nil {
-			return err
-		}
-		if len(steps) > 0 {
-			return errPendingMigrations
-		}
+	if err := importer.Check(ctx, db, d, r.src); err != nil {
+		return err
 	}
 	imp, err := importer.New(ctx, importer.Config{
 		Client: client, Source: r.src.Name, DryRun: r.dryRun, User: r.user, Out: out, HTTP: httpc,
@@ -172,26 +148,10 @@ func (r *importRun) exec(ctx context.Context, db *sql.DB, d sqldialect.Dialect, 
 	if err != nil {
 		return err
 	}
-	err = r.run(ctx, imp, r.args)
-	if err == nil {
-		err = imp.Finish(ctx)
-	}
-	writeImportRedirects(out, imp)
-	return err
-}
-
-// writeImportRedirects tells what the import did with the redirects:
-// added (the site reads them at start), none from the addresses the site
-// answers.
-func writeImportRedirects(out io.Writer, imp *importer.Import) {
-	added, skipped := imp.Redirects()
-	if added > 0 {
-		_, _ = fmt.Fprintf(out, "  redirects from the old addresses: %d\n", added)
-	}
-	if len(skipped) > 0 {
-		_, _ = fmt.Fprintf(out, "  old addresses the site answers itself, no redirect: %s\n", strings.Join(skipped, ", "))
-	}
-	if added > 0 {
+	err = imp.Run(ctx, r.run, r.args)
+	imp.WriteRedirects(ctx, out)
+	if added, _ := imp.Redirects(); added > 0 {
 		_, _ = fmt.Fprintln(out, "Restart the site: it reads the redirects at start.")
 	}
+	return err
 }

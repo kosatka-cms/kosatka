@@ -246,6 +246,9 @@ says so: restart the site after it (the redirects are read at start).
 Exits with code 1 on an error: what was imported stays, and a second
 run goes on.
 
+A source may have a page in the admin too, where its file is uploaded:
+there the redirects work without a restart.
+
 The engine's sources:
 
 - `app import wordpress [-uploads <dir>] [-post-type article] [-page-type page]

@@ -6,6 +6,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wxr"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // target - a content type the posts or the pages become, and its
@@ -31,10 +32,10 @@ func (im *importer) loadTypes(ctx context.Context) error {
 			return err
 		}
 		if ct == nil {
-			return fmt.Errorf("no content type %q for WordPress's %ss (-%s-type)", name, kind, kind)
+			return i18n.Errorf("The site has no content type \"@name\" for the posts or the pages.", "@name", name)
 		}
 		if ct.Body == 0 {
-			return fmt.Errorf("content type %q has no body (a text field shown as the body)", name)
+			return i18n.Errorf("The content type \"@name\" has no body: a text field shown as the body.", "@name", name)
 		}
 		im.types[kind] = &target{ct: ct, terms: map[string]importkit.TermField{}}
 	}
@@ -54,7 +55,7 @@ func (im *importer) prepareFormat(ctx context.Context) error {
 	}
 	if tf == nil {
 		if im.opts.Format != "" {
-			return fmt.Errorf("no text format %q (-format)", name)
+			return i18n.Errorf("The site has no text format \"@name\".", "@name", name)
 		}
 		// After Basic HTML: a form offers the new texts Basic HTML still.
 		tf, err = im.imp.CreateTextFormat(ctx, importkit.NewTextFormat{Name: name, Label: "WordPress HTML", Tags: formatTags, Weight: 5})
@@ -102,7 +103,7 @@ func (im *importer) prepareTypes(ctx context.Context) error {
 			return err
 		}
 		if created {
-			im.rep.Created = append(im.rep.Created, fmt.Sprintf("vocabulary %s (%s)", v.name, v.slug))
+			im.rep.Created = append(im.rep.Created, i18n.T(ctx, "the vocabulary @name (@slug)", "@name", v.name, "@slug", v.slug))
 		}
 		im.vocabularies[v.taxonomy] = vid
 		tf, created, err := im.imp.TermField(ctx, post.ct, vid, importkit.FieldSpec{Name: v.field, Label: v.name, Widget: v.widget})
@@ -110,7 +111,7 @@ func (im *importer) prepareTypes(ctx context.Context) error {
 			return fmt.Errorf("the %s field: %w", v.name, err)
 		}
 		if created {
-			im.rep.Created = append(im.rep.Created, fmt.Sprintf("field %s of %s", v.name, post.ct.Name))
+			im.rep.Created = append(im.rep.Created, i18n.T(ctx, "the field @name of @type", "@name", v.name, "@type", post.ct.Name))
 		}
 		post.terms[v.taxonomy] = tf
 	}

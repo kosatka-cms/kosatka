@@ -1469,6 +1469,41 @@ body.admin-shell .admin-mail-test-row {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+/* An import source's page (admin/config/import.html): the card of a run -
+   its progress or what came of it, the report as the source wrote it. */
+body.admin-shell .admin-import-run {
+    margin-bottom: 24px;
+    padding: 18px 22px;
+}
+body.admin-shell .admin-import-run > :last-child {
+    margin-bottom: 0;
+}
+body.admin-shell .admin-import-title {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+}
+body.admin-shell .admin-import-progress {
+    min-height: 1.5em;
+    margin: 8px 0;
+}
+body.admin-shell .admin-import-report {
+    max-height: 60vh;
+    margin: 12px 0;
+    padding: 14px 16px;
+    overflow: auto;
+    border-radius: 8px;
+    background: var(--admin-line-soft);
+    color: var(--admin-ink);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+body.admin-shell .admin-import-upload {
+    margin-top: 10px;
+}
 /* Interface translations (admin/config/translations*.html): a language's
    share translated (a bar over its figures); the strings tab's counts over
    the table, a string's edit folded under its translation (the "Back to

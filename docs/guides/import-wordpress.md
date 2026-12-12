@@ -7,7 +7,8 @@ sidebar:
 
 The [WordPress import](../modules/builtin/wordpress-import.md) module
 (`wordpress_import`) brings a WordPress site into a Kosatka site from
-its export file, with the command `app import wordpress`: the authors, the categories and tags, the media, the
+its export file - on a page of the admin, or with the command `app
+import wordpress`: the authors, the categories and tags, the media, the
 posts and pages with their pictures, SEO titles and descriptions, and
 their comments. The posts' old addresses redirect to the new ones, and
 the links in the texts to the old site's files lead to the files here.
@@ -21,14 +22,16 @@ new.
   pages, comments, categories, tags, authors and the media's list - not
   the files themselves.
 - **The media files**, one of:
-  - a copy of the old site's `wp-content/uploads` directory (from the
-    hosting's file manager, `scp`, `rsync` or a backup), given with
-    `-uploads`;
-  - or nothing: the import downloads each file from the old site, which
-    must still be online at its address. The server's own and private
-    network addresses are refused unless
-    `outbound.allow_private_networks` (see [the
-    configuration](../reference/configuration.md)) is on.
+  - nothing: the import downloads each file from the old site, which
+    must still be online at its address;
+  - or a copy of the old site's `wp-content/uploads` directory on the
+    server (from the hosting's file manager, `scp`, `rsync` or a
+    backup), given to the command with `-uploads`: for an old site that
+    is gone. The admin's page only downloads.
+
+  The server's own and private network addresses are refused unless
+  `outbound.allow_private_networks` (see [the
+  configuration](../reference/configuration.md)) is on.
 - **A Kosatka site** installed, its migrations applied (`app migrate
   -apply`): the import refuses a database with pending ones. The
   *WordPress import* module is on by default; if it was disabled,
@@ -36,7 +39,34 @@ new.
   first (`app backup site.sql.gz`): the import adds to it, and there is
   no undo but deleting what it brought.
 
-## A dry run first
+## From the admin
+
+**Configuration → WordPress import** (for those with full access):
+
+1. Choose the export file and, if the defaults don't suit, the content
+   types of the posts and the pages and the vocabularies of the
+   categories and the tags.
+2. **Check** uploads the file and reads it: the page tells what the
+   import would bring and what it wouldn't. Nothing is changed. Choose
+   other settings and check again as often as you like.
+3. Back the site up and press **Import**. The page shows how it goes.
+   It runs on the server: the page may be closed and opened again.
+4. The report is the command's (see below). The redirects from the old
+   addresses work at once, without a restart.
+
+The file goes to the server in small parts, so the size of a request the
+server or a proxy takes doesn't matter (up to 2 GB in all). It is kept
+in the site's private files directory, and deleted after the import - or
+in seven days, if it wasn't imported; **Delete the file** deletes it at
+once.
+
+**Stop the import** ends it at the item it is at. What was brought
+stays, and **Go on with the import** brings the rest. It is the same
+after an error, or a restart of the site in the middle.
+
+## From the command line
+
+### A dry run first
 
 ```bash
 app import wordpress -dry-run -uploads ./uploads export.xml
@@ -49,7 +79,7 @@ products, a forms plugin's entries, menu items), the trash, other
 taxonomies, the plugins' shortcodes left in the text. It changes
 nothing.
 
-## The import
+### The import
 
 ```bash
 app import wordpress -uploads ./uploads export.xml
@@ -59,11 +89,11 @@ It prints its steps and then a report, for example:
 
 ```text
 WordPress site Garden Notes (https://garden.example.com) (WXR 1.2)
-  authors: 2 accounts created, 1 matched by email
+  authors: created 2, matched by email 1
   categories and tags: 14
-  media: 212 imported of 214, 2 missing
-  posts: 96, pages: 5 (3 unpublished, 1 scheduled)
-  comments: 418 (2 waiting for approval); not imported: 37 spam or trash, 12 pingbacks and trackbacks
+  media: 212 of 214, missing 2
+  posts: 96, pages: 5 (unpublished 3, scheduled 1)
+  comments: 418 (waiting for approval 2); not imported: spam and trash 37, pingbacks and trackbacks 12
   text format: wordpress_html (created)
   plugins' shortcodes left in the text: contact-form-7 (2)
   redirects from the old addresses: 202
@@ -93,6 +123,8 @@ downloading, say), run it again: what was brought is skipped.
 | Sticky posts | Sticky |
 | Comments open / closed | Open / closed (hidden, when it has no comments) |
 | Comments | Comments, threaded as they were |
+
+In brackets are the command's flags; the admin's page asks the same.
 
 The vocabularies and the fields are created when missing: a vocabulary
 with the slug of `-categories` (or `-tags`) is used if the site has
@@ -189,13 +221,14 @@ report lists the post types and taxonomies it left.
 
 ## After the import
 
-1. Restart the site.
+1. Restart the site, if it was the command: from the admin's page it
+   isn't needed.
 2. Look through the report: the missing media, the plugins' shortcodes.
 3. Open a few posts with pictures, galleries and embeds.
 4. Build the menus ([Menus](./menus.md)) and the front page.
 5. Tell the authors to reset their passwords.
 
-## The flags
+## The command's flags
 
 | Flag | Default | |
 |------|---------|-|

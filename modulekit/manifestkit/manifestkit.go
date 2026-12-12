@@ -73,6 +73,10 @@ const (
 // data step grants it the module's permissions).
 const RoleUser = entity.RoleUser
 
+// PermFullAccess - the permission of every permission, the
+// administrator's (AdminMenuItem.Permission of a page only for them).
+const PermFullAccess = entity.PermFullAccess
+
 // DialectPostgres - InstallEnv.Dialect of a PostgreSQL site (else MySQL).
 const DialectPostgres = sqldialect.Postgres
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wpcontent"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // media - the old site's media and the files they became: by ID, and by
@@ -184,12 +185,16 @@ func (im *importer) importMedia(ctx context.Context) error {
 			continue
 		}
 		a := im.scan.attachments[id]
-		if (i+1)%50 == 0 {
-			im.imp.Progress("media: %d of %d", i+1, len(im.scan.order))
+		if (i+1)%10 == 0 {
+			im.imp.Progress(i18n.T(ctx, "media: @done of @total", "@done", i+1, "@total", len(im.scan.order)))
 		}
 		data, err := im.fetch(ctx, a)
 		if err != nil {
-			im.rep.Missing = append(im.rep.Missing, a.url+": "+err.Error())
+			if ctx.Err() != nil {
+				// The import is stopped: the file isn't missing.
+				return ctx.Err()
+			}
+			im.rep.Missing = append(im.rep.Missing, a.url+": "+reason(ctx, err))
 			continue
 		}
 		rel, ok := importkit.SafePath(a.rel)
@@ -209,6 +214,22 @@ func (im *importer) importMedia(ctx context.Context) error {
 	return nil
 }
 
+// errNotInUploads - Options.Uploads has no such file.
+var errNotInUploads = i18n.Errorf("not in the uploads directory")
+
+// reason - why a file of the media is missing, for the report.
+func reason(ctx context.Context, err error) string {
+	if i18n.IsUserError(err) {
+		return i18n.ErrorText(ctx, err)
+	}
+	var failed *url.Error
+	if errors.As(err, &failed) {
+		// Without the address: the report names it.
+		err = failed.Err
+	}
+	return err.Error()
+}
+
 // fetch - a file of the media: read from Options.Uploads or downloaded.
 func (im *importer) fetch(ctx context.Context, a *attachment) ([]byte, error) {
 	if im.opts.Uploads == "" {
@@ -220,7 +241,7 @@ func (im *importer) fetch(ctx context.Context, a *attachment) ([]byte, error) {
 	}
 	data, err := os.ReadFile(filepath.Join(im.opts.Uploads, filepath.FromSlash(rel)))
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, errors.New("not in the uploads directory")
+		return nil, errNotInUploads
 	}
 	return data, err
 }

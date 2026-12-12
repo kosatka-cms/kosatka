@@ -12,12 +12,12 @@ import (
 // adminSaveAuditPaths - the admin pages whose saves are "settings
 // changed" (audit.SettingsSave): the configuration and the structure,
 // the users' fields, the performance page's actions. Pages with actions
-// of their own in the log (the Modules page, the roles and permissions,
-// content, users) aren't here.
+// of their own in the log (the Modules page, the imports, the roles and
+// permissions, content, users) aren't here.
 var adminSaveAuditPaths = []string{"/admin/config/", "/admin/users/fields", "/admin/performance/"}
 
 // adminSaveAuditSkip - under adminSaveAuditPaths, but recorded otherwise.
-var adminSaveAuditSkip = []string{"/admin/config/modules"}
+var adminSaveAuditSkip = []string{"/admin/config/modules", "/admin/config/import"}
 
 // AdminSaveAuditMiddleware records a saved admin settings page for the
 // action log (audit.SettingsSave): a POST answered with a redirect that

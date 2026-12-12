@@ -12,6 +12,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wxr"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // importedStatuses - the statuses of the posts imported; the others
@@ -51,7 +52,7 @@ func (im *importer) importItems(ctx context.Context) error {
 			return nil
 		}
 		if n++; n%50 == 0 {
-			im.imp.Progress("posts and pages: %d", n)
+			im.imp.Progress(i18n.T(ctx, "posts and pages: @count", "@count", n))
 		}
 		return im.imp.Tx(ctx, func(ctx context.Context) error {
 			if nid, ok := im.imported(kindNode, itoa(it.ID)); ok {
@@ -65,7 +66,7 @@ func (im *importer) importItems(ctx context.Context) error {
 		})
 	})
 	if err != nil {
-		return errNotWXR(im.opts.File, err)
+		return errRead(err)
 	}
 	return nil
 }

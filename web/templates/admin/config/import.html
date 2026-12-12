@@ -1,0 +1,114 @@
+{{/* admin/config/import/{source} - an import source's page
+     (Controller.ImportPage): .page - the source's (importkit.Page), .url -
+     its address, .state - the import (importrun.State), .options - the
+     form's. A run under way with its progress (admin_import.js asks for
+     it); else what came of the last one with what to do next, and the
+     form: the file, the options, the check (a dry run) that every import
+     starts with. */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t .page.Description}}</span>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{$st := .state}}
+{{with .problem}}<div class="alert alert-danger" role="alert">{{.}}</div>{{end}}
+
+{{if .running}}
+<section class="admin-settings-card admin-import-run" data-import-run="{{.url}}" aria-labelledby="import-run">
+    <h2 class="admin-import-title" id="import-run"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{if $st.DryRun}}{{t "Checking…"}}{{else}}{{t "Importing…"}}{{end}}</h2>
+    <p class="admin-import-progress" role="status" data-import-progress>{{$st.Progress}}</p>
+    <p class="admin-setting-help">{{t "It runs on the server: this page may be closed and opened again."}}</p>
+    <noscript><p class="admin-setting-help">{{t "Reload the page to see how it goes."}}</p></noscript>
+    <form method="post" action="{{.url}}/stop"{{if not $st.DryRun}} data-confirm="{{t "Stop the import? What it has brought stays."}}"{{end}}>
+        <button type="submit" class="btn btn-outline-danger btn-sm">{{if $st.DryRun}}{{t "Stop the check"}}{{else}}{{t "Stop the import"}}{{end}}</button>
+    </form>
+</section>
+{{else}}
+
+{{if or (eq $st.Stage "done") (eq $st.Stage "failed") (eq $st.Stage "stopped")}}
+<section class="admin-settings-card admin-import-run" aria-labelledby="import-result">
+    <h2 class="admin-import-title" id="import-result">
+        {{- if eq $st.Stage "failed"}}{{if $st.DryRun}}{{t "The check failed"}}{{else}}{{t "The import failed"}}{{end}}
+        {{- else if eq $st.Stage "stopped"}}{{if $st.DryRun}}{{t "The check was stopped"}}{{else}}{{t "The import was stopped"}}{{end}}
+        {{- else if $st.DryRun}}{{t "What the import would bring"}}
+        {{- else}}{{t "Imported"}}{{end -}}
+    </h2>
+    <p class="admin-setting-help">{{with $st.FileName}}{{.}} · {{end}}{{date (or $st.Ended $st.Started) "datetime"}}</p>
+    {{if eq $st.Stage "failed"}}
+    <div class="alert alert-danger" role="alert">{{if $st.Error}}{{$st.Error}}{{else}}{{t "The import ended with an error:"}} <code>{{$st.Detail}}</code>{{end}}</div>
+    {{end}}
+    {{with $st.Report}}<pre class="admin-import-report">{{.}}</pre>{{end}}
+    {{if and $st.Checked (or $st.HasFile (not .page.File))}}
+    <p>{{t "Nothing has been changed yet. The import only adds to the site, but there is no undo: back the site up first."}}</p>
+    <form method="post" action="{{.url}}/run" data-confirm="{{t "Import into the site? There is no undo."}}">
+        <button type="submit" class="btn btn-primary" data-import-start>{{t "Import"}}</button>
+        <span class="admin-setting-help" data-import-changed hidden>{{t "The file or the settings have changed: check again first."}}</span>
+    </form>
+    {{else if and $st.Unfinished (or $st.HasFile (not .page.File))}}
+    <p>{{t "What was brought stays. Going on brings the rest."}}</p>
+    <form method="post" action="{{.url}}/run">
+        <button type="submit" class="btn btn-primary" data-import-start>{{t "Go on with the import"}}</button>
+        <span class="admin-setting-help" data-import-changed hidden>{{t "The file or the settings have changed: check again first."}}</span>
+    </form>
+    {{else if and (eq $st.Stage "done") (not $st.DryRun)}}
+    <p class="admin-setting-help">{{t "The uploaded file is deleted. An import with a newer file brings only what is new."}}</p>
+    {{end}}
+</section>
+{{end}}
+
+<form method="post" action="{{.url}}/check" enctype="multipart/form-data" class="admin-settings" id="import-form"{{if .page.File}} data-import-upload="{{.url}}/file"{{end}}>
+    <div class="admin-settings-card">
+        {{with .page.File}}
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="import-file" class="admin-setting-label">{{t .Label}}</label>
+                {{with .Help}}<span class="admin-setting-help">{{t .}}</span>{{end}}
+            </div>
+            <div class="admin-setting-control">
+                <input type="file" id="import-file" name="file" class="form-control"{{if .Extensions}} accept="{{range $i, $e := .Extensions}}{{if $i}},{{end}}{{$e}}{{end}}"{{end}}{{if not $st.HasFile}} required{{end}}>
+                {{if $st.HasFile}}<span class="admin-setting-help">{{t "Uploaded: @name (@size). Choose another file to replace it." "@name" $st.FileName "@size" (humanFileSize $st.FileSize)}}</span>{{end}}
+                <div class="admin-import-upload" data-import-meter hidden>
+                    <div class="admin-meter"><span style="width: 0"></span></div>
+                    <span class="admin-setting-help" role="status"></span>
+                </div>
+            </div>
+        </div>
+        {{end}}
+        {{range .options}}
+        {{$id := printf "import-%s" .Flag}}
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="{{$id}}" class="admin-setting-label">{{t .Label}}</label>
+                {{with .Help}}<span class="admin-setting-help">{{t .}}</span>{{end}}
+            </div>
+            {{if eq .Kind "switch"}}
+            <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                <input role="switch" type="checkbox" class="form-check-input" id="{{$id}}" name="{{.Flag}}" value="1"{{if eq .Value "true"}} checked{{end}}>
+            </div>
+            {{else if .Choices}}
+            {{$value := .Value}}
+            <div class="admin-setting-control">
+                <select id="{{$id}}" name="{{.Flag}}" class="form-select">
+                    {{range .Choices}}<option value="{{.Value}}"{{if eq .Value $value}} selected{{end}}>{{.Label}}</option>{{end}}
+                </select>
+            </div>
+            {{else}}
+            <div class="admin-setting-control"><input type="text" id="{{$id}}" name="{{.Flag}}" class="form-control" value="{{.Value}}"></div>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+    <p class="admin-setting-help">{{t "The check reads the file and tells what the import would bring. It changes nothing."}}</p>
+    <div class="admin-settings-actions">
+        {{if $st.HasFile}}<button type="submit" class="btn btn-outline-secondary" form="import-reset">{{t "Delete the file"}}</button>{{end}}
+        <button type="submit" class="btn {{if $st.Checked}}btn-outline-primary{{else}}btn-primary{{end}}">{{if $st.Checked}}{{t "Check again"}}{{else}}{{t "Check"}}{{end}}</button>
+    </div>
+</form>
+{{if $st.HasFile}}<form method="post" action="{{.url}}/reset" id="import-reset" data-confirm="{{t "Delete the uploaded file and the report? What was imported stays."}}"></form>{{end}}
+{{end}}
+<script src="{{ staticJS "admin_import" }}" defer></script>
+{{end}}

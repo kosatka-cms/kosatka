@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/gorilla/sessions"
+
 	"github.com/kosatka-cms/kosatka/internal/buildinfo"
 	"github.com/kosatka-cms/kosatka/internal/config"
 	"github.com/kosatka-cms/kosatka/internal/domain/accounts"
@@ -21,6 +22,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/themes"
 	"github.com/kosatka-cms/kosatka/internal/domain/twofactor"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
+	"github.com/kosatka-cms/kosatka/internal/importrun"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/viewquery"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
@@ -206,7 +208,7 @@ func buildHandler(ctx context.Context, mux *http.ServeMux, drv *sql.Driver, cfg 
 	s.wireModuleLifecycle()
 	s.wireControllers()
 
-	jobs := backgroundJobs{s.cacheService.Done(), s.scheduler.Done()}
+	jobs := backgroundJobs{s.cacheService.Done(), s.scheduler.Done(), s.imports.Done()}
 	if watch != nil {
 		jobs = append(jobs, watch.Done())
 	}
@@ -294,9 +296,11 @@ type wiring struct {
 	userFilesService          *files.UserFilesService
 
 	// wirePresentation
-	templateService     service.TemplateService
-	cacheService        *service.CacheService
-	scheduler           *service.Scheduler
+	templateService service.TemplateService
+	cacheService    *service.CacheService
+	scheduler       *service.Scheduler
+	// imports - the imports run from the admin (import_runs.go).
+	imports             *importrun.Runs
 	teaserBuilder       *service.TeaserBuilder
 	siteInformationRepo *database.SiteInformationRepository
 	siteURL             *service.SiteURL
@@ -916,8 +920,9 @@ func (s *wiring) wireModuleLifecycle() {
 	// The background jobs (after the modules are wired: their jobs too):
 	// the scheduled publishing, every minute; emptying the trash of what
 	// stayed there long enough, the spam, the old views by day and the old
-	// mail log, every hour; the engine's update check, once a day (a
-	// release build with updates_url only).
+	// mail log, the files uploaded for an import and not imported, every
+	// hour; the engine's update check, once a day (a release build with
+	// updates_url only).
 	s.scheduler = service.NewScheduler(s.baseLogger)
 	s.scheduler.Add(service.NewScheduledPublishing(s.nodeRepo, s.nodeRepo, s.nodeRevisions).Job())
 	s.scheduler.Add(s.nodeDeleteService.TrashJob())
@@ -932,6 +937,8 @@ func (s *wiring) wireModuleLifecycle() {
 	if moduleUpdates.Enabled() {
 		s.scheduler.Add(moduleUpdates.Job())
 	}
+	s.imports = newImportRuns(s)
+	s.scheduler.Add(s.imports.PurgeJob())
 	s.scheduler.SetPaused(s.dbWatch.Down)
 	s.scheduler.Start(s.ctx)
 
@@ -1059,6 +1066,7 @@ func (s *wiring) wireControllers() {
 		Modules:             s.moduleRepo,
 		ModulesChanged:      s.cacheService.ForceUpdate,
 		InstallModule:       s.installModule,
+		Imports:             s.imports,
 		ModuleUninstall:     s.moduleUninstall,
 	})
 	stylesController := interfaces.NewStylesController(

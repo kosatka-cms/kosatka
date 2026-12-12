@@ -56,6 +56,9 @@ const (
 	ModuleEnable    = "module.enable"
 	ModuleDisable   = "module.disable"
 	ModuleUninstall = "module.uninstall"
+	// ImportRun - an import of content from elsewhere started in the
+	// admin (not its dry run).
+	ImportRun = "import.run"
 
 	Login       = "login"
 	LoginFailed = "login.failed"
@@ -112,6 +115,7 @@ func init() {
 		{Name: ModuleEnable, Group: GroupSettings, Label: i18n.N("Module enabled"), Tone: ToneChange},
 		{Name: ModuleDisable, Group: GroupSettings, Label: i18n.N("Module disabled"), Tone: ToneChange},
 		{Name: ModuleUninstall, Group: GroupSettings, Label: i18n.N("Module uninstalled"), Tone: ToneDelete},
+		{Name: ImportRun, Group: GroupSettings, Label: i18n.N("Import started"), Tone: ToneCreate},
 		{Name: Login, Group: GroupLogins, Label: i18n.N("Signed in"), Tone: ToneLogin},
 		{Name: LoginFailed, Group: GroupLogins, Label: i18n.N("Failed sign-in"), Tone: ToneFail},
 	} {

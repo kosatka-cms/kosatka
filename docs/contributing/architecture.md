@@ -39,8 +39,9 @@ settings, `config/*.yaml`) and in its theme, never in the engine's code.
 | `internal/http` | The router: the engine's routes and the gate in front of module routes. |
 | `internal/modules/<name>` | One module each; `manifests/` lists their descriptions, `modules.go` their wiring. |
 | `internal/paths`, `internal/config`, `internal/themeinstall`, `internal/buildinfo` | Theme and file paths with template lookup, configuration, installing themes from their repositories, the running binary's release and build. |
+| `internal/importer`, `internal/importrun` | Imports of content from elsewhere: what the modules' sources write through (`modulekit/importkit`'s `Import`); the runs from the sources' pages in the admin - the uploaded file, the dry run, the import in the background. |
 | `internal/testdb`, `internal/i18nextract` | Test databases, collecting the interface strings. |
-| `modulekit` (and `manifestkit`, `schemakit`, `demokit`, `testkit`) | The public module SDK. |
+| `modulekit` (and `manifestkit`, `schemakit`, `demokit`, `importkit`, `testkit`) | The public module SDK. |
 | `pkg/*` | Helpers that know nothing of the domain, part of the module SDK: `csrf`, `filestore`, `httputil`, `i18n`, `imagestyle`, `htmlsanitize`, `mailtemplate`, `pagination`, `panicsafe`, `ratelimit`… |
 | `internal/lib/*` | Helpers that know nothing of the domain, for the engine only: `mailsender`, `oauth`, `recaptcha`, `secretbox`, `searchtext`, `dateformat`… A module gets what it needs of them through `modulekit`. |
 | `web/templates`, `web/static`, `translations/` | The engine's templates (the admin among them), its stylesheets and scripts, and its translation catalog. |

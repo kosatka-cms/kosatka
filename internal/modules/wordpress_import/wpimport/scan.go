@@ -1,12 +1,12 @@
 package wpimport
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/modules/wordpress_import/wxr"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // scan - the export's first reading: the site, its media (the posts
@@ -64,7 +64,7 @@ func readScan(name string) (*scan, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, errNotWXR(name, err)
+		return nil, errRead(err)
 	}
 	s.site = site
 	for _, u := range []string{site.BaseSiteURL, site.BaseBlogURL, site.Link} {
@@ -74,7 +74,7 @@ func readScan(name string) (*scan, error) {
 		}
 	}
 	if s.siteURL == "" {
-		return nil, errors.New(name + ": the export names no site address")
+		return nil, i18n.Errorf("The export names no site address.")
 	}
 	return s, nil
 }
