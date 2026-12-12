@@ -12,30 +12,7 @@ import (
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockdef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockplacementdef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/breadcrumbruledef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/imagestyle"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menudef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/menulinkdef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/role"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchsettings"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchtype"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/seorule"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/seotemplate"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/textformatdef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
-	viewdef "github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/view"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewdisplaydef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfielddef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfilterdef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewsortdef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/migrate"
 )
 
 // fixture - testdata/full.yaml parsed.
@@ -52,100 +29,82 @@ func fixture(t *testing.T) *File {
 	return f
 }
 
-// TestColumnsKnown - every column of the settings' tables is in the file or
-// left out of it on purpose: a new setting of the engine's isn't forgotten.
+// TestColumnsKnown - every column of the settings' tables is in the file,
+// or is left out of it for a reason: a setting the engine gets later isn't
+// forgotten.
 func TestColumnsKnown(t *testing.T) {
 	const own = "the site's own"
-	// to - the file's key of a column ("" - the same), left - why a column
-	// isn't there.
-	for _, table := range []struct {
-		columns []string
-		in      any
-		to      map[string]string
-		left    map[string]string
-	}{
-		{dateformat.Columns, DateFormat{}, map[string]string{"machine_name": "name"}, nil},
-		{imagestyle.Columns, ImageStyle{}, nil, nil},
-		{textformatdef.Columns, TextFormat{}, map[string]string{
-			"machine_name": "name", "status": "enabled", "allow_class_attribute": "allow_class", "has_rich_editor": "rich_editor",
-			"tinymce_plugins": "plugins", "tinymce_toolbar": "toolbar", "max_file_size_bytes": "max_file_size",
-		}, nil},
-		{taxonomyvocabulary.Columns, Vocabulary{}, map[string]string{
-			"slug": "name", "name": "label", "term_path_prefix": "path", "public_term_pages": "term_pages",
-		}, nil},
-		{taxonomytermdata.Columns, Term{}, map[string]string{"parent_id": "parent"}, map[string]string{"vid": "the vocabulary it is in"}},
-		{fieldstoragedef.Columns, Field{}, map[string]string{"machine_name": "name", "field_type": "type", "config": "settings"}, nil},
-		{contenttypedef.Columns, ContentType{}, map[string]string{
-			"machine_name": "name", "path_pattern": "path", "status": "enabled", "default_comment_mode": "comments",
-			"default_promote": "promote", "default_sticky": "sticky", "default_publishing": "publishing",
-			"no_preview": "preview", "embedded": "field_set",
-		}, nil},
-		{fieldinstancedef.Columns, TypeField{}, map[string]string{
-			"field_storage_id": "field", "config": "settings", "parent_group_id": "page_group", "form_group_id": "form_group",
-			"usable_in_form": "group_in_form", "usable_in_detail": "group_on_page",
-			"detail_formatter": "formatter", "detail_layout": "layout",
-		}, map[string]string{"content_type_id": "the type it is in", "default_image_id": "a file (LeftOut)"}},
-		{viewdef.Columns, View{}, map[string]string{"machine_name": "name"}, nil},
-		{viewdisplaydef.Columns, ViewDisplay{}, map[string]string{
-			"base_entity": "base", "view_id": "view", "machine_name": "name", "url_path": "path", "display_type": "type", "status": "enabled",
-			"override_settings": "follows", "override_filters": "follows", "override_sort": "follows", "override_fields": "follows",
-			"attach_content_types": "content_types", "attach_weight": "weight", "attach_title": "title", "attach_show_title": "show_title",
-			"term_vocabularies": "vocabularies", "profile_tab_path": "tab_path", "profile_tab_access": "tab_access", "theme_template": "template",
-			"display_style": "style", "grid_columns": "columns", "skip_items": "skip", "show_pagination": "pager", "pagination_ajax": "pager_ajax",
-			"show_glossary": "glossary", "glossary_field_storage_id": "glossary_field", "group_by_field": "group_by", "group_date_format": "group_dates",
-			"header_text": "header", "footer_text": "footer", "overflow_header_text": "overflow_header", "custom_css": "css",
-			"carousel_slides_per_view": "slides", "carousel_autoplay": "autoplay", "carousel_loop": "loop", "carousel_show_navigation": "navigation",
-			"carousel_show_pagination": "pagination", "carousel_link_field_storage_id": "link_field", "carousel_effect": "effect",
-		}, map[string]string{"is_default": "the View's own settings", "published_snapshot": "published when applied", "published_at": "published when applied"}},
-		{viewfilterdef.Columns, ViewFilter{}, map[string]string{
-			"field_storage_id": "field", "via_field_storage_id": "in", "builtin_field": "builtin", "value_is_relative": "relative", "exposed_param": "exposed",
-		}, map[string]string{"view_display_id": "the display it is of", "sort_order": "the place in the list"}},
-		{viewsortdef.Columns, ViewSort{}, map[string]string{"field_storage_id": "field", "builtin_field": "builtin", "exposed_key": "exposed"},
-			map[string]string{"view_display_id": "the display it is of", "sort_order": "the place in the list"}},
-		{viewfielddef.Columns, ViewField{}, map[string]string{
-			"field_storage_id": "field", "builtin_field": "builtin", "tag_format": "tags", "image_display": "images", "rewrite_html": "rewrite",
-			"exclude_from_display": "excluded", "fallback_field_key": "fallback",
-		}, map[string]string{"view_display_id": "the display it is of", "sort_order": "the place in the list"}},
-		{menudef.Columns, Menu{}, map[string]string{"machine_name": "name"}, nil},
-		{menulinkdef.Columns, MenuLink{}, map[string]string{
-			"link_url": "url", "link_node_id": "content", "link_term_id": "term", "link_view_id": "view", "parent_id": "links",
-		}, map[string]string{"menu_id": "the menu it is in", "link_type": "by the target it has"}},
-		{blockdef.Columns, Block{}, map[string]string{"machine_name": "name", "text_format_id": "text_format", "status": "enabled"}, nil},
-		{blockplacementdef.Columns, BlockPlacement{}, map[string]string{
-			"block_id": "block", "plugin_id": "plugin", "plugin_config": "settings", "view_display_id": "view", "menu_id": "menu",
-			"menu_start_level": "menu_start", "menu_levels_to_show": "menu_depth", "visibility_scope": "scope", "visibility_content_type": "content_types",
-			"visibility_pages": "pages", "visibility_pages_mode": "pages_mode", "visibility_roles": "roles",
-		}, map[string]string{"placement_type": "by what it places"}},
-		{role.Columns, Role{}, map[string]string{"description": "label"}, nil},
-		{userfield.Columns, ProfileField{}, map[string]string{"machine_name": "name"}, nil},
-		{seotemplate.Columns, SEOTemplate{}, map[string]string{
-			"scope": "pages", "title_template": "title", "description_template": "description", "image_template": "image",
-		}, nil},
-		{seorule.Columns, SEORule{}, map[string]string{
-			"field_storage_id": "field", "term_ids": "terms", "title_template": "title", "description_template": "description",
-		}, nil},
-		{breadcrumbruledef.Columns, BreadcrumbRule{}, map[string]string{"field_storage_id": "field", "term_ids": "terms", "menu_link_id": "link"}, nil},
-		{searchtype.Columns, SearchType{}, map[string]string{"node_type": "content_type", "result_limit": "limit", "badge_vocabulary_id": "badge_vocabulary"}, nil},
-		{searchsettings.Columns, Search{}, nil, nil},
-	} {
-		typ := reflect.TypeOf(table.in)
+	const row = "the place in the list"
+	// left - why a column isn't in the file.
+	check := func(in any, s stored, left map[string]string) {
+		typ := reflect.TypeOf(in)
 		keys := map[string]bool{}
 		yamlKeys(typ, keys)
-		for _, skip := range []string{"id", "created_by", "created_at", "updated_at"} {
-			if table.left == nil {
-				table.left = map[string]string{}
+		columns := map[string]bool{}
+		for _, c := range s.columns {
+			columns[c.Name] = true
+			if slices.Contains([]string{"id", "created_by", "created_at", "updated_at"}, c.Name) || left[c.Name] != "" {
+				continue
 			}
-			table.left[skip] = own
-		}
-		for _, c := range table.columns {
-			key := c
-			if to, ok := table.to[c]; ok {
-				key = to
-			}
-			if table.left[c] == "" && !keys[key] {
-				t.Errorf("%s: the column %s is neither in the file nor left out of it here", typ.Name(), c)
+			if !keys[s.key(c.Name)] {
+				t.Errorf("%s: the column %s is neither in the file nor left out of it here", typ.Name(), c.Name)
 			}
 		}
+		for c := range s.keys {
+			if !columns[c] {
+				t.Errorf("%s: no column %s", typ.Name(), c)
+			}
+		}
+	}
+	ofDisplay := map[string]string{"is_default": "the View's own settings", "published_snapshot": "published when applied", "published_at": "published when applied"}
+	ofView := maps.Clone(ofDisplay)
+	for _, c := range migrate.ViewDisplaysColumns {
+		// Those of its other displays: where they are, what they are.
+		if _, ok := ofView[c.Name]; !ok {
+			ofView[c.Name] = own
+		}
+	}
+	for _, c := range migrate.ViewsColumns {
+		delete(ofView, c.Name)
+	}
+	things := map[Kind]struct {
+		in   any
+		left map[string]string
+	}{
+		KindDateFormat:   {DateFormat{}, nil},
+		KindImageStyle:   {ImageStyle{}, nil},
+		KindTextFormat:   {TextFormat{}, nil},
+		KindRole:         {Role{}, nil},
+		KindProfileField: {ProfileField{}, nil},
+		KindVocabulary:   {Vocabulary{}, nil},
+		KindTerm:         {Term{}, map[string]string{"vid": "the vocabulary it is in"}},
+		KindField:        {Field{}, nil},
+		KindContentType:  {ContentType{}, nil},
+		KindTypeField:    {TypeField{}, map[string]string{"content_type_id": "the type it is in", "default_image_id": "a file (LeftOut)"}},
+		KindView:         {View{}, ofView},
+		KindDisplay:      {ViewDisplay{}, ofDisplay},
+		KindMenu:         {Menu{}, nil},
+		KindMenuLink:     {MenuLink{}, map[string]string{"menu_id": "the menu it is in", "link_type": "by the target it has"}},
+		KindBlock:        {Block{}, nil},
+		KindPlacement:    {BlockPlacement{}, map[string]string{"placement_type": "by what it places"}},
+		KindSEOTemplate:  {SEOTemplate{}, nil},
+		KindSEORule:      {SEORule{}, nil},
+		KindBreadcrumb:   {BreadcrumbRule{}, nil},
+		KindSearchType:   {SearchType{}, nil},
+		KindSearch:       {Search{}, nil},
+	}
+	for kind, s := range storage {
+		if thing, ok := things[kind]; ok {
+			check(thing.in, s, thing.left)
+		} else {
+			t.Errorf("the %s isn't checked", kind)
+		}
+	}
+	for key, in := range map[string]any{"filters": ViewFilter{}, "sorts": ViewSort{}, "fields": ViewField{}} {
+		check(in, viewRows[key], map[string]string{"view_display_id": "the display it is of", "sort_order": row})
+	}
+	if len(things) != len(storage) {
+		t.Errorf("%d kinds are checked, %d are kept", len(things), len(storage))
 	}
 }
 

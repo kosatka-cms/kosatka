@@ -27,15 +27,15 @@ func (File) Annotations() []schema.Annotation {
 func (File) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("uri").MaxLen(255),
-		field.String("mime_type").MaxLen(50).Optional(),
+		field.String("uri").MaxRuneLen(255),
+		field.String("mime_type").MaxRuneLen(50).Optional(),
 		field.Int("width").SchemaType(mysqlType("int")).Optional(),
 		field.Int("height").SchemaType(mysqlType("int")).Optional(),
 		field.Int("size_bytes").Optional(),
-		field.String("alt").MaxLen(255).Optional(),
+		field.String("alt").MaxRuneLen(255).Optional(),
 		// original_filename - set only by FieldTypeFile uploads (see
 		// entity.File.OriginalFilename); empty otherwise.
-		field.String("original_filename").MaxLen(255).Optional(),
+		field.String("original_filename").MaxRuneLen(255).Optional(),
 		// focal_x/focal_y - the image's focal point, in percent of its
 		// width and height from the top left (none - no point): a style
 		// cropping at it keeps it in the picture (entity.FocalPoint).

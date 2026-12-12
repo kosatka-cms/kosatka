@@ -21,8 +21,8 @@ func (Redirect) Annotations() []schema.Annotation {
 func (Redirect) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int")),
-		field.String("from_path").MaxLen(500),
-		field.String("to_path").MaxLen(500),
+		field.String("from_path").MaxRuneLen(500),
+		field.String("to_path").MaxRuneLen(500),
 	}
 }
 

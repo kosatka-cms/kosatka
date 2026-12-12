@@ -34,7 +34,7 @@ func (GalleryContentType) Fields() []ent.Field {
 		field.Bool("default_enabled").Default(false),
 		// picture_field - the type's image field a gallery image can be set
 		// as ("" - none).
-		field.String("picture_field").MaxLen(64).Default(""),
+		field.String("picture_field").MaxRuneLen(64).Default(""),
 	}
 }
 

@@ -25,8 +25,8 @@ func (MenuDef) Annotations() []schema.Annotation {
 func (MenuDef) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("machine_name").MaxLen(64).NotEmpty().Unique(),
-		field.String("label").MaxLen(255).NotEmpty(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty().Unique(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
 		field.Text("description").SchemaType(mysqlType("mediumtext")).Optional(),
 		// in_sitemap - the menu's links go into the sitemap.
 		field.Bool("in_sitemap").Default(false),

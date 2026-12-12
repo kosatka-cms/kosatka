@@ -21,8 +21,8 @@ func (UserField) Annotations() []schema.Annotation {
 func (UserField) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("machine_name").MaxLen(64),
-		field.String("label").MaxLen(255),
+		field.String("machine_name").MaxRuneLen(64),
+		field.String("label").MaxRuneLen(255),
 		field.Int("max_len").SchemaType(mysqlType("int")).Default(255),
 		// required - asked at sign-up and never left empty.
 		field.Bool("required").Default(false),

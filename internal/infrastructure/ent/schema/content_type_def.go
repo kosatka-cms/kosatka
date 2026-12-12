@@ -23,15 +23,15 @@ func (ContentTypeDef) Annotations() []schema.Annotation {
 func (ContentTypeDef) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("machine_name").MaxLen(64).NotEmpty().Unique(),
-		field.String("label").MaxLen(255).NotEmpty(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty().Unique(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
 		// path_pattern - entity.ContentTypeDef.PathPattern ("" - the default).
-		field.String("path_pattern").MaxLen(255).Default(""),
-		field.String("description").MaxLen(255).Optional(),
+		field.String("path_pattern").MaxRuneLen(255).Default(""),
+		field.String("description").MaxRuneLen(255).Optional(),
 		field.Int("status").SchemaType(mysqlType("tinyint")).Default(1), // 1=enabled (creatable), 0=disabled
 		// default_comment_mode: "open" | "closed" | "hidden" (entity.CommentMode),
 		// copied onto new nodes of this type; changing it doesn't affect existing nodes.
-		field.String("default_comment_mode").MaxLen(10).Default("open"),
+		field.String("default_comment_mode").MaxRuneLen(10).Default("open"),
 		// hide_empty_comments - entity.ContentTypeDef.HideEmptyComments.
 		// default_promote / default_sticky - a new node's Promote and Sticky
 		// (entity.ContentTypeDef.DefaultPromote/DefaultSticky).
@@ -40,12 +40,12 @@ func (ContentTypeDef) Fields() []ent.Field {
 		// default_publishing - a new node's publishing: "published" |
 		// "moderation" | "unpublished"
 		// (entity.ContentTypeDef.DefaultPublishing).
-		field.String("default_publishing").MaxLen(16).Default("moderation"),
+		field.String("default_publishing").MaxRuneLen(16).Default("moderation"),
 		field.Bool("hide_empty_comments").Default(false),
 		// show_submitted / show_view_count - node detail page display
 		// settings, see entity.ContentTypeDef.
 		// redirect_field - entity.ContentTypeDef.RedirectField.
-		field.String("redirect_field").MaxLen(64).Default(""),
+		field.String("redirect_field").MaxRuneLen(64).Default(""),
 		field.Bool("show_submitted").Default(true),
 		field.Bool("show_view_count").Default(false),
 		// revisions / revisions_keep - entity.ContentTypeDef.Revisions,
@@ -60,7 +60,7 @@ func (ContentTypeDef) Fields() []ent.Field {
 		field.Bool("embedded").Default(false),
 		// view_roles - entity.ContentTypeDef.ViewRoles: the role names who
 		// may view the type's content, comma-separated; "" - everyone.
-		field.String("view_roles").MaxLen(1024).Default(""),
+		field.String("view_roles").MaxRuneLen(1024).Default(""),
 		field.Int("created_by").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),

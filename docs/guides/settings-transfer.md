@@ -188,6 +188,8 @@ Most often:
   hasn't - export the terms of its vocabulary (`-terms`) - or a filter by
   an author with no account there;
 - a breadcrumb rule whose menu link isn't there or can't be applied;
+- a text longer than the site takes, such as a term named with more than
+  100 characters: an old site may still have some;
 - a View's page whose address is taken there.
 
 The places of blocks in a theme the other site hasn't are passed over,

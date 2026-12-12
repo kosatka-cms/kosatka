@@ -21,10 +21,10 @@ func (CaptchaSettings) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("tinyint unsigned")).Annotations(notIncremental()), // the single settings row
 		field.Bool("enabled").Default(true),
-		field.String("site_key").MaxLen(255).Default(""),
+		field.String("site_key").MaxRuneLen(255).Default(""),
 		// secret_key - sealed with the site's key (internal/lib/secretbox) when it
 		// has one.
-		field.String("secret_key").MaxLen(512).Default(""),
+		field.String("secret_key").MaxRuneLen(512).Default(""),
 		field.Bool("on_login").Default(true),
 		field.Bool("on_register").Default(true),
 		field.Bool("on_password").Default(true),

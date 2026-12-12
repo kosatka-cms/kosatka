@@ -27,7 +27,7 @@ func (UserTwoFactor) Fields() []ent.Field {
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
 		field.Int("user_id").SchemaType(mysqlType("int unsigned")),
 		// secret - sealed with the site's key (internal/lib/secretbox) when it has one.
-		field.String("secret").MaxLen(255),
+		field.String("secret").MaxRuneLen(255),
 		field.Int64("last_step").Default(0),
 		field.Time("enabled_at").SchemaType(mysqlType("datetime")),
 	}

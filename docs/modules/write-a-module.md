@@ -115,7 +115,7 @@ func (Greeting) Annotations() []schema.Annotation {
 func (Greeting) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int")),
-		field.String("text").MaxLen(255),
+		field.String("text").MaxRuneLen(255),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 	}
 }

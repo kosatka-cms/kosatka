@@ -27,9 +27,9 @@ func (BreadcrumbRuleDef) Annotations() []schema.Annotation {
 func (BreadcrumbRuleDef) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("content_type").MaxLen(64).NotEmpty(),
+		field.String("content_type").MaxRuneLen(64).NotEmpty(),
 		field.Int("field_storage_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
-		field.String("term_ids").MaxLen(1024).Default(""),
+		field.String("term_ids").MaxRuneLen(1024).Default(""),
 		field.Int("menu_link_id").SchemaType(mysqlType("int unsigned")),
 		field.Int("weight").SchemaType(mysqlType("int")).Default(0),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),

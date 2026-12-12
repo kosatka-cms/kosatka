@@ -22,7 +22,7 @@ func (UploadSettings) Fields() []ent.Field {
 		field.Int("id").SchemaType(mysqlType("int unsigned")).Annotations(notIncremental()), // the single settings row
 		field.Int("max_file_size_bytes").SchemaType(mysqlType("int")),
 		field.Int("max_image_dimension").SchemaType(mysqlType("int")),
-		field.String("allowed_mime_types").MaxLen(255),
-		field.String("user_file_extensions").MaxLen(500).Default("pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf csv zip"),
+		field.String("allowed_mime_types").MaxRuneLen(255),
+		field.String("user_file_extensions").MaxRuneLen(500).Default("pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf csv zip"),
 	}
 }

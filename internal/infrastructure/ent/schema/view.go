@@ -27,8 +27,8 @@ func (View) Annotations() []schema.Annotation {
 func (View) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("machine_name").MaxLen(64).NotEmpty().Unique(),
-		field.String("label").MaxLen(255).NotEmpty(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty().Unique(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
 		field.Int("created_by").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),

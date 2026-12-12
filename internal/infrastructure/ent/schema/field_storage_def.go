@@ -25,9 +25,9 @@ func (FieldStorageDef) Annotations() []schema.Annotation {
 func (FieldStorageDef) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("machine_name").MaxLen(64).NotEmpty().Unique(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty().Unique(),
 		// text | number | date | bool | taxonomy | reference | image | file | list | group
-		field.String("field_type").MaxLen(20).NotEmpty(),
+		field.String("field_type").MaxRuneLen(20).NotEmpty(),
 		// Per-field-type settings shared by every content type using this field,
 		// e.g. {"max_len":255} or {"vocabulary_id":12}.
 		field.JSON("config", map[string]any{}).Optional(),

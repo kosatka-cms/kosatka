@@ -321,7 +321,9 @@ func optionValues(settings map[string]any) []string {
 
 // settingsOf - a field's config as the file's settings, its references by
 // name; left - the config's keys the file doesn't take: unknown ones, and
-// those whose value isn't one (a vocabulary deleted since).
+// those whose value isn't one (a vocabulary deleted since). A shared
+// setting kept with a type's, or the other way round, means nothing to the
+// engine: an old site has many, they aren't told.
 func (h *snapshot) settingsOf(table []fieldSetting, t entity.ContentTypeFieldType, config map[string]any) (settings map[string]any, left []string) {
 	settings = map[string]any{}
 	config = maps.Clone(config)
@@ -329,7 +331,9 @@ func (h *snapshot) settingsOf(table []fieldSetting, t entity.ContentTypeFieldTyp
 	for key, raw := range config {
 		s, ok := settingOf(table, t, key, true)
 		if !ok {
-			left = append(left, key)
+			if _, elsewhere := settingOf(slices.Concat(storageSettings, instanceSettings), t, key, true); !elsewhere {
+				left = append(left, key)
+			}
 			continue
 		}
 		raw, whole := h.named(s.ref, raw)

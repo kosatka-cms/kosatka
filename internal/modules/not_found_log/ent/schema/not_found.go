@@ -26,12 +26,12 @@ func (NotFoundPath) Annotations() []schema.Annotation {
 func (NotFoundPath) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("path_hash").MaxLen(64).NotEmpty(),
-		field.String("path").MaxLen(1024),
+		field.String("path_hash").MaxRuneLen(64).NotEmpty(),
+		field.String("path").MaxRuneLen(1024),
 		field.Int("hits").SchemaType(schemakit.MySQLType("int")).Default(0),
 		field.Time("first_seen").SchemaType(schemakit.MySQLType("datetime")),
 		field.Time("last_seen").SchemaType(schemakit.MySQLType("datetime")),
-		field.String("referrer").MaxLen(1024).Default(""),
+		field.String("referrer").MaxRuneLen(1024).Default(""),
 		field.Bool("ignored").Default(false),
 	}
 }

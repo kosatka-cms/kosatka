@@ -44,10 +44,10 @@ func (Gallery) Fields() []ent.Field {
 		// preview_small_style / preview_medium_style - the image styles of
 		// the gallery's grid previews and of its larger previews
 		// (image_styles.name).
-		field.String("preview_small_style").MaxLen(64).Default(DefaultPreviewSmallStyle),
-		field.String("preview_medium_style").MaxLen(64).Default(DefaultPreviewMediumStyle),
+		field.String("preview_small_style").MaxRuneLen(64).Default(DefaultPreviewSmallStyle),
+		field.String("preview_medium_style").MaxRuneLen(64).Default(DefaultPreviewMediumStyle),
 		field.String("title").
-			MaxLen(255).
+			MaxRuneLen(255).
 			Optional().
 			Comment("The gallery's title"),
 		field.Text("description").SchemaType(schemakit.MySQLType("text")).

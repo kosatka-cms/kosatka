@@ -29,7 +29,7 @@ func (PmThread) Annotations() []schema.Annotation {
 func (PmThread) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("subject").MaxLen(255).Default(""),
+		field.String("subject").MaxRuneLen(255).Default(""),
 		field.Time("created_at").Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		field.Time("updated_at").Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")).UpdateDefault(time.Now),
 	}

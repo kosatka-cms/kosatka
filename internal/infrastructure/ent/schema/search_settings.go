@@ -20,7 +20,7 @@ func (SearchSettings) Annotations() []schema.Annotation {
 func (SearchSettings) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")).Annotations(notIncremental()), // the single settings row
-		field.String("placeholder_image").MaxLen(255).Default(""),
-		field.String("categories_menu").MaxLen(64).Default(""),
+		field.String("placeholder_image").MaxRuneLen(255).Default(""),
+		field.String("categories_menu").MaxRuneLen(64).Default(""),
 	}
 }

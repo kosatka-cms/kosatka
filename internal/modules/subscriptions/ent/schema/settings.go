@@ -28,7 +28,7 @@ func (SubscriptionUserSettings) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("mail").MaxLen(8).Default("now"),
+		field.String("mail").MaxRuneLen(8).Default("now"),
 		field.Bool("replies").Default(true),
 		field.Bool("auto_own").Default(true),
 		field.Bool("auto_commented").Default(true),
@@ -61,8 +61,8 @@ func (SubscriptionSettings) Annotations() []schema.Annotation {
 func (SubscriptionSettings) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("mail_subject").MaxLen(255).Default(""),
+		field.String("mail_subject").MaxRuneLen(255).Default(""),
 		field.Text("mail_body").SchemaType(schemakit.MySQLType("text")).Optional(),
-		field.String("digest_day").MaxLen(10).Default(""),
+		field.String("digest_day").MaxRuneLen(10).Default(""),
 	}
 }

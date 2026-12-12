@@ -31,7 +31,7 @@ func (CommentSettings) Fields() []ent.Field {
 		field.Int("new_author_checks").Default(1),
 		field.Int("links_limit").Default(2),
 		field.Text("stop_words").SchemaType(mysqlType("text")).Optional(),
-		field.String("stop_words_action").MaxLen(16).Default("hold"),
+		field.String("stop_words_action").MaxRuneLen(16).Default("hold"),
 		field.Int("duplicate_hours").Default(24),
 		field.Int("spam_keep_days").Default(30),
 		field.Bool("bot_trap").Default(true),

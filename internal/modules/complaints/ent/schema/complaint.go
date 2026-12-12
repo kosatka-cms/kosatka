@@ -31,18 +31,18 @@ func (ComplaintTarget) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		// kind - "node" or "comment"; object_id - its id.
-		field.String("kind").MaxLen(16),
+		field.String("kind").MaxRuneLen(16),
 		field.Int("object_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		// node_id - the content item (a comment's).
 		field.Int("node_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		// author_id - who wrote it (0 - nobody known).
 		field.Int("author_id").SchemaType(schemakit.MySQLType("int unsigned")).Default(0),
 		// status - "new" (waits for a moderator) or "resolved".
-		field.String("status").MaxLen(16).Default("new"),
+		field.String("status").MaxRuneLen(16).Default("new"),
 		// hidden - the complaints hid it until a moderator decides.
 		field.Bool("hidden").Default(false),
 		// resolution - what the moderator did: kept, hidden, spam, deleted.
-		field.String("resolution").MaxLen(16).Default(""),
+		field.String("resolution").MaxRuneLen(16).Default(""),
 		field.Int("resolved_by").SchemaType(schemakit.MySQLType("int unsigned")).Default(0),
 		field.Time("resolved_at").SchemaType(schemakit.MySQLType("datetime")).Optional().Nillable(),
 		field.Time("last_at").SchemaType(schemakit.MySQLType("datetime")),
@@ -83,8 +83,8 @@ func (Complaint) Fields() []ent.Field {
 		field.Int("target_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("user_id").SchemaType(schemakit.MySQLType("int unsigned")),
 		// reason - the one chosen, as the settings named it then.
-		field.String("reason").MaxLen(255),
-		field.String("comment").MaxLen(1000).Default(""),
+		field.String("reason").MaxRuneLen(255),
+		field.String("comment").MaxRuneLen(1000).Default(""),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")),
 	}
 }

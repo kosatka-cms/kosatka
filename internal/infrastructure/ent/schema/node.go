@@ -27,15 +27,15 @@ func (Node) Annotations() []schema.Annotation {
 func (Node) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("type").MaxLen(100),
-		field.String("title").MaxLen(255),
-		field.String("slug").MaxLen(255).Unique().Optional(),
+		field.String("type").MaxRuneLen(100),
+		field.String("title").MaxRuneLen(255),
+		field.String("slug").MaxRuneLen(255).Unique().Optional(),
 		field.Int("status").SchemaType(mysqlType("tinyint(1)")).Default(1).Annotations(entsql.Default("0")),
 		field.Int("on_moderation").SchemaType(mysqlType("tinyint(1)")).Default(0),
 		// comment_mode: "open" | "closed" | "hidden" (entity.CommentMode) - copied
 		// from the content type's default_comment_mode at creation, independent
 		// afterwards. Defaults to "open" for types without a ContentTypeDef.
-		field.String("comment_mode").MaxLen(10).Default("open"),
+		field.String("comment_mode").MaxRuneLen(10).Default("open"),
 		// path_auto - entity.Node.PathAuto: the slug follows the type's path
 		// pattern on every save. Off for the nodes there before patterns.
 		field.Bool("path_auto").Default(false),
@@ -47,7 +47,7 @@ func (Node) Fields() []ent.Field {
 		// view_roles - entity.Node.ViewRoles: the role names who may view
 		// the item, of those its type is for, comma-separated; "" - whoever
 		// may view its type.
-		field.String("view_roles").MaxLen(1024).Default(""),
+		field.String("view_roles").MaxRuneLen(1024).Default(""),
 		// publish_on / unpublish_on - entity.Node.PublishOn, UnpublishOn:
 		// the scheduled publishing; NULL - none.
 		field.Time("publish_on").SchemaType(mysqlType("datetime")).Optional().Nillable(),
@@ -62,7 +62,7 @@ func (Node) Fields() []ent.Field {
 		field.Int("deleted_by").Optional().Nillable(),
 		// langcode - the language of the content (entity.Node.Langcode): a
 		// new one gets the request's (Hooks), the ones from before the site's.
-		field.String("langcode").MaxLen(12).Default(""),
+		field.String("langcode").MaxRuneLen(12).Default(""),
 		field.Int("created_by").Optional(),
 		field.Time("created_at").Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 		field.Time("updated_at").Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")).UpdateDefault(time.Now),

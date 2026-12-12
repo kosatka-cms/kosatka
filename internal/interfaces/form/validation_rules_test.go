@@ -105,6 +105,8 @@ func TestValidateMaxLen(t *testing.T) {
 		{"one over boundary", "123456", 5, true},
 		{"well under", "1", 5, false},
 		{"empty", "", 0, false},
+		{"characters, not bytes", "вино!", 5, false},
+		{"one character over", "вина!!", 5, true},
 	}
 
 	for _, c := range cases {

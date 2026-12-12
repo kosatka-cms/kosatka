@@ -67,7 +67,7 @@ func (LanguageSettings) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.JSON("translatable_types", []string{}).Optional(),
-		field.String("untranslated").MaxLen(16).Default("original"),
+		field.String("untranslated").MaxRuneLen(16).Default("original"),
 	}
 }
 

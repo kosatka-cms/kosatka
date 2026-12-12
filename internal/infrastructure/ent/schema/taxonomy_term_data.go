@@ -28,12 +28,12 @@ func (TaxonomyTermData) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
 		field.Int("vid").Annotations(entsql.Default("0")),
-		field.String("name").SchemaType(mysqlType("varchar(255)")).MaxLen(100),
+		field.String("name").SchemaType(mysqlType("varchar(255)")).MaxRuneLen(100),
 		field.Text("description").Optional(),
 		// page_title - entity.TaxonomyTerm.PageTitle.
-		field.String("page_title").MaxLen(255).Default(""),
+		field.String("page_title").MaxRuneLen(255).Default(""),
 		field.Int("weight").SchemaType(mysqlType("int")).Optional().Annotations(entsql.Default("0")),
-		field.String("slug").MaxLen(255),
+		field.String("slug").MaxRuneLen(255),
 		field.Int("parent_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(), // NULL for top-level terms
 		field.Int("created_by").SchemaType(mysqlType("int unsigned")).Optional(),
 		field.Time("created_at").Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),

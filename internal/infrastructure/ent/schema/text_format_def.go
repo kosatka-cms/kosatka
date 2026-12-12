@@ -25,8 +25,8 @@ func (TextFormatDef) Annotations() []schema.Annotation {
 func (TextFormatDef) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("machine_name").MaxLen(64).NotEmpty().Unique(),
-		field.String("label").MaxLen(255).NotEmpty(),
+		field.String("machine_name").MaxRuneLen(64).NotEmpty().Unique(),
+		field.String("label").MaxRuneLen(255).NotEmpty(),
 		field.Int("weight").SchemaType(mysqlType("int")).Default(0),
 		// allowed_tags - space-separated HTML tag names allowed by this format (see
 		// pkg/htmlsanitize.SanitizeWithFormat). Empty means plain text: all tags
@@ -41,12 +41,12 @@ func (TextFormatDef) Fields() []ent.Field {
 		// allowed_extensions/max_file_size_bytes - upload policy for the TinyMCE
 		// file manager, overriding the sitewide UploadSettings. Empty/0 means not
 		// set - see entity.ResolveTextFormatUploadPolicy.
-		field.String("allowed_extensions").MaxLen(255).Default(""),
+		field.String("allowed_extensions").MaxRuneLen(255).Default(""),
 		field.Int("max_file_size_bytes").SchemaType(mysqlType("int")).Default(0),
 		field.Int("status").SchemaType(mysqlType("int")).Default(1),
 		// filters - the modules' text filters on for the format, by name,
 		// space-separated (see entity.TextFormatDef.Filters).
-		field.String("filters").MaxLen(255).Default(""),
+		field.String("filters").MaxRuneLen(255).Default(""),
 		field.Int("created_by").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional(),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),

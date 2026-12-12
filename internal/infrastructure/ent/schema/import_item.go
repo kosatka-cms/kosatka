@@ -29,11 +29,11 @@ func (ImportItem) Fields() []ent.Field {
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
 		// source - the site imported: its kind and address
 		// ("wordpress https://example.com").
-		field.String("source").MaxLen(255),
+		field.String("source").MaxRuneLen(255),
 		// kind - what the record is there: user, term, node, file, comment.
-		field.String("kind").MaxLen(32),
+		field.String("kind").MaxRuneLen(32),
 		// source_id - its ID there.
-		field.String("source_id").MaxLen(191),
+		field.String("source_id").MaxRuneLen(191),
 		// target_id - the site's record it became (users.id, nodes.id…).
 		field.Int("target_id").SchemaType(mysqlType("int unsigned")),
 		field.Time("created_at").Default(time.Now).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),

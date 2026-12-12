@@ -30,10 +30,10 @@ func (FieldValueLink) Fields() []ent.Field {
 		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("delta").SchemaType(mysqlType("int")).Default(0),
-		field.String("url").MaxLen(2048),
+		field.String("url").MaxRuneLen(2048),
 		// title - "" when the field has none (entity.LinkTitleNone) or it
 		// wasn't given.
-		field.String("title").MaxLen(255).Default(""),
+		field.String("title").MaxRuneLen(255).Default(""),
 	}
 }
 

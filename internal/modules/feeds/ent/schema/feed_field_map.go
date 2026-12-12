@@ -24,10 +24,10 @@ func (FeedFieldMap) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("feed_id").SchemaType(schemakit.MySQLType("int unsigned")),
-		field.String("content_type").MaxLen(64),
-		field.String("body_field").MaxLen(64).Default(""),
-		field.String("image_field").MaxLen(64).Default(""),
-		field.String("category_field").MaxLen(64).Default(""),
+		field.String("content_type").MaxRuneLen(64),
+		field.String("body_field").MaxRuneLen(64).Default(""),
+		field.String("image_field").MaxRuneLen(64).Default(""),
+		field.String("category_field").MaxRuneLen(64).Default(""),
 	}
 }
 

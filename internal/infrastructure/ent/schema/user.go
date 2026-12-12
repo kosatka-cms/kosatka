@@ -28,14 +28,14 @@ func (User) Annotations() []schema.Annotation {
 func (User) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.String("username").MaxLen(255),
-		field.String("slug").MaxLen(255),
-		field.String("avatar").MaxLen(255).Optional(),
-		field.String("email").NotEmpty().MaxLen(255).Optional(),
-		field.String("password_hash").NotEmpty().MaxLen(255),
+		field.String("username").MaxRuneLen(255),
+		field.String("slug").MaxRuneLen(255),
+		field.String("avatar").MaxRuneLen(255).Optional(),
+		field.String("email").NotEmpty().MaxRuneLen(255).Optional(),
+		field.String("password_hash").NotEmpty().MaxRuneLen(255),
 		// timezone - the user's IANA time zone, used when per-user time zones are
 		// enabled; empty means the site's time zone.
-		field.String("timezone").MaxLen(64).Optional(),
+		field.String("timezone").MaxRuneLen(64).Optional(),
 		field.JSON("metadata", map[string]any{}).Optional(),
 		field.Text("signature").SchemaType(mysqlType("mediumtext")).Optional(),
 		field.Int("role_id").SchemaType(mysqlType("int")).Optional(),

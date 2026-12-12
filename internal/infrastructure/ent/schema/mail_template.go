@@ -24,9 +24,9 @@ func (MailTemplate) Annotations() []schema.Annotation {
 func (MailTemplate) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("mail_key").MaxLen(128),
+		field.String("mail_key").MaxRuneLen(128),
 		field.Bool("enabled").Default(true),
-		field.String("subject").MaxLen(512).Default(""),
+		field.String("subject").MaxRuneLen(512).Default(""),
 		field.Text("body").SchemaType(mysqlType("mediumtext")),
 	}
 }

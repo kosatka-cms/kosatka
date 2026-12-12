@@ -31,16 +31,16 @@ func (ActionLogEntry) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Time("created_at").SchemaType(schemakit.MySQLType("datetime")),
-		field.String("type").MaxLen(64),
-		field.String("action_group").MaxLen(64),
+		field.String("type").MaxRuneLen(64),
+		field.String("action_group").MaxRuneLen(64),
 		field.Int("actor_id").SchemaType(schemakit.MySQLType("int unsigned")).Optional().Nillable(),
-		field.String("actor_name").MaxLen(255).Default(""),
-		field.String("ip").MaxLen(64).Default(""),
-		field.String("object_kind").MaxLen(32).Default(""),
-		field.String("object_id").MaxLen(64).Default(""),
-		field.String("object_label").MaxLen(512).Default(""),
-		field.String("object_type").MaxLen(255).Default(""),
-		field.String("object_url").MaxLen(512).Default(""),
+		field.String("actor_name").MaxRuneLen(255).Default(""),
+		field.String("ip").MaxRuneLen(64).Default(""),
+		field.String("object_kind").MaxRuneLen(32).Default(""),
+		field.String("object_id").MaxRuneLen(64).Default(""),
+		field.String("object_label").MaxRuneLen(512).Default(""),
+		field.String("object_type").MaxRuneLen(255).Default(""),
+		field.String("object_url").MaxRuneLen(512).Default(""),
 		field.Text("changes").SchemaType(schemakit.MySQLType("text")).Default(""),
 	}
 }
@@ -72,6 +72,6 @@ func (ActionLogSettings) Fields() []ent.Field {
 		field.Int("id").SchemaType(schemakit.MySQLType("int unsigned")),
 		field.Int("keep_days").SchemaType(schemakit.MySQLType("int")).Default(90),
 		field.Bool("log_ip").Default(true),
-		field.String("groups_off").MaxLen(1024).Default(""),
+		field.String("groups_off").MaxRuneLen(1024).Default(""),
 	}
 }

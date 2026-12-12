@@ -22,8 +22,8 @@ func (BlockedBot) Annotations() []schema.Annotation {
 func (BlockedBot) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int")),
-		field.String("pattern").MaxLen(255),
-		field.String("comment").MaxLen(255).Optional().Nillable(),
+		field.String("pattern").MaxRuneLen(255),
+		field.String("comment").MaxRuneLen(255).Optional().Nillable(),
 		field.Time("created_at").SchemaType(mysqlType("datetime")).Annotations(entsql.DefaultExpr("CURRENT_TIMESTAMP")),
 	}
 }

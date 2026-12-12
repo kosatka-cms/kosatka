@@ -25,7 +25,7 @@ func (UserAuthToken) Fields() []ent.Field {
 		field.Int("id").SchemaType(mysqlType("bigint unsigned")),
 		field.Int("user_id").SchemaType(mysqlType("int unsigned")),
 		field.String("token_hash").SchemaType(fixedChar(64)),
-		field.String("kind").MaxLen(32),
+		field.String("kind").MaxRuneLen(32),
 		field.Time("expires_at").SchemaType(mysqlType("datetime")),
 		field.Time("used_at").SchemaType(mysqlType("datetime")).Optional().Nillable(),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),

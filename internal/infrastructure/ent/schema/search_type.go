@@ -23,15 +23,15 @@ func (SearchType) Annotations() []schema.Annotation {
 // Fields of the SearchType.
 func (SearchType) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("id").StorageKey("node_type").MaxLen(64).NotEmpty(),
+		field.String("id").StorageKey("node_type").MaxRuneLen(64).NotEmpty(),
 		field.Int("weight").SchemaType(mysqlType("int")).Default(0),
 		field.Int("result_limit").SchemaType(mysqlType("int")).Default(5),
-		field.String("label").MaxLen(64).Default(""),
-		field.String("match_fields").MaxLen(255).Default(""),
-		field.String("title_field").MaxLen(64).Default(""),
-		field.String("subtitle_field").MaxLen(64).Default(""),
-		field.String("image_field").MaxLen(64).Default(""),
-		field.String("image_style").MaxLen(64).Default(""),
+		field.String("label").MaxRuneLen(64).Default(""),
+		field.String("match_fields").MaxRuneLen(255).Default(""),
+		field.String("title_field").MaxRuneLen(64).Default(""),
+		field.String("subtitle_field").MaxRuneLen(64).Default(""),
+		field.String("image_field").MaxRuneLen(64).Default(""),
+		field.String("image_style").MaxRuneLen(64).Default(""),
 		field.Int("badge_vocabulary_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
 		// enabled - false: the type is left out of the search (a type with
 		// no row is searched by default).

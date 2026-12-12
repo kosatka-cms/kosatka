@@ -24,8 +24,8 @@ func (InterfacePack) Annotations() []schema.Annotation {
 func (InterfacePack) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(mysqlType("int unsigned")),
-		field.String("lang").MaxLen(12).Unique(),
-		field.String("version").MaxLen(32),
+		field.String("lang").MaxRuneLen(12).Unique(),
+		field.String("version").MaxRuneLen(32),
 		field.String("sha256").SchemaType(fixedChar(64)),
 		field.Int("strings").Default(0),
 		field.Bool("draft").Default(false),

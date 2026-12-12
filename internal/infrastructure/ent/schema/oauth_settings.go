@@ -19,11 +19,11 @@ func (OAuthSettings) Annotations() []schema.Annotation {
 // Fields of the OAuthSettings.
 func (OAuthSettings) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("id").StorageKey("provider").MaxLen(16).NotEmpty(),
+		field.String("id").StorageKey("provider").MaxRuneLen(16).NotEmpty(),
 		field.Bool("enabled").Default(true),
-		field.String("client_id").MaxLen(255).Default(""),
+		field.String("client_id").MaxRuneLen(255).Default(""),
 		// client_secret - sealed with the site's key (internal/lib/secretbox) when it
 		// has one.
-		field.String("client_secret").MaxLen(512).Default(""),
+		field.String("client_secret").MaxRuneLen(512).Default(""),
 	}
 }

@@ -31,10 +31,10 @@ func (BlockPlacementDef) Fields() []ent.Field {
 		field.Int("block_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// placement_type - selects which of block_id/plugin_id/view_display_id/
 		// menu_id is used ("custom" | "plugin" | "view" | "menu").
-		field.String("placement_type").MaxLen(16).Default("custom"),
+		field.String("placement_type").MaxRuneLen(16).Default("custom"),
 		// plugin_id - one of entity.PluginBlocks()' machine IDs, set only for
 		// placement_type="plugin". No FK: plugins are a fixed Go registry.
-		field.String("plugin_id").MaxLen(32).Optional().Nillable(),
+		field.String("plugin_id").MaxRuneLen(32).Optional().Nillable(),
 		// plugin_config - a plugin block's settings (entity.BlockPlacementDef.
 		// PluginConfig), e.g. which form the forms module's block shows.
 		field.JSON("plugin_config", map[string]string{}).Optional(),
@@ -52,31 +52,31 @@ func (BlockPlacementDef) Fields() []ent.Field {
 		// title/show_title - the placement's own title, used by placement types
 		// that have no title of their own (currently "plugin"; views and menus
 		// render their own label).
-		field.String("title").MaxLen(255).Optional(),
+		field.String("title").MaxRuneLen(255).Optional(),
 		field.Bool("show_title").Default(false),
 		// theme - the machine name of the theme the placement is in: each
 		// theme keeps its own blocks layout.
-		field.String("theme").MaxLen(64).Default("default"),
+		field.String("theme").MaxRuneLen(64).Default("default"),
 		// region - one of the theme's regions (its theme.yaml, the engine's
 		// by default); regions are tied to template locations.
-		field.String("region").MaxLen(64).NotEmpty(),
+		field.String("region").MaxRuneLen(64).NotEmpty(),
 		// weight - sort order within the region, set via the admin drag-and-drop
 		// list.
 		field.Int("weight").SchemaType(mysqlType("int")).Default(0),
 		// visibility_scope/visibility_content_type - visibility rule. No FK on
 		// visibility_content_type: built-in content types have no rows to reference.
-		field.String("visibility_scope").MaxLen(16).Default("all"),
-		field.String("visibility_content_type").MaxLen(255).Optional().Nillable(),
+		field.String("visibility_scope").MaxRuneLen(16).Default("all"),
+		field.String("visibility_content_type").MaxRuneLen(255).Optional().Nillable(),
 		// visibility_pages/visibility_pages_mode - path list (one pattern per line,
 		// "*" wildcard, "<front>" = homepage); mode "show" (only on listed pages)
 		// or "hide" (everywhere except listed pages). Used only when
 		// visibility_scope == "pages".
 		field.Text("visibility_pages").SchemaType(mysqlType("mediumtext")).Optional(),
-		field.String("visibility_pages_mode").MaxLen(8).Default("show"),
+		field.String("visibility_pages_mode").MaxRuneLen(8).Default("show"),
 		// visibility_roles - role machine names (comma-separated, "anonymous"
 		// for guests) the placement is shown to, combined with the scope;
 		// empty - everyone.
-		field.String("visibility_roles").MaxLen(512).Default(""),
+		field.String("visibility_roles").MaxRuneLen(512).Default(""),
 		// lazy - render a placeholder and load the content via
 		// /api/block-placement/{id} when it scrolls near the viewport.
 		field.Bool("lazy").Default(false),

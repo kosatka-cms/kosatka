@@ -23,7 +23,7 @@ func (ThemeSettings) Annotations() []schema.Annotation {
 func (ThemeSettings) Fields() []ent.Field {
 	return []ent.Field{
 		// theme - the theme's placement key (entity.ThemeKey).
-		field.String("theme").MaxLen(64).Unique().NotEmpty(),
+		field.String("theme").MaxRuneLen(64).Unique().NotEmpty(),
 		// data - setting ID → value.
 		field.JSON("data", map[string]string{}).Optional(),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")).Default(time.Now).UpdateDefault(time.Now),
