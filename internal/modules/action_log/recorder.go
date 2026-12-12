@@ -68,7 +68,7 @@ func (r *Recorder) Record(ctx context.Context, e modulekit.ActionEvent) {
 	if st.Off(group) {
 		return
 	}
-	entry := Entry{At: e.At, Type: e.Type, Group: group, ActorID: e.Actor.UserID, Object: e.Object, Changes: e.Changes}
+	entry := Entry{At: e.At, Type: e.Type, Group: group, ActorID: e.Actor.UserID, System: e.Actor.System, Object: e.Object, Changes: e.Changes}
 	if st.LogIP {
 		entry.IP = e.Actor.IP
 	}

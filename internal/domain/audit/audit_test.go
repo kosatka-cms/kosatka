@@ -36,6 +36,34 @@ func TestRecord(t *testing.T) {
 	}
 }
 
+// TestRecordByTheSite - a background job's action is the site's own and
+// says why (WithReason, after the action's own changes, which stay as
+// they were); a user acting later in its context isn't the site.
+func TestRecordByTheSite(t *testing.T) {
+	got := capture(t)
+	ctx := WithReason(WithActor(context.Background(), Actor{System: true}), "30 days in the trash")
+	own := make([]Change, 1, 4)
+	own[0] = Change{Field: "Author", From: "ann", To: "bob"}
+	Record(ctx, Action{Type: NodeDelete})
+	Record(ctx, Action{Type: NodeAuthor, Changes: own})
+	if len(*got) != 2 {
+		t.Fatalf("events: %+v", *got)
+	}
+	reason := Change{Field: "Reason", To: "30 days in the trash"}
+	if e := (*got)[0]; e.Actor != (Actor{System: true}) || len(e.Changes) != 1 || e.Changes[0] != reason {
+		t.Errorf("the site's action: %+v", e)
+	}
+	if e := (*got)[1]; len(e.Changes) != 2 || e.Changes[0] != own[0] || e.Changes[1] != reason {
+		t.Errorf("with its own changes: %+v", e)
+	}
+	if rest := own[:2]; rest[1] != (Change{}) {
+		t.Errorf("the caller's changes written over: %+v", rest)
+	}
+	if a := ActorFrom(WithUser(ctx, 7)); a != (Actor{UserID: 7}) {
+		t.Errorf("a user after the site: %+v", a)
+	}
+}
+
 // TestCoreTypes - every core action type is in a registered group and
 // has a label and a tone.
 func TestCoreTypes(t *testing.T) {

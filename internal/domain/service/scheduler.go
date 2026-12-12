@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 	"github.com/kosatka-cms/kosatka/pkg/panicsafe"
 )
 
@@ -209,10 +210,11 @@ func (s *Scheduler) Tick(ctx context.Context) {
 }
 
 // run runs one job; its error or panic is logged here (no caller to
-// return it to), the other jobs go on.
+// return it to), the other jobs go on. The actions it records are the
+// site's own (audit.Actor.System).
 func (s *Scheduler) run(ctx context.Context, j Job) {
 	defer panicsafe.Recover(s.logger, "job "+j.Name)
-	ctx, cancel := context.WithTimeout(ctx, jobTimeout)
+	ctx, cancel := context.WithTimeout(audit.WithActor(ctx, audit.Actor{System: true}), jobTimeout)
 	defer cancel()
 	if err := j.Run(ctx); err != nil {
 		s.logger.Error("background job failed", "job", j.Name, "error", err)

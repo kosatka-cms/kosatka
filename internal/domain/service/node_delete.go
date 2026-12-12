@@ -10,6 +10,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/audit"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/files"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // NodeDeleteService - the single way to delete a node of any type (bulk,
@@ -172,6 +173,7 @@ func (s *NodeDeleteService) TrashJob() Job {
 		if err != nil {
 			return err
 		}
+		ctx = audit.WithReason(ctx, i18n.Plural(ctx, s.trashDays, "@count day in the trash", "@count days in the trash"))
 		for _, id := range ids {
 			if err := s.Delete(ctx, id); err != nil {
 				return fmt.Errorf("emptying the trash: %w", err)

@@ -14,7 +14,8 @@ import (
 // TestListPage - an entry shows who (a link to their actions) and from
 // where, the action in its tone's colour, the object linked while it
 // exists, what changed folded; an entry by nobody signed in, a deleted
-// object without a link.
+// object without a link; a background job's - the site's, with the
+// reason.
 func TestListPage(t *testing.T) {
 	testkit.UseEngineRoot(t)
 	testkit.WithModules(t, map[string]bool{manifest.Name: true})
@@ -27,6 +28,8 @@ func TestListPage(t *testing.T) {
 		{Entry: Entry{At: at, Object: modulekit.ActionObject{Kind: "node", ID: "12", Label: "Old <post>"}}, Action: "Content deleted", Tone: modulekit.ActionToneDelete, Kind: "Article"},
 		{Entry: Entry{At: at, Object: modulekit.ActionObject{Kind: "user", Label: "nobody"}, Changes: []modulekit.ActionChange{{Field: "Reason", To: "no such user"}}},
 			Action: "Failed sign-in", Tone: modulekit.ActionToneFail, Kind: "User"},
+		{Entry: Entry{At: at, System: true, Object: modulekit.ActionObject{Kind: "node", ID: "13", Label: "Kept long"}, Changes: []modulekit.ActionChange{{Field: "Reason", To: "30 days in the trash"}}},
+			Action: "Content deleted", Tone: modulekit.ActionToneDelete, Kind: "Article"},
 	}
 	out := testkit.RenderPageContent(t, "admin/action_log.html", map[string]any{"rows": rows, "total": 2, "keepDays": 90,
 		"filter": Filter{}, "groups": groups(), "pagination": pagination.New(1, 2, perPage, manifest.AdminPath, nil)})
@@ -37,6 +40,8 @@ func TestListPage(t *testing.T) {
 		`action-log-badge--delete">Content deleted`, "Old &lt;post&gt;", "Article · ID 12",
 		`<option value="content">Content</option>`,
 		`<span class="admin-table-sub">Reason: no such user</span>`,
+		`<a href="/admin/reports/action-log?system=1" class="fw-semibold">System</a> <span class="admin-table-sub">background job</span>`,
+		`<span class="admin-table-sub">Reason: 30 days in the trash</span>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in %s", want, out)

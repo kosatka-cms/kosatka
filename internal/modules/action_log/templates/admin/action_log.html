@@ -2,7 +2,8 @@
      (who, the group, the object, the days), the entries newest first -
      when, who and from where, the action (its tone's colour), the object
      (its link while it exists), what changed (folded). .filter.ActorID /
-     .filter.ObjectKind - one user's or one object's own log. */}}
+     .filter.System / .filter.ObjectKind - one user's, the site's (its
+     background jobs') or one object's own log. */}}
 {{template "layout.html" .}}
 
 {{define "page_actions"}}
@@ -30,6 +31,7 @@
     <a href="/admin/reports/action-log" class="admin-filter-reset">{{t "Reset"}}</a>
 </form>
 {{if .filter.ActorID}}<p class="action-log-scope">{{t "The actions of one user."}} <a href="/admin/reports/action-log">{{t "Show all"}}</a></p>{{end}}
+{{if .filter.System}}<p class="action-log-scope">{{t "What the site did itself, in its background jobs."}} <a href="/admin/reports/action-log">{{t "Show all"}}</a></p>{{end}}
 {{if .filter.ObjectKind}}<p class="action-log-scope">{{t "The actions on one object."}} <a href="/admin/reports/action-log">{{t "Show all"}}</a></p>{{end}}
 
 <div class="admin-table-card">
@@ -43,14 +45,14 @@
             <tr>
                 <td class="text-nowrap admin-table-muted">{{formatDate .At}}</td>
                 <td>
-                    {{if .ActorID}}<a href="/admin/reports/action-log?actor_id={{.ActorID}}" class="fw-semibold">{{or .ActorName (print "#" .ActorID)}}</a>{{else}}-{{end}}
+                    {{if .ActorID}}<a href="/admin/reports/action-log?actor_id={{.ActorID}}" class="fw-semibold">{{or .ActorName (print "#" .ActorID)}}</a>{{else if .System}}<a href="/admin/reports/action-log?system=1" class="fw-semibold">{{tc "action log" "System"}}</a> <span class="admin-table-sub">{{t "background job"}}</span>{{else}}-{{end}}
                     {{with .IP}}<span class="admin-table-sub">{{.}}</span>{{end}}
                 </td>
                 <td><span class="action-log-badge action-log-badge--{{or .Tone "change"}}">{{.Action}}</span></td>
                 <td>
                     {{if .Object.URL}}<a href="{{.Object.URL}}">{{.Object.Label}}</a>{{else}}{{.Object.Label}}{{end}}
                     <span class="admin-table-sub">{{.Kind}}{{if and .Kind .Object.ID (ne .Object.Kind "settings")}} · {{end}}{{if ne .Object.Kind "settings"}}{{with .Object.ID}}ID {{.}}{{end}}{{end}}</span>
-                    {{/* One change without a "was" (a failed sign-in's reason): a line. */}}
+                    {{/* One change without a "was" (the reason of a failed sign-in, of a background job's deletion): a line. */}}
                     {{if and (eq (len .Changes) 1) (not (index .Changes 0).From)}}
                     {{with index .Changes 0}}<span class="admin-table-sub">{{.Field}}: {{.To}}</span>{{end}}
                     {{else if .Changes}}

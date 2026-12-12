@@ -16,8 +16,9 @@ import (
 )
 
 // Entry - a recorded action: when, its type and group, who (ActorID 0 -
-// nobody signed in; ActorName - their name at the time), from where (IP,
-// "" - not kept), what it was done to and what it changed.
+// nobody signed in; ActorName - their name at the time; System - the site
+// itself, in a background job), from where (IP, "" - not kept), what it
+// was done to and what it changed.
 type Entry struct {
 	ID        int
 	At        time.Time
@@ -25,18 +26,20 @@ type Entry struct {
 	Group     string
 	ActorID   int
 	ActorName string
+	System    bool
 	IP        string
 	Object    modulekit.ActionObject
 	Changes   []modulekit.ActionChange
 }
 
 // Filter - what the log shows: Actor - a part of who's name, ActorID -
-// one user's actions; Group - one group; Object - a part of the object's
+// one user's actions; System - the site's own; Group - one group; Object - a part of the object's
 // name, or its ID; ObjectKind and ObjectID - one object (the content's
 // own log); From, To - the days (zero - no limit).
 type Filter struct {
 	Actor      string
 	ActorID    int
+	System     bool
 	Group      string
 	Object     string
 	ObjectKind string
@@ -80,6 +83,10 @@ func NewRepo(db *sql.DB) *Repo {
 	return &Repo{client: generated.NewClient(generated.Driver(entsql.OpenDB(modulekit.DBDialect(), db)))}
 }
 
+// systemActor - the actor_name of the site's own entries (Entry.System),
+// with no actor_id: a user's entry always has one, whatever their name.
+const systemActor = "@system"
+
 // Add stores an entry.
 func (r *Repo) Add(ctx context.Context, e Entry) error {
 	changes := ""
@@ -97,6 +104,8 @@ func (r *Repo) Add(ctx context.Context, e Entry) error {
 		SetChanges(changes)
 	if e.ActorID > 0 {
 		c.SetActorID(e.ActorID)
+	} else if e.System {
+		c.SetActorName(systemActor)
 	}
 	if err := c.Exec(ctx); err != nil {
 		return fmt.Errorf("adding an action log entry (%s): %w", e.Type, err)
@@ -112,6 +121,9 @@ func (f Filter) where() []predicate.ActionLogEntry {
 	}
 	if f.ActorID > 0 {
 		w = append(w, actionlogentry.ActorID(f.ActorID))
+	}
+	if f.System {
+		w = append(w, actionlogentry.ActorIDIsNil(), actionlogentry.ActorName(systemActor))
 	}
 	if f.Group != "" {
 		w = append(w, actionlogentry.ActionGroup(f.Group))
@@ -150,6 +162,8 @@ func (r *Repo) List(ctx context.Context, f Filter, limit, offset int) ([]Entry, 
 			Object: modulekit.ActionObject{Kind: row.ObjectKind, ID: row.ObjectID, Label: row.ObjectLabel, Subtype: row.ObjectType, URL: row.ObjectURL}}
 		if row.ActorID != nil {
 			e.ActorID = *row.ActorID
+		} else if row.ActorName == systemActor {
+			e.ActorName, e.System = "", true
 		}
 		if row.Changes != "" {
 			// A broken list is shown as none: the entry itself stays.

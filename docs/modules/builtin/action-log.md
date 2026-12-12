@@ -58,7 +58,12 @@ entries, the newest first, 50 to a page. The filter narrows it by who
 (a part of their name), the group of actions, the object (a part of its
 name, or its ID) and the dates (*From*, *To*).
 
-- **Who** links to all of that user's actions.
+- **Who** links to all of that user's actions. *System* is the site
+  itself: what its background jobs did, with the reason under the
+  object - content deleted for good after its days in the trash,
+  published or unpublished by its schedule, spam deleted after its days.
+  It links to everything the site did. A dash is nobody signed in (a
+  failed sign-in).
 - **The object** links to it while it exists; a deleted one keeps the
   name it had.
 - **What changed** opens a table of the fields, what was and what is.

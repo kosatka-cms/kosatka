@@ -13,7 +13,8 @@ import (
 
 // ActionLogEntry - an action done on the site (audit.Event): when, its
 // type and group, who (actor_id - the user, NULL - nobody signed in;
-// actor_name - their name at the time), from where (ip, "" - not kept),
+// actor_name - their name at the time; NULL with "@system" - the site
+// itself, in a background job), from where (ip, "" - not kept),
 // what it was done to (object_kind, object_id, object_label - its name
 // at the time, object_type - its kind, a node's content type;
 // object_url - where it is, "" - nowhere) and what it changed (changes -

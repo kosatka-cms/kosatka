@@ -242,6 +242,7 @@ func SpamPurgeJob(settings entity.CommentSettingsRepository, comments entity.Com
 		if err != nil {
 			return err
 		}
+		ctx = audit.WithReason(ctx, i18n.Plural(ctx, cfg.SpamKeepDays, "@count day in spam", "@count days in spam"))
 		var errs []error
 		for _, id := range ids {
 			// A reply of spam deleted with it is gone already.
