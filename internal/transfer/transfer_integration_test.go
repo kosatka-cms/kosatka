@@ -1,0 +1,374 @@
+//go:build dbintegration
+
+package transfer
+
+import (
+	"bytes"
+	"context"
+	"log/slog"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"entgo.io/ent/dialect"
+
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
+	"github.com/kosatka-cms/kosatka/internal/testdb"
+)
+
+// testSite - a site of the core alone: its formats and roles, those given
+// added in their order, one account.
+type testSite struct {
+	*Site
+	t      *testing.T
+	client *generated.Client
+	opts   Options
+}
+
+func newTestSite(t *testing.T, db testdb.DB, roles ...string) *testSite {
+	t.Helper()
+	if db.Driver == "pgx" {
+		database.SetDialect(dialect.Postgres)
+		t.Cleanup(func() { database.SetDialect(dialect.MySQL) })
+	}
+	ctx := context.Background()
+	if _, err := (migrations.Runner{DB: db.DB, Dialect: db.Dialect}).Install(ctx, migrations.CoreSet); err != nil {
+		t.Fatal(err)
+	}
+	client := database.ClientFor(db.DB)
+	role, err := client.Role.Query().First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range roles {
+		if err := client.Role.Create().SetName(name).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now()
+	u, err := client.User.Create().SetUsername("ada").SetSlug("ada").SetEmail("ada@example.com").SetPasswordHash("-").SetRoleID(role.ID).
+		SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &testSite{Site: New(db.DB, client, slog.New(slog.DiscardHandler)), t: t, client: client, opts: Options{User: u.ID}}
+}
+
+// export - the site's settings as a written file is read.
+func (s *testSite) export() *File {
+	s.t.Helper()
+	f, err := s.Read(context.Background(), ReadOptions{AllTerms: true})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := f.Write(&buf); err != nil {
+		s.t.Fatal(err)
+	}
+	if f, err = Parse(buf.Bytes()); err != nil {
+		s.t.Fatalf("%v\n%s", err, buf.String())
+	}
+	return f
+}
+
+// apply applies f; nothing of it may be refused.
+func (s *testSite) apply(f *File) *Plan {
+	s.t.Helper()
+	p, err := s.Apply(context.Background(), f, s.opts)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	for _, c := range p.Changes {
+		if len(c.Problems) > 0 {
+			s.t.Errorf("%s %s is refused: %q", c.Kind, c.Name, c.Problems)
+		}
+	}
+	return p
+}
+
+func (s *testSite) compare(f *File) *Plan {
+	s.t.Helper()
+	p, err := s.Compare(context.Background(), f, s.opts)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return p
+}
+
+// change - the plan's change of the thing; fails without it.
+func change(t *testing.T, p *Plan, k Kind, name string) Change {
+	t.Helper()
+	for _, c := range p.Changes {
+		if c.Kind == k && c.Name == name {
+			return c
+		}
+	}
+	t.Errorf("no change of the %s %s", k, name)
+	return Change{}
+}
+
+// find - the thing of the file named name.
+func find[T any](t *testing.T, f *File, k Kind, name string) *T {
+	t.Helper()
+	for _, e := range f.entries() {
+		if e.kind == k && e.name == name {
+			return e.value.(*T)
+		}
+	}
+	t.Fatalf("the file has no %s %s", k, name)
+	return nil
+}
+
+// TestTransfer - every setting of a file comes to a site as it is in the
+// file, and from it to another whose IDs differ: the two export the same,
+// and applying again changes nothing.
+func TestTransfer(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, a testdb.DB) {
+		testdb.Each(t, func(t *testing.T, b testdb.DB) {
+			first, second := newTestSite(t, a, "moderator"), newTestSite(t, b, "baker", "moderator")
+			file := fixture(t)
+			first.apply(file)
+			if again := first.compare(file); again.Applicable() != 0 {
+				t.Errorf("what was applied differs from the file: %+v", again.Changes)
+			}
+			exported := first.export()
+
+			// The second site's own come first, so its IDs aren't the first's.
+			second.apply(&File{
+				TextFormats:  []TextFormat{{Name: "own_format", Label: "Own"}, {Name: "own_other", Label: "Other"}},
+				Vocabularies: []Vocabulary{{Name: "own", Label: "Own", Terms: []Term{{Slug: "own/a", Name: "A"}}}},
+				Fields:       []Field{{Name: "own_text", Type: entity.FieldTypeText}},
+				ContentTypes: []ContentType{{Name: "own_type", Label: "Own", Publishing: entity.NodePublished, Comments: entity.CommentModeOpen,
+					Fields: []TypeField{{Field: "own_text", Label: "Own"}}}},
+			})
+			before := second.export()
+			plan := second.compare(exported)
+			if got := second.export(); !reflect.DeepEqual(got, before) {
+				t.Error("a comparison changed the site")
+			}
+			for _, only := range []entryKey{{KindTextFormat, "own_format"}, {KindVocabulary, "own"}, {KindContentType, "own_type"}} {
+				if c := change(t, plan, only.kind, only.name); c.Status != OnlyHere || c.Applied() {
+					t.Errorf("%v: %+v, want only here", only, c)
+				}
+			}
+			second.apply(exported)
+			if again := second.compare(exported); again.Applicable() != 0 {
+				t.Errorf("the second site differs from the file: %+v", again.Changes)
+			}
+			formatHere, err := first.textFormats.TextFormatByMachineName(context.Background(), "recipe_html")
+			if err != nil {
+				t.Fatal(err)
+			}
+			formatThere, err := second.textFormats.TextFormatByMachineName(context.Background(), "recipe_html")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if formatHere.ID == formatThere.ID {
+				t.Fatal("the sites' IDs are the same: the test shows nothing")
+			}
+			got := second.export()
+			for _, e := range exported.entries() {
+				i := slices.IndexFunc(got.entries(), func(x entry) bool { return x.entryKey == e.entryKey })
+				if i < 0 {
+					t.Errorf("the second site has no %s %s", e.kind, e.name)
+				} else if d, _ := differences(e.value, got.entries()[i].value); len(d) > 0 {
+					t.Errorf("%s %s: %+v", e.kind, e.name, d)
+				}
+			}
+			// The site's own are as they were.
+			for _, e := range before.entries() {
+				i := slices.IndexFunc(got.entries(), func(x entry) bool { return x.entryKey == e.entryKey })
+				if i < 0 {
+					t.Errorf("%s %s is gone", e.kind, e.name)
+				}
+			}
+			// The formats and roles the fields name are the second site's.
+			dish, err := second.contentTypes.ContentTypeByMachineName(context.Background(), "dish")
+			if err != nil {
+				t.Fatal(err)
+			}
+			fields, err := second.contentTypes.FieldsByContentTypeID(context.Background(), dish.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, f := range fields {
+				if f.MachineName == "club_cook" {
+					role, err := second.roles.ByName(context.Background(), "moderator")
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got := f.UserRoles(); !slices.Equal(got, []int{role.ID}) {
+						t.Errorf("the cook's roles %v, want %d", got, role.ID)
+					}
+				}
+				if f.MachineName == "club_story" && (len(f.AllowedTextFormatIDs()) != 2 || f.AllowedTextFormatIDs()[0] != formatThere.ID) {
+					t.Errorf("the story's formats %v, want the first %d", f.AllowedTextFormatIDs(), formatThere.ID)
+				}
+			}
+		})
+	})
+}
+
+// TestTransferChanges - a file changes what the site has: a setting turned
+// off, a field made single, a term moved, a field into another group; the
+// warnings come with it.
+func TestTransferChanges(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		s := newTestSite(t, db, "moderator")
+		s.apply(fixture(t))
+		f := fixture(t)
+		find[ImageStyle](t, f, KindImageStyle, "dish_card").Width = 500
+		find[TextFormat](t, f, KindTextFormat, "recipe_old").AllowedTags = "p script"
+		find[Term](t, f, KindTerm, termName("cuisines", "kitchen/sicily")).Parent = ""
+		delete(find[Field](t, f, KindField, "club_text").Settings, "pattern")
+		tools := find[Field](t, f, KindField, "club_tools")
+		tools.Settings = map[string]any{"options": []any{map[string]any{"value": "pan", "label": "A pan"}}}
+		find[TypeField](t, f, KindTypeField, "dish.club_tools").Settings["widget"] = "select"
+		find[TypeField](t, f, KindTypeField, "dish.club_text").PageGroup = ""
+		find[TypeField](t, f, KindTypeField, "dish.club_file").Settings = nil
+		dish := find[ContentType](t, f, KindContentType, "dish")
+		dish.ViewRoles, dish.Path = nil, ""
+
+		p := s.apply(f)
+		if got := p.ImageStyles(); !slices.Equal(got, []string{"dish_card"}) {
+			t.Errorf("image styles to make again: %v", got)
+		}
+		for _, w := range []struct {
+			kind       Kind
+			name, want string
+		}{
+			{KindTextFormat, "recipe_old", "script or style"},
+			{KindField, "club_tools", "options go: oven"},
+			{KindContentType, "dish", "moderator, user -> everyone"},
+			{KindContentType, "dish", "address pattern"},
+			{KindTypeField, "dish.club_file", "become public"},
+		} {
+			if c := change(t, p, w.kind, w.name); !strings.Contains(strings.Join(c.Warnings, "\n"), w.want) {
+				t.Errorf("%s %s: the warnings %q, want %q", w.kind, w.name, c.Warnings, w.want)
+			}
+		}
+		if again := s.compare(f); again.Applicable() != 0 {
+			t.Errorf("what was applied differs from the file: %+v", again.Changes)
+		}
+	})
+}
+
+// TestTransferRefuses - what can't be applied is told by name, with what
+// needs it; the rest is applied.
+func TestTransferRefuses(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		s := newTestSite(t, db)
+		s.apply(&File{
+			Fields: []Field{
+				{Name: "club_price", Type: entity.FieldTypeText},
+				{Name: "club_tools", Type: entity.FieldTypeList, Settings: map[string]any{"multiple": true,
+					"options": []any{map[string]any{"value": "oven", "label": "Oven"}, map[string]any{"value": "pan", "label": "Pan"}}}},
+			},
+			ContentTypes: []ContentType{{Name: "lunch", Label: "Lunch", Publishing: entity.NodePublished, Comments: entity.CommentModeOpen,
+				Fields: []TypeField{{Field: "club_price", Label: "Price"}, {Field: "club_tools", Label: "Tools"}}}},
+		})
+		// A lunch with two tools.
+		lunch, err := s.contentTypes.ContentTypeByMachineName(ctx, "lunch")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fields, err := s.contentTypes.FieldsByContentTypeID(ctx, lunch.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now()
+		node, err := s.client.Node.Create().SetType("lunch").SetTitle("Soup").SetSlug("lunch/soup").SetStatus(1).SetCreatedBy(s.opts.User).
+			SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		values := map[int]any{}
+		for _, f := range fields {
+			if f.MachineName == "club_tools" {
+				values[f.ID] = []string{"oven", "pan"}
+			}
+		}
+		if err := s.contentTypes.SetFieldValues(ctx, node.ID, fields, values, nil); err != nil {
+			t.Fatal(err)
+		}
+
+		f := fixture(t)
+		// Neither the file nor the site has these.
+		f.Vocabularies = f.Vocabularies[1:]
+		find[TypeField](t, f, KindTypeField, "dish.club_story").Settings["text_formats"] = []any{"no_such"}
+		find[Field](t, f, KindField, "club_cook").Settings["user_roles"] = []any{"chef"}
+		find[ContentType](t, f, KindContentType, "dish").Path = ""
+		delete(find[Field](t, f, KindField, "club_tools").Settings, "multiple")
+		delete(find[TypeField](t, f, KindTypeField, "dish.club_tools").Settings, "widget")
+		find[Field](t, f, KindField, "club_text").Settings["max_len"] = "long"
+		find[ImageStyle](t, f, KindImageStyle, "dish_wide").Mode = "stretch"
+		f.Vocabularies = append(f.Vocabularies, Vocabulary{Name: "loop", Label: "Loop", Terms: []Term{{Slug: "x", Name: "X", Parent: "y"}, {Slug: "y", Name: "Y", Parent: "x"}}})
+
+		p, err := s.Apply(ctx, f, s.opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range []struct {
+			kind       Kind
+			name, want string
+		}{
+			{KindField, "club_price", "of another type: text, not number"},
+			{KindTypeField, "dish.club_price", "the field can't be applied"},
+			{KindField, "club_cuisine", `no vocabulary "cuisines"`},
+			{KindTypeField, "dish.club_cuisine", "the field can't be applied"},
+			{KindTypeField, "dish.club_story", `no text format "no_such"`},
+			{KindField, "club_story", "no content type takes it"},
+			{KindField, "club_cook", `no role "chef"`},
+			{KindField, "club_tools", "1 content items have several"},
+			{KindField, "club_text", "max_len: a whole number"},
+			{KindContentType, "dish", `no text field "club_text"`},
+			{KindImageStyle, "dish_wide", `mode "stretch"`},
+			{KindTerm, termName("loop", "x"), "below itself"},
+		} {
+			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(strings.Join(c.Problems, "\n"), w.want) {
+				t.Errorf("%s %s: the problems %q, want %q", w.kind, w.name, c.Problems, w.want)
+			}
+		}
+		got := s.export()
+		keys := map[entryKey]bool{}
+		for _, e := range got.entries() {
+			keys[e.entryKey] = true
+		}
+		for _, gone := range []entryKey{{KindContentType, "dish"}, {KindField, "club_mail"}, {KindImageStyle, "dish_wide"}} {
+			if keys[gone] {
+				t.Errorf("%v is applied", gone)
+			}
+		}
+		for _, there := range []entryKey{{KindTextFormat, "recipe_html"}, {KindImageStyle, "dish_card"}, {KindVocabulary, "seasons"}, {KindVocabulary, "loop"}} {
+			if !keys[there] {
+				t.Errorf("%v isn't applied", there)
+			}
+		}
+		if f := find[Field](t, got, KindField, "club_price"); f.Type != entity.FieldTypeText {
+			t.Errorf("the price became %s", f.Type)
+		}
+	})
+}
+
+// TestTransferAllOrNothing - an error on the way leaves the site as it was.
+func TestTransferAllOrNothing(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		s := newTestSite(t, db)
+		before := s.export()
+		f := fixture(t)
+		// Longer than the column: only the database refuses it.
+		find[ContentType](t, f, KindContentType, "dish").Description = strings.Repeat("long ", 100)
+		if _, err := s.Apply(context.Background(), f, s.opts); err == nil || !strings.Contains(err.Error(), "content type dish") {
+			t.Fatalf("%v, want the content type named", err)
+		}
+		if got := s.export(); !reflect.DeepEqual(got, before) {
+			t.Error("a part of the file was applied")
+		}
+	})
+}

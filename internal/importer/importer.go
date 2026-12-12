@@ -143,27 +143,36 @@ func New(ctx context.Context, cfg Config) (*Import, error) {
 		vocabularies: map[int]vocabularyInfo{}, types: map[string]typeInfo{},
 	}
 	imp.paths = service.NewNodePathService(nil, database.NewNodeRepository(cfg.Client))
-	q := cfg.Client.User.Query()
+	var err error
+	if imp.user, err = Account(ctx, cfg.Client, cfg.User, cfg.UserID); err != nil {
+		return nil, err
+	}
+	return imp, nil
+}
+
+// Account - the account a command does its work as: the one named name, or
+// with id; neither given - the first administrator.
+func Account(ctx context.Context, client *generated.Client, name string, id int) (int, error) {
+	q := client.User.Query()
 	switch {
-	case cfg.User != "":
-		q = q.Where(user.Username(cfg.User))
-	case cfg.UserID != 0:
-		q = q.Where(user.ID(cfg.UserID))
+	case name != "":
+		q = q.Where(user.Username(name))
+	case id != 0:
+		q = q.Where(user.ID(id))
 	default:
 		q = q.Where(user.HasRoleWith(role.Name(entity.RoleAdmin))).Order(generated.Asc(user.FieldID))
 	}
 	u, err := q.First(ctx)
 	if generated.IsNotFound(err) {
-		if cfg.User != "" {
-			return nil, fmt.Errorf("no user %q", cfg.User)
+		if name != "" {
+			return 0, fmt.Errorf("no user %q", name)
 		}
-		return nil, errors.New("no administrator: install the site first")
+		return 0, errors.New("no administrator: install the site first")
 	}
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	imp.user = u.ID
-	return imp, nil
+	return u.ID, nil
 }
 
 // Source - the source's name.

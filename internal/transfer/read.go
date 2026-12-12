@@ -1,0 +1,375 @@
+package transfer
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+
+	"github.com/kosatka-cms/kosatka/internal/buildinfo"
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+)
+
+// Site - the site whose settings are read and written, through the services
+// its admin uses.
+type Site struct {
+	uow          entity.UnitOfWork
+	contentTypes service.ContentTypeService
+	textFormats  service.TextFormatService
+	imageStyles  service.ImageStyleService
+	dateFormats  *service.DateFormatService
+	taxonomy     service.TaxonomyService
+	roles        entity.RoleRepository
+}
+
+// New - the site on its database: db and the ent client over it. Its
+// services are its own: a running site learns of what they write by a
+// restart.
+func New(db *sql.DB, client *generated.Client, logger *slog.Logger) *Site {
+	uow := database.NewUnitOfWork(client)
+	return &Site{
+		uow:          uow,
+		contentTypes: service.NewContentTypeService(database.NewContentTypeRepository(client), database.NewNodeRepository(client), uow, logger),
+		textFormats:  service.NewTextFormatService(database.NewTextFormatRepository(client), logger),
+		imageStyles:  service.NewImageStyleService(database.NewImageStyleRepository(client), logger),
+		dateFormats:  service.NewDateFormatService(database.NewDateFormatRepository(db), logger),
+		taxonomy:     service.NewTaxonomyService(database.NewTaxonomyRepository(client), logger),
+		roles:        database.NewRoleRepository(client.Role),
+	}
+}
+
+// ReadOptions - what Read writes to the file: Sections (none - every one);
+// Terms - the vocabularies whose terms go too (AllTerms - every one's).
+type ReadOptions struct {
+	Sections []string
+	Terms    []string
+	AllTerms bool
+}
+
+// Read - the site's settings as a file.
+func (s *Site) Read(ctx context.Context, opts ReadOptions) (*File, error) {
+	if err := checkSections(opts.Sections); err != nil {
+		return nil, err
+	}
+	h, err := s.snapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range opts.Terms {
+		if _, ok := h.vocabularies[name]; !ok {
+			return nil, fmt.Errorf("no vocabulary %q (the site has: %s)", name, strings.Join(sortedKeys(h.vocabularies), ", "))
+		}
+	}
+	f := h.file
+	f.keepSections(opts.Sections)
+	for i := range f.Vocabularies {
+		if !opts.AllTerms && !slices.Contains(opts.Terms, f.Vocabularies[i].Name) {
+			f.Vocabularies[i].Terms = nil
+		}
+	}
+	return f, nil
+}
+
+// checkSections reports names that are no sections'.
+func checkSections(names []string) error {
+	for _, n := range names {
+		if !slices.Contains(Sections(), n) {
+			return fmt.Errorf("no section %q (there are: %s)", n, strings.Join(Sections(), ", "))
+		}
+	}
+	return nil
+}
+
+// keepSections leaves only the sections named in the file; none named - all
+// it has.
+func (f *File) keepSections(names []string) {
+	if len(names) == 0 {
+		return
+	}
+	var kept []string
+	for _, s := range Sections() {
+		if slices.Contains(names, s) && f.has(s) {
+			kept = append(kept, s)
+		}
+	}
+	drop := func(s string) bool { return !slices.Contains(kept, s) }
+	if drop(SectionDateFormats) {
+		f.DateFormats = nil
+	}
+	if drop(SectionImageStyles) {
+		f.ImageStyles = nil
+	}
+	if drop(SectionTextFormats) {
+		f.TextFormats = nil
+	}
+	if drop(SectionVocabularies) {
+		f.Vocabularies = nil
+	}
+	if drop(SectionContentTypes) {
+		// What is left out is of the fields only.
+		f.ContentTypes, f.Fields, f.LeftOut = nil, nil, nil
+	}
+	f.Sections = kept
+}
+
+// snapshot - the site's settings as they are: as a file, and the records by
+// the file's names.
+type snapshot struct {
+	file *File
+
+	dateFormats  map[string]entity.DateFormat
+	imageStyles  map[string]entity.ImageStyleDef
+	textFormats  map[string]entity.TextFormatDef
+	vocabularies map[string]entity.TaxonomyVocabulary
+	// terms, typeFields - by termName, typeFieldName.
+	terms      map[string]entity.TaxonomyTerm
+	types      map[string]entity.ContentTypeDef
+	storages   map[string]entity.FieldStorageDef
+	typeFields map[string]entity.FieldInstanceDef
+	roles      map[string]int
+}
+
+// snapshot reads the site.
+func (s *Site) snapshot(ctx context.Context) (*snapshot, error) {
+	h := &snapshot{
+		file:         &File{Format: Format, Version: Version, Engine: buildinfo.Get().Version, Sections: Sections()},
+		dateFormats:  map[string]entity.DateFormat{},
+		imageStyles:  map[string]entity.ImageStyleDef{},
+		textFormats:  map[string]entity.TextFormatDef{},
+		vocabularies: map[string]entity.TaxonomyVocabulary{},
+		terms:        map[string]entity.TaxonomyTerm{},
+		types:        map[string]entity.ContentTypeDef{},
+		storages:     map[string]entity.FieldStorageDef{},
+		typeFields:   map[string]entity.FieldInstanceDef{},
+		roles:        map[string]int{},
+	}
+	for _, m := range entity.Modules {
+		if service.ModuleEnabled(m.Name) {
+			h.file.Modules = append(h.file.Modules, m.Name)
+		}
+	}
+	slices.Sort(h.file.Modules)
+	for _, read := range []func(context.Context, *snapshot) error{
+		s.readDateFormats, s.readImageStyles, s.readTextFormats, s.readVocabularies, s.readRoles, s.readContentTypes,
+	} {
+		if err := read(ctx, h); err != nil {
+			return nil, err
+		}
+	}
+	return h, nil
+}
+
+func (s *Site) readDateFormats(ctx context.Context, h *snapshot) error {
+	list, err := s.dateFormats.DateFormats(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range list {
+		h.dateFormats[d.MachineName] = d
+		h.file.DateFormats = append(h.file.DateFormats, DateFormat{Name: d.MachineName, Label: d.Label, Pattern: d.Pattern})
+	}
+	slices.SortFunc(h.file.DateFormats, func(a, b DateFormat) int { return strings.Compare(a.Name, b.Name) })
+	return nil
+}
+
+func (s *Site) readImageStyles(ctx context.Context, h *snapshot) error {
+	list, err := s.imageStyles.ImageStyles(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range list {
+		h.imageStyles[d.Name] = d
+		h.file.ImageStyles = append(h.file.ImageStyles, ImageStyle{
+			Name: d.Name, Label: d.Label, Description: d.Description, Width: d.Width, Height: d.Height,
+			Mode: d.Mode, Anchor: d.Anchor, Quality: d.Quality, Format: d.Format, HiDPI: d.HiDPI,
+		})
+	}
+	slices.SortFunc(h.file.ImageStyles, func(a, b ImageStyle) int { return strings.Compare(a.Name, b.Name) })
+	return nil
+}
+
+func (s *Site) readTextFormats(ctx context.Context, h *snapshot) error {
+	list, err := s.textFormats.TextFormats(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range list {
+		h.textFormats[d.MachineName] = d
+		h.file.TextFormats = append(h.file.TextFormats, TextFormat{
+			Name: d.MachineName, Label: d.Label, Enabled: d.Status == 1, Weight: d.Weight,
+			AllowedTags: d.AllowedTags, AllowClass: d.AllowClassAttribute, RichEditor: d.HasRichEditor,
+			Plugins: d.TinyMCEPlugins, Toolbar: d.TinyMCEToolbar,
+			AllowedExtensions: d.AllowedExtensionsList(), MaxFileSize: d.MaxFileSizeBytes, Filters: d.FilterNames(),
+		})
+	}
+	slices.SortFunc(h.file.TextFormats, func(a, b TextFormat) int { return strings.Compare(a.Name, b.Name) })
+	return nil
+}
+
+func (s *Site) readVocabularies(ctx context.Context, h *snapshot) error {
+	list, err := s.taxonomy.Vocabularies(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range list {
+		h.vocabularies[d.Slug] = d
+		v := Vocabulary{Name: d.Slug, Label: d.Name, Description: d.Desc, Path: d.TermPathPrefix, TermPages: d.PublicTermPages, Weight: d.Weight}
+		terms, err := s.taxonomy.TermsByVocabularyID(ctx, d.ID)
+		if err != nil {
+			return err
+		}
+		slugs := make(map[int]string, len(terms))
+		for _, t := range terms {
+			h.terms[termName(d.Slug, t.Slug)] = t
+			slugs[t.ID] = t.Slug
+		}
+		for _, t := range terms {
+			v.Terms = append(v.Terms, Term{Slug: t.Slug, Name: t.Name, Description: t.Desc, PageTitle: t.PageTitle, Parent: slugs[t.ParentID], Weight: t.Weight})
+		}
+		slices.SortStableFunc(v.Terms, func(a, b Term) int {
+			if a.Weight != b.Weight {
+				return a.Weight - b.Weight
+			}
+			return strings.Compare(a.Slug, b.Slug)
+		})
+		if sorted, ok := parentsFirst(v.Terms); ok {
+			v.Terms = sorted
+		}
+		h.file.Vocabularies = append(h.file.Vocabularies, v)
+	}
+	slices.SortFunc(h.file.Vocabularies, func(a, b Vocabulary) int { return strings.Compare(a.Name, b.Name) })
+	return nil
+}
+
+// parentsFirst - terms with every parent among them before its children,
+// otherwise in their order; false - they make a loop.
+func parentsFirst(terms []Term) ([]Term, bool) {
+	index := make(map[string]int, len(terms))
+	for i, t := range terms {
+		index[t.Slug] = i
+	}
+	out := make([]Term, 0, len(terms))
+	// 1 - on the way up from a child, 2 - placed.
+	state := make([]int, len(terms))
+	var place func(i int) bool
+	place = func(i int) bool {
+		switch state[i] {
+		case 1:
+			return false
+		case 2:
+			return true
+		}
+		state[i] = 1
+		if p, ok := index[terms[i].Parent]; ok && terms[i].Parent != "" && !place(p) {
+			return false
+		}
+		state[i] = 2
+		out = append(out, terms[i])
+		return true
+	}
+	for i := range terms {
+		if !place(i) {
+			return nil, false
+		}
+	}
+	return out, true
+}
+
+func (s *Site) readRoles(ctx context.Context, h *snapshot) error {
+	list, err := s.roles.List(ctx)
+	if err != nil {
+		return err
+	}
+	for _, r := range *list {
+		h.roles[r.Name] = r.ID
+	}
+	return nil
+}
+
+func (s *Site) readContentTypes(ctx context.Context, h *snapshot) error {
+	types, err := s.contentTypes.ContentTypes(ctx)
+	if err != nil {
+		return err
+	}
+	sets, err := s.contentTypes.FieldSets(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range append(slices.Clone(types), sets...) {
+		h.types[d.MachineName] = d
+		t := ContentType{
+			Name: d.MachineName, Label: d.Label, Description: d.Description, FieldSet: d.Embedded, Enabled: d.Status == 1,
+			Path: d.PathPattern, Publishing: d.DefaultPublishing, Promote: d.DefaultPromote, Sticky: d.DefaultSticky,
+			Comments: d.DefaultCommentMode, HideEmptyComments: d.HideEmptyComments, RedirectField: d.RedirectField,
+			ShowSubmitted: d.ShowSubmitted, ShowViewCount: d.ShowViewCount, Revisions: d.Revisions, RevisionsKeep: d.RevisionsKeep,
+			Preview: !d.NoPreview, ViewRoles: slices.Sorted(slices.Values(d.ViewRoles)),
+		}
+		fields, err := s.contentTypes.FieldsByContentTypeID(ctx, d.ID)
+		if err != nil {
+			return err
+		}
+		names := make(map[int]string, len(fields))
+		for _, f := range fields {
+			names[f.ID] = f.MachineName
+		}
+		for _, f := range fields {
+			h.readField(d.MachineName, f)
+			t.Fields = append(t.Fields, h.typeField(d.MachineName, f, names))
+		}
+		slices.SortStableFunc(t.Fields, func(a, b TypeField) int {
+			if a.SortOrder != b.SortOrder {
+				return a.SortOrder - b.SortOrder
+			}
+			return strings.Compare(a.Field, b.Field)
+		})
+		h.file.ContentTypes = append(h.file.ContentTypes, t)
+	}
+	slices.SortFunc(h.file.ContentTypes, func(a, b ContentType) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(h.file.Fields, func(a, b Field) int { return strings.Compare(a.Name, b.Name) })
+	return nil
+}
+
+// readField adds the field f of a content type to the snapshot, and what
+// its types share - once.
+func (h *snapshot) readField(typ string, f entity.FieldInstanceDef) {
+	h.typeFields[typeFieldName(typ, f.MachineName)] = f
+	if _, seen := h.storages[f.MachineName]; seen {
+		return
+	}
+	h.storages[f.MachineName] = entity.FieldStorageDef{ID: f.FieldStorageID, MachineName: f.MachineName, FieldType: f.FieldType, Config: f.Config}
+	settings, left := h.settingsOf(storageSettings, f.FieldType, f.Config)
+	h.leaveOut(f.MachineName, left...)
+	h.file.Fields = append(h.file.Fields, Field{Name: f.MachineName, Type: f.FieldType, Settings: settings})
+}
+
+// typeField - the field f of the content type typ as the file has it;
+// names - the type's fields by ID.
+func (h *snapshot) typeField(typ string, f entity.FieldInstanceDef, names map[int]string) TypeField {
+	settings, left := h.settingsOf(instanceSettings, f.FieldType, f.WidgetConfig)
+	h.leaveOut(typeFieldName(typ, f.MachineName), left...)
+	if f.DefaultImageID != nil {
+		h.leaveOut(typeFieldName(typ, f.MachineName), "default file")
+	}
+	return TypeField{
+		Field: f.MachineName, Label: f.Label, Required: f.Required, HiddenInForm: f.HiddenInForm,
+		SortOrder: f.SortOrder, FormGroup: names[f.FormGroupIDValue()],
+		ShowOnDetail: f.ShowOnDetail, ShowLabel: f.ShowLabel, RendersInBody: f.RendersInBody,
+		DisplayOrder: f.DisplayOrder, PageGroup: names[f.ParentGroupIDValue()],
+		DetailImageStyle: f.DetailImageStyle, ListImageStyle: f.ListImageStyle,
+		Formatter: f.DetailFormatter, Layout: f.DetailLayout, DateFormat: f.DateFormat,
+		GroupInForm: f.UsableInForm, GroupOnPage: f.UsableInDetail, Settings: settings,
+	}
+}
+
+// leaveOut notes the settings of the thing named name the file doesn't
+// have.
+func (h *snapshot) leaveOut(name string, settings ...string) {
+	for _, s := range settings {
+		h.file.LeftOut = append(h.file.LeftOut, LeftOut{Name: name, Setting: s})
+	}
+}
