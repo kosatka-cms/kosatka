@@ -172,7 +172,7 @@ func TestUserSettings(t *testing.T) {
 		ctx := context.Background()
 		f := newFixture(t, db)
 		repo := NewRepo(db.DB)
-		saved := UserSettings{Mail: MailDaily, Replies: false, AutoOwn: true, AutoCommented: false}
+		saved := UserSettings{Mail: MailDaily, Replies: false, OwnComments: true, AutoCommented: false}
 		if err := repo.SaveUserSettings(ctx, f.bob, saved); err != nil {
 			t.Fatal(err)
 		}

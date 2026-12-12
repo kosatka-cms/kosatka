@@ -39,23 +39,26 @@ func NewNotifier(repo *Repo, nodes notifierNodes, comments notifierComments, ter
 }
 
 // CommentPosted tells of comment c: the author of the comment it replies
-// to (unless they turned the replies off), then the content's followers;
-// nobody twice, nor its own author, who then follows the content (unless
-// they turned that off or unsubscribed from it). Only of public content:
-// the others can't see it.
+// to (unless they turned the replies off), then the content's author
+// (FollowsOwn) and its followers; nobody twice, nor its own author, who
+// then follows the content (unless they turned that off or unsubscribed
+// from it; a guest, without an account, follows nothing). Only of public
+// content: the others can't see it.
 func (n *Notifier) CommentPosted(ctx context.Context, c modulekit.Comment) error {
 	node, err := n.nodes.ByID(ctx, c.Nid)
 	if err != nil {
 		return fmt.Errorf("loading node %d: %w", c.Nid, err)
 	}
 	author := c.CreatedBy
-	settings, err := n.repo.UserSettings(ctx, []int{author})
-	if err != nil {
-		return err
-	}
-	if settings[author].AutoCommented {
-		if err := n.repo.AutoSubscribe(ctx, author, Target{NodeID: node.ID}); err != nil {
+	if author > 0 {
+		settings, err := n.repo.UserSettings(ctx, []int{author})
+		if err != nil {
 			return err
+		}
+		if settings[author].AutoCommented {
+			if err := n.repo.AutoSubscribe(ctx, author, Target{NodeID: node.ID}); err != nil {
+				return err
+			}
 		}
 	}
 	if !node.IsPublic() {
@@ -82,6 +85,15 @@ func (n *Notifier) CommentPosted(ctx context.Context, c modulekit.Comment) error
 			}
 		}
 	}
+	if owner := node.CreatedBy.ID; owner > 0 && !told[owner] {
+		own, err := n.repo.FollowsOwn(ctx, owner, node.ID)
+		if err != nil {
+			return err
+		}
+		if own {
+			add(owner, KindComment)
+		}
+	}
 	followers, err := n.repo.Followers(ctx, Target{NodeID: node.ID})
 	if err != nil {
 		return err
@@ -94,23 +106,11 @@ func (n *Notifier) CommentPosted(ctx context.Context, c modulekit.Comment) error
 	return n.store(ctx, out)
 }
 
-// NodePublished tells of content node becoming public: its author
-// follows its comments (unless they turned that off), and the followers
-// of its terms are told of it, each once (published again, it tells
-// nobody twice), its author not.
+// NodePublished tells the followers of node's terms that it became
+// public, each once (published again, it tells nobody twice), its author
+// not.
 func (n *Notifier) NodePublished(ctx context.Context, node modulekit.Node) error {
 	author := node.CreatedBy.ID
-	if author > 0 {
-		settings, err := n.repo.UserSettings(ctx, []int{author})
-		if err != nil {
-			return err
-		}
-		if settings[author].AutoOwn {
-			if err := n.repo.AutoSubscribe(ctx, author, Target{NodeID: node.ID}); err != nil {
-				return err
-			}
-		}
-	}
 	termIDs, err := n.terms.FieldTermIDsForNode(ctx, node.ID)
 	if err != nil {
 		return fmt.Errorf("the terms of node %d: %w", node.ID, err)

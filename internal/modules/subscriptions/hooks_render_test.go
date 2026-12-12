@@ -143,7 +143,7 @@ func TestSettingsSectionsRender(t *testing.T) {
 	wantAll(t, "the profile form", out, `name="subscriptions_user_settings" value="1"`,
 		`name="subscriptions_mail" value="daily" checked`, `name="subscriptions_replies" value="1" checked`)
 	if strings.Contains(out, `name="subscriptions_auto_own" value="1" checked`) {
-		t.Error("an automatic subscription turned off is checked")
+		t.Error("the comments on their content turned off are checked")
 	}
 
 	useModule(t, false)

@@ -13,8 +13,9 @@ import (
 
 // SubscriptionUserSettings - a user's settings of the module (their
 // profile form): mail - "now", "daily" or "never"; replies - told of
-// replies to their comments; auto_own / auto_commented - subscribed to
-// their content, to content they comment on. No row - the defaults.
+// replies to their comments; auto_own - told of the comments on their
+// content (with no subscription to it); auto_commented - subscribed to
+// content they comment on. No row - the defaults.
 type SubscriptionUserSettings struct{ ent.Schema }
 
 // Annotations of the SubscriptionUserSettings.

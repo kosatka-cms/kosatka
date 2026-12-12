@@ -76,13 +76,13 @@ type Notification struct {
 type UserSettings struct {
 	Mail          string
 	Replies       bool
-	AutoOwn       bool
+	OwnComments   bool // the comments on their content (FollowsOwn)
 	AutoCommented bool
 }
 
 // DefaultUserSettings - the settings of a user who never saved theirs.
 func DefaultUserSettings() UserSettings {
-	return UserSettings{Mail: MailNow, Replies: true, AutoOwn: true, AutoCommented: true}
+	return UserSettings{Mail: MailNow, Replies: true, OwnComments: true, AutoCommented: true}
 }
 
 // Repo - the module's tables.
@@ -120,7 +120,7 @@ func (r *Repo) Subscribed(ctx context.Context, userID int, t Target) (bool, erro
 }
 
 // set makes userID follow t (on) or not; auto - only when they never
-// subscribed nor unsubscribed (the automatic subscriptions).
+// subscribed nor unsubscribed (the automatic subscription).
 func (r *Repo) set(ctx context.Context, userID int, t Target, on, auto bool) error {
 	row, err := r.find(ctx, userID, t)
 	if err != nil {
@@ -167,6 +167,18 @@ func (r *Repo) Unsubscribe(ctx context.Context, userID int, t Target) error {
 // or unsubscribed from it.
 func (r *Repo) AutoSubscribe(ctx context.Context, userID int, t Target) error {
 	return r.set(ctx, userID, t, true, true)
+}
+
+// FollowsOwn - userID is told of the comments on nodeID, content of
+// theirs, with no subscription to it: their settings say so and they
+// didn't unsubscribe from it.
+func (r *Repo) FollowsOwn(ctx context.Context, userID, nodeID int) (bool, error) {
+	s, err := r.UserSettings(ctx, []int{userID})
+	if err != nil || !s[userID].OwnComments {
+		return false, err
+	}
+	row, err := r.find(ctx, userID, Target{NodeID: nodeID})
+	return err == nil && (row == nil || !row.Muted), err
 }
 
 // Followers - the users following t, with their subscriptions (by user).
@@ -448,7 +460,7 @@ func (r *Repo) UserSettings(ctx context.Context, userIDs []int) (map[int]UserSet
 		return nil, fmt.Errorf("the notification settings of users %v: %w", userIDs, err)
 	}
 	for _, row := range rows {
-		out[row.UserID] = UserSettings{Mail: row.Mail, Replies: row.Replies, AutoOwn: row.AutoOwn, AutoCommented: row.AutoCommented}
+		out[row.UserID] = UserSettings{Mail: row.Mail, Replies: row.Replies, OwnComments: row.AutoOwn, AutoCommented: row.AutoCommented}
 	}
 	return out, nil
 }
@@ -458,10 +470,10 @@ func (r *Repo) UserSettings(ctx context.Context, userIDs []int) (map[int]UserSet
 func (r *Repo) SaveUserSettings(ctx context.Context, userID int, s UserSettings) error {
 	c := r.client(ctx)
 	n, err := c.SubscriptionUserSettings.Update().Where(subscriptionusersettings.UserID(userID)).
-		SetMail(s.Mail).SetReplies(s.Replies).SetAutoOwn(s.AutoOwn).SetAutoCommented(s.AutoCommented).Save(ctx)
+		SetMail(s.Mail).SetReplies(s.Replies).SetAutoOwn(s.OwnComments).SetAutoCommented(s.AutoCommented).Save(ctx)
 	if err == nil && n == 0 {
 		err = c.SubscriptionUserSettings.Create().SetUserID(userID).
-			SetMail(s.Mail).SetReplies(s.Replies).SetAutoOwn(s.AutoOwn).SetAutoCommented(s.AutoCommented).Exec(ctx)
+			SetMail(s.Mail).SetReplies(s.Replies).SetAutoOwn(s.OwnComments).SetAutoCommented(s.AutoCommented).Exec(ctx)
 	}
 	if err != nil {
 		return fmt.Errorf("saving the notification settings of user %d: %w", userID, err)

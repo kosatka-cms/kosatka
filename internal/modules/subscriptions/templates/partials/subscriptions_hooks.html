@@ -113,7 +113,7 @@
         {{else}}
         <p class="subscriptions-empty">{{t "You follow nothing yet: subscribe to the comments of content or follow a tag."}}</p>
         {{end}}
-        <p class="subscriptions-note">{{t "Replies to your comments come always - they can be turned off in the settings."}}</p>
+        <p class="subscriptions-note">{{t "You are told of replies to your comments and of comments on your content without a subscription - turn them off in the settings."}}</p>
     </section>
 </div>
 {{end}}
@@ -145,8 +145,8 @@
         <label class="form-check-label" for="subscriptions_replies">{{t "Replies to my comments"}}</label>
     </div>
     <div class="form-check">
-        <input type="checkbox" class="form-check-input" id="subscriptions_auto_own" name="subscriptions_auto_own" value="1" {{if .AutoOwn}}checked{{end}}>
-        <label class="form-check-label" for="subscriptions_auto_own">{{t "Subscribe me to the comments of content I create"}}</label>
+        <input type="checkbox" class="form-check-input" id="subscriptions_auto_own" name="subscriptions_auto_own" value="1" {{if .OwnComments}}checked{{end}}>
+        <label class="form-check-label" for="subscriptions_auto_own">{{t "Comments on my content"}}</label>
     </div>
     <div class="form-check">
         <input type="checkbox" class="form-check-input" id="subscriptions_auto_commented" name="subscriptions_auto_commented" value="1" {{if .AutoCommented}}checked{{end}}>

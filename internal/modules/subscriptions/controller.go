@@ -69,13 +69,19 @@ func (c *Controller) followState(ctx context.Context, t Target, action, back str
 
 // NodePage - the module's part of a content page (AddNodePage): its
 // comments' subscription button, on public content only (the others'
-// comments tell nobody).
+// comments tell nobody). Its author, told of them anyway (FollowsOwn),
+// has it as following.
 func (c *Controller) NodePage(ctx context.Context, node modulekit.Node) modulekit.NodePageParts {
 	if !node.IsPublic() {
 		return modulekit.NodePageParts{}
 	}
-	return modulekit.NodePageParts{Data: c.followState(ctx, Target{NodeID: node.ID},
-		fmt.Sprintf("/subscriptions/follow/node/%d", node.ID), node.URL()+"#comments")}
+	st := c.followState(ctx, Target{NodeID: node.ID}, fmt.Sprintf("/subscriptions/follow/node/%d", node.ID), node.URL()+"#comments")
+	if userID, ok := modulekit.ContextUserID(ctx); ok && !st.Following && userID == node.CreatedBy.ID {
+		own, err := c.repo.FollowsOwn(ctx, userID, node.ID)
+		modulekit.LogFallback(c.Logger(), err, "the author's subscription state (shown as not following)", "user_id", userID)
+		st.Following = own
+	}
+	return modulekit.NodePageParts{Data: st}
 }
 
 // TermPage - the module's part of a term's page (AddTermPage): its follow
