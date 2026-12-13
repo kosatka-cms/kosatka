@@ -57,17 +57,11 @@ func Run(ctx context.Context, imp importkit.Import, opts Options) (*Report, erro
 	defer func() { _ = t.Close() }()
 
 	im := &importer{imp: imp, opts: opts, ct: ct, keys: map[string]int{}, lines: map[string]int{}}
-	// The names of the columns are the site's people's: in its language, or
-	// in English.
-	var others [][]importkit.Target
-	for _, lang := range []string{i18n.Default(), i18n.SourceLanguage} {
-		list, err := imp.Targets(i18n.WithLang(ctx, lang), ct)
-		if err != nil {
-			return nil, err
-		}
-		others = append(others, list)
+	m, err := siteMatcher(ctx, imp, ct, targets)
+	if err != nil {
+		return nil, err
 	}
-	if im.columns, err = matchColumns(t.Columns, opts.Map, newMatcher(targets, others...)); err != nil {
+	if im.columns, err = matchColumns(t.Columns, opts.Map, m); err != nil {
 		return nil, err
 	}
 	if im.key, err = keyColumn(t.Columns, opts.Key); err != nil {
@@ -83,6 +77,11 @@ func Run(ctx context.Context, imp importkit.Import, opts Options) (*Report, erro
 	if err := imp.Origin(ctx, origin); err != nil {
 		return nil, err
 	}
+	rows, err := table.Count(opts.File, table.Options{Encoding: t.Encoding, Delimiter: t.Delimiter})
+	if err != nil {
+		return nil, fmt.Errorf("the table: %w", err)
+	}
+	imp.Rows(rows)
 	im.rep = &Report{
 		DryRun: imp.DryRun(), File: opts.File, Encoding: t.Encoding, Delimiter: table.DelimiterName(t.Delimiter),
 		columns: im.columns, key: im.key,
@@ -128,7 +127,11 @@ func (im *importer) rows(ctx context.Context, t *table.Table) error {
 		if err != nil {
 			return fmt.Errorf("row %d: %w", row.Number, err)
 		}
+		if res.Title == "" {
+			res.Title = im.title(row)
+		}
 		im.rep.add(row.Number, res)
+		im.imp.Row(importkit.RowResult{Number: row.Number, ItemResult: res})
 		if res.State == importkit.ItemRefused && im.failed != nil {
 			if err := im.failed.write(row.Cells, problemsText(res.Problems)); err != nil {
 				return err
@@ -138,6 +141,16 @@ func (im *importer) rows(ctx context.Context, t *table.Table) error {
 			im.imp.Progress(i18n.T(ctx, "rows: @count", "@count", im.rep.Rows))
 		}
 	}
+}
+
+// title - what the row has for the title.
+func (im *importer) title(row table.Row) string {
+	for i, c := range im.columns {
+		if c.target != nil && c.target.Name == importkit.TargetTitle {
+			return strings.TrimSpace(row.Cells[i])
+		}
+	}
+	return ""
 }
 
 // refused - a row skipped for text.

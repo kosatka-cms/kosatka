@@ -65,16 +65,22 @@ func (s *itemSave) download(ctx context.Context) error {
 			if files[i].id != notHere {
 				continue
 			}
-			id, reason, err := s.imp.fetchFile(ctx, f, s.t.def.MachineName, files[i].address)
-			if err != nil {
-				return err
+			key := fileKey(f, files[i].address)
+			id, reason := 0, s.imp.found.lost[key]
+			if reason == "" {
+				var err error
+				if id, reason, err = s.imp.fetchFile(ctx, f, s.t.def.MachineName, files[i].address); err != nil {
+					return err
+				}
 			}
 			if reason != "" {
+				s.imp.found.lost[key] = reason
 				files[i].id = 0
 				s.res.Warnings = append(s.res.Warnings, s.told(ctx, f.MachineName, files[i].address+": "+reason))
 				continue
 			}
 			files[i].id = id
+			s.res.Files++
 		}
 		files = slices.DeleteFunc(files, func(file itemFile) bool { return file.id == 0 })
 		s.files[f.ID] = files

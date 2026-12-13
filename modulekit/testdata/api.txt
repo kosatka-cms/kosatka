@@ -1451,6 +1451,9 @@ package modulekit/demokit
 		field Params map[string]string
 	func modulekit/demokit.Vocabulary(ctx context.Context, env modulekit/demokit.Env, name string, slug string, prefix string) (int, error)
 package modulekit/importkit
+	type Choice struct
+		field Value string
+		field Label string
 	type Comment struct
 		field Node int
 		field Parent int
@@ -1502,6 +1505,8 @@ package modulekit/importkit
 		method Progress(line string)
 		method Record(ctx context.Context, kind string, id string, target int) error
 		method Redirect(ctx context.Context, to string, olds ...string) error
+		method Row(row modulekit/importkit.RowResult)
+		method Rows(total int)
 		method SaveItem(ctx context.Context, it modulekit/importkit.Item) (modulekit/importkit.ItemResult, error)
 		method SetTermParent(ctx context.Context, id int, parent int) error
 		method Source() string
@@ -1549,6 +1554,8 @@ package modulekit/importkit
 		field Problems []modulekit/importkit.ItemProblem
 		field Warnings []modulekit/importkit.ItemProblem
 		field NewTerms []string
+		field About []string
+		field Files int
 	const modulekit/importkit.ItemSame modulekit/importkit.ItemState
 	type ItemState string
 	func modulekit/importkit.Key(s string) string
@@ -1596,8 +1603,15 @@ package modulekit/importkit
 		field Label string
 		field Help string
 		field Kind modulekit/importkit.OptionKind
+		field Choices []modulekit/importkit.Choice
+		field None string
+		field NoneNote string
+		field Place modulekit/importkit.OptionPlace
+	const modulekit/importkit.OptionChoice modulekit/importkit.OptionKind
+	const modulekit/importkit.OptionColumn modulekit/importkit.OptionKind
 	const modulekit/importkit.OptionContentType modulekit/importkit.OptionKind
 	type OptionKind string
+	type OptionPlace string
 	const modulekit/importkit.OptionSwitch modulekit/importkit.OptionKind
 	const modulekit/importkit.OptionText modulekit/importkit.OptionKind
 	const modulekit/importkit.OptionVocabulary modulekit/importkit.OptionKind
@@ -1606,6 +1620,7 @@ package modulekit/importkit
 		field Description string
 		field File *modulekit/importkit.FileInput
 		field Options []modulekit/importkit.Option
+		field Table *modulekit/importkit.TablePage
 	func modulekit/importkit.PagePath(name string) string
 	const modulekit/importkit.PagesPath untyped string
 	const modulekit/importkit.PartAlt untyped string
@@ -1617,7 +1632,13 @@ package modulekit/importkit
 		field Email string
 		field Name string
 		field Login string
+	const modulekit/importkit.PlaceFile modulekit/importkit.OptionPlace
+	const modulekit/importkit.PlaceReading modulekit/importkit.OptionPlace
+	const modulekit/importkit.PlaceSettings modulekit/importkit.OptionPlace
 	func modulekit/importkit.Register(s modulekit/importkit.Source)
+	type RowResult struct
+		field Number int
+		field ItemResult modulekit/importkit.ItemResult
 	type Runner func(ctx context.Context, imp modulekit/importkit.Import, args []string) error
 	func modulekit/importkit.SafePath(rel string) (string, bool)
 	type Source struct
@@ -1632,6 +1653,25 @@ package modulekit/importkit
 		field ID int
 		field URL string
 		field Alt string
+	type TableColumn struct
+		field Name string
+		field Samples []string
+		field Target string
+	type TableColumns struct
+		field Read string
+		field Rows int
+		field Columns []modulekit/importkit.TableColumn
+		field Targets []modulekit/importkit.Target
+		field Locked map[string]string
+	type TableInput struct
+		field Path string
+		field Options map[string]string
+		field Columns map[string]string
+	type TablePage struct
+		field Read func(ctx context.Context, imp modulekit/importkit.Import, in modulekit/importkit.TableInput) (*modulekit/importkit.TableColumns, error)
+		field Map string
+		field Failed string
+		field Sample func(ctx context.Context, imp modulekit/importkit.Import, options map[string]string) (name string, data []byte, err error)
 	type Target struct
 		field Name string
 		field Label string

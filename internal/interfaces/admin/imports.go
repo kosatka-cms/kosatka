@@ -21,16 +21,20 @@ import (
 // form, without it), a dry run, then the import - both in the background
 // (importrun.Runs); the page shows the progress and the report.
 
-// importChoice - a value an option of an import may have.
+// importChoice - a value an option of an import may have; Own - its label
+// is the site's or the file's own word, not an interface string.
 type importChoice struct {
 	Value, Label string
+	Own          bool
 }
 
 // importOption - an option of an import as the form shows it: Choices -
-// what is chosen from (none - typed or switched).
+// what is chosen from (none - typed or switched); Locked - why it can't be
+// chosen ("" - it can).
 type importOption struct {
 	importrun.OptionValue
 	Choices []importChoice
+	Locked  string
 }
 
 // importSource - the source the request's page is of; none (or its module
@@ -63,11 +67,6 @@ func (c *Controller) renderImportPage(w http.ResponseWriter, r *http.Request, sr
 		c.RenderLoadFailure(w, r, err, "error reading an import's state", "source", src.Name)
 		return
 	}
-	options, err := c.importOptions(ctx, src, st)
-	if err != nil {
-		c.RenderLoadFailure(w, r, err, "error listing an import's options", "source", src.Name)
-		return
-	}
 	data := c.getAdminData(r)
 	title := i18n.T(ctx, src.Page.Title)
 	data["title"] = title
@@ -76,9 +75,16 @@ func (c *Controller) renderImportPage(w http.ResponseWriter, r *http.Request, sr
 	data["url"] = importkit.PagePath(src.Name)
 	data["state"] = st
 	data["running"] = st.Stage == importrun.StageRunning
-	data["options"] = options
 	if problem != nil {
 		data["problem"] = i18n.ErrorText(ctx, problem)
+	}
+	if src.Page.Table != nil {
+		c.renderImportTable(w, r, src, st, status, data)
+		return
+	}
+	if data["options"], err = c.importOptions(ctx, src, st); err != nil {
+		c.RenderLoadFailure(w, r, err, "error listing an import's options", "source", src.Name)
+		return
 	}
 	if status != http.StatusOK {
 		w.WriteHeader(status)
@@ -99,7 +105,7 @@ func (c *Controller) importOptions(ctx context.Context, src importkit.Source, st
 				return nil, err
 			}
 			for _, t := range types {
-				o.Choices = append(o.Choices, importChoice{Value: t.MachineName, Label: t.Label})
+				o.Choices = append(o.Choices, importChoice{Value: t.MachineName, Label: t.Label, Own: true})
 			}
 			o.addMissing(ctx, v.Value, i18n.N("@name (the site has no such type)"))
 		case importkit.OptionVocabulary:
@@ -108,10 +114,14 @@ func (c *Controller) importOptions(ctx context.Context, src importkit.Source, st
 				return nil, err
 			}
 			for _, t := range vocabularies {
-				o.Choices = append(o.Choices, importChoice{Value: t.Slug, Label: t.Name})
+				o.Choices = append(o.Choices, importChoice{Value: t.Slug, Label: t.Name, Own: true})
 			}
 			for _, slug := range []string{v.Default, v.Value} {
 				o.addMissing(ctx, slug, i18n.N("@name (the import adds it)"))
+			}
+		case importkit.OptionChoice:
+			for _, choice := range v.Choices {
+				o.Choices = append(o.Choices, importChoice{Value: choice.Value, Label: choice.Label})
 			}
 		}
 		out = append(out, o)
@@ -123,7 +133,7 @@ func (c *Controller) importOptions(ctx context.Context, src importkit.Source, st
 // i18n source label.
 func (o *importOption) addMissing(ctx context.Context, value, label string) {
 	if value != "" && !slices.ContainsFunc(o.Choices, func(c importChoice) bool { return c.Value == value }) {
-		o.Choices = append(o.Choices, importChoice{Value: value, Label: i18n.T(ctx, label, "@name", value)})
+		o.Choices = append(o.Choices, importChoice{Value: value, Label: i18n.T(ctx, label, "@name", value), Own: true})
 	}
 }
 
@@ -203,21 +213,32 @@ func (c *Controller) ImportCheck(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if src.Page.File != nil {
-		switch file, header, err := r.FormFile("file"); {
-		case err == nil:
-			err = c.imports.Upload(src, header.Filename, header.Size, file)
-			_ = file.Close()
-			if err != nil {
-				c.refuseImport(w, r, src, err)
-				return
-			}
-		case !errors.Is(err, http.ErrMissingFile) && !errors.Is(err, http.ErrNotMultipart):
-			c.refuseImport(w, r, src, importrun.ErrUpload)
-			return
-		}
+	if err := c.importFormFile(r, src); err != nil {
+		c.refuseImport(w, r, src, err)
+		return
 	}
-	c.startImport(w, r, src, importrun.StartConfig{DryRun: true, Options: importrun.FormOptions(src, r.FormValue)})
+	cfg := importrun.StartConfig{DryRun: true, Options: importrun.FormOptions(src, r.FormValue)}
+	if src.Page.Table != nil {
+		cfg.Options, cfg.Columns = importTableForm(src, r)
+	}
+	c.startImport(w, r, src, cfg)
+}
+
+// importFormFile takes the file the form carries, if any: no script
+// uploaded it.
+func (c *Controller) importFormFile(r *http.Request, src importkit.Source) error {
+	if src.Page.File == nil {
+		return nil
+	}
+	file, header, err := r.FormFile("file")
+	switch {
+	case errors.Is(err, http.ErrMissingFile), errors.Is(err, http.ErrNotMultipart):
+		return nil
+	case err != nil:
+		return importrun.ErrUpload
+	}
+	defer func() { _ = file.Close() }()
+	return c.imports.Upload(src, header.Filename, header.Size, file)
 }
 
 // ImportRun handles POST /admin/config/import/{source}/run: the import
@@ -294,5 +315,9 @@ func (c *Controller) ImportStatus(w http.ResponseWriter, r *http.Request) {
 		httputil.JSONError(w, i18n.ErrorText(r.Context(), err), http.StatusInternalServerError)
 		return
 	}
-	httputil.JSON(w, map[string]any{"running": st.Stage == importrun.StageRunning, "progress": st.Progress}, http.StatusOK)
+	answer := map[string]any{"running": st.Stage == importrun.StageRunning, "progress": st.Progress}
+	if st.Rows != nil {
+		answer["done"], answer["total"] = st.Rows.Done, st.Rows.Total
+	}
+	httputil.JSON(w, answer, http.StatusOK)
 }

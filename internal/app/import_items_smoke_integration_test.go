@@ -111,7 +111,8 @@ func testItemSite(t *testing.T) (base string, hits *[]string) {
 // text; a dry run tells the same and changes nothing; the same values
 // again - not written; only the given fields change, the rest (blocks too)
 // stay; the history keeps it; what's wrong refuses the item, all of it
-// told; a deleted item isn't brought back.
+// told; a deleted item isn't brought back; a file that can't be downloaded is
+// tried once a run.
 func TestSaveItem(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, db testdb.DB) {
 		s := serveSite(t, db)
@@ -229,6 +230,11 @@ func TestSaveItem(t *testing.T) {
 				if res.State != importkit.ItemNew || res.ID != 0 || len(res.Problems) > 0 || !slices.Equal(res.NewTerms, []string{"Tartu"}) {
 					t.Errorf("a new item: %+v", res)
 				}
+				// Three pictures and a document to download; what tells the
+				// item at a glance, not its texts.
+				if about := strings.Join(res.About, " | "); res.Files != 4 || about != "W-1 | 1200.50 EUR | 2027-01-17 19:00 | 2027-01-18 | Adults" {
+					t.Errorf("a new item's files to download: %d, about it: %s", res.Files, about)
+				}
 				// A later row names it, and the new term once more.
 				res = save(t, ctx, imp, importkit.Item{Type: ct, Values: one(map[string]string{"title": "Spring fair", "field_date": "1.4.2027", "field_related": "winter fair", "field_city": "Tartu"}), ItemOptions: options})
 				if res.State != importkit.ItemNew || len(res.Problems) > 0 || len(res.NewTerms) > 0 {
@@ -246,6 +252,9 @@ func TestSaveItem(t *testing.T) {
 				res := save(t, ctx, imp, importkit.Item{Type: ct, Kind: "row", Key: "w", Values: winter, ItemOptions: options})
 				if res.State != importkit.ItemNew || res.ID == 0 || res.Path != "events/winter-fair" || res.Title != "Winter fair" || !slices.Equal(res.NewTerms, []string{"Tartu"}) {
 					t.Fatalf("%+v", res)
+				}
+				if res.Files != 3 {
+					t.Errorf("the files downloaded: %d, want 3", res.Files)
 				}
 				if got := told(res.Warnings); !strings.Contains(got, "field_photo (Photo): "+site+"/lost.png: not downloaded (HTTP 404)") || len(res.Warnings) != 1 {
 					t.Errorf("the warnings: %s", got)
@@ -428,6 +437,23 @@ func TestSaveItem(t *testing.T) {
 					t.Errorf("a deleted item: %s", res.State)
 				}
 			})
+		})
+
+		t.Run("a lost file", func(t *testing.T) {
+			before := len(*hits)
+			for range 2 {
+				run(t, false, func(ctx context.Context, imp *importer.Import, ct *importkit.ContentType) {
+					for _, title := range []string{"One", "Two", "Three"} {
+						res := save(t, ctx, imp, importkit.Item{Type: ct, Values: one(map[string]string{"title": title, "field_date": "2028-01-17", "field_photo": site + "/gone.png"}), ItemOptions: options})
+						if got := told(res.Warnings); !strings.Contains(got, "/gone.png: not downloaded (HTTP 404)") {
+							t.Errorf("%s: the warnings: %q", title, got)
+						}
+					}
+				})
+			}
+			if n := len(*hits) - before; n != 2 {
+				t.Errorf("asked for %d times, want once a run", n)
+			}
 		})
 		s.checkLog()
 	})

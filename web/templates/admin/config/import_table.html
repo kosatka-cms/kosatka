@@ -1,0 +1,265 @@
+{{/* admin/config/import/{source} - the page of an import whose file is a
+     table (Controller.renderImportTable), by steps (.steps, .step): the
+     file - .fileOptions; the columns - .table (importTable), .reading,
+     .settings; the check - .rows ([]importRows), what came of the rows;
+     the import, then what came of it (.ended). .page - the source's
+     (importkit.Page), .url - its address, .state - the import
+     (importrun.State), .itemType - the content type the rows become. A run
+     under way shows its progress (admin_import.js). */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t .page.Description}}</span>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{/* import_file - the table, how many rows it has. */}}
+{{define "import_file"}}
+<div><strong>{{.state.FileName}}</strong> <span class="admin-setting-help">{{with .itemTypeLabel}}{{.}}{{end}}{{with .table}}{{if .Columns}} · {{plural .Rows "@count row" "@count rows"}}, {{plural (len .Columns) "@count column" "@count columns"}}{{end}}{{else}}{{with .state.Rows}} · {{plural .Done "@count row" "@count rows"}}{{end}}{{end}}</span></div>
+{{end}}
+
+{{/* import_report - the rows by kind, in folds: .open - which are open at
+     once; .ended - the words are of what was done. */}}
+{{define "import_report"}}
+{{$page := .}}
+{{range .rows}}
+<details class="admin-settings-group admin-settings-fold admin-transfer-section" id="import-{{.Kind}}" data-import-kind="{{.Kind}}"{{if or (not $page.ended) (eq .Kind "refused")}} open{{end}}>
+    <summary class="admin-settings-fold-head">
+        <h2 class="admin-settings-fold-title">
+            {{- if eq .Kind "refused"}}{{t "Rows with mistakes"}}
+            {{- else if eq .Kind "warned"}}{{t "Not everything came"}}
+            {{- else if eq .Kind "changed"}}{{if $page.ended}}{{tc "Import report" "Changed"}}{{else}}{{tc "Import report" "Will change"}}{{end}}
+            {{- else if eq .Kind "new"}}{{if $page.ended}}{{tc "Import report" "Added"}}{{else}}{{t "Will be added"}}{{end}}
+            {{- else}}{{t "Deleted on the site"}}{{end -}}
+        </h2>
+        <span class="admin-transfer-pills"><span class="admin-pill {{if eq .Kind "refused"}}admin-pill--danger{{else if eq .Kind "new"}}admin-pill--ok{{else if eq .Kind "changed"}}admin-pill--scheduled{{else}}admin-pill--warn{{end}}">{{.Count}}</span></span>
+    </summary>
+    {{if eq .Kind "refused"}}
+    <p class="admin-transfer-hint">{{if $page.ended}}{{t "The other rows are imported."}}{{else}}{{t "The other rows will be imported."}}{{end}} {{t "Correct these and upload the table again, or only them: what came already isn't added twice."}} <a href="{{$page.url}}/failed">{{t "Download these rows"}}</a></p>
+    {{else if eq .Kind "warned"}}
+    <p class="admin-transfer-hint">{{t "The rows are imported, but for what is named here."}}</p>
+    {{else if eq .Kind "gone"}}
+    <p class="admin-transfer-hint">{{t "The items of these rows came before and were deleted on the site since. They aren't added again unless you say so in the settings of the import."}}</p>
+    {{end}}
+    {{template "import_rows" (dict "list" . "url" $page.url)}}
+</details>
+{{end}}
+{{end}}
+
+{{/* import_also - what goes with the rows: terms, files, redirects. */}}
+{{define "import_also"}}
+{{$r := .state.Rows}}
+{{if or $r.TermCount $r.Files $r.Same $r.Redirects $r.NoRedirect}}
+<section class="admin-settings-card admin-import-run" data-import-kind="also" aria-labelledby="import-also">
+    <h2 class="admin-import-title" id="import-also">{{t "Along with them"}}</h2>
+    <ul class="admin-transfer-list">
+        {{if $r.TermCount}}<li>{{t "New terms: @terms" "@terms" .terms}}{{if gt $r.TermCount 1}} ({{$r.TermCount}}){{end}}</li>{{end}}
+        {{if $r.Files}}<li>{{if .ended}}{{t "Files downloaded: @count" "@count" $r.Files}}{{else}}{{t "Files to be downloaded: @count" "@count" $r.Files}}{{end}}</li>{{end}}
+        {{if $r.Same}}<li>{{t "The same as in the table, left as they are: @count" "@count" $r.Same}}</li>{{end}}
+        {{if $r.Redirects}}<li>{{t "Redirects from the old addresses: @count" "@count" $r.Redirects}}</li>{{end}}
+        {{with .noRedirect}}<li>{{t "Old addresses the site answers itself, no redirect: @addresses" "@addresses" .}}</li>{{end}}
+    </ul>
+</section>
+{{end}}
+{{end}}
+
+{{define "import_bar"}}
+{{$r := .state.Rows}}
+<form method="post" action="{{.url}}/run" class="admin-transfer-bar" data-confirm="{{t "Import into the site? There is no undo."}}">
+    <div class="admin-transfer-bar-text">
+        <strong>{{if $r.Writes}}{{t "To be added: @new, changed: @changed" "@new" $r.New "@changed" $r.Changed}}{{else}}{{t "Nothing to import"}}{{end}}</strong>
+        <span class="admin-setting-help">
+            {{- if not $r.Writes}}{{if $r.Same}}{{t "The site has everything the table has."}}{{else}}{{t "No row can be imported: see why below."}}{{end}}
+            {{- else}}{{if $r.Drafts}}{{if eq $r.Drafts $r.New}}{{t "The new ones won't be published."}}{{else}}{{t "Not published of the new ones: @count." "@count" $r.Drafts}}{{end}} {{end}}{{t "Nothing is deleted, but there is no undo: back the site up first."}}{{end -}}
+        </span>
+    </div>
+    <div class="admin-transfer-bar-buttons">
+        <a href="{{.url}}?step=columns" class="btn btn-outline-secondary">{{t "Back"}}</a>
+        <button type="submit" class="btn btn-primary"{{if not $r.Writes}} disabled{{end}}>{{t "Import"}}</button>
+    </div>
+</form>
+{{end}}
+
+{{define "content"}}
+{{$st := .state}}
+<ol class="admin-steps" aria-label="{{t "Steps of the import"}}">
+    {{range .steps}}<li{{with .State}} class="is-{{.}}"{{end}}{{if eq .State "now"}} aria-current="step"{{end}}>{{if .URL}}<a href="{{.URL}}">{{else}}<span>{{end}}<span class="admin-steps-number" aria-hidden="true">{{if eq .State "done"}}✓{{else}}{{.Number}}{{end}}</span>{{.Label}}{{if .URL}}</a>{{else}}</span>{{end}}</li>{{end}}
+</ol>
+
+<div class="admin-settings">
+{{with .problem}}<div class="alert alert-danger mb-0" role="alert">{{.}}</div>{{end}}
+
+{{if .running}}
+<section class="admin-settings-card admin-import-run" data-import-run="{{.url}}" aria-labelledby="import-run">
+    <h2 class="admin-import-title" id="import-run"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{if $st.DryRun}}{{t "Checking…"}}{{else}}{{t "Importing…"}}{{end}}</h2>
+    <p class="admin-setting-help">{{$st.FileName}}</p>
+    <div class="admin-meter" aria-hidden="true"><span style="width: 0" data-import-share></span></div>
+    <p class="admin-import-progress" role="status" data-import-progress>{{with $st.Rows}}{{if .Total}}{{t "@done of @total" "@done" .Done "@total" .Total}}{{end}}{{end}}</p>
+    <p class="admin-setting-help">{{t "It runs on the server: this page may be closed and opened again."}}</p>
+    <noscript><p class="admin-setting-help">{{t "Reload the page to see how it goes."}}</p></noscript>
+    <form method="post" action="{{.url}}/stop"{{if not $st.DryRun}} data-confirm="{{t "Stop the import? What it has brought stays."}}"{{end}}>
+        <button type="submit" class="btn btn-outline-danger btn-sm">{{if $st.DryRun}}{{t "Stop the check"}}{{else}}{{t "Stop the import"}}{{end}}</button>
+    </form>
+</section>
+
+{{else if eq .step "file"}}
+<form method="post" action="{{.url}}/columns" enctype="multipart/form-data" id="import-form" data-import-upload="{{.url}}/file">
+    <input type="hidden" name="step" value="file">
+    <div class="admin-settings-card">
+        {{range .fileOptions}}{{template "import_setting" .}}{{end}}
+        {{with .page.File}}
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="import-file" class="admin-setting-label">{{t .Label}}</label>
+                {{with .Help}}<span class="admin-setting-help">{{t .}}</span>{{end}}
+            </div>
+            <div class="admin-setting-control">
+                <input type="file" id="import-file" name="file" class="form-control"{{if .Extensions}} accept="{{range $i, $e := .Extensions}}{{if $i}},{{end}}{{$e}}{{end}}"{{end}}{{if not $st.HasFile}} required{{end}}>
+                {{if $st.HasFile}}<span class="admin-setting-help">{{t "Uploaded: @name (@size). Choose another file to replace it." "@name" $st.FileName "@size" (humanFileSize $st.FileSize)}}</span>{{end}}
+                <div class="admin-import-upload" data-import-meter hidden>
+                    <div class="admin-meter"><span style="width: 0"></span></div>
+                    <span class="admin-setting-help" role="status"></span>
+                </div>
+                {{with $.sample}}<p class="admin-import-sample">{{t "No table yet?"}} <a href="{{.}}" data-import-sample>{{t "Download a sample"}}</a> {{t "with the columns of the chosen type and fill it in."}}</p>{{end}}
+            </div>
+        </div>
+        {{end}}
+    </div>
+    <div class="admin-transfer-actions">
+        <span class="admin-setting-help">{{t "Nothing changes on the site until you confirm the import."}}</span>
+        {{if .last}}<button type="submit" class="btn btn-outline-secondary" form="import-reset">{{if $st.HasFile}}{{t "Delete the file"}}{{else}}{{t "Forget the last import"}}{{end}}</button>{{end}}
+        <button type="submit" class="btn btn-primary">{{t "Next"}}</button>
+    </div>
+</form>
+{{if .last}}<form method="post" action="{{.url}}/reset" id="import-reset" data-confirm="{{t "Delete the uploaded file and the report? What was imported stays."}}"></form>{{end}}
+
+{{else if eq .step "columns"}}
+{{if eq $st.Stage "failed"}}<div class="alert alert-danger mb-0" role="alert">{{if $st.Error}}{{$st.Error}}{{else}}{{t "The check ended with an error:"}} <code>{{$st.Detail}}</code>{{end}}</div>{{end}}
+{{if eq $st.Stage "stopped"}}<div class="alert alert-warning mb-0" role="status">{{t "The check was stopped"}}</div>{{end}}
+<form method="post" action="{{.url}}/check" class="admin-settings" id="import-form">
+    <div class="admin-settings-card admin-transfer-summary">
+        {{template "import_file" .}}
+        {{if .reading}}
+        <details class="admin-import-reading"{{if not .table}} open{{end}}>
+            <summary>{{with .table}}{{.Read}}{{else}}{{t "How to read the file"}}{{end}}</summary>
+            <div class="admin-import-reading-form">
+                {{range .reading}}<div><label for="import-{{.Flag}}">{{t .Label}}</label>{{template "import_control" .}}</div>{{end}}
+                <button type="submit" class="btn btn-outline-secondary" formaction="{{.url}}/columns" formnovalidate>{{t "Read again"}}</button>
+            </div>
+            <p class="admin-setting-help">{{t "Change these if there are signs instead of letters below, or everything is in one column."}}</p>
+        </details>
+        {{end}}
+    </div>
+
+    {{with .table}}
+    <section class="admin-settings-group" aria-labelledby="import-columns">
+        <h2 class="admin-settings-title" id="import-columns">{{t "Where the columns go"}}</h2>
+        <p class="admin-transfer-hint admin-import-lead">{{t "The columns named as the fields have found their places. Choose the rest from the lists: it is kept for the next table of this type."}}</p>
+        <div class="admin-table-card">
+            <table class="table admin-table admin-import-columns">
+                <thead><tr><th scope="col">{{t "Column of the table"}}</th><th scope="col">{{t "Field on the site"}}</th></tr></thead>
+                <tbody>
+                    {{$t := .}}
+                    {{range .Columns}}
+                    {{$target := .Target}}
+                    <tr data-import-column="{{.Name}}"{{if not .Target}} class="is-off"{{end}}>
+                        <td>
+                            <span class="admin-table-title">{{.Name}} <span class="admin-pill admin-pill--scheduled" data-import-is-key hidden>{{t "Key"}}</span></span>
+                            <span class="admin-import-samples">{{range .Samples}}<span>{{.}}</span>{{else}}<span>{{t "(empty)"}}</span>{{end}}</span>
+                        </td>
+                        <td>
+                            <input type="hidden" name="column" value="{{.Name}}">
+                            <select name="target" class="form-select" aria-label="{{t "Where the column goes: @name" "@name" .Name}}" data-import-target>
+                                <option value="">{{t "Don't import"}}</option>
+                                <optgroup label="{{t "The item"}}">{{range $t.Item}}<option value="{{.Name}}" data-hint="{{.Hint}}"{{if .Required}} data-required{{end}}{{if eq .Name $target}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>
+                                {{if $t.Fields}}<optgroup label="{{t "The fields of the type \"@type\"" "@type" $.itemTypeLabel}}">{{range $t.Fields}}<option value="{{.Name}}" data-hint="{{.Hint}}"{{if .Field}} data-field{{end}}{{if .Required}} data-required{{end}}{{if eq .Name $target}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}
+                            </select>
+                            <span class="admin-setting-help" data-import-hint>{{.Hint}}</span>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        <p class="admin-transfer-note" data-import-missing{{if not .Missing}} hidden{{end}}><span>{{t "A new item isn't saved without:"}}</span> <strong>{{.Missing}}</strong></p>
+        <p class="admin-transfer-hint" data-import-empty{{if not .Empty}} hidden{{end}}><span>{{t "Will stay empty:"}}</span> <span>{{.Empty}}</span></p>
+    </section>
+
+    <section class="admin-settings-group" aria-labelledby="import-how">
+        <h2 class="admin-settings-title" id="import-how">{{t "How to import"}}</h2>
+        <div class="admin-settings-card">{{range $.settings}}{{template "import_setting" .}}{{end}}</div>
+    </section>
+    {{end}}
+
+    <div class="admin-transfer-actions">
+        {{if .table}}<span class="admin-setting-help">{{t "The check reads the table and shows what would change. It changes nothing on the site."}}</span>{{end}}
+        <a href="{{.url}}?step=file" class="btn btn-outline-secondary">{{t "Back"}}</a>
+        {{if .table}}<button type="submit" class="btn btn-primary">{{t "Check"}}</button>{{end}}
+    </div>
+</form>
+
+{{else if eq .step "check"}}
+<div class="admin-settings-card admin-transfer-summary">
+    {{template "import_file" .}}
+    {{if gt (len .rows) 1}}
+    <div class="admin-segmented" role="radiogroup" aria-label="{{t "Show"}}" data-import-filter hidden>
+        <input type="radio" name="show" id="import-show-all" value="" checked><label for="import-show-all">{{t "Everything"}}</label>
+        {{range .rows}}<input type="radio" name="show" id="import-show-{{.Kind}}" value="{{.Kind}}"><label for="import-show-{{.Kind}}">
+            {{- if eq .Kind "refused"}}{{t "With mistakes: @count" "@count" .Count}}
+            {{- else if eq .Kind "warned"}}{{t "With a warning: @count" "@count" .Count}}
+            {{- else if eq .Kind "changed"}}{{tc "Import report" "Will change: @count" "@count" .Count}}
+            {{- else if eq .Kind "new"}}{{t "Will be added: @count" "@count" .Count}}
+            {{- else}}{{t "Deleted: @count" "@count" .Count}}{{end -}}
+        </label>{{end}}
+    </div>
+    {{end}}
+</div>
+{{if $st.Rows}}
+{{template "import_bar" .}}
+{{template "import_report" .}}
+{{template "import_also" .}}
+{{else}}
+<div class="alert alert-warning mb-0" role="status">{{t "The table has no rows."}}</div>
+<div class="admin-transfer-actions"><a href="{{.url}}?step=file" class="btn btn-outline-secondary">{{t "Back"}}</a></div>
+{{end}}
+
+{{else}}
+{{$r := $st.Rows}}
+<section class="admin-settings-card admin-import-run" aria-labelledby="import-result">
+    <h2 class="admin-import-title" id="import-result">{{if eq $st.Stage "failed"}}{{t "The import failed"}}{{else if eq $st.Stage "stopped"}}{{t "The import was stopped"}}{{else}}{{t "Imported"}}{{end}}</h2>
+    <p class="admin-setting-help">{{$st.FileName}} · {{date (or $st.Ended $st.Started) "datetime"}}</p>
+    {{if eq $st.Stage "failed"}}<div class="alert alert-danger" role="alert">{{if $st.Error}}{{$st.Error}}{{else}}{{t "The import ended with an error:"}} <code>{{$st.Detail}}</code>{{end}}</div>{{end}}
+    {{with $r}}
+    <dl class="admin-import-counts">
+        <div><dt>{{tc "Import report" "Added"}}</dt><dd>{{.New}}</dd></div>
+        <div><dt>{{tc "Import report" "Changed"}}</dt><dd>{{.Changed}}</dd></div>
+        <div><dt>{{t "Left as they are"}}</dt><dd>{{.Same}}</dd></div>
+        {{if .Gone}}<div><dt>{{t "Deleted on the site"}}</dt><dd>{{.Gone}}</dd></div>{{end}}
+        <div{{if .Refused}} class="is-bad"{{end}}><dt>{{t "Skipped"}}</dt><dd>{{.Refused}}</dd></div>
+    </dl>
+    {{end}}
+    {{if and $st.Unfinished $st.HasFile}}
+    <p>{{t "What was brought stays. Going on brings the rest."}}</p>
+    <form method="post" action="{{.url}}/run"><button type="submit" class="btn btn-primary">{{t "Go on with the import"}}</button></form>
+    {{end}}
+</section>
+{{if $r}}
+{{if or $r.Drafts .listed.refused .listed.warned}}
+<section class="admin-settings-card admin-import-run" aria-labelledby="import-next">
+    <h2 class="admin-import-title" id="import-next">{{t "What is next"}}</h2>
+    <ol class="admin-transfer-steps">
+        {{if $r.Drafts}}<li><strong>{{t "The new items aren't published yet."}}</strong> {{t "Look through them and publish them together."}} <a href="/admin/content?type={{.itemType}}&amp;status=0" class="btn btn-sm btn-outline-primary">{{t "Open the items"}}</a></li>{{end}}
+        {{if .listed.refused}}<li>{{t "Correct the rows with mistakes and upload them again."}} <a href="{{.url}}/failed">{{t "Download these rows"}}</a></li>{{end}}
+        {{if .listed.warned}}<li>{{t "Not everything came: see what is missing and add it by hand."}} <a href="#import-warned" data-import-open="import-warned">{{tc "Import report" "Show"}}</a></li>{{end}}
+    </ol>
+</section>
+{{end}}
+{{template "import_report" .}}
+{{template "import_also" .}}
+{{end}}
+<div class="admin-transfer-actions"><a href="{{.url}}?step=file" class="btn btn-outline-secondary">{{t "Upload another table"}}</a></div>
+{{end}}
+</div>
+<script src="{{ staticJS "admin_import" }}" defer></script>
+{{end}}

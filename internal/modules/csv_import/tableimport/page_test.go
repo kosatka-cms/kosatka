@@ -1,0 +1,163 @@
+package tableimport
+
+import (
+	"context"
+	"flag"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/kosatka-cms/kosatka/internal/modules/csv_import/table"
+	"github.com/kosatka-cms/kosatka/modulekit/importkit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
+)
+
+// zzSite - a site with one type, of books (zzTargets): only what reading a
+// table's columns asks of an import.
+type zzSite struct {
+	importkit.Import
+	targets []importkit.Target
+}
+
+func (s zzSite) ContentType(_ context.Context, name string) (*importkit.ContentType, error) {
+	if name != "book" {
+		return nil, nil
+	}
+	return &importkit.ContentType{Name: name}, nil
+}
+
+func (s zzSite) Targets(context.Context, *importkit.ContentType) ([]importkit.Target, error) {
+	return s.targets, nil
+}
+
+// TestPageOptions - every option of the page is a flag of the command, a
+// choice's values are ones the flag takes, the default among them; so are
+// the flags of the table itself.
+func TestPageOptions(t *testing.T) {
+	src := Source("csv_import")
+	fs := flag.NewFlagSet("csv", flag.ContinueOnError)
+	src.New(fs)
+	for _, name := range []string{src.Page.Table.Map, src.Page.Table.Failed} {
+		if fs.Lookup(name) == nil {
+			t.Errorf("no flag -%s", name)
+		}
+	}
+	for _, o := range src.Page.Options {
+		f := fs.Lookup(o.Flag)
+		if f == nil {
+			t.Errorf("no flag -%s", o.Flag)
+			continue
+		}
+		if o.Kind != importkit.OptionChoice {
+			continue
+		}
+		if !slices.ContainsFunc(o.Choices, func(c importkit.Choice) bool { return c.Value == f.DefValue }) {
+			t.Errorf("-%s: its default %q isn't among the choices", o.Flag, f.DefValue)
+		}
+		for _, c := range o.Choices {
+			if err := fs.Set(o.Flag, c.Value); err != nil {
+				t.Errorf("-%s %q: %v", o.Flag, c.Value, err)
+			}
+			switch o.Flag {
+			case "delimiter":
+				if _, err := table.ParseDelimiter(c.Value); err != nil {
+					t.Errorf("the delimiter %q: %v", c.Value, err)
+				}
+			case "encoding":
+				name := filepath.Join(t.TempDir(), "a.csv")
+				if err := os.WriteFile(name, []byte("A,B\n1,2\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if tbl, err := table.Open(name, table.Options{Encoding: c.Value}); err == nil {
+					_ = tbl.Close()
+				} else if c.Value != "utf-16le" {
+					t.Errorf("the encoding %q: %v", c.Value, err)
+				}
+			}
+		}
+	}
+}
+
+// TestReadColumns - the table's columns for the page: a few different
+// values of each, where they go by their names or as chosen before; what
+// can't be read is told.
+func TestReadColumns(t *testing.T) {
+	en, _ := zzTargets()
+	name := filepath.Join(t.TempDir(), "books.csv")
+	if err := os.WriteFile(name, []byte("Title;Cost;Photo;Photo;;Note\nIvy;10;a.png;;x;\nMoss;10;;;;one  two\nFern;12;;;;\nRoses;15;;;;"+strings.Repeat("long ", 100)+"\nLast;16;;;;\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readColumns(context.Background(), zzSite{targets: en}, importkit.TableInput{Path: name, Options: map[string]string{"type": "book"}}); err == nil {
+		t.Error("two columns of one name are read")
+	}
+	if err := os.WriteFile(name, []byte("Title;Cost;Photo;Photo 2;;Note\nIvy;10;a.png;;x;\nMoss;10;;;;one  two\nFern;12;;;;\nRoses;15;;;;"+strings.Repeat("long ", 100)+"\nLast;16;;;;\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	read := func(columns map[string]string) *importkit.TableColumns {
+		t.Helper()
+		got, err := readColumns(context.Background(), zzSite{targets: en}, importkit.TableInput{Path: name, Options: map[string]string{"type": "book"}, Columns: columns})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	places := func(c *importkit.TableColumns) string {
+		var out []string
+		for _, col := range c.Columns {
+			out = append(out, col.Name+"="+col.Target)
+		}
+		return strings.Join(out, ",")
+	}
+	got := read(nil)
+	if got.Rows != 5 || places(got) != "Title=title,Cost=,Photo=field_photo,Photo 2=,Note=" {
+		t.Errorf("%d rows, %s", got.Rows, places(got))
+	}
+	if want := []string{"10", "12", "15"}; !slices.Equal(got.Columns[1].Samples, want) {
+		t.Errorf("the samples: %q, want %q", got.Columns[1].Samples, want)
+	}
+	if s := got.Columns[4].Samples; len(s) != 2 || s[0] != "one two" || len(s[1]) > sampleLength+3 {
+		t.Errorf("the samples of a text: %q", s)
+	}
+	if len(got.Columns[3].Samples) != 0 || !strings.Contains(got.Read, "utf-8") || !strings.Contains(got.Read, `";"`) {
+		t.Errorf("an empty column: %q; how it was read: %s", got.Columns[3].Samples, got.Read)
+	}
+	if want := map[string]string{"publish": "The items of this type are published by their editorial workflow.", "no-new-terms": ""}; !maps.Equal(got.Locked, want) {
+		t.Errorf("the options that change nothing: %v", got.Locked)
+	}
+	// As chosen for the last table: a column sent nowhere stays there, a
+	// field that is gone is nowhere, a value for one column only.
+	if got := places(read(map[string]string{"Title": "", "Cost": "field_price", "Photo 2": "field_photo", "Note": "field_gone", "Other": "path"})); got != "Title=,Cost=field_price,Photo=field_photo,Photo 2=field_photo,Note=" {
+		t.Errorf("as chosen: %s", got)
+	}
+	if got := places(read(map[string]string{"Cost": "title"})); got != "Title=,Cost=title,Photo=field_photo,Photo 2=,Note=" {
+		t.Errorf("a place taken: %s", got)
+	}
+
+	for _, options := range []map[string]string{{"type": "page"}, {"type": "book", "delimiter": "x1"}, {"type": "book", "encoding": "klingon"}} {
+		if _, err := readColumns(context.Background(), zzSite{targets: en}, importkit.TableInput{Path: name, Options: options}); !i18n.IsUserError(err) {
+			t.Errorf("%v: %v", options, err)
+		}
+	}
+}
+
+// TestSample - a table to fill in: the title and the fields by the names
+// that find them, for the spreadsheets of the language.
+func TestSample(t *testing.T) {
+	en, de := zzTargets()
+	en = append(en, importkit.Target{Name: "field_date", Label: "Date", Kind: importkit.KindDate}, importkit.Target{Name: "field_date:time", Label: "Date: time", Kind: importkit.KindTime})
+	for _, c := range []struct {
+		lang, want string
+		targets    []importkit.Target
+	}{
+		{"en", "\ufeffTitle,Author,field_name,Photo,Price,field_note,field_note_2,Date\n", en},
+		{"de", "\ufeffTitel;Author;Title;Photo;Price;field_note;field_note_2\n", de},
+	} {
+		name, data, err := sample(i18n.WithLang(context.Background(), c.lang), zzSite{targets: c.targets}, map[string]string{"type": "book"})
+		if err != nil || name != "book.csv" || string(data) != c.want {
+			t.Errorf("%s: %s, %q, %v, want %q", c.lang, name, data, err, c.want)
+		}
+	}
+}

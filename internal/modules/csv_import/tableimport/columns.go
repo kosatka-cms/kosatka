@@ -48,6 +48,20 @@ func newMatcher(targets []importkit.Target, others ...[]importkit.Target) *match
 	return m
 }
 
+// siteMatcher - a matcher of ct's targets as ctx's language names them, or
+// the site's, or English: the names of the columns are its people's.
+func siteMatcher(ctx context.Context, imp importkit.Import, ct *importkit.ContentType, targets []importkit.Target) (*matcher, error) {
+	var others [][]importkit.Target
+	for _, lang := range []string{i18n.Default(), i18n.SourceLanguage} {
+		list, err := imp.Targets(i18n.WithLang(ctx, lang), ct)
+		if err != nil {
+			return nil, err
+		}
+		others = append(others, list)
+	}
+	return newMatcher(targets, others...), nil
+}
+
 // find - the target name means: its own name as it is, then its label - the
 // title's before a field's, a field's before the item's other parts' (a
 // book's "Author" is its field, not who added it). nil - none, or several
@@ -152,6 +166,59 @@ func matchColumns(names, choices []string, m *matcher) ([]column, error) {
 		return nil, i18n.Errorf("No column goes anywhere: their names (@columns) aren't those of the type's fields.", "@columns", strings.Join(nonEmpty(names), ", "))
 	}
 	return columns, nil
+}
+
+// guess - the target a name probably means, when it isn't one's name: a
+// name with a unit or a note after it ("Price, EUR", "Price (EUR)"), one
+// of titles - the words people call a title by.
+func (m *matcher) guess(name string, titles []string) *importkit.Target {
+	if at := strings.IndexAny(name, ",("); at > 0 {
+		if t := m.find(name[:at]); t != nil {
+			return t
+		}
+	}
+	if slices.ContainsFunc(titles, func(title string) bool { return fold(title) == fold(name) }) {
+		return m.find(importkit.TargetTitle)
+	}
+	return nil
+}
+
+// titleWords - the words people call a title by, in ctx's language, the
+// site's and English.
+func titleWords(ctx context.Context) []string {
+	var out []string
+	for _, c := range []context.Context{ctx, i18n.WithLang(ctx, i18n.Default()), i18n.WithLang(ctx, i18n.SourceLanguage)} {
+		out = append(out, strings.Split(i18n.TC(c, "What a column of titles may be called, comma-separated", "name, heading, headline"), ",")...)
+	}
+	return out
+}
+
+// suggestColumns - where the columns named names go, by the targets' names:
+// as chosen before (chosen, by the columns' names), the rest by their
+// names, then as guessed (titles - matcher.guess). What can't be - a target
+// that isn't there any more, two columns for one value - is nowhere: the
+// page's user decides.
+func suggestColumns(names []string, chosen map[string]string, m *matcher, titles []string) []string {
+	out := make([]string, len(names))
+	taken := map[string]bool{}
+	take := func(i int, t *importkit.Target) {
+		if t != nil && (t.Multiple || !taken[t.Name]) {
+			out[i], taken[t.Name] = t.Name, true
+		}
+	}
+	for i, name := range names {
+		if at, ok := m.byName[chosen[name]]; ok {
+			take(i, &m.targets[at])
+		}
+	}
+	for _, find := range []func(string) *importkit.Target{m.find, func(name string) *importkit.Target { return m.guess(name, titles) }} {
+		for i, name := range names {
+			if _, ok := chosen[name]; !ok && name != "" && out[i] == "" {
+				take(i, find(name))
+			}
+		}
+	}
+	return out
 }
 
 // keyColumn - the index of the column the rows are known by; -1 - none.

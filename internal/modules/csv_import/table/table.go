@@ -154,6 +154,23 @@ func (t *Table) setColumns(names []string) error {
 	return nil
 }
 
+// Count - how many rows with anything in them the table in the file name
+// has, its columns' names aside.
+func Count(name string, o Options) (int, error) {
+	t, err := Open(name, o)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = t.Close() }()
+	for n := 0; ; n++ {
+		if _, err := t.Next(); errors.Is(err, io.EOF) {
+			return n, nil
+		} else if err != nil {
+			return 0, err
+		}
+	}
+}
+
 // Next - the next row with anything in it; io.EOF - no more.
 func (t *Table) Next() (Row, error) {
 	for {

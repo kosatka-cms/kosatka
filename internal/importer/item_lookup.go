@@ -42,12 +42,17 @@ type lookups struct {
 	// newTerms - the terms told as new already (ItemResult.NewTerms);
 	// paths - the addresses a dry run's items would have.
 	newTerms, paths map[string]bool
+	// files - the files a dry run would have downloaded (countFiles).
+	files map[string]bool
+	// lost - why the files that couldn't be downloaded in this run weren't,
+	// by fileKey: one address in a thousand rows is tried once.
+	lost map[string]string
 	// formats - the site's text formats (textFormats).
 	formats entity.TextFormatDefs
 }
 
 func newLookups() *lookups {
-	return &lookups{terms: map[int]*termIndex{}, items: map[string]map[string][]int{}, users: map[string]*entity.User{}, coming: map[string][]string{}, newTerms: map[string]bool{}, paths: map[string]bool{}}
+	return &lookups{terms: map[int]*termIndex{}, items: map[string]map[string][]int{}, users: map[string]*entity.User{}, coming: map[string][]string{}, newTerms: map[string]bool{}, paths: map[string]bool{}, files: map[string]bool{}, lost: map[string]string{}}
 }
 
 // termIndex - a vocabulary's terms: by name (folded) and by address.

@@ -118,7 +118,7 @@ func TestCSVImport(t *testing.T) {
 		args := []string{"-type", "event", "-key", "Код", "-map", "Код=field_code", "-encoding", "windows-1251", "-failed", failed}
 		nodes, records := count(`SELECT COUNT(*) FROM nodes`), count(`SELECT COUNT(*) FROM import_items`)
 		told := []string{"windows-1251", `separated by ";"`, "field_code (Code), the key", "Примечание  not imported", "rows: 5", "added: 1 (not published: 1)", "changed: 1", "skipped, with mistakes: 3",
-			`row 3 "Весенняя ярмарка": Price: "from 5" is not a number; Date: "17.13.2027" is not a date`, `row 5: the key, "Код", is empty`, `row 6: the key "k-1" is in row 2 already`,
+			`row 3 "Весенняя ярмарка": Price: "from 5" is not a number; Date: "17.13.2027" is not a date`, `row 5 "Без кода": the key, "Код", is empty`, `row 6 "Снова": the key "k-1" is in row 2 already`,
 			`row 4 "Концерт": Title: Old concert -> Концерт; City: - -> Riga`, "new terms: 1 (Рига)"}
 		must(t, append([]string{"-dry-run"}, append(args, table)...), append(told, "Dry run: nothing was changed.")...)
 		if count(`SELECT COUNT(*) FROM nodes`) != nodes || count(`SELECT COUNT(*) FROM import_items`) != records {

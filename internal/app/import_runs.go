@@ -31,7 +31,7 @@ func newImportRuns(s *wiring) *importrun.Runs {
 		Run: func(ctx context.Context, job importrun.Job) (bool, error) {
 			imp, err := importer.New(ctx, importer.Config{
 				Client: s.client, Source: job.Source.Name, DryRun: job.DryRun, UserID: job.UserID,
-				Out: job.Out, OnProgress: job.OnProgress, HTTP: httpc, Uploads: s.fileUploadService,
+				Out: job.Out, OnProgress: job.OnProgress, OnRows: job.OnRows, OnRow: job.OnRow, HTTP: httpc, Uploads: s.fileUploadService,
 				Logger: s.baseLogger.With("component", "import"),
 			})
 			if err != nil {
@@ -39,7 +39,11 @@ func newImportRuns(s *wiring) *importrun.Runs {
 			}
 			err = imp.Run(ctx, job.Run, job.Args)
 			imp.WriteRedirects(ctx, job.Out)
+			job.OnRedirects(imp.Redirects())
 			return imp.Wrote(), err
+		},
+		Open: func(ctx context.Context, src importkit.Source, userID int) (importkit.Import, error) {
+			return importer.New(ctx, importer.Config{Client: s.client, Source: src.Name, DryRun: true, UserID: userID})
 		},
 		Refresh: func(ctx context.Context) error {
 			// A content type's body may take a new text format, whose

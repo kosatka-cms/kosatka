@@ -1,0 +1,12 @@
+{{/* admin/config/import/{source}/rows - more rows of one kind of the last
+     report of a table's import (Controller.ImportRows): .list
+     (importRows), .state, .url - the import's page. Its script adds the
+     rows to the report; without it this is a page of its own. */}}
+{{template "layout.html" .}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+<p><a href="{{.url}}">{{t "Back to the report"}}</a> <span class="admin-setting-help">{{.state.FileName}}</span></p>
+{{template "import_rows" .}}
+{{end}}

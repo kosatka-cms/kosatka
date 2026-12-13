@@ -2,7 +2,7 @@
 title: Moving settings between sites
 description: Set content types, Views, menus, blocks, roles and SEO up on a test site and move them to the live one as a file - what goes into it, what is compared, what is never touched.
 sidebar:
-  order: 23
+  order: 24
 ---
 
 A change to how a site is built - a new content type, a View, a menu, a

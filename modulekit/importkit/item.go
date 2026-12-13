@@ -123,6 +123,18 @@ type ItemResult struct {
 	Problems, Warnings []ItemProblem
 	// NewTerms - the terms added for it, none told twice in a run.
 	NewTerms []string
+	// About - a few of the values it got, as they were read, to tell it
+	// by: "2027-01-17 19:30", "Concerts".
+	About []string
+	// Files - how many files were downloaded for it, or would be.
+	Files int
+}
+
+// RowResult - what came of a row of a source's table (Import.Row).
+type RowResult struct {
+	// Number - the row's, as a spreadsheet shows it.
+	Number int
+	ItemResult
 }
 
 // ItemChange - a changed part of an item, told in the context's language:

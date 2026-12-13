@@ -92,7 +92,8 @@ The module only describes the page; the core makes it:
   under the name it was uploaded with, only its extension is kept. A
   source without a file (`nil`) runs with no arguments.
 - `Options` - which of the source's flags the page asks for, and how:
-  `OptionText`, `OptionSwitch` (a bool flag), `OptionContentType`,
+  `OptionText`, `OptionSwitch` (a bool flag), `OptionChoice` (one of its
+  `Choices`), `OptionContentType`,
   `OptionVocabulary` (by its slug; the flag's default is offered though
   the site doesn't have it, for a source that creates it). The other
   flags keep their defaults. Leave out a flag that names a file or a
@@ -127,6 +128,47 @@ AdminMenu: []manifestkit.ModuleMenuItem{{
 	},
 }},
 ```
+
+### When the file is a table
+
+A source that makes an item of each row of a table asks for more: where
+each column goes, and what becomes of each row. With `Table` the core's
+page goes in four steps - the file, the columns, the check, the import -
+and shows the rows in lists instead of the written report:
+
+```go
+Page: &importkit.Page{
+	// Title, File…
+	Options: []importkit.Option{
+		{Flag: "type", Kind: importkit.OptionContentType, Place: importkit.PlaceFile, Label: i18n.N("Products become")},
+		{Flag: "encoding", Kind: importkit.OptionChoice, Place: importkit.PlaceReading, Label: i18n.N("Encoding"), Choices: encodings},
+		{Flag: "key", Kind: importkit.OptionColumn, Label: i18n.N("Know a row by the column"), None: i18n.N("Add every row")},
+	},
+	Table: &importkit.TablePage{Read: readColumns, Map: "map", Failed: "failed", Sample: sample},
+},
+```
+
+- `Place` says at which step an option is asked for: with the file
+  (`PlaceFile`), with how the file was read (`PlaceReading`), or among
+  the settings (the default). The settings and the places of the columns
+  are kept for the next table with the same `PlaceFile` options.
+- `OptionColumn` is a column of the table, chosen by its name.
+- `Read` is called to show the columns: it opens the file and returns
+  each column with a few values and the target it goes to - as chosen
+  before (`TableInput.Columns`) or by its name - and the targets to
+  choose from, those of `Import.Targets`. Its error is shown on the page
+  beside the reading options. `TableColumns.Locked` names the options
+  that would change nothing for this table, with why.
+- `Map` is the flag the choices are given with: it is set once for each
+  column as `Column=target`, or `Column=` for nowhere. `Failed`, if there
+  is one, is the flag naming a file to write the skipped rows to; the
+  page offers it for download.
+- `Sample` returns an empty table to fill in.
+
+The run tells the page about the rows: `Rows(total)` before the first
+one, then `Row(importkit.RowResult{…})` after each, with its number in
+the table and what `SaveItem` returned. The command ignores both, so
+write the report to `Out()` as well.
 
 ## What came, and a second run
 
