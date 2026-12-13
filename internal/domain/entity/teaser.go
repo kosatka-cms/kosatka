@@ -12,13 +12,23 @@ type TeaserItem struct {
 	// Labels - field instance labels by machine_name.
 	Labels map[string]string
 	// Terms - taxonomy field terms by machine_name.
-	Terms        map[string]TaxonomyTerms
+	Terms map[string]TaxonomyTerms
+	// Lists - the chosen options of list fields, Links - the links of link
+	// fields, Nodes - the public content reference fields name that the
+	// visitor may view; by machine_name, in the editor's order, a field
+	// with none absent.
+	Lists        map[string]ListItems
+	Links        map[string][]Link
+	Nodes        map[string]Nodes
 	CommentCount int
 	// ReadingTime - the minutes reading the item takes (ReadingMinutesOf
 	// its fields; 0 - nothing to read).
 	ReadingTime int
-	// Images - image field files by machine_name.
+	// Images - image field files by machine_name (of a field with several
+	// images - the first).
 	Images map[string]File
+	// Pictures - every image of an image field, in order, by machine_name.
+	Pictures map[string][]File
 	// DefaultImages - the default image (FieldInstanceDef.DefaultImageID)
 	// of each image field the node leaves empty, by machine_name.
 	DefaultImages map[string]File

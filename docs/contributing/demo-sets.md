@@ -61,7 +61,7 @@ node's key, a View. A set may use the starter's fields (`field_body`,
 | `content_types` | as in `starter.yaml`, plus `path` (its items' addresses: `<path>/<title>`) and `show_view_count`; `preview: false` - its form without *Preview*; a field may be `required`, have a `date_format` |
 | `nodes` | the content, see below |
 | `views` | Views of content: `name`, `label`, `display_type` (`page` with a `path`, `block`, `attachment` with `attach_types` and an `attach_title`, `term` with `term_vocabularies`, `user_tab` - a profile tab, with `tab_path` and `tab_access`: `all` or `owner`), `style` (`list`, `grid` with `grid_columns`, `table`, `carousel`), `theme_template` (a template of the site's theme rendering the list, `views/<name>.html`), `page_size`, `skip` (the first N items left out), `each_date` (a date storage of the set: an item is listed at each of its dates), `pager`, `header` (HTML above the list), `group_by` (a field) with `group_date_format`; `fields`, `filters`, `sorts` on a field storage (`storage`) or a built-in field (`builtin`: the names the Views editor uses, e.g. `title`, `created_at`, `view_count` for a field, `views` for a sort; an unknown one stops the load; a module's criterion by its key, `ratings.weighted`, with its settings in `params`) |
-| `blocks` | placed in a theme's `region` with a `title` (`show_title`) and a `weight` (0 - its place in the list, times ten): a View of the set (`view`), a plugin block (`plugin`: `search_form`, `last_comments`, `tag_cloud` with its `vocabulary`…; `config`) or a text block (`body`); on every page, the front page only (`visibility: homepage`) or the pages of content `types` |
+| `blocks` | placed in a theme's `region` with a `title` (`show_title`) and a `weight` (0 - its place in the list, times ten): a View of the set (`view`), a plugin block (`plugin`: `search_form`, `last_comments`, `tag_cloud` with its `vocabulary`…; `config`) or a text block (`body`); on every page, the front page only (`visibility: homepage`), the pages of content `types` or the pages of some addresses (`pages: [/program, /halls/*, <front>]`, as in the block's settings) - one of the three |
 | `menus` | `name`, `label`, `region`, `links` - to an address (`url`), a node (`node`: its key), a View page (`view`) or a term (`term`: `vocabulary/term`). Links to a menu the site has (the starter's `main`) go after its own |
 | `permissions` | what roles may beyond the starter's, by role name: `user: [create blog content, edit own blog content, use_text_format_basic_html]` |
 | `modules` | the modules' demo content, by module name - see below |
@@ -195,7 +195,8 @@ modules:
 
 A form's question with `prefill` is filled from that address parameter
 (`?topic=Design`); `block` places the *Form* block showing the form in a
-region (`visibility: homepage` - on the front page only); `menu` - the
+region (`visibility: homepage` - on the front page only, `pages` - on the
+pages of some addresses); `menu` - the
 title of its link in the footer menu (none - no link).
 
 Without `-modules`, `app install` installs the standard modules and the

@@ -191,7 +191,10 @@ A teaser is a content item's card in the engine's term pages
 | `.Body` | the body text (HTML) |
 | `.MainImage`, `.ImageStyle` | the type's first image field's file and its image style in lists (`{{img (styledPicture .MainImage .ImageStyle) .Node.Title}}`) |
 | `.Image "<field>"`, `.Text "<field>"` | a field's image (or its default image), a text field's value |
-| `.Fields`, `.Labels`, `.Terms`, `.Images` | the values, labels, terms and images of the fields, by machine name |
+| `.Fields`, `.Labels` | the values of the text, number, date, yes/no, e-mail and phone fields, every field's label, by machine name |
+| `.Terms`, `.Lists`, `.Links` | a taxonomy field's terms, a list field's chosen options (each `.Value`, `.Label`, `.Index`), a link field's links (each `.URL`, `.Title`, `.Text`), by machine name |
+| `.Nodes` | the content a reference field names - published, and open to the visitor - by machine name (each `.Title`, `.URL`…) |
+| `.Images`, `.Pictures` | an image field's file (the first), every file of it in order, by machine name |
 | `.DateFormats` | each date field's display format, for `fieldDate` |
 | `.CommentCount` | the number of comments |
 | `.ReadingTime` | the minutes reading the item takes, 0 when it has nothing to read (see below) |
@@ -416,6 +419,20 @@ the display style; without the file the display style is used.
   each of its dates* an item is there once per date, that date alone in
   its field (and in `.Node.AtDate.Value`): don't make an element's `id`
   of the content item's.
+- `.fields` - the fields chosen on the View's *Fields* tab, in their
+  order: a template can show what the site chose instead of naming fields
+  of a content type. Each has `.MachineName` (the key of the item's
+  values above), `.Label`, `.FieldType`, `.ShowLabelInList`,
+  `.ExcludeFromDisplay` and `.Config` - `css_class` is the field's CSS
+  class in the View, a hint of its place in the template. A built-in
+  field (the title, the date created…) is there too, its `.ID` negative.
+
+  ```html
+  {{range $it := .items}}
+  <li><a href="{{.Node.URL}}">{{.Node.Title}}</a>
+      {{range $.fields}}{{with index $it.Fields .MachineName}}<span>{{.}}</span>{{end}}{{end}}</li>
+  {{end}}
+  ```
 - `.pagination` and `.showPagination` - the pager. The template
   outputs it itself (`pagination.html` takes the whole data, as above).
 - The display's *Text before the list* and *Text after the list* are

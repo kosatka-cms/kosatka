@@ -299,9 +299,10 @@ func (c *DynamicContentController) renderProfileCommentTab(ctx context.Context, 
 }
 
 // renderThemeViewList renders nodes as teaser items through the theme's
-// views/<name>.html; ok is false when the theme has no such file (the caller
-// falls back to the field grid).
-func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name string, nodes entity.Nodes, pager *pagination.Pagination) (template.HTML, bool, error) {
+// views/<name>.html, with the fields the View shows (fields,
+// views.BuildContentListFields); ok is false when the
+// theme has no such file (the caller falls back to the field grid).
+func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name string, fields entity.FieldInstanceDefs, nodes entity.Nodes, pager *pagination.Pagination) (template.HTML, bool, error) {
 	if c.teasers == nil || !views.ThemeTemplateExists(ctx, name) {
 		return "", false, nil
 	}
@@ -309,7 +310,7 @@ func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name
 	if err != nil {
 		return "", true, fmt.Errorf("error building teaser items for theme view template %q: %w", name, err)
 	}
-	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"items": items}), pager)
+	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"items": items, "fields": fields}), pager)
 }
 
 // renderThemeCommentViewList - renderThemeViewList for a comment View:
@@ -335,7 +336,8 @@ func (c *DynamicContentController) renderThemeView(ctx context.Context, name str
 func (c *DynamicContentController) renderContentViewFragment(ctx context.Context, cfg views.Config, nodes entity.Nodes, pager *pagination.Pagination) (template.HTML, error) {
 	view := cfg.View
 	if view.ThemeTemplate != "" {
-		if html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, nodes, pager); ok {
+		fields := views.BuildContentListFields(ctx, c.contentListSources(), view.ID, cfg.Fields)
+		if html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, fields, nodes, pager); ok {
 			return views.WithViewTexts(view, html), err
 		}
 	}
