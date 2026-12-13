@@ -189,31 +189,56 @@ func (f FieldInstanceDef) FormGroupIDValue() int {
 	return *f.FormGroupID
 }
 
+// FallbackText - a text standing in for a field whose own display takes
+// something else (ApplyFieldFallbacks): a title or the names of terms,
+// users or content in the place of HTML, a number, a list's option. Shown
+// as it is, escaped, not by the field's own template.
+type FallbackText string
+
 // ApplyFieldFallbacks fills empty field values from another field: for
 // each field with a FallbackFieldKey whose value is empty, it copies the
 // value of the field whose MachineName matches the key (same namespace
-// as RewriteHTML's {{field:<key>}} tokens). Missing or empty targets are
-// ignored. values is mutated in place; call it after all values are
-// resolved.
+// as RewriteHTML's {{field:<key>}} tokens), a text the field can't show
+// itself as a FallbackText. Missing or empty targets are ignored. values
+// is mutated in place; call it after all values are resolved.
 func ApplyFieldFallbacks(fields FieldInstanceDefs, values map[int]any) {
 	byKey := make(map[string]int, len(fields))
-	for _, f := range fields {
+	for i, f := range fields {
 		if f.MachineName != "" {
-			byKey[f.MachineName] = f.ID
+			byKey[f.MachineName] = i
 		}
 	}
 	for _, f := range fields {
 		if f.FallbackFieldKey == "" || !isEmptyFieldValue(values[f.ID]) {
 			continue
 		}
-		targetID, ok := byKey[f.FallbackFieldKey]
-		if !ok || targetID == f.ID {
+		i, ok := byKey[f.FallbackFieldKey]
+		if !ok || fields[i].ID == f.ID {
 			continue
 		}
-		if v, ok := values[targetID]; ok && !isEmptyFieldValue(v) {
+		if v, ok := values[fields[i].ID]; ok && !isEmptyFieldValue(v) {
+			if s, text := v.(string); text && !f.showsTextOf(fields[i]) {
+				v = FallbackText(s)
+			}
 			values[f.ID] = v
 		}
 	}
+}
+
+// showsTextOf - whether f's own display takes from's value, a string, as
+// f's: HTML only of a field holding HTML, an address or a number typed in
+// a text field. An image has no values of its own here (its files are kept
+// apart), so nothing stands in for it.
+func (f FieldInstanceDef) showsTextOf(from FieldInstanceDef) bool {
+	switch f.FieldType {
+	case FieldTypeText:
+		return !f.RichText() || from.RichText()
+	case FieldTypeEmail, FieldTypePhone:
+		return from.FieldType == f.FieldType || from.FieldType == FieldTypeText
+	case FieldTypeNumber, FieldTypeBool, FieldTypeDate, FieldTypeList, FieldTypeLink:
+		return false
+	}
+	return true
 }
 
 // isEmptyFieldValue reports whether v is a zero/blank value, matching the

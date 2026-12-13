@@ -134,6 +134,60 @@ func TestApplyFieldFallbacks(t *testing.T) {
 	})
 }
 
+// TestApplyFieldFallbacksText - another field's text where a field's own
+// display takes something else (HTML, a number, an option) is marked
+// (FallbackText), and stays so when a third field falls back to it; where
+// the field shows texts itself it isn't.
+func TestApplyFieldFallbacksText(t *testing.T) {
+	plain, rich := FieldInstanceDef{FieldType: FieldTypeText}, FieldInstanceDef{FieldType: FieldTypeText, WidgetConfig: map[string]any{"widget": string(WidgetSafeHTML)}}
+	of := func(typ ContentTypeFieldType) FieldInstanceDef { return FieldInstanceDef{FieldType: typ} }
+	for _, tc := range []struct {
+		name     string
+		field    FieldInstanceDef
+		from     FieldInstanceDef
+		standsIn bool
+	}{
+		{"a text from terms", plain, of(FieldTypeTaxonomy), false},
+		{"a text from HTML", plain, rich, false},
+		{"HTML from HTML", rich, rich, false},
+		{"HTML from a title", rich, plain, true},
+		{"HTML from terms", rich, of(FieldTypeTaxonomy), true},
+		{"an e-mail from a text", of(FieldTypeEmail), plain, false},
+		{"an e-mail from users", of(FieldTypeEmail), of(FieldTypeUser), true},
+		{"a phone from a phone", of(FieldTypePhone), of(FieldTypePhone), false},
+		{"a phone from content", of(FieldTypePhone), of(FieldTypeReference), true},
+		{"a number", of(FieldTypeNumber), plain, true},
+		{"a yes or no", of(FieldTypeBool), plain, true},
+		{"a date", of(FieldTypeDate), plain, true},
+		{"an option", of(FieldTypeList), of(FieldTypeTaxonomy), true},
+		{"a link", of(FieldTypeLink), of(FieldTypeUser), true},
+		{"terms from terms", of(FieldTypeTaxonomy), of(FieldTypeTaxonomy), false},
+		{"users from a title", of(FieldTypeUser), plain, false},
+		{"an image", of(FieldTypeImage), plain, false},
+	} {
+		tc.from.ID, tc.from.MachineName = 1, "from"
+		tc.field.ID, tc.field.MachineName, tc.field.FallbackFieldKey = 2, "field", "from"
+		next := tc.field
+		next.ID, next.MachineName, next.FallbackFieldKey = 3, "next", "field"
+		values := map[int]any{1: "Kind A"}
+		ApplyFieldFallbacks(FieldInstanceDefs{tc.from, tc.field, next}, values)
+		var want any = "Kind A"
+		if tc.standsIn {
+			want = FallbackText("Kind A")
+		}
+		if values[2] != want || values[3] != want {
+			t.Errorf("%s: %T %v, then %T; want %T", tc.name, values[2], values[2], values[3], want)
+		}
+	}
+
+	// Anything but a text stays what it is.
+	values := map[int]any{1: 5}
+	ApplyFieldFallbacks(FieldInstanceDefs{{ID: 1, MachineName: "from", FieldType: FieldTypeNumber}, {ID: 2, FieldType: FieldTypeList, FallbackFieldKey: "from"}}, values)
+	if values[2] != 5 {
+		t.Errorf("a number in an option's place: %T %v", values[2], values[2])
+	}
+}
+
 func TestIsEmptyFieldValue(t *testing.T) {
 	tests := []struct {
 		name string

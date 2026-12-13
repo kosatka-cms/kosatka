@@ -48,7 +48,7 @@ func TestUserFieldOnPages(t *testing.T) {
 
 	listField := entity.FieldInstanceDef{ID: 5000000, FieldType: entity.FieldTypeUser, Label: "Members", MachineName: "members", Config: map[string]any{"link_to": "content"}}
 	item := views.ContentListItem{Node: entity.Node{ID: 9, Title: "Project", Slug: "project"}, Fields: entity.FieldInstanceDefs{listField},
-		Values: map[int]any{5000000: []int{4}}, UserFieldUsers: map[int][]entity.User{5000000: testUsers[:1]}}
+		Values: map[int]any{5000000: "anna_k"}, UserFieldUsers: map[int][]entity.User{5000000: testUsers[:1]}}
 	var list bytes.Buffer
 	data := map[string]any{"isViewList": true, "listFieldsHead": item.Fields, "displayStyle": "grid", "gridColumns": 3, "items": []views.ContentListItem{item}}
 	if err := service.NewTemplateService(false).RenderNamed(&list, "content", data, "dynamic/list.html", "pagination.html"); err != nil {

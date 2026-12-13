@@ -71,7 +71,7 @@ func TestViewListTermLinks(t *testing.T) {
 		item := views.ContentListItem{
 			Node:               entity.Node{ID: 1, Slug: "news/x"},
 			Fields:             listFields,
-			Values:             map[int]any{4: []int{1, 2}},
+			Values:             map[int]any{4: "Go, Internal"},
 			TaxonomyFieldTerms: map[int]entity.TaxonomyTerms{4: linkTestTerms()},
 		}
 		data := map[string]any{
