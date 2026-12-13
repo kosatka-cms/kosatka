@@ -53,10 +53,34 @@
 {{if and (eq $linkTo "content") (not .InLink)}}{{$href = .Item.Node.URL}}{{else if eq $linkTo "file"}}{{$href = index .Item.ImageFieldOriginalURLs .Field.ID}}{{else if and (eq $linkTo "author") .Item.Node.CreatedBy.Slug (not .InLink)}}{{$href = userURL .Item.Node.CreatedBy.Slug}}{{else if eq $linkTo "edit"}}{{$href = printf "/node/%d/edit" .Item.Node.ID}}{{end}}
 {{end}}
 {{if $href}}<a href="{{$href}}" class="item-field-link">{{end}}
-{{/* Another field's text (FallbackFieldKey: a title, the names of terms)
-     where the field's own display takes something else. */}}
-{{$standsIn := eq (printf "%T" .Value) "entity.FallbackText"}}
-{{if eq (print .Field.FieldType) "text"}}
+{{template "dynamic_list_field_display" (dict "Field" .Field "Value" .Value "Item" .Item "InLink" (or .InLink $href))}}
+{{if $href}}</a>{{end}}
+{{end}}
+
+{{/* dynamic_list_field_display - the value itself, without link_to: by the
+     field's type and settings. Expects what dynamic_list_field_value_raw
+     does; "InLink" is true in its link_to too.
+     Another field's value (FallbackFieldKey) the field can't show itself is
+     one of two types: entity.FallbackValue - shown here by the field it
+     comes from; entity.FallbackText - a title, the names of terms, as it
+     is. */}}
+{{define "dynamic_list_field_display"}}
+{{$type := printf "%T" .Value}}
+{{$standsIn := eq $type "entity.FallbackText"}}
+{{if eq $type "entity.FallbackValue"}}
+{{$from := .Value.Field}}
+{{$display := dict "Field" $from "Value" .Value.Value "Item" .Item "InLink" .InLink}}
+{{/* The empty field's trim_length cuts it, as plain text; HTML in a link is
+     plain text too, not to have links of its own there. */}}
+{{$trim := 0}}
+{{if eq (print .Field.FieldType) "text"}}{{with index .Field.Config "trim_length"}}{{$trim = .}}{{end}}{{end}}
+{{if and (not $trim) .InLink $from.RichText}}{{$trim = or (index $from.Config "trim_length") 150}}{{end}}
+{{if gt $trim 0}}
+<span class="item-field-value">{{if eq (print $from.FieldType) "text"}}{{plainExcerpt (print .Value.Value) $trim}}{{else}}{{plainExcerpt (print (renderBlock "dynamic_list_field_display" $display)) $trim}}{{end}}</span>
+{{else}}
+{{template "dynamic_list_field_display" $display}}
+{{end}}
+{{else if eq (print .Field.FieldType) "text"}}
 {{$trim := index .Field.Config "trim_length"}}
 {{if and $trim (gt $trim 0)}}
 {{/* trim_length (ViewFieldDef.TrimLength): plain text, cut at a word. */}}
@@ -89,7 +113,7 @@
 <span class="item-field-value">{{renderSuggestion "field_bool" .Field.MachineName .Value}}</span>
 {{else if and (eq (print .Field.FieldType) "date") .Field.Multiple}}
 {{/* Several dates: as the View field's layout says (Config "layout"). */}}
-<div class="item-field-value">{{renderSuggestion "field_dates" .Field.MachineName (dict "Field" .Field "List" (fieldDatesFor .Field .Value (index .Field.Config "layout")))}}</div>
+<div class="item-field-value">{{renderSuggestion "field_dates" .Field.MachineName (dict "Field" .Field "List" (fieldDatesFor .Field (viewDateValue .Field .Value) (index .Field.Config "layout")))}}</div>
 {{else if eq (print .Field.FieldType) "date"}}
 <span class="item-field-value">{{renderSuggestion "field_date" .Field.MachineName (fieldDate (viewDateValue .Field .Value) (viewDateFormat .Field .Item))}}</span>
 {{else if eq (print .Field.FieldType) "image"}}
@@ -148,7 +172,6 @@
 {{else}}
 <span class="item-field-value">{{.Value}}</span>
 {{end}}
-{{if $href}}</a>{{end}}
 {{end}}
 
 {{/* view_list_body - the items list and pager, split out so AJAX

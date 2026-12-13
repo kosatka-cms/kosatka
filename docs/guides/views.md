@@ -348,10 +348,23 @@ has one and its title where it doesn't, add that text field with
 | *Rewrite HTML* | your markup around the value: `{{value}}` is the value, `{{field:<key>}}` another field of the row |
 | *Exclude from display* | the field isn't shown itself but is available as a token |
 | *Hide in the compact "rest" list* | see *Show the first N in full* below |
-| *Fallback field* | the key of another field whose value is shown when this one is empty; a taxonomy, user or reference field gives the names of its terms, users or content, as text |
+| *Fallback field* | the key of another field whose value is shown when this one is empty (see below) |
 
-A field's key in tokens is its machine name, or the built-in's name
-(`title`, `created_at`…).
+A field's key in tokens and in *Fallback field* is its machine name, or
+the built-in's name (`title`, `created_at`…).
+
+An empty field with a *Fallback field* shows the other field's value in
+its own place, under its own label, the way that field shows it: a date
+in its format, a number with its units, the options of a list by their
+labels, a link, an e-mail address, a phone or HTML as there. A taxonomy,
+user or reference field gives the names of its terms, users or content,
+as text. Two exceptions: a value of the field's own type is shown by the
+field's own settings (a date falling back to a date - in this field's
+format), and an address or a number typed in a plain text field is a link
+in an e-mail or a phone field. *Link*, *Trim text*, *Rewrite HTML* and
+the CSS class stay this field's: a value linked to the content has no
+links of its own, a trimmed one is plain text. An image field shows
+nothing in place of its image, and gives nothing to another field.
 
 ## How the list looks
 

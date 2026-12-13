@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"html/template"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/imageurl"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
+	"github.com/kosatka-cms/kosatka/pkg/sitetime"
 )
 
 // fakeContentTypeRepoForBlocks - a minimal entity.ContentTypeRepository
@@ -594,6 +596,363 @@ func TestContentListFallbackToTermsAndUsers(t *testing.T) {
 	}
 	if out, want := render(t, "en", text, false, "crew", entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList, GroupByField: "own"}), `<h3 class="view-group-heading"><span class="item-field-value">ahab&lt;i&gt;, ishmael</span></h3>`; !strings.Contains(out, want) {
 		t.Errorf("grouped by it: no %s in:\n%s", want, out)
+	}
+}
+
+// zzFallbackTypes - fakeViewFieldTypes that knows which text storages hold
+// HTML.
+type zzFallbackTypes struct {
+	fakeViewFieldTypes
+	rich map[int]bool
+}
+
+func (f zzFallbackTypes) RichTextFieldStorageIDs(context.Context, []int) (map[int]bool, error) {
+	return f.rich, nil
+}
+
+// zzFallbackField - a View field of TestContentListFallbackValues: its
+// storage (none - a builtin or a module's, view.BuiltinField), whether it
+// holds HTML, its settings in the View and the first item's value.
+type zzFallbackField struct {
+	storage entity.FieldStorageDef
+	rich    bool
+	view    entity.ViewFieldDef
+	value   any
+}
+
+// zzFallbackSources - a field with a value of every kind, by the key a
+// *Fallback field* names it with.
+func zzFallbackSources() map[string]zzFallbackField {
+	several := map[string]any{"multiple": true}
+	day := time.Date(2099, 12, 5, 0, 0, 0, 0, time.UTC)
+	builtin := func(f entity.ViewFieldBuiltinField) zzFallbackField {
+		return zzFallbackField{view: entity.ViewFieldDef{BuiltinField: f}}
+	}
+	out := map[string]zzFallbackField{
+		"plain":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeText}, value: "Rock & <b>roll</b>"},
+		"html":     {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeText}, rich: true, value: `<p>Deep <a href="/sea">sea</a> &amp; sky</p>`},
+		"price":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeNumber, Config: map[string]any{"number_kind": "decimal", "decimals": 2.0, "suffix": " USD"}}, value: 1234.5},
+		"agreed":   {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeBool}, value: true},
+		"premiere": {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate}, view: entity.ViewFieldDef{DateFormat: "medium"}, value: day},
+		"evening": {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate, Config: map[string]any{"date_time": "optional"}}, view: entity.ViewFieldDef{DateFormat: "medium"},
+			value: entity.DateValue{Start: day.Add(19 * time.Hour), WithTime: true}},
+		"shows": {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate, Config: several}, view: entity.ViewFieldDef{Layout: entity.FieldLayoutNearest},
+			value: []entity.DateValue{{Start: day}, {Start: day.AddDate(0, 0, 1)}}},
+		"genres": {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeList, Config: map[string]any{"multiple": true, "allowed_values": []any{
+			map[string]any{"value": "a", "label": "Drama"}, map[string]any{"value": "b", "label": "Opera & ballet"}}}}, value: []string{"a", "b"}},
+		"site":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeLink}, value: []entity.Link{{URL: "https://example.com/", Title: "Ex"}}},
+		"trailer": {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeLink, Config: several}, view: entity.ViewFieldDef{Formatter: "player", Layout: entity.FieldLayoutFeatured}, value: []entity.Link{{URL: "https://video.example/1"}, {URL: "https://video.example/2"}}},
+		"mail":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeEmail}, value: "info@example.com"},
+		"phone":   {storage: entity.FieldStorageDef{FieldType: entity.FieldTypePhone}, value: "8 800 100"},
+		"tags":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeTaxonomy, Config: several}, view: entity.ViewFieldDef{TagFormat: entity.ViewTagFormatLinked}},
+		"crew":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeUser, Config: several}, value: []int{5}},
+		"hall":    {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeReference, Config: several}, value: []int{9}},
+		"poster":  {storage: entity.FieldStorageDef{FieldType: entity.FieldTypeImage}, view: entity.ViewFieldDef{ImageStyle: "card"}, value: 7},
+
+		"title":         builtin(entity.ViewFieldBuiltinTitle),
+		"created_at":    builtin(entity.ViewFieldBuiltinCreatedAt),
+		"updated_at":    builtin(entity.ViewFieldBuiltinUpdatedAt),
+		"view_count":    builtin(entity.ViewFieldBuiltinViewCount),
+		"zzstars.stars": builtin("zzstars.stars"),
+	}
+	return out
+}
+
+// zzRenderFallback renders a View of the empty field own falling back to the
+// field key of zzFallbackSources, both with their labels (Own, From), and of
+// the fields between, for two items: the second has no values.
+func zzRenderFallback(t *testing.T, own zzFallbackField, key string, view entity.ViewDisplayDef, between ...zzFallbackField) string {
+	t.Helper()
+	views.ResetModuleCriteria()
+	t.Cleanup(views.ResetModuleCriteria)
+	views.AddModuleField(entity.ViewModuleField{Module: "zzstars", Key: "zzstars.stars", Label: "Stars",
+		Render: func(context.Context, []int, map[string]string) (map[int]template.HTML, error) {
+			return map[int]template.HTML{1: `<b class="stars">5 &amp; up</b>`}, nil
+		}})
+	withFieldFormatters(t, countLinks("player", ""))
+
+	from := zzFallbackSources()[key]
+	from.storage.MachineName, from.view.Label, from.view.ShowLabel = key, "From", true
+	own.storage.MachineName, own.view.Label, own.view.ShowLabel = "own", "Own", true
+	if own.view.FallbackFieldKey == "" {
+		own.view.FallbackFieldKey = key
+	}
+	types := zzFallbackTypes{fakeViewFieldTypes: fakeViewFieldTypes{storages: map[int]entity.FieldStorageDef{}}, rich: map[int]bool{}}
+	values := map[int]any{}
+	types.fakeTeaserContentTypes = &fakeTeaserContentTypes{values: map[int]map[int]any{1: values}, multi: map[int]map[int][]int{}}
+	var viewFields entity.ViewFieldDefs
+	// own is the last: the fields between are filled by then.
+	for i, f := range append(append([]zzFallbackField{from}, between...), own) {
+		f.view.SortOrder = i
+		if f.view.BuiltinField == "" {
+			id := 200 + i
+			f.storage.ID, f.view.FieldStorageID = id, &id
+			types.storages[id], types.rich[id] = f.storage, f.rich
+			if f.storage.FieldType == entity.FieldTypeTaxonomy && f.storage.MachineName == "tags" {
+				types.multi[id] = map[int][]int{1: {3, 4}}
+			} else if f.value != nil {
+				values[id] = f.value
+			}
+		}
+		viewFields = append(viewFields, f.view)
+	}
+	src := views.ContentListSources{
+		Types: types,
+		Terms: fakeViewTerms{3: {ID: 3, Name: "Rock"}, 4: {ID: 4, Name: "Folk"}},
+		Users: zzListUsers{5: {ID: 5, Username: "ahab", Slug: "ahab"}},
+		Nodes: zzNamedNodes{9: {ID: 9, Title: "Main hall", Slug: "main-hall", Status: 1}},
+		Files: fakeTeaserFiles{7: {ID: 7, URI: "public://poster.jpg"}},
+	}
+	nodes := entity.Nodes{{ID: 1, Title: "Moby & Dick", Slug: "moby", CreatedAt: time.Date(2026, 3, 4, 22, 0, 0, 0, time.UTC), UpdatedAt: time.Date(2026, 3, 6, 22, 0, 0, 0, time.UTC), Counter: entity.Counter{TotalCount: 12}}, {ID: 2, Slug: "pip"}}
+	listFields, items, err := views.BuildContentList(t.Context(), src, 1, viewFields, nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	formats, _ := newTestDateFormats()
+	svc := NewTemplateService(false).(*DefaultTemplateService)
+	svc.SetDateFormats(formats)
+	var buf bytes.Buffer
+	if err := svc.RenderNamed(&buf, "content", views.ContentListData(view, listFields, items, nil), "dynamic/list.html", "pagination.html"); err != nil {
+		t.Fatal(err)
+	}
+	return strings.Join(strings.Fields(buf.String()), " ")
+}
+
+// zzFallbackWants - how each of zzFallbackSources shows its value, in its
+// own place and in the place of an empty field of another type (tags, crew
+// and hall there - their names).
+var zzFallbackWants = map[string]string{
+	"plain":         `<span class="item-field-value">Rock &amp; &lt;b&gt;roll&lt;/b&gt;</span>`,
+	"title":         `<span class="item-field-value">Moby &amp; Dick</span>`,
+	"html":          `<span class="item-field-value"><p>Deep <a href="/sea">sea</a> &amp; sky</p></span>`,
+	"zzstars.stars": `<span class="item-field-value"><b class="stars">5 &amp; up</b></span>`,
+	"price":         `<span class="item-field-value">1234.50 USD</span>`,
+	"view_count":    `<span class="item-field-value">12</span>`,
+	"agreed":        `<span class="item-field-value">Yes</span>`,
+	"premiere":      `<span class="item-field-value">5 December 2099</span>`,
+	"evening":       `<span class="item-field-value">5 December 2099, 19:00</span>`,
+	"created_at":    `<span class="item-field-value">04.03.2026</span>`,
+	"updated_at":    `<span class="item-field-value">06.03.2026</span>`,
+	"shows":         `<div class="item-field-value"><ul class="field-dates"><li class="field-dates-item">05.12.2099</li></ul><span class="field-dates-more">and 1 more date</span></div>`,
+	"genres":        `<span class="item-field-value"><span class="list-values"><span class="list-value list-value-1" data-list-value="a">Drama</span><span class="list-value-sep">, </span><span class="list-value list-value-2" data-list-value="b">Opera &amp; ballet</span></span></span>`,
+	"site":          `<div class="item-field-value"><a href="https://example.com/" class="field-link" rel="nofollow noopener">Ex</a></div>`,
+	"trailer":       `<div class="item-field-value">player:2:featured</div>`,
+	"mail":          `<span class="item-field-value"><a href="#" class="field-email" data-email="moc.elpmaxe@ofni">info [at] example.com</a></span>`,
+	"phone":         `<span class="item-field-value"><a href="tel:8800100" class="field-phone">8 800 100</a></span>`,
+	"tags":          `<span class="item-field-value">Rock, Folk</span>`,
+	"crew":          `<span class="item-field-value">ahab</span>`,
+	"hall":          `<span class="item-field-value">Main hall</span>`,
+	// An image has no value to stand in for another field's.
+	"poster": "",
+}
+
+// TestContentListFallbackValues - an empty field of every type shows any
+// other field's value (FallbackFieldKey) under its own label the way that
+// field shows it: a date in its format, a number with its units, the labels
+// of a list, links, HTML; a value of its own type - by its own settings.
+// Nothing stands in for an image, nor does an image for another field.
+func TestContentListFallbackValues(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	const value = `<span class="item-field-value">%s</span>`
+	dates := func(items string) string {
+		return `<div class="item-field-value"><ul class="field-dates">` + items + `</ul></div>`
+	}
+	for _, tc := range []struct {
+		name  string
+		field zzFallbackField
+		// own - the sources the field shows by its own settings.
+		own map[string]string
+	}{
+		{name: "text", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeText}}},
+		{name: "HTML", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeText}, rich: true}},
+		{name: "number", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeNumber, Config: map[string]any{"prefix": "~"}}},
+			own: map[string]string{"price": fmt.Sprintf(value, "~1234.5"), "view_count": fmt.Sprintf(value, "~12")}},
+		{name: "yes or no", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeBool}}},
+		{name: "date", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate}, view: entity.ViewFieldDef{DateFormat: "short"}},
+			own: map[string]string{"premiere": fmt.Sprintf(value, "05.12.2099"), "evening": fmt.Sprintf(value, "05.12.2099, 19:00"), "shows": fmt.Sprintf(value, "05.12.2099")}},
+		{name: "several dates", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate, Config: map[string]any{"multiple": true}}},
+			own: map[string]string{
+				"premiere":   dates(`<li class="field-dates-item">05.12.2099</li>`),
+				"evening":    dates(`<li class="field-dates-item">05.12.2099, 19:00</li>`),
+				"created_at": dates(`<li class="field-dates-item is-past">04.03.2026 <span class="field-dates-badge">past</span></li>`),
+				"updated_at": dates(`<li class="field-dates-item is-past">06.03.2026 <span class="field-dates-badge">past</span></li>`),
+				"shows":      dates(`<li class="field-dates-item">05.12.2099</li><li class="field-dates-item">06.12.2099</li>`),
+			}},
+		{name: "list", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeList}}},
+		{name: "link", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeLink}, view: entity.ViewFieldDef{Layout: entity.FieldLayoutFirst}},
+			own: map[string]string{"trailer": `<div class="item-field-value"><a href="https://video.example/1" class="field-link" rel="nofollow noopener">https://video.example/1</a></div>`}},
+		// An address may be typed in a text field.
+		{name: "e-mail", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeEmail, Config: map[string]any{"email_plain": true}}},
+			own: map[string]string{
+				"mail":  fmt.Sprintf(value, `<a href="mailto:info@example.com" class="field-email">info@example.com</a>`),
+				"plain": fmt.Sprintf(value, `<a href="mailto:Rock%20&amp;%20%3cb%3eroll%3c/b%3e" class="field-email">Rock &amp; &lt;b&gt;roll&lt;/b&gt;</a>`),
+				"title": fmt.Sprintf(value, `<a href="mailto:Moby%20&amp;%20Dick" class="field-email">Moby &amp; Dick</a>`),
+			}},
+		{name: "phone", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypePhone}}},
+		{name: "taxonomy", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeTaxonomy}}},
+		{name: "user", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeUser}}},
+		{name: "reference", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeReference}}},
+		{name: "image", field: zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeImage}, view: entity.ViewFieldDef{ImageStyle: "card"}}},
+	} {
+		for key := range zzFallbackSources() {
+			t.Run(tc.name+" to "+key, func(t *testing.T) {
+				out := zzRenderFallback(t, tc.field, key, entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList})
+				shown, known := zzFallbackWants[key]
+				if !known {
+					t.Fatalf("no %s in zzFallbackWants", key)
+				}
+				want := shown
+				if own, ok := tc.own[key]; ok {
+					want = own
+				}
+				if tc.field.storage.FieldType == entity.FieldTypeImage {
+					want = ""
+				}
+				const label = `<span class="item-field-label">Own:</span> `
+				switch {
+				case want == "":
+					if strings.Contains(out, label) {
+						t.Errorf("a field with nothing to show has its label:\n%s", out)
+					}
+				case !strings.Contains(out, label+want+" </div>"):
+					t.Errorf("no %s in:\n%s", label+want, out)
+				}
+				// The second item has nothing to show.
+				if strings.Count(out, label) > 1 {
+					t.Errorf("%d labels, want 1:\n%s", strings.Count(out, label), out)
+				}
+				// As in its own place.
+				if key != "tags" && key != "crew" && key != "hall" && !strings.Contains(out, `<span class="item-field-label">From:</span> `+shown) {
+					t.Errorf("%s itself isn't %s:\n%s", key, shown, out)
+				}
+			})
+		}
+	}
+}
+
+// TestContentListFallbackValuePlace - what is around a fallback value is
+// the empty field's: link_to (a value in it has no links of its own),
+// trim_length (as plain text), the rewrite; a carousel's slide has no
+// links but its own, a row template has them; rows are grouped by the
+// date's day, month or year, else by what shows; a field may fall back to
+// one that is empty too.
+func TestContentListFallbackValuePlace(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	list := entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList}
+	slide := entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleCarousel}
+	grouped := func(format string) entity.ViewDisplayDef {
+		return entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList, GroupByField: "own", GroupDateFormat: format}
+	}
+	of := func(typ entity.ContentTypeFieldType, view entity.ViewFieldDef) zzFallbackField {
+		return zzFallbackField{storage: entity.FieldStorageDef{FieldType: typ}, view: view}
+	}
+	text := of(entity.FieldTypeText, entity.ViewFieldDef{})
+	trimmed := func(n int) zzFallbackField { return of(entity.FieldTypeText, entity.ViewFieldDef{TrimLength: n}) }
+	linked := func(typ entity.ContentTypeFieldType) zzFallbackField {
+		return of(typ, entity.ViewFieldDef{LinkTo: entity.ViewFieldLinkContent})
+	}
+	// empty - a field between, empty too: a text one named "empty" falling
+	// back to key.
+	empty := func(typ entity.ContentTypeFieldType, key string) zzFallbackField {
+		f := of(typ, entity.ViewFieldDef{FallbackFieldKey: key, ExcludeFromDisplay: true})
+		f.storage.MachineName = "empty"
+		return f
+	}
+	viaEmpty := func(typ entity.ContentTypeFieldType, format string) zzFallbackField {
+		return of(typ, entity.ViewFieldDef{FallbackFieldKey: "empty", DateFormat: format})
+	}
+	const label = `<span class="item-field-label">Own:</span> `
+	const open, shut = label + `<a href="/moby" class="item-field-link"> `, ` </a> </div>`
+	plain := func(s string) string { return `<span class="item-field-value">` + s + `</span>` }
+	for _, tc := range []struct {
+		name    string
+		own     zzFallbackField
+		from    string
+		view    entity.ViewDisplayDef
+		between []zzFallbackField
+		want    string
+	}{
+		{name: "HTML trimmed", own: trimmed(10), from: "html", view: list, want: label + plain("Deep sea…") + " </div>"},
+		{name: "a module's field trimmed", own: trimmed(50), from: "zzstars.stars", view: list, want: label + plain("5 &amp; up") + " </div>"},
+		{name: "a date trimmed", own: trimmed(50), from: "premiere", view: list, want: label + plain("5 December 2099") + " </div>"},
+		{name: "a list trimmed", own: trimmed(6), from: "genres", view: list, want: label + plain("Drama…") + " </div>"},
+		{name: "a link trimmed", own: trimmed(50), from: "site", view: list, want: label + plain("Ex") + " </div>"},
+		{name: "an e-mail trimmed", own: trimmed(50), from: "mail", view: list, want: label + plain("info [at] example.com") + " </div>"},
+
+		{name: "a date linked", own: linked(entity.FieldTypeText), from: "premiere", view: list, want: open + plain("5 December 2099") + shut},
+		{name: "a link linked", own: linked(entity.FieldTypeText), from: "site", view: list, want: open + `<div class="item-field-value">Ex</div>` + shut},
+		{name: "an e-mail linked", own: linked(entity.FieldTypeNumber), from: "mail", view: list, want: open + plain("info [at] example.com") + shut},
+		{name: "a phone linked", own: linked(entity.FieldTypeDate), from: "phone", view: list, want: open + plain("8 800 100") + shut},
+		{name: "HTML linked", own: linked(entity.FieldTypeText), from: "html", view: list, want: open + plain("Deep sea &amp; sky") + shut},
+
+		{name: "a date in a slide", own: text, from: "premiere", view: slide, want: label + plain("5 December 2099") + " </div>"},
+		{name: "a link in a slide", own: text, from: "site", view: slide, want: label + `<div class="item-field-value">Ex</div> </div>`},
+		{name: "an e-mail in a slide", own: of(entity.FieldTypeList, entity.ViewFieldDef{}), from: "mail", view: slide, want: label + plain("info [at] example.com") + " </div>"},
+		{name: "HTML in a slide", own: text, from: "html", view: slide, want: label + plain("Deep sea &amp; sky") + " </div>"},
+		{name: "a link in a slide of a row template", own: text, from: "site", want: `<li> ` + zzFallbackWants["site"] + ` </li>`,
+			view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleCarousel, RowTemplate: `<li>{{field:own}}</li>`}},
+		{name: "rewritten", own: of(entity.FieldTypeText, entity.ViewFieldDef{RewriteHTML: `<i>{{value}}</i>`}), from: "price", view: list, want: label + `<i> ` + zzFallbackWants["price"] + ` </i>`},
+
+		{name: "grouped by month", own: text, from: "premiere", view: grouped(entity.ViewGroupDateMonth), want: `<h3 class="view-group-heading">December 2099</h3>`},
+		{name: "grouped by the day of a time", own: text, from: "evening", view: grouped(entity.ViewGroupDateDay), want: `<h3 class="view-group-heading">05.12.2099</h3>`},
+		{name: "grouped by the year of the first of several", own: of(entity.FieldTypeList, entity.ViewFieldDef{}), from: "shows", view: grouped(entity.ViewGroupDateYear), want: `<h3 class="view-group-heading">2099</h3>`},
+		{name: "grouped by the year created", own: text, from: "created_at", view: grouped(entity.ViewGroupDateYear), want: `<h3 class="view-group-heading">2026</h3>`},
+		{name: "grouped by a number", own: text, from: "price", view: grouped(""), want: `<h3 class="view-group-heading">` + zzFallbackWants["price"] + `</h3>`},
+
+		{name: "a date of an empty text", own: viaEmpty(entity.FieldTypeNumber, ""), from: "premiere", view: list, between: []zzFallbackField{empty(entity.FieldTypeText, "premiere")}, want: label + plain("5 December 2099") + " </div>"},
+		{name: "a date of an empty text in a date", own: viaEmpty(entity.FieldTypeDate, "short"), from: "premiere", view: list, between: []zzFallbackField{empty(entity.FieldTypeText, "premiere")}, want: label + plain("05.12.2099") + " </div>"},
+		{name: "a module's field of an empty list", own: viaEmpty(entity.FieldTypeNumber, ""), from: "zzstars.stars", view: list, between: []zzFallbackField{empty(entity.FieldTypeList, "zzstars.stars")}, want: label + zzFallbackWants["zzstars.stars"] + " </div>"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := zzRenderFallback(t, tc.own, tc.from, tc.view, tc.between...)
+			if !strings.Contains(out, tc.want) {
+				t.Errorf("no %s in:\n%s", tc.want, out)
+			}
+		})
+	}
+}
+
+// TestContentListFallbackTimestampZone - a field falling back to a built-in
+// date (the creation, the last save: here at 1 in the morning) shows it, and
+// is grouped by it, in the page's time zone, as that date itself: a text in
+// its format, a date in the field's own.
+func TestContentListFallbackTimestampZone(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	if err := sitetime.Set("Europe/Moscow"); err != nil {
+		t.Skipf("no time zone data: %v", err)
+	}
+	t.Cleanup(func() { _ = sitetime.Set("UTC") })
+	for _, from := range []struct{ key, short, medium string }{
+		{"created_at", "05.03.2026", "5 March 2026"},
+		{"updated_at", "07.03.2026", "7 March 2026"},
+	} {
+		for _, tc := range []struct {
+			name  string
+			field zzFallbackField
+			want  string
+		}{
+			{"text", zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeText}}, `<span class="item-field-value">` + from.short + `</span>`},
+			{"date", zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate}, view: entity.ViewFieldDef{DateFormat: "medium"}}, `<span class="item-field-value">` + from.medium + `</span>`},
+			{"several dates", zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate, Config: map[string]any{"multiple": true}}}, `<div class="item-field-value"><ul class="field-dates"><li class="field-dates-item is-past">` + from.short + ` `},
+		} {
+			t.Run(tc.name+" to "+from.key, func(t *testing.T) {
+				out := zzRenderFallback(t, tc.field, from.key, entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList, GroupByField: "own", GroupDateFormat: entity.ViewGroupDateDay})
+				for _, want := range []string{
+					`<h3 class="view-group-heading">` + from.short + `</h3>`,
+					`<span class="item-field-label">From:</span> <span class="item-field-value">` + from.short + `</span>`,
+					`<span class="item-field-label">Own:</span> ` + tc.want,
+				} {
+					if !strings.Contains(out, want) {
+						t.Errorf("no %s in:\n%s", want, out)
+					}
+				}
+			})
+		}
+	}
+	// A day stays the same in every zone.
+	out := zzRenderFallback(t, zzFallbackField{storage: entity.FieldStorageDef{FieldType: entity.FieldTypeDate}}, "premiere", entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList})
+	if want := `<span class="item-field-label">Own:</span> <span class="item-field-value">05.12.2099</span>`; !strings.Contains(out, want) {
+		t.Errorf("no %s in:\n%s", want, out)
 	}
 }
 

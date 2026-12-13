@@ -1,6 +1,8 @@
 package entity
 
 import (
+	"fmt"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -134,57 +136,103 @@ func TestApplyFieldFallbacks(t *testing.T) {
 	})
 }
 
-// TestApplyFieldFallbacksText - another field's text where a field's own
-// display takes something else (HTML, a number, an option) is marked
-// (FallbackText), and stays so when a third field falls back to it; where
-// the field shows texts itself it isn't.
-func TestApplyFieldFallbacksText(t *testing.T) {
+// TestApplyFieldFallbacksStandIn - another field's value where a field's
+// own display takes something else is marked: a text (a title, the names of
+// terms) as a FallbackText, what its own field formats (HTML, an address, a
+// date) as a FallbackValue of that field, and stays so when a third field
+// falls back to it. Where the field shows such values itself it isn't;
+// nothing stands in for an image.
+func TestApplyFieldFallbacksStandIn(t *testing.T) {
 	plain, rich := FieldInstanceDef{FieldType: FieldTypeText}, FieldInstanceDef{FieldType: FieldTypeText, WidgetConfig: map[string]any{"widget": string(WidgetSafeHTML)}}
 	of := func(typ ContentTypeFieldType) FieldInstanceDef { return FieldInstanceDef{FieldType: typ} }
+	const own, text, value, none = "own", "text", "value", "none"
+	day := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	type markup string
 	for _, tc := range []struct {
-		name     string
-		field    FieldInstanceDef
-		from     FieldInstanceDef
-		standsIn bool
+		name  string
+		field FieldInstanceDef
+		from  FieldInstanceDef
+		value any
+		want  string
 	}{
-		{"a text from terms", plain, of(FieldTypeTaxonomy), false},
-		{"a text from HTML", plain, rich, false},
-		{"HTML from HTML", rich, rich, false},
-		{"HTML from a title", rich, plain, true},
-		{"HTML from terms", rich, of(FieldTypeTaxonomy), true},
-		{"an e-mail from a text", of(FieldTypeEmail), plain, false},
-		{"an e-mail from users", of(FieldTypeEmail), of(FieldTypeUser), true},
-		{"a phone from a phone", of(FieldTypePhone), of(FieldTypePhone), false},
-		{"a phone from content", of(FieldTypePhone), of(FieldTypeReference), true},
-		{"a number", of(FieldTypeNumber), plain, true},
-		{"a yes or no", of(FieldTypeBool), plain, true},
-		{"a date", of(FieldTypeDate), plain, true},
-		{"an option", of(FieldTypeList), of(FieldTypeTaxonomy), true},
-		{"a link", of(FieldTypeLink), of(FieldTypeUser), true},
-		{"terms from terms", of(FieldTypeTaxonomy), of(FieldTypeTaxonomy), false},
-		{"users from a title", of(FieldTypeUser), plain, false},
-		{"an image", of(FieldTypeImage), plain, false},
+		{"a text from terms", plain, of(FieldTypeTaxonomy), "Kind A", own},
+		{"a text from HTML", plain, rich, "Kind A", value},
+		{"a text from an e-mail", plain, of(FieldTypeEmail), "a@example.com", value},
+		{"a text from a date", plain, of(FieldTypeDate), day, value},
+		{"a text from a module's field", plain, plain, markup("<b>5</b>"), own},
+		{"HTML from HTML", rich, rich, "Kind A", own},
+		{"HTML from a title", rich, plain, "Kind A", text},
+		{"HTML from terms", rich, of(FieldTypeTaxonomy), "Kind A", text},
+		{"HTML from a number", rich, of(FieldTypeNumber), 5, value},
+		{"HTML from a module's field", rich, plain, markup("<b>5</b>"), value},
+		{"an e-mail from a text", of(FieldTypeEmail), plain, "a@example.com", own},
+		{"an e-mail from users", of(FieldTypeEmail), of(FieldTypeUser), "Kind A", text},
+		{"an e-mail from HTML", of(FieldTypeEmail), rich, "Kind A", value},
+		{"a phone from a phone", of(FieldTypePhone), of(FieldTypePhone), "8 800 100", own},
+		{"a phone from an e-mail", of(FieldTypePhone), of(FieldTypeEmail), "a@example.com", value},
+		{"a phone from content", of(FieldTypePhone), of(FieldTypeReference), "Kind A", text},
+		{"a number from a title", of(FieldTypeNumber), plain, "Kind A", text},
+		{"a number from a number", of(FieldTypeNumber), of(FieldTypeNumber), 5, own},
+		{"a yes or no from a title", of(FieldTypeBool), plain, "Kind A", text},
+		{"a yes or no from a number", of(FieldTypeBool), of(FieldTypeNumber), 5, value},
+		{"a date from a title", of(FieldTypeDate), plain, "Kind A", text},
+		{"a date from a date", of(FieldTypeDate), of(FieldTypeDate), day, own},
+		{"an option from terms", of(FieldTypeList), of(FieldTypeTaxonomy), "Kind A", text},
+		{"an option from a number", of(FieldTypeList), of(FieldTypeNumber), 5, value},
+		{"a link from users", of(FieldTypeLink), of(FieldTypeUser), "Kind A", text},
+		{"terms from terms", of(FieldTypeTaxonomy), of(FieldTypeTaxonomy), "Kind A", own},
+		{"terms from HTML", of(FieldTypeTaxonomy), rich, "Kind A", value},
+		{"users from a title", of(FieldTypeUser), plain, "Kind A", own},
+		{"content from a date", of(FieldTypeReference), of(FieldTypeDate), day, value},
+		{"an image from a title", of(FieldTypeImage), plain, "Kind A", none},
+		{"an image from a date", of(FieldTypeImage), of(FieldTypeDate), day, none},
 	} {
 		tc.from.ID, tc.from.MachineName = 1, "from"
 		tc.field.ID, tc.field.MachineName, tc.field.FallbackFieldKey = 2, "field", "from"
 		next := tc.field
 		next.ID, next.MachineName, next.FallbackFieldKey = 3, "next", "field"
-		values := map[int]any{1: "Kind A"}
-		ApplyFieldFallbacks(FieldInstanceDefs{tc.from, tc.field, next}, values)
-		var want any = "Kind A"
-		if tc.standsIn {
+		values := map[int]any{1: tc.value}
+		fields := FieldInstanceDefs{tc.from, tc.field, next}
+		ApplyFieldFallbacks(fields, values)
+		// A module's fields may be filled after the rest: once more.
+		ApplyFieldFallbacks(fields, values)
+		var want any
+		switch tc.want {
+		case own:
+			want = tc.value
+		case text:
 			want = FallbackText("Kind A")
+		case value:
+			want = FallbackValue{Field: tc.from, Value: tc.value}
 		}
-		if values[2] != want || values[3] != want {
-			t.Errorf("%s: %T %v, then %T; want %T", tc.name, values[2], values[2], values[3], want)
+		if !reflect.DeepEqual(values[2], want) || !reflect.DeepEqual(values[3], want) {
+			t.Errorf("%s: %T %v, then %T %v; want %T %v", tc.name, values[2], values[2], values[3], values[3], want, want)
 		}
 	}
 
-	// Anything but a text stays what it is.
+	// Through an empty field of another type to one of the value's own.
+	number, label := of(FieldTypeNumber), plain
+	number.ID, number.MachineName = 1, "number"
+	label.ID, label.MachineName, label.FallbackFieldKey = 2, "label", "number"
+	other := FieldInstanceDef{ID: 3, FieldType: FieldTypeNumber, FallbackFieldKey: "label"}
 	values := map[int]any{1: 5}
-	ApplyFieldFallbacks(FieldInstanceDefs{{ID: 1, MachineName: "from", FieldType: FieldTypeNumber}, {ID: 2, FieldType: FieldTypeList, FallbackFieldKey: "from"}}, values)
-	if values[2] != 5 {
-		t.Errorf("a number in an option's place: %T %v", values[2], values[2])
+	ApplyFieldFallbacks(FieldInstanceDefs{number, label, other}, values)
+	if values[3] != 5 {
+		t.Errorf("a number through a text: %T %v, want 5", values[3], values[3])
+	}
+	// The creation date in a date's place: by the date's settings, still a
+	// moment; those settings themselves aren't touched.
+	created := FieldInstanceDef{ID: 1, MachineName: "created_at", FieldType: FieldTypeDate, Config: map[string]any{"timestamp": true, "date_format": "short"}}
+	date := FieldInstanceDef{ID: 2, FieldType: FieldTypeDate, FallbackFieldKey: "created_at", Config: map[string]any{"date_format": "medium"}}
+	moment := time.Date(2026, 3, 4, 22, 0, 0, 0, time.UTC)
+	dates := map[int]any{1: moment}
+	ApplyFieldFallbacks(FieldInstanceDefs{created, date}, dates)
+	if got, ok := dates[2].(FallbackValue); !ok || got.Value != moment || got.Field.Config["timestamp"] != true || got.Field.Config["date_format"] != "medium" || date.Config["timestamp"] != nil {
+		t.Errorf("the creation date in a date's place: %#v, the field's own settings %v", dates[2], date.Config)
+	}
+	// Printed, a value is what it was.
+	if got := fmt.Sprint(values[2]); got != "5" {
+		t.Errorf("printed: %q, want 5", got)
 	}
 }
 

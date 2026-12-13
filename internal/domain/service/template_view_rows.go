@@ -115,17 +115,22 @@ func viewRowHeading(row reflect.Value, item any, field, dateFormat, lang string,
 		if !ok || v == nil {
 			return "", nil
 		}
-		if ts, _ := f.Config["timestamp"].(bool); ts {
-			if t, isTime := v.(time.Time); isTime {
-				v = toZone(t)
+		// Another field's value (FallbackFieldKey) - a date of that field's.
+		from, date := f, v
+		if stands, ok := v.(entity.FallbackValue); ok {
+			from, date = stands.Field, stands.Value
+		}
+		if ts, _ := from.Config["timestamp"].(bool); ts {
+			if t, isTime := date.(time.Time); isTime {
+				date = toZone(t)
 			}
 		}
 		// A date with a time or an end (several - the first) - grouped by
 		// its start, in the page's zone when it has a time.
 		var rich any
-		switch v.(type) {
+		switch date.(type) {
 		case entity.DateValue, []entity.DateValue:
-			rich = v
+			rich = date
 		}
 		if d, ok := entity.AsDateValue(rich); ok && dateFormat != "" {
 			start := d.Start
@@ -134,7 +139,7 @@ func viewRowHeading(row reflect.Value, item any, field, dateFormat, lang string,
 			}
 			return viewGroupLabel(start, dateFormat, "", lang), nil
 		}
-		if t, isTime := v.(time.Time); isTime && dateFormat != "" {
+		if t, isTime := date.(time.Time); isTime && dateFormat != "" {
 			return viewGroupLabel(t, dateFormat, "", lang), nil
 		}
 		rendered, err := render(f, v, item)
