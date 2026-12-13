@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"image"
+	"image/color"
+	"image/draw"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"log/slog"
@@ -338,5 +341,62 @@ func TestUploadUserAvatar(t *testing.T) {
 	cfg, format, err := image.DecodeConfig(f)
 	if err != nil || format != "jpeg" || cfg.Width != MaxAvatarDimension || cfg.Height != 200 {
 		t.Errorf("stored avatar: %s %dx%d %v", format, cfg.Width, cfg.Height, err)
+	}
+}
+
+// webPUpload - a w×h WebP of one colour as an upload named name.
+func webPUpload(t *testing.T, name string, w, h int, c color.NRGBA) (multipart.File, *multipart.FileHeader) {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(img, img.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
+	var buf bytes.Buffer
+	if err := webp.Encode(&buf, img, webp.Options{Quality: 95}); err != nil {
+		t.Fatal(err)
+	}
+	return readSeekCloser{Reader: bytes.NewReader(buf.Bytes())}, &multipart.FileHeader{
+		Filename: name, Size: int64(buf.Len()), Header: map[string][]string{"Content-Type": {"image/webp"}},
+	}
+}
+
+// TestWebPUploadKeepsColours - a WebP stored re-encoded (one scaled down,
+// an avatar) keeps its colours: the original isn't kept, so they would be
+// lost for good.
+func TestWebPUploadKeepsColours(t *testing.T) {
+	svc, base := newTestUploadService(t)
+	want := color.NRGBA{R: 0x1f, G: 0x3f, B: 0xd1, A: 255}
+	check := func(what, key string) {
+		t.Helper()
+		f, err := os.Open(filepath.Join(base, key))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = f.Close() }()
+		img, err := jpeg.Decode(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := color.NRGBAModel.Convert(img.At(50, 50)).(color.NRGBA)
+		for _, d := range []int{int(got.R) - int(want.R), int(got.G) - int(want.G), int(got.B) - int(want.B)} {
+			if d < -3 || d > 3 {
+				t.Errorf("%s: stored as %v, uploaded as %v", what, got, want)
+				return
+			}
+		}
+	}
+
+	file, header := webPUpload(t, "wide.webp", 2100, 200, want)
+	res, err := svc.ValidateAndProcess(t.Context(), file, header, "content/images/wide.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("a scaled-down image", res.Key)
+
+	for name, side := range map[string]int{"a small avatar": 100, "a scaled-down avatar": 400} {
+		file, header = webPUpload(t, "me.webp", side, side, want)
+		uri, err := svc.UploadUserAvatar(t.Context(), file, header, 7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		check(name, strings.TrimPrefix(uri, "public://"))
 	}
 }

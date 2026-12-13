@@ -5,10 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"image"
 	"io/fs"
 
-	// Decoders image.Decode needs for these formats.
+	// Decoders image.DecodeConfig needs for these formats (inspectImage).
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -27,7 +26,7 @@ import (
 	"github.com/kosatka-cms/kosatka/pkg/fsname"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/imagestyle"
-	_ "golang.org/x/image/webp" // the WebP decoder for image.Decode
+	_ "golang.org/x/image/webp" // the WebP decoder for image.DecodeConfig
 )
 
 const (
@@ -172,7 +171,7 @@ func (s *FileUploadService) validateAndProcessCore(
 	}
 
 	// 5. Decode image
-	img, format, err := image.Decode(file)
+	img, format, err := imagestyle.Decode(file)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errBrokenImage, err)
 	}
