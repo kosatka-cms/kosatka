@@ -854,6 +854,8 @@ func (a *applier) blocks(ctx context.Context) error {
 		switch {
 		case len(b.Types) > 0:
 			q = q.SetVisibilityScope(string(entity.BlockVisibilityContentType)).SetVisibilityContentType(strings.Join(b.Types, ","))
+		case len(b.Pages) > 0:
+			q = demo.OnPages(q, b.Pages)
 		case b.Visibility != "":
 			q = q.SetVisibilityScope(b.Visibility)
 		}

@@ -64,6 +64,7 @@ func TestParseChecks(t *testing.T) {
 		"author":            {"nodes: [{key: n, type: page, title: T, author: ghost}]\n", `no user "ghost"`},
 		"block two kinds":   {"blocks: [{region: sidebar, view: v, plugin: search_form}]\n", "one of view, plugin or body"},
 		"block no region":   {"blocks: [{body: hi}]\n", "a region"},
+		"block two places":  {"blocks: [{region: sidebar, body: hi, types: [t], pages: [/a]}]\n", "one of visibility, types or pages"},
 		"menu node":         {"menus: [{name: m, links: [{title: T, node: nope}]}]\n", `no node "nope"`},
 		"menu term":         {"vocabularies: [{name: v, label: V, terms: [a]}]\nmenus: [{name: m, links: [{title: T, term: v/b}]}]\n", `no term "v/b"`},
 		"node term":         {"vocabularies: [{name: v, label: V, terms: [a]}]\nfield_storages: [{name: f, type: taxonomy, vocabulary: v}]\nnodes: [{key: n, type: t, title: T, fields: {f: [a, b]}}]\n", `node "n": f: no term "b" in vocabulary "v"`},

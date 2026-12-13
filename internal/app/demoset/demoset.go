@@ -313,7 +313,8 @@ type ViewSort struct {
 // set (View), a plugin block (Plugin, entity.PluginBlockID; Vocabulary -
 // a tag cloud's, Config - its other settings) or a text block (Body,
 // Basic HTML); on every page, or only the front page (Visibility
-// "homepage") or the pages of content types (Types).
+// "homepage"), the pages of content types (Types) or the pages of these
+// addresses (Pages: "/program", "/halls/*", "<front>").
 type Block struct {
 	Region     string            `yaml:"region"`
 	Title      string            `yaml:"title"`
@@ -321,6 +322,7 @@ type Block struct {
 	Weight     int               `yaml:"weight"`
 	Visibility string            `yaml:"visibility"`
 	Types      []string          `yaml:"types"`
+	Pages      []string          `yaml:"pages"`
 	View       string            `yaml:"view"`
 	Plugin     string            `yaml:"plugin"`
 	Vocabulary string            `yaml:"vocabulary"`
@@ -672,6 +674,15 @@ func (s *Set) check() error {
 		}
 		if b.Vocabulary != "" && terms[b.Vocabulary] == nil {
 			errs = append(errs, fmt.Errorf("block %q: no vocabulary %q", b.Title, b.Vocabulary))
+		}
+		where := 0
+		for _, set := range []bool{b.Visibility != "", len(b.Types) > 0, len(b.Pages) > 0} {
+			if set {
+				where++
+			}
+		}
+		if where > 1 {
+			errs = append(errs, fmt.Errorf("block %q: one of visibility, types or pages", b.Title))
 		}
 	}
 	for _, m := range s.Menus {

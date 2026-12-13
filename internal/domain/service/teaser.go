@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"time"
 
@@ -19,6 +20,12 @@ type teaserFileLoader interface {
 	ByIDs(ctx context.Context, ids []int) (map[int]entity.File, error)
 }
 
+// teaserNodeLoader - content by ID, what reference fields name (implemented
+// by NodesRepository: content the ctx's visitor may not view is left out).
+type teaserNodeLoader interface {
+	ByIDs(ctx context.Context, ids []int) (map[int]entity.Node, error)
+}
+
 // teaserCommentCounter - published comment counts per node
 // (implemented by CommentsService).
 type teaserCommentCounter interface {
@@ -34,6 +41,14 @@ type teaserImageRef struct {
 	isDefault bool
 }
 
+// teaserNodeRefs - the IDs a reference field of a node names, waiting for
+// their content.
+type teaserNodeRefs struct {
+	nodeID int
+	field  string
+	ids    []int
+}
+
 // TeaserBuilder resolves nodes into entity.TeaserItem's for teaser
 // cards: one query per field across all nodes of a type, not per node.
 type TeaserBuilder struct {
@@ -41,12 +56,19 @@ type TeaserBuilder struct {
 	taxonomy     teaserTaxonomyLoader
 	comments     teaserCommentCounter
 	files        teaserFileLoader
+	nodes        teaserNodeLoader
 }
 
 // SetFiles gives teaser items their image fields' files (wiring); nil -
 // TeaserItem.Images stays empty.
 func (b *TeaserBuilder) SetFiles(f teaserFileLoader) {
 	b.files = f
+}
+
+// SetNodes gives teaser items the content their reference fields name
+// (wiring); nil - TeaserItem.Nodes stays empty.
+func (b *TeaserBuilder) SetNodes(n teaserNodeLoader) {
+	b.nodes = n
 }
 
 // NewTeaserBuilder creates a TeaserBuilder.
@@ -108,6 +130,9 @@ func (b *TeaserBuilder) buildOnce(ctx context.Context, nodes entity.Nodes) ([]en
 	if err := t.resolveTerms(ctx); err != nil {
 		return nil, err
 	}
+	if err := t.resolveNodes(ctx); err != nil {
+		return nil, err
+	}
 	if err := t.countComments(ctx); err != nil {
 		return nil, err
 	}
@@ -115,7 +140,8 @@ func (b *TeaserBuilder) buildOnce(ctx context.Context, nodes entity.Nodes) ([]en
 }
 
 // teaserBatch - one Build: the items and what is read for them, a type
-// at a time (loadType), then the files and terms of all at once.
+// at a time (loadType), then the files, the terms and the content named of
+// all at once.
 type teaserBatch struct {
 	b         *TeaserBuilder
 	items     []entity.TeaserItem
@@ -127,6 +153,7 @@ type teaserBatch struct {
 	nodeTermIDs map[int]map[string][]int
 	allTermIDs  []int
 	imageRefs   []teaserImageRef
+	nodeRefs    []teaserNodeRefs
 }
 
 func newTeaserBatch(b *TeaserBuilder, nodes entity.Nodes, defs entity.ContentTypeDefs) *teaserBatch {
@@ -149,7 +176,11 @@ func newTeaserBatch(b *TeaserBuilder, nodes entity.Nodes, defs entity.ContentTyp
 			Fields:        map[string]any{},
 			Labels:        map[string]string{},
 			Terms:         map[string]entity.TaxonomyTerms{},
+			Lists:         map[string]entity.ListItems{},
+			Links:         map[string][]entity.Link{},
+			Nodes:         map[string]entity.Nodes{},
 			Images:        map[string]entity.File{},
+			Pictures:      map[string][]entity.File{},
 			DefaultImages: map[string]entity.File{},
 			DateFormats:   map[string]string{},
 		}
@@ -168,8 +199,9 @@ func (t *teaserBatch) each(ids []int, fn func(item *entity.TeaserItem)) {
 }
 
 // loadType reads what the items of type def (ids) show: the body field,
-// the fields' labels, the scalar values, the images (their files later)
-// and the terms (their terms later).
+// the fields' labels, the scalar values (a list's options and links among
+// them), the images (their files later), the terms and the content named
+// (both later).
 func (t *teaserBatch) loadType(ctx context.Context, def entity.ContentTypeDef, ids []int) error {
 	fields, err := t.b.contentTypes.FieldsByContentTypeID(ctx, def.ID)
 	if err != nil {
@@ -189,6 +221,12 @@ func (t *teaserBatch) loadType(ctx context.Context, def entity.ContentTypeDef, i
 			scalar = append(scalar, f)
 			if f.FieldType == entity.FieldTypeDate && f.DateFormat != "" {
 				t.each(ids, func(item *entity.TeaserItem) { item.DateFormats[f.MachineName] = f.DateFormat })
+			}
+		case entity.FieldTypeList, entity.FieldTypeLink:
+			scalar = append(scalar, f)
+		case entity.FieldTypeReference:
+			if t.b.nodes != nil {
+				scalar = append(scalar, f)
 			}
 		case entity.FieldTypeImage:
 			if len(images) == 0 {
@@ -241,8 +279,8 @@ func (t *teaserBatch) loadTermIDs(ctx context.Context, f entity.FieldInstanceDef
 }
 
 // collectImages notes the image of each of the image fields of the nodes
-// ids (a field with several - its first; none - the field's default),
-// its file read later (resolveImages).
+// ids (a field with several - each, its first leading; none - the field's
+// default), its file read later (resolveImages).
 func (t *teaserBatch) collectImages(ctx context.Context, images entity.FieldInstanceDefs, ids []int) error {
 	if len(images) == 0 || t.b.files == nil {
 		return nil
@@ -253,8 +291,10 @@ func (t *teaserBatch) collectImages(ctx context.Context, images entity.FieldInst
 	}
 	for _, f := range images {
 		for _, id := range ids {
-			if fid := entity.FirstFileID(fileIDs[id][f.ID]); fid > 0 {
-				t.imageRefs = append(t.imageRefs, teaserImageRef{nodeID: id, field: f.MachineName, fileID: fid})
+			if own := entity.FileIDs(fileIDs[id][f.ID]); len(own) > 0 {
+				for _, fid := range own {
+					t.imageRefs = append(t.imageRefs, teaserImageRef{nodeID: id, field: f.MachineName, fileID: fid})
+				}
 			} else if f.DefaultImageID != nil {
 				t.imageRefs = append(t.imageRefs, teaserImageRef{nodeID: id, field: f.MachineName, fileID: *f.DefaultImageID, isDefault: true})
 			}
@@ -263,8 +303,9 @@ func (t *teaserBatch) collectImages(ctx context.Context, images entity.FieldInst
 	return nil
 }
 
-// loadScalars reads the values of the scalar fields of the nodes ids; an
-// empty date is left out.
+// loadScalars reads the values of the scalar fields of the nodes ids (a
+// list's as its options, a reference field's IDs noted for resolveNodes);
+// an empty date is left out.
 func (t *teaserBatch) loadScalars(ctx context.Context, scalar entity.FieldInstanceDefs, ids []int) error {
 	if len(scalar) == 0 {
 		return nil
@@ -275,8 +316,28 @@ func (t *teaserBatch) loadScalars(ctx context.Context, scalar entity.FieldInstan
 	}
 	for _, f := range scalar {
 		for _, id := range ids {
-			if v, ok := values[id][f.ID]; ok && !emptyTeaserDate(v) {
-				t.itemByID[id].Fields[f.MachineName] = v
+			v, ok := values[id][f.ID]
+			if !ok {
+				continue
+			}
+			item := t.itemByID[id]
+			switch f.FieldType {
+			case entity.FieldTypeList:
+				if options := f.ListItems(v); len(options) > 0 {
+					item.Lists[f.MachineName] = options
+				}
+			case entity.FieldTypeLink:
+				if links, _ := v.([]entity.Link); len(links) > 0 {
+					item.Links[f.MachineName] = links
+				}
+			case entity.FieldTypeReference:
+				if named := entity.ReferenceIDs(v); len(named) > 0 {
+					t.nodeRefs = append(t.nodeRefs, teaserNodeRefs{nodeID: id, field: f.MachineName, ids: named})
+				}
+			default:
+				if !emptyTeaserDate(v) {
+					item.Fields[f.MachineName] = v
+				}
 			}
 		}
 	}
@@ -311,12 +372,45 @@ func (t *teaserBatch) resolveImages(ctx context.Context) error {
 	}
 	for _, ref := range t.imageRefs {
 		f, ok := files[ref.fileID]
-		switch {
-		case !ok:
-		case ref.isDefault:
-			t.itemByID[ref.nodeID].DefaultImages[ref.field] = f
-		default:
-			t.itemByID[ref.nodeID].Images[ref.field] = f
+		if !ok {
+			continue
+		}
+		item := t.itemByID[ref.nodeID]
+		if ref.isDefault {
+			item.DefaultImages[ref.field] = f
+			continue
+		}
+		if _, led := item.Images[ref.field]; !led {
+			item.Images[ref.field] = f
+		}
+		item.Pictures[ref.field] = append(item.Pictures[ref.field], f)
+	}
+	return nil
+}
+
+// resolveNodes reads the content the reference fields name, all at once:
+// the public only, in the editor's order.
+func (t *teaserBatch) resolveNodes(ctx context.Context) error {
+	if len(t.nodeRefs) == 0 {
+		return nil
+	}
+	var ids []int
+	for _, ref := range t.nodeRefs {
+		ids = append(ids, ref.ids...)
+	}
+	named, err := t.b.nodes.ByIDs(ctx, dedupeInts(ids))
+	if err != nil {
+		return fmt.Errorf("loading the content of reference fields: %w", err)
+	}
+	for _, ref := range t.nodeRefs {
+		var out entity.Nodes
+		for _, id := range ref.ids {
+			if n, ok := named[id]; ok && n.IsPublic() {
+				out = append(out, n)
+			}
+		}
+		if len(out) > 0 {
+			t.itemByID[ref.nodeID].Nodes[ref.field] = out
 		}
 	}
 	return nil

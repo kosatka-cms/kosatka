@@ -186,6 +186,7 @@ blocks:
   - {region: sidebar, view: latest, title: Latest notes, show_title: true}
   - {region: sidebar, plugin: tag_cloud, vocabulary: tags, title: Tags, show_title: true, config: {count: "10"}}
   - {region: sidebar, title: Hello, show_title: true, body: "<p>Welcome to the notes.</p>"}
+  - {region: sidebar, title: Opening hours, show_title: true, pages: [/items-list, <front>], body: "<p>Open all day.</p>"}
 
 menus:
   - name: main

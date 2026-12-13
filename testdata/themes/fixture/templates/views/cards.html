@@ -1,6 +1,8 @@
-{{/* A View's theme template (ViewDisplayDef.ThemeTemplate = "cards"). */}}
+{{/* A View's theme template (ViewDisplayDef.ThemeTemplate = "cards"): the
+     items' titles and, of the fields the View shows (.fields), the lists'
+     options with the field's label and CSS class. */}}
 {{define "view_cards"}}
 <ul class="fixture-cards">
-    {{range .items}}<li><a href="{{.Node.URL}}">{{.Node.Title}}</a></li>{{else}}<li>{{t "Nothing here yet"}}</li>{{end}}
+    {{range $it := .items}}<li><a href="{{.Node.URL}}">{{.Node.Title}}</a>{{range $.fields}}{{$f := .}}{{with index $it.Lists .MachineName}} <i class="{{index $f.Config "css_class"}}">{{$f.Label}}: {{.}}</i>{{end}}{{end}}</li>{{else}}<li>{{t "Nothing here yet"}}</li>{{end}}
 </ul>
 {{end}}

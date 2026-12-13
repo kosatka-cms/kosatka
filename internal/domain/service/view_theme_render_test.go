@@ -117,3 +117,61 @@ func TestCacheViewBlockThemeTemplate(t *testing.T) {
 		t.Fatalf("theme template not used:\n%s", html)
 	}
 }
+
+// fakeViewFieldTypes - fakeTeaserContentTypes with the View fields'
+// storages and labels (views.BuildContentListFields).
+type fakeViewFieldTypes struct {
+	*fakeTeaserContentTypes
+	storages map[int]entity.FieldStorageDef
+}
+
+func (f fakeViewFieldTypes) FieldStorageByID(_ context.Context, id int) (*entity.FieldStorageDef, error) {
+	fs, ok := f.storages[id]
+	if !ok {
+		return nil, entity.ErrEntityNotFound
+	}
+	return &fs, nil
+}
+
+func (f fakeViewFieldTypes) FieldInstanceLabelsByFieldStorageIDs(context.Context, []int) (map[int]string, error) {
+	return map[int]string{101: "Verdict"}, nil
+}
+
+func (f fakeViewFieldTypes) RichTextFieldStorageIDs(context.Context, []int) (map[int]bool, error) {
+	return nil, nil
+}
+
+// TestCacheViewBlockThemeTemplateFields - a theme's View template gets the
+// fields the View shows (their labels and CSS classes) and finds their
+// values in the items by machine name.
+func TestCacheViewBlockThemeTemplateFields(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	zzUseFixtureTheme(t)
+	options := map[string]any{"allowed_values": []any{map[string]any{"value": "good", "label": "Good"}}}
+	ct := fakeViewFieldTypes{
+		fakeTeaserContentTypes: &fakeTeaserContentTypes{
+			defs:   entity.ContentTypeDefs{{ID: 1, MachineName: "articles", Label: "Articles"}},
+			fields: map[int]entity.FieldInstanceDefs{1: {{ID: 7, FieldStorageID: 101, MachineName: "verdict", FieldType: entity.FieldTypeList, Config: options}}},
+			values: map[int]map[int]any{1: {7: "good"}},
+		},
+		storages: map[int]entity.FieldStorageDef{101: {ID: 101, MachineName: "verdict", FieldType: entity.FieldTypeList, Config: options}},
+	}
+	s := &CacheService{
+		viewService:     fakeBlockViewService{nodes: entity.Nodes{{ID: 1, Type: "articles", Title: "Foo Bar", Slug: "articles/foo"}}},
+		contentTypeRepo: ct,
+		templateService: NewTemplateService(false),
+		teasers:         NewTeaserBuilder(ct, &fakeTeaserTaxonomy{}, fakeTeaserComments{}),
+	}
+	storage := 101
+	cfg := views.Config{
+		View:   entity.ViewDisplayDef{ID: 1, ThemeTemplate: "cards"},
+		Fields: entity.ViewFieldDefs{{BuiltinField: entity.ViewFieldBuiltinTitle}, {FieldStorageID: &storage, CSSClass: "badge"}},
+	}
+	html, err := s.renderContentViewBlock(t.Context(), cfg, viewBlockPart{page: 1}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `Foo Bar</a> <i class="badge">Verdict: Good</i>`; !strings.Contains(string(html), want) {
+		t.Fatalf("no %q in:\n%s", want, html)
+	}
+}

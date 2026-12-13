@@ -49,12 +49,14 @@ type demoElement struct {
 
 // demoBlock - the Form block placed in a region of the site's theme
 // (a demo set's own regions), with its title (shown when not empty) and
-// weight, on every page or the front page only (Visibility "homepage").
+// weight, on every page, the front page only (Visibility "homepage") or
+// the pages of these addresses (Pages: "/halls/*", "<front>").
 type demoBlock struct {
-	Region     string `json:"region"`
-	Title      string `json:"title"`
-	Weight     int    `json:"weight"`
-	Visibility string `json:"visibility"`
+	Region     string   `json:"region"`
+	Title      string   `json:"title"`
+	Weight     int      `json:"weight"`
+	Visibility string   `json:"visibility"`
+	Pages      []string `json:"pages"`
 }
 
 type demoSubmission struct {
@@ -138,7 +140,7 @@ func createDemo(ctx context.Context, env demokit.Env) error {
 		if b.Visibility != "" && b.Visibility != string(manifestkit.BlockVisibilityHomepage) {
 			return fmt.Errorf("the form's block: visibility %q (none or %q)", b.Visibility, manifestkit.BlockVisibilityHomepage)
 		}
-		p := demokit.Placement{Region: b.Region, Title: b.Title, ShowTitle: b.Title != "", Weight: b.Weight}
+		p := demokit.Placement{Region: b.Region, Title: b.Title, ShowTitle: b.Title != "", Weight: b.Weight, Pages: b.Pages}
 		if b.Visibility != "" {
 			p.Visibility = manifestkit.BlockVisibilityHomepage
 		}

@@ -65,6 +65,23 @@ func (f fakeTeaserFiles) ByIDs(_ context.Context, ids []int) (map[int]entity.Fil
 	return out, nil
 }
 
+// fakeTeaserNodes - content by ID, the queries counted.
+type fakeTeaserNodes struct {
+	nodes   map[int]entity.Node
+	queries int
+}
+
+func (f *fakeTeaserNodes) ByIDs(_ context.Context, ids []int) (map[int]entity.Node, error) {
+	f.queries++
+	out := map[int]entity.Node{}
+	for _, id := range ids {
+		if n, ok := f.nodes[id]; ok {
+			out[id] = n
+		}
+	}
+	return out, nil
+}
+
 type fakeTeaserComments map[int]int
 
 func (f fakeTeaserComments) CountByNodeIDs(context.Context, []int, int8, bool) (map[int]int, error) {
@@ -150,6 +167,69 @@ func TestTeaserBuilderBuild(t *testing.T) {
 	// title isn't read.
 	if news.ReadingTime != 1 || video.ReadingTime != 0 {
 		t.Fatalf("reading times = %d, %d, want 0, 1", video.ReadingTime, news.ReadingTime)
+	}
+}
+
+// TestTeaserBuilderListsLinksNodes - a list field's chosen options with
+// their labels, a link field's links, the public content a reference
+// field names (one query for all the items) and every image of an image
+// field, each by its machine name; a field with none is absent.
+func TestTeaserBuilderListsLinksNodes(t *testing.T) {
+	options := map[string]any{"allowed_values": []any{
+		map[string]any{"value": "red", "label": "Red"},
+		map[string]any{"value": "blue", "label": "Blue"},
+	}}
+	tickets := []entity.Link{{URL: "https://tickets.example.com/1", Title: "Tickets"}}
+	ct := &fakeTeaserContentTypes{
+		defs: entity.ContentTypeDefs{{ID: 1, MachineName: "event", Label: "Event"}},
+		fields: map[int]entity.FieldInstanceDefs{1: {
+			{ID: 1, FieldStorageID: 101, MachineName: "colour", FieldType: entity.FieldTypeList, Config: options},
+			{ID: 2, FieldStorageID: 102, MachineName: "tickets", FieldType: entity.FieldTypeLink},
+			{ID: 3, FieldStorageID: 103, MachineName: "hall", FieldType: entity.FieldTypeReference},
+			{ID: 4, FieldStorageID: 104, MachineName: "photos", FieldType: entity.FieldTypeImage, Config: map[string]any{"multiple": true}},
+		}},
+		values: map[int]map[int]any{
+			1: {1: "blue", 2: tickets, 3: []int{30, 31, 32}, 4: []int{55, 56}},
+			2: {1: "", 2: []entity.Link{}, 3: 30},
+			3: {3: 31},
+		},
+	}
+	halls := &fakeTeaserNodes{nodes: map[int]entity.Node{
+		30: {ID: 30, Title: "Main hall", Status: 1},
+		31: {ID: 31, Title: "A draft", Status: 0},
+	}}
+	b := NewTeaserBuilder(ct, &fakeTeaserTaxonomy{}, fakeTeaserComments{})
+	b.SetFiles(fakeTeaserFiles{55: {ID: 55, URI: "public://a.jpg"}, 56: {ID: 56, URI: "public://b.jpg"}})
+	b.SetNodes(halls)
+	items, err := b.Build(t.Context(), entity.Nodes{{ID: 1, Type: "event"}, {ID: 2, Type: "event"}, {ID: 3, Type: "event"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	one := items[0]
+	if got := one.Lists["colour"]; len(got) != 1 || got[0] != (entity.ListItem{Value: "blue", Label: "Blue", Index: 2}) {
+		t.Errorf("list options = %v", got)
+	}
+	if got := one.Links["tickets"]; !slices.Equal(got, tickets) {
+		t.Errorf("links = %v", got)
+	}
+	if got := one.Nodes["hall"]; len(got) != 1 || got[0].Title != "Main hall" {
+		t.Errorf("content named = %v, want the published hall alone", got)
+	}
+	if got := one.Pictures["photos"]; len(got) != 2 || got[0].ID != 55 || got[1].ID != 56 || one.Images["photos"].ID != 55 {
+		t.Errorf("pictures = %v, the first = %v", got, one.Images["photos"])
+	}
+	if len(one.Fields) != 0 {
+		t.Errorf("plain values = %v, want none", one.Fields)
+	}
+	two := items[1]
+	if len(two.Lists) != 0 || len(two.Links) != 0 || len(two.Pictures) != 0 || len(two.Nodes["hall"]) != 1 {
+		t.Errorf("the second item = %+v", two)
+	}
+	if len(items[2].Nodes) != 0 {
+		t.Errorf("an unpublished hall is named: %v", items[2].Nodes)
+	}
+	if halls.queries != 1 {
+		t.Errorf("%d queries for the content named, want 1", halls.queries)
 	}
 }
 

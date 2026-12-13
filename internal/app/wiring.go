@@ -493,6 +493,7 @@ func (s *wiring) wirePresentation() {
 	// a theme template (teaser items).
 	s.teaserBuilder = service.NewTeaserBuilder(s.contentTypeRepo, s.taxonomyService, s.commentsService)
 	s.teaserBuilder.SetFiles(s.fileRepo)
+	s.teaserBuilder.SetNodes(s.nodeRepo)
 	s.cacheService.SetTeasers(s.teaserBuilder)
 	s.cacheService.SetFiles(s.fileRepo)
 	s.cacheService.SetUsers(s.userRepo)

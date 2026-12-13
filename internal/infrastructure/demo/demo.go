@@ -19,6 +19,7 @@ import (
 	"io/fs"
 	"mime"
 	"path"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -340,13 +341,16 @@ func commentSpacing(at, now time.Time, n int) time.Duration {
 
 // Placement - a block placement in the site's theme: its region, title
 // (shown or not), weight and on which pages it shows (every page when
-// empty; entity.BlockVisibilityHomepage - the front page only).
+// empty; entity.BlockVisibilityHomepage - the front page only; Pages -
+// the pages of these addresses only, as in the block's settings:
+// "/program", "/halls/*", "<front>").
 type Placement struct {
 	Region     string
 	Title      string
 	ShowTitle  bool
 	Weight     int
 	Visibility entity.BlockVisibilityScope
+	Pages      []string
 }
 
 // PlacePlugin places the plugin block with its settings (PluginConfig,
@@ -364,12 +368,22 @@ func PlacePlugin(ctx context.Context, env Env, plugin entity.PluginBlockID, conf
 // Place saves a block placement (the caller sets what is placed) in the
 // site's theme.
 func Place(ctx context.Context, env Env, q *generated.BlockPlacementDefCreate, p Placement) error {
-	if p.Visibility != "" {
+	switch {
+	case len(p.Pages) > 0:
+		q = OnPages(q, p.Pages)
+	case p.Visibility != "":
 		q = q.SetVisibilityScope(string(p.Visibility))
 	}
 	return q.SetTheme(env.Theme).SetRegion(p.Region).
 		SetTitle(p.Title).SetShowTitle(p.ShowTitle).SetWeight(p.Weight).
 		SetCreatedAt(env.Now).SetUpdatedAt(env.Now).Exec(ctx)
+}
+
+// OnPages makes the placement show on the pages of these addresses only.
+func OnPages(q *generated.BlockPlacementDefCreate, pages []string) *generated.BlockPlacementDefCreate {
+	return q.SetVisibilityScope(string(entity.BlockVisibilityPages)).
+		SetVisibilityPagesMode(string(entity.BlockVisibilityPagesShow)).
+		SetVisibilityPages(strings.Join(pages, "\n"))
 }
 
 // ViewBlock - a block View of content a demo step adds: its machine name,

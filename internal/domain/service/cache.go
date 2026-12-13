@@ -791,7 +791,8 @@ func (s *CacheService) renderContentViewBlock(ctx context.Context, cfg views.Con
 		if err != nil {
 			return "", fmt.Errorf("error building teaser items for view block: %w", err)
 		}
-		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"items": items, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
+		fields := views.BuildContentListFields(ctx, views.ContentListSources{Types: s.contentTypeRepo, Logger: s.logger}, view.ID, cfg.Fields)
+		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"items": items, "fields": fields, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
 		return pagedThemeBlock(views.WithViewTexts(view, html), pager, part), err
 	}
 	viewFields := cfg.Fields

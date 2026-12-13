@@ -110,41 +110,13 @@ type ContentListSources struct {
 
 // BuildContentList builds a content View's list of nodes - the one way
 // its page, its admin preview, its block and a contextual fragment get
-// it: the View's fields as field instances (BuildContentFieldInstances,
-// their storages, labels and which text storages hold HTML loaded here)
-// and each node's values (BuildContentListItems, batched across the
-// nodes). A part that fails to load is logged and left out (a field, the
-// labels, the counts); a failure to load the values is returned.
+// it: the View's fields as field instances (BuildContentListFields) and
+// each node's values (BuildContentListItems, batched across the nodes).
+// A part that fails to load is logged and left out (a field, the labels,
+// the counts); a failure to load the values is returned.
 func BuildContentList(ctx context.Context, src ContentListSources, viewID int, viewFields entity.ViewFieldDefs, nodes entity.Nodes) (entity.FieldInstanceDefs, []ContentListItem, error) {
-	sorted := viewFields.SortBySortOrder()
-	storages := make(map[int]entity.FieldStorageDef, len(sorted))
-	var storageIDs []int
-	if src.Types != nil {
-		for _, vf := range sorted {
-			if vf.BuiltinField != "" {
-				continue
-			}
-			fs, err := src.Types.FieldStorageByID(ctx, vf.FieldStorageIDValue())
-			if err != nil {
-				fallback.Log(src.Logger, err, "loading a View field's storage (the field left out)", "viewID", viewID, "fieldStorageID", vf.FieldStorageIDValue())
-				continue
-			}
-			storages[vf.FieldStorageIDValue()] = *fs
-			storageIDs = append(storageIDs, vf.FieldStorageIDValue())
-		}
-	}
-	var labels map[int]string
-	var rich map[int]bool
 	var typeLabels map[string]string
 	if src.Types != nil {
-		var err error
-		if len(storageIDs) > 0 {
-			labels, err = src.Types.FieldInstanceLabelsByFieldStorageIDs(ctx, storageIDs)
-			fallback.Log(src.Logger, err, "loading the View fields' labels (their machine names shown)", "viewID", viewID)
-			// Without it every text field is escaped: safe, if plainer.
-			rich, err = src.Types.RichTextFieldStorageIDs(ctx, storageIDs)
-			fallback.Log(src.Logger, err, "loading which text fields hold HTML (all escaped)", "viewID", viewID)
-		}
 		cts, err := src.Types.ContentTypes(ctx)
 		fallback.Log(src.Logger, err, "loading the content types' labels (the content type field blank)", "viewID", viewID)
 		typeLabels = make(map[string]string, len(cts))
@@ -166,7 +138,7 @@ func BuildContentList(ctx context.Context, src ContentListSources, viewID int, v
 			}
 		}
 	}
-	listFields := BuildContentFieldInstances(ctx, sorted, storages, labels, rich)
+	listFields := BuildContentListFields(ctx, src, viewID, viewFields)
 	items, err := BuildContentListItems(ctx, src.Types, nodes, listFields, typeLabels, src.Terms, commentCounts, src.Files)
 	if err != nil {
 		return listFields, items, err
@@ -174,6 +146,42 @@ func BuildContentList(ctx context.Context, src ContentListSources, viewID int, v
 	addModuleFieldValues(ctx, src.Logger, viewID, listFields, items)
 	addUserFieldUsers(ctx, src, viewID, listFields, items)
 	return listFields, items, nil
+}
+
+// BuildContentListFields - a content View's fields, in their order, as
+// field instances (BuildContentFieldInstances: their storages, labels and
+// which text storages hold HTML loaded here): its list's columns, and what
+// a theme's View template is told the View shows ("fields"). A part that
+// fails to load is logged and left out.
+func BuildContentListFields(ctx context.Context, src ContentListSources, viewID int, viewFields entity.ViewFieldDefs) entity.FieldInstanceDefs {
+	sorted := viewFields.SortBySortOrder()
+	storages := make(map[int]entity.FieldStorageDef, len(sorted))
+	var storageIDs []int
+	if src.Types != nil {
+		for _, vf := range sorted {
+			if vf.BuiltinField != "" {
+				continue
+			}
+			fs, err := src.Types.FieldStorageByID(ctx, vf.FieldStorageIDValue())
+			if err != nil {
+				fallback.Log(src.Logger, err, "loading a View field's storage (the field left out)", "viewID", viewID, "fieldStorageID", vf.FieldStorageIDValue())
+				continue
+			}
+			storages[vf.FieldStorageIDValue()] = *fs
+			storageIDs = append(storageIDs, vf.FieldStorageIDValue())
+		}
+	}
+	var labels map[int]string
+	var rich map[int]bool
+	if src.Types != nil && len(storageIDs) > 0 {
+		var err error
+		labels, err = src.Types.FieldInstanceLabelsByFieldStorageIDs(ctx, storageIDs)
+		fallback.Log(src.Logger, err, "loading the View fields' labels (their machine names shown)", "viewID", viewID)
+		// Without it every text field is escaped: safe, if plainer.
+		rich, err = src.Types.RichTextFieldStorageIDs(ctx, storageIDs)
+		fallback.Log(src.Logger, err, "loading which text fields hold HTML (all escaped)", "viewID", viewID)
+	}
+	return BuildContentFieldInstances(ctx, sorted, storages, labels, rich)
 }
 
 // addUserFieldUsers fills the items' UserFieldUsers: the users of their

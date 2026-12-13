@@ -413,7 +413,7 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 		if view.ShowPagination {
 			themePager = pager
 		}
-		html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, nodes, themePager)
+		html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, listFields, nodes, themePager)
 		if err != nil {
 			c.LogFailure(err, "error rendering view page theme template", "viewID", view.ID)
 		} else if ok {
