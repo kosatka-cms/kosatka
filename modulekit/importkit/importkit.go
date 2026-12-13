@@ -53,6 +53,8 @@ type Source struct {
 	New func(fs *flag.FlagSet) Runner
 	// Page - its page in the admin; nil - none, only the command.
 	Page *Page
+	// Export - the other way, "app export <Name>"; nil - there is none.
+	Export *Exporter
 }
 
 // Runner runs an import of its source: args - what follows the flags (a

@@ -135,6 +135,15 @@ func TestImportTableColumns(t *testing.T) {
 	if !key.forTable(columns) || key.Value != "Code" || len(key.Choices) != 3 {
 		t.Errorf("the key's choices: %+v", key)
 	}
+	// The table's own key: taken when none is chosen, and none isn't a
+	// choice.
+	byAddress := &importkit.TableColumns{Columns: columns.Columns, Defaults: map[string]string{"key": "Title"}}
+	for value, want := range map[string]string{"": "Title", "gone": "Title", "code": "Code"} {
+		own := importOption{OptionValue: importrun.OptionValue{Option: importkit.Option{Flag: "key", Kind: importkit.OptionColumn, None: "Add every row"}, Value: value}}
+		if !own.forTable(byAddress) || own.Value != want || len(own.Choices) != 2 {
+			t.Errorf("chosen %q with a key of the table's own: %+v", value, own)
+		}
+	}
 	if !locked.forTable(columns) || gone.forTable(columns) {
 		t.Error("an option that changes nothing: told why, or not asked for")
 	}

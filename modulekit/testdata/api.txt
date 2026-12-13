@@ -1477,6 +1477,19 @@ package modulekit/importkit
 		field Body int
 		field Image int
 	var modulekit/importkit.ErrDryRun error
+	type Export interface
+		method ContentType(ctx context.Context, name string) (*modulekit/importkit.ContentType, error)
+		method Items(ctx context.Context, q modulekit/importkit.ItemQuery, fn func(modulekit/importkit.ItemValues) error) error
+		method LeftOut(ctx context.Context, ct *modulekit/importkit.ContentType) ([]modulekit/importkit.LeftOut, error)
+		method Now() time.Time
+		method Out() io.Writer
+		method Progress(line string)
+		method Source() string
+		method Targets(ctx context.Context, ct *modulekit/importkit.ContentType) ([]modulekit/importkit.Target, error)
+	type ExportRunner func(ctx context.Context, exp modulekit/importkit.Export, w io.Writer) error
+	type Exporter struct
+		field Summary string
+		field New func(fs *flag.FlagSet) modulekit/importkit.ExportRunner
 	type FieldSpec struct
 		field Name string
 		field Label string
@@ -1548,6 +1561,11 @@ package modulekit/importkit
 		field Target string
 		field Label string
 		field Text string
+	type ItemQuery struct
+		field Type *modulekit/importkit.ContentType
+		field Targets []string
+		field Only string
+		field Limit int
 	const modulekit/importkit.ItemRefused modulekit/importkit.ItemState
 	type ItemResult struct
 		field State modulekit/importkit.ItemState
@@ -1563,6 +1581,10 @@ package modulekit/importkit
 		field Files int
 	const modulekit/importkit.ItemSame modulekit/importkit.ItemState
 	type ItemState string
+	type ItemValues struct
+		field ID int
+		field Values map[string][]string
+	func modulekit/importkit.JoinValues(values []string, separator string) string
 	func modulekit/importkit.Key(s string) string
 	const modulekit/importkit.KindBool string
 	const modulekit/importkit.KindDate string
@@ -1579,6 +1601,9 @@ package modulekit/importkit
 	const modulekit/importkit.KindText string
 	const modulekit/importkit.KindTime untyped string
 	const modulekit/importkit.KindUser string
+	type LeftOut struct
+		field Label string
+		field Why string
 	func modulekit/importkit.Lookup(name string) (modulekit/importkit.Source, bool)
 	const modulekit/importkit.MaxDownload untyped int
 	type NewTextFormat struct
@@ -1603,6 +1628,8 @@ package modulekit/importkit
 		field Terms map[modulekit/importkit.TermField][]int
 		field SEOTitle string
 		field SEODescription string
+	const modulekit/importkit.OnlyPublished untyped string
+	const modulekit/importkit.OnlyUnpublished untyped string
 	type Option struct
 		field Flag string
 		field Label string
@@ -1653,7 +1680,9 @@ package modulekit/importkit
 		field Args string
 		field New func(fs *flag.FlagSet) modulekit/importkit.Runner
 		field Page *modulekit/importkit.Page
+		field Export *modulekit/importkit.Exporter
 	func modulekit/importkit.Sources() []modulekit/importkit.Source
+	func modulekit/importkit.SplitValues(cell string, separator string) []string
 	type StoredFile struct
 		field ID int
 		field URL string
@@ -1668,6 +1697,7 @@ package modulekit/importkit
 		field Columns []modulekit/importkit.TableColumn
 		field Targets []modulekit/importkit.Target
 		field Locked map[string]string
+		field Defaults map[string]string
 	type TableInput struct
 		field Path string
 		field Options map[string]string
@@ -1685,6 +1715,7 @@ package modulekit/importkit
 		field Required bool
 		field Choices []string
 		field Finds bool
+		field Exports bool
 	const modulekit/importkit.TargetAuthor untyped string
 	const modulekit/importkit.TargetCreated untyped string
 	const modulekit/importkit.TargetOldPath untyped string

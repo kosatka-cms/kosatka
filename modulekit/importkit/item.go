@@ -53,6 +53,9 @@ type Target struct {
 	Choices []string
 	// Finds - Import.FindItems finds by it.
 	Finds bool
+	// Exports - an export reads it (Export.Items). A time of day isn't: it
+	// goes with its date.
+	Exports bool
 }
 
 // Item - an item of the site as its source has it: the values as typed
@@ -84,7 +87,7 @@ type ItemOptions struct {
 	// day first, one starting with a year - the year, the month, the day).
 	MonthFirst bool
 	// Separator - splits a value of a target that takes several (a table's
-	// cell); "" - the values are as they are.
+	// cell), as SplitValues does; "" - the values are as they are.
 	Separator string
 }
 

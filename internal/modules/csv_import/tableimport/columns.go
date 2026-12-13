@@ -50,10 +50,10 @@ func newMatcher(targets []importkit.Target, others ...[]importkit.Target) *match
 
 // siteMatcher - a matcher of ct's targets as ctx's language names them, or
 // the site's, or English: the names of the columns are its people's.
-func siteMatcher(ctx context.Context, imp importkit.Import, ct *importkit.ContentType, targets []importkit.Target) (*matcher, error) {
+func siteMatcher(ctx context.Context, s site, ct *importkit.ContentType, targets []importkit.Target) (*matcher, error) {
 	var others [][]importkit.Target
 	for _, lang := range []string{i18n.Default(), i18n.SourceLanguage} {
-		list, err := imp.Targets(i18n.WithLang(ctx, lang), ct)
+		list, err := s.Targets(i18n.WithLang(ctx, lang), ct)
 		if err != nil {
 			return nil, err
 		}
@@ -221,10 +221,11 @@ func suggestColumns(names []string, chosen map[string]string, m *matcher, titles
 	return out
 }
 
-// keyColumn - the index of the column the rows are known by; -1 - none.
-func keyColumn(names []string, key string) (int, error) {
+// keyColumn - the index of the column the rows are known by: the one named
+// key, else that of the addresses; -1 - none.
+func keyColumn(names []string, key string, columns []column) (int, error) {
 	if strings.TrimSpace(key) == "" {
-		return -1, nil
+		return slices.IndexFunc(columns, func(c column) bool { return c.target != nil && c.target.Name == importkit.TargetPath }), nil
 	}
 	i := slices.IndexFunc(names, func(name string) bool { return fold(name) == fold(key) })
 	if i < 0 {
@@ -251,35 +252,6 @@ func targetNames(targets []importkit.Target) string {
 		names[i] = t.Name
 	}
 	return strings.Join(names, ", ")
-}
-
-// writeFields lists where the columns of a table of the type's items may
-// go ("-fields").
-func writeFields(ctx context.Context, imp importkit.Import, typ string) error {
-	_, targets, err := contentType(ctx, imp, typ)
-	if err != nil {
-		return err
-	}
-	width := 0
-	for _, t := range targets {
-		width = max(width, len(t.Name))
-	}
-	for _, t := range targets {
-		notes := []string{t.Kind}
-		if t.Required {
-			notes = append(notes, i18n.T(ctx, "required"))
-		}
-		if t.Multiple {
-			notes = append(notes, i18n.T(ctx, "several values"))
-		}
-		if len(t.Choices) > 0 {
-			notes = append(notes, i18n.T(ctx, "one of: @choices", "@choices", strings.Join(t.Choices, ", ")))
-		}
-		if _, err := fmt.Fprintf(imp.Out(), "  %-*s  %s (%s)\n", width, t.Name, t.Label, strings.Join(notes, "; ")); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // writeColumns writes where the columns go.

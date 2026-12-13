@@ -76,6 +76,9 @@ type TableColumns struct {
 	// flag, each with why, as the page tells it instead of asking; "" - the
 	// option isn't shown at all.
 	Locked map[string]string
+	// Defaults - what the options are for this table while they aren't
+	// chosen, by flag: the column of the addresses as its key.
+	Defaults map[string]string
 }
 
 // TableColumn - a column of a table: its name, the first of its values,

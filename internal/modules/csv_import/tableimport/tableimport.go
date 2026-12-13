@@ -1,6 +1,7 @@
 // Package tableimport - the table source of imports ("app import csv"): the
 // rows of a table saved as CSV become items of a content type, a column -
-// a field of theirs. A row is known by its key, a column of codes: the
+// a field of theirs; and back, "app export csv" (export.go): the items as a
+// table the import reads. A row is known by its key, a column of codes: the
 // same table again changes what differs, it doesn't add the items twice.
 // The core reads the cells and saves the items (importkit.Import.SaveItem)
 // by the rules of the site's own form.
@@ -25,8 +26,8 @@ type Options struct {
 	File string
 	// Type - the content type (its machine name) the rows become.
 	Type string
-	// Key - the column a row is known by; "" - none: a row is known by all
-	// its cells.
+	// Key - the column a row is known by; "" - the one of the addresses,
+	// without it none: a row is known by all its cells.
 	Key string
 	// Map - "Column=target": where the columns go; the rest go where their
 	// names say.
@@ -58,14 +59,15 @@ func Source(module string) importkit.Source {
 		Summary: `the rows of a table saved as CSV (by Excel, Google Sheets, an accounting
 system) as items of a content type; with -key the same table again updates
 them.`,
-		Args: "<table.csv>",
-		Page: page(),
+		Args:   "<table.csv>",
+		Page:   page(),
+		Export: exporter(),
 		New: func(fs *flag.FlagSet) importkit.Runner {
 			var o Options
 			var fields, noNewTerms bool
 			fs.StringVar(&o.Type, "type", "", "the content type the rows become (its machine name)")
 			fs.BoolVar(&fields, "fields", false, "list where the columns may go in -type, and stop")
-			fs.StringVar(&o.Key, "key", "", "the column a row is known by (a code, an address): the next import of it updates the item")
+			fs.StringVar(&o.Key, "key", "", "the column a row is known by (a code): the next import of it updates the item; default: the column of the addresses, if there is one")
 			fs.Func("map", "`Column=target` - where a column goes (repeat for each); \"Column=\" - nowhere; the rest go where their names say", func(s string) error {
 				o.Map = append(o.Map, s)
 				return nil
@@ -86,7 +88,7 @@ them.`,
 					return errors.New("which content type? app import csv -type <type> <table.csv>")
 				}
 				if fields {
-					return writeFields(ctx, imp, o.Type)
+					return writeFields(ctx, imp, imp.Out(), o.Type, func(importkit.Target) bool { return true })
 				}
 				if len(args) != 1 {
 					return errors.New("one table: app import csv [flags] <table.csv> (the flags go before it)")
@@ -99,15 +101,21 @@ them.`,
 	}
 }
 
+// site - what an import and an export know of the site's content types.
+type site interface {
+	ContentType(ctx context.Context, name string) (*importkit.ContentType, error)
+	Targets(ctx context.Context, ct *importkit.ContentType) ([]importkit.Target, error)
+}
+
 // contentType - the type named name and where its items' values go.
-func contentType(ctx context.Context, imp importkit.Import, name string) (*importkit.ContentType, []importkit.Target, error) {
-	ct, err := imp.ContentType(ctx, name)
+func contentType(ctx context.Context, s site, name string) (*importkit.ContentType, []importkit.Target, error) {
+	ct, err := s.ContentType(ctx, name)
 	if err != nil {
 		return nil, nil, err
 	}
 	if ct == nil {
 		return nil, nil, i18n.Errorf("There is no content type \"@name\".", "@name", name)
 	}
-	targets, err := imp.Targets(ctx, ct)
+	targets, err := s.Targets(ctx, ct)
 	return ct, targets, err
 }

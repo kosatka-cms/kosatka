@@ -16,7 +16,8 @@ import (
 // database dumped (backup.go); files - the public files copied between
 // the directory and a bucket (files_cmd.go); search - the search index
 // (search_cmd.go); import - content from elsewhere, a module's source
-// (import_cmd.go); settings - the site's settings as a file, moved to
+// (import_cmd.go); export - the site's content in the format a source reads
+// (export_cmd.go); settings - the site's settings as a file, moved to
 // another site (settings_cmd.go);
 // translations - the interface's languages downloaded
 // from the translations catalog (translations_cmd.go).
@@ -32,6 +33,7 @@ var commands = map[string]func(args []string) int{
 	"files":        runFiles,
 	"search":       runSearch,
 	"import":       runImport,
+	"export":       runExport,
 	"settings":     runSettings,
 	"translations": runTranslations,
 }
@@ -53,6 +55,7 @@ const appUsage = `usage (-config <file> goes before a command; without it - CONF
   app search reindex               the search index written again: the words of all the content
   app import <source> [-dry-run] … <arguments>
                                    content from elsewhere: another site's export… ("app import" lists the sources)
+  app export <source> … [<file>]   the site's content as a file "app import" reads ("app export" lists the sources)
   app settings export|import … <file>
                                    the content types, fields, vocabularies and formats moved to another site ("app settings")
   app translations list|add|update|remove …

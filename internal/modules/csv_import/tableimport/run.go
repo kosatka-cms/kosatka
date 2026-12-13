@@ -64,7 +64,7 @@ func Run(ctx context.Context, imp importkit.Import, opts Options) (*Report, erro
 	if im.columns, err = matchColumns(t.Columns, opts.Map, m); err != nil {
 		return nil, err
 	}
-	if im.key, err = keyColumn(t.Columns, opts.Key); err != nil {
+	if im.key, err = keyColumn(t.Columns, opts.Key, im.columns); err != nil {
 		return nil, err
 	}
 	if im.key < 0 && !im.has(importkit.TargetTitle) {
@@ -197,9 +197,15 @@ func (im *importer) line(ctx context.Context, row table.Row, it importkit.Item) 
 }
 
 // keyed imports a row known by its key: the item it made before, else one
-// of the site with that key in its field, else a new one.
+// of the site with that key in its field, else a new one. Known by its
+// address, the item there is the row's, whatever was made of it before; a
+// row without one is a new item's, known by its cells.
 func (im *importer) keyed(ctx context.Context, row table.Row, it importkit.Item) (importkit.ItemResult, error) {
 	key := strings.TrimSpace(row.Cells[im.key])
+	byPath := im.columns[im.key].target != nil && im.columns[im.key].target.Name == importkit.TargetPath
+	if key == "" && byPath {
+		return im.line(ctx, row, it)
+	}
 	if key == "" {
 		return refused(i18n.T(ctx, "the key, \"@column\", is empty", "@column", im.columns[im.key].name)), nil
 	}
@@ -211,6 +217,15 @@ func (im *importer) keyed(ctx context.Context, row table.Row, it importkit.Item)
 	}
 	im.keys[fold(key)] = row.Number
 	it.Kind, it.Key = kindRow, importkit.Key(key)
+	if byPath {
+		found, problem, err := im.find(ctx, key)
+		if err != nil || problem != "" {
+			return refused(problem), err
+		}
+		if it.ID = found; found != 0 {
+			return im.imp.SaveItem(ctx, it)
+		}
+	}
 	if id, ok := im.imp.Imported(it.Kind, it.Key); ok {
 		it.ID = id
 		res, err := im.imp.SaveItem(ctx, it)

@@ -210,7 +210,8 @@ func sampleURL(src importkit.Source, options []importOption) string {
 }
 
 // forTable fits the option to the table t (nil - not read): the columns to
-// choose from, why it changes nothing (Locked); false - it isn't asked for.
+// choose from, the one this table has for it (Defaults) while none is
+// chosen, why it changes nothing (Locked); false - it isn't asked for.
 func (o *importOption) forTable(t *importkit.TableColumns) bool {
 	if o.Kind == importkit.OptionColumn {
 		value := o.Value
@@ -221,6 +222,14 @@ func (o *importOption) forTable(t *importkit.TableColumns) bool {
 				o.Choices = append(o.Choices, importChoice{Value: col.Name, Label: col.Name, Own: true})
 				if strings.EqualFold(col.Name, value) {
 					o.Value = col.Name
+				}
+			}
+			// What the table has for it is taken when none is chosen: none
+			// isn't a choice then.
+			if own := t.Defaults[o.Flag]; own != "" {
+				o.Choices = o.Choices[1:]
+				if o.Value == "" {
+					o.Value = own
 				}
 			}
 		}

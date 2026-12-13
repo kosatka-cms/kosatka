@@ -13,6 +13,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluenumber"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetext"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -34,9 +35,11 @@ type lookups struct {
 	// coming - the titles a dry run's items would have, by type.
 	coming map[string][]string
 	// newTerms - the terms told as new already (ItemResult.NewTerms), by
-	// newTerm.key;
-	// paths - the addresses a dry run's items would have.
-	newTerms, paths map[string]bool
+	// newTerm.key.
+	newTerms map[string]bool
+	// paths - the addresses a dry run's items would have, each with the
+	// item's type.
+	paths map[string]string
 	// files - the files a dry run would have downloaded (countFiles).
 	files map[string]bool
 	// lost - why the files that couldn't be downloaded in this run weren't,
@@ -47,7 +50,7 @@ type lookups struct {
 }
 
 func newLookups() *lookups {
-	return &lookups{terms: map[int]*termIndex{}, items: map[string]map[string][]int{}, users: map[string]*entity.User{}, coming: map[string][]string{}, newTerms: map[string]bool{}, paths: map[string]bool{}, files: map[string]bool{}, lost: map[string]string{}}
+	return &lookups{terms: map[int]*termIndex{}, items: map[string]map[string][]int{}, users: map[string]*entity.User{}, coming: map[string][]string{}, newTerms: map[string]bool{}, paths: map[string]string{}, files: map[string]bool{}, lost: map[string]string{}}
 }
 
 // findUser - the account of value, an email address or a username; nil -
@@ -173,8 +176,7 @@ func (imp *Import) FindItems(ctx context.Context, ct *ContentType, target, value
 		}
 		return there(x[folded(value)]), nil
 	case importkit.TargetPath:
-		path, _ := pathOf(value)
-		return imp.client(ctx).Node.Query().Where(node.Type(ct.Name), node.Slug(path)).IDs(ctx)
+		return imp.client(ctx).Node.Query().Where(node.Type(ct.Name), atPath(value)).IDs(ctx)
 	}
 	f, ok := t.field(target)
 	if !ok {
@@ -237,8 +239,7 @@ func (imp *Import) findReference(ctx context.Context, f entity.FieldInstanceDef,
 	if types[0] != "" {
 		q = q.Where(node.TypeIn(types...))
 	}
-	path, _ := pathOf(value)
-	where := node.Slug(path)
+	where := atPath(value)
 	if id, err := strconv.Atoi(strings.TrimPrefix(value, "#")); err == nil {
 		where = node.Or(where, node.ID(id))
 	}
@@ -247,9 +248,45 @@ func (imp *Import) findReference(ctx context.Context, f entity.FieldInstanceDef,
 		return 0, "", fmt.Errorf("the item %q: %w", value, err)
 	}
 	if len(ids) == 0 {
+		path, _ := pathOf(value)
+		if typ, ok := imp.found.paths[path]; ok && (types[0] == "" || slices.Contains(types, typ)) {
+			return notHere, "", nil
+		}
 		return 0, i18n.T(ctx, "there is no item \"@title\"", "@title", value), nil
 	}
 	return ids[0], "", nil
+}
+
+// nodePrefix - an item with no address of its own is named by this and its
+// ID: the site answers there for any item. On another site the ID is
+// another item's: atPath takes it only for this one's address.
+const nodePrefix = "node/"
+
+// nodeNumber - the ID in an address "node/<id>"; false - another address.
+func nodeNumber(path string) (int, bool) {
+	n, ok := strings.CutPrefix(path, nodePrefix)
+	id, err := strconv.Atoi(n)
+	return id, ok && err == nil
+}
+
+// atPath - the item at the address.
+func atPath(address string) predicate.Node {
+	path, _ := pathOf(address)
+	if id, ok := nodeNumber(path); ok && ownAddress(address) {
+		return node.Or(node.Slug(path), node.And(node.ID(id), node.Or(node.SlugIsNil(), node.Slug(""))))
+	}
+	return node.Slug(path)
+}
+
+// ownAddress - whether the address is of this site: from its root, or with
+// its own host.
+func ownAddress(address string) bool {
+	u, err := url.Parse(strings.TrimSpace(address))
+	if err != nil || u.Host == "" {
+		return err == nil
+	}
+	site, err := url.Parse(entity.NewSystemSettings().Domain)
+	return err == nil && strings.EqualFold(u.Host, site.Host)
 }
 
 // pathOf - the path of an address (a whole one, or from the site's root),
