@@ -47,7 +47,7 @@ func (p *ImagingProcessor) Process(r io.Reader, sourceName string, style *ImageS
 	}
 	p.slots <- struct{}{}
 	defer func() { <-p.slots }()
-	src, err := imaging.Decode(io.MultiReader(&head, r))
+	src, _, err := Decode(io.MultiReader(&head, r))
 	if err != nil {
 		return ProcessedImage{}, fmt.Errorf("%w: %w", ErrNotRenderable, err)
 	}

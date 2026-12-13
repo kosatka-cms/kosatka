@@ -148,6 +148,12 @@ change the places that use it first.
 *Clear thumbnails* on the *Performance* page (`/admin/config/performance`)
 deletes the copies of all styles; the originals are not touched.
 
+The addresses of the copies stay the same then, so a browser or a CDN
+that has a copy keeps showing it. To give everyone new copies - say, an
+engine update makes them differently - save the style with another
+quality (84 instead of 85): that deletes its copies and changes their
+addresses.
+
 A copy is made of an image up to 20,000 px a side and 50 megapixels, as
 for uploads. A file that isn't such an image (another file, a damaged
 one, a larger one) gets no copy: its address answers 404, the log has a

@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"image"
 	"mime/multipart"
 	"path"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/disintegration/imaging"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/pkg/filestore"
+	"github.com/kosatka-cms/kosatka/pkg/imagestyle"
 )
 
 // validateAndProcessAvatar validates and resizes image for avatar (max 300x300)
@@ -54,7 +54,7 @@ func (s *FileUploadService) validateAndProcessAvatar(
 		return nil, errImageFormats(allowed)
 	}
 
-	img, _, err := image.Decode(file)
+	img, _, err := imagestyle.Decode(file)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errBrokenImage, err)
 	}
