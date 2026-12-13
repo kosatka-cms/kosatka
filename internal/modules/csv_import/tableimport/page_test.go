@@ -171,8 +171,9 @@ func TestSample(t *testing.T) {
 }
 
 // TestExportPage - the page's flags are the command's; its columns are
-// those of the whole table, named as there, each with the newest example;
-// the address is always there, the usual ones as the command has them.
+// those of the whole table, named as there; the examples are of the fullest
+// item, what it has nothing for - of another, told so; the address is always
+// there, the usual ones as the command has them.
 func TestExportPage(t *testing.T) {
 	page := exportPage()
 	fs := flag.NewFlagSet("csv", flag.ContinueOnError)
@@ -187,9 +188,12 @@ func TestExportPage(t *testing.T) {
 		{"title": {"First"}, "path": {"a/one"}, "field_price": {"5"}, "field_photo": {"https://example.com/a.png", "https://example.com/b.png"}},
 		{"title": {"Second\n  one"}, "path": {"a/two"}, "field_note": {strings.Repeat("long ", 100)}},
 	}}
-	columns, err := exportTable(context.Background(), exp, "book")
+	table, err := exportTable(context.Background(), exp, "book")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if table.ExampleOf != "First" {
+		t.Errorf("the examples are of %q", table.ExampleOf)
 	}
 	if exp.asked.Limit != exampleItems || exp.asked.Only != "" {
 		t.Errorf("the examples are of %+v", exp.asked)
@@ -200,7 +204,7 @@ func TestExportPage(t *testing.T) {
 	}
 	header, _, _ := strings.Cut(strings.TrimPrefix(out.String(), "\ufeff"), "\n")
 	var names []string
-	for i, c := range columns {
+	for i, c := range table.Columns {
 		if c.Target.Name != exp.asked.Targets[i] {
 			t.Errorf("the column %d is %s, in the table %s", i, c.Target.Name, exp.asked.Targets[i])
 		}
@@ -211,9 +215,16 @@ func TestExportPage(t *testing.T) {
 			t.Errorf("%s: usual %v", c.Target.Name, c.Usual)
 		}
 		names = append(names, c.Name)
-		want, ok := map[string]string{"title": "Second one", "path": "a/two", "field_price": "5", "field_photo": "https://example.com/a.png, https://example.com/b.png", "created": ""}[c.Target.Name]
+		want, ok := map[string]string{"title": "First", "path": "a/one", "field_price": "5", "field_photo": "https://example.com/a.png, https://example.com/b.png", "created": ""}[c.Target.Name]
 		if ok && c.Example != want {
 			t.Errorf("%s: the example %q, want %q", c.Target.Name, c.Example, want)
+		}
+		other := ""
+		if c.Target.Name == "field_note" {
+			other = "Second one"
+		}
+		if c.ExampleOf != other {
+			t.Errorf("%s: the example is of %q, want %q", c.Target.Name, c.ExampleOf, other)
 		}
 		if c.Target.Name == "field_note" && (len([]rune(c.Example)) > sampleLength+1 || !strings.HasPrefix(c.Example, "long long")) {
 			t.Errorf("a long text's example: %q", c.Example)
@@ -224,5 +235,39 @@ func TestExportPage(t *testing.T) {
 	}
 	if _, err := exportTable(context.Background(), exp, "page"); err == nil {
 		t.Error("the columns of a type that isn't there")
+	}
+}
+
+// TestGiveExamples - the fullest item's, the newest of such; a gap is
+// filled from the newest item that has something there; no items - none.
+func TestGiveExamples(t *testing.T) {
+	for name, c := range map[string]struct {
+		items [][]string
+		of    string
+		want  string
+	}{
+		"none":             {nil, "", "||"},
+		"the fullest":      {[][]string{{"Moss", "1", "a"}, {"Fern", "2", ""}}, "Moss", "Moss|1|a"},
+		"the newest":       {[][]string{{"Moss", "1", ""}, {"Fern", "2", ""}}, "Fern", "Fern|2|"},
+		"a gap":            {[][]string{{"Moss", "", "a"}, {"Reed", "", "b"}, {"Fern", "2", ""}}, "Fern", "Fern|2|b (Reed)"},
+		"nobody's":         {[][]string{{"Moss", "", ""}}, "Moss", "Moss||"},
+		"the fullest, old": {[][]string{{"Moss", "1", "a"}, {"Reed", "", ""}, {"Fern", "", "b"}}, "Moss", "Moss|1|a"},
+	} {
+		table := &importkit.ExportColumns{}
+		for _, target := range []string{importkit.TargetTitle, "field_price", "field_note"} {
+			table.Columns = append(table.Columns, importkit.ExportColumn{Target: importkit.Target{Name: target}})
+		}
+		giveExamples(table, c.items)
+		var got []string
+		for _, col := range table.Columns {
+			cell := col.Example
+			if col.ExampleOf != "" {
+				cell += " (" + col.ExampleOf + ")"
+			}
+			got = append(got, cell)
+		}
+		if table.ExampleOf != c.of || strings.Join(got, "|") != c.want {
+			t.Errorf("%s: of %q %q, want of %q %q", name, table.ExampleOf, strings.Join(got, "|"), c.of, c.want)
+		}
 	}
 }

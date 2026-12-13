@@ -37,19 +37,21 @@ type exportItems struct {
 
 // exportTable - the page's table of a type's items: Item, Fields - the
 // columns of the item itself and of its type's fields; Rows, Chosen - how
-// many rows and columns it will have; Files - it may have links to files.
+// many rows and columns it will have; ExampleOf - the title of the item
+// the examples are of; Files - it may have links to files.
 type exportTable struct {
 	Item, Fields []exportColumn
 	Items        []exportItems
 	LeftOut      []importkit.LeftOut
 	Rows, Chosen int
+	ExampleOf    string
 	Files        bool
 }
 
 // newExportTable - the page's table t of the items only, with the columns
 // asked for (the targets' names; none - the usual ones).
 func newExportTable(ctx context.Context, t *importrun.ExportTable, only string, asked []string) exportTable {
-	out := exportTable{LeftOut: t.LeftOut, Items: []exportItems{
+	out := exportTable{LeftOut: t.LeftOut, ExampleOf: t.ExampleOf, Items: []exportItems{
 		{Value: "", Label: i18n.TC(ctx, "Items of an export", "All"), Count: t.All},
 		{Value: importkit.OnlyPublished, Label: i18n.TC(ctx, "Items of an export", "Published"), Count: t.Published},
 		{Value: importkit.OnlyUnpublished, Label: i18n.TC(ctx, "Items of an export", "Unpublished"), Count: t.Unpublished},

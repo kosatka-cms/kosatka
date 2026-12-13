@@ -16,11 +16,13 @@ func zzExportTable() *importrun.ExportTable {
 	column := func(name, label, kind, example string) importkit.ExportColumn {
 		return importkit.ExportColumn{Target: importkit.Target{Name: name, Label: label, Kind: kind}, Name: label, Example: example, Usual: name != "author", Always: name == "path"}
 	}
+	other := column("field_city", "City", importkit.KindTerm, "Riga")
+	other.ExampleOf = "Fern <2>"
 	return &importrun.ExportTable{
-		Columns: []importkit.ExportColumn{
+		ExportColumns: importkit.ExportColumns{ExampleOf: "Moss & <fern>", Columns: []importkit.ExportColumn{
 			column("title", "Title", importkit.KindText, "Moss & <fern>"), column("path", "Address", importkit.KindPath, "events/moss"), column("author", "Author", importkit.KindUser, "ada"),
-			column("field_city", "City", importkit.KindTerm, "Riga"), column("field_photo", "Photo", importkit.KindImage, ""),
-		},
+			other, column("field_photo", "Photo", importkit.KindImage, ""),
+		}},
 		LeftOut: []importkit.LeftOut{{Label: "Programme", Why: "blocks aren't a text"}},
 		All:     214, Published: 206, Unpublished: 8,
 	}
@@ -48,7 +50,8 @@ func zzExportPage(t *testing.T, data map[string]any) string {
 
 // TestExportPage - the type and its items to choose from, how many of
 // each; the columns in two groups with an example and what to know of
-// them, the address always there; what isn't in the table; what it is for.
+// them, whose the examples are, the address always there; what isn't in the
+// table; what it is for.
 func TestExportPage(t *testing.T) {
 	ctx := context.Background()
 	table := newExportTable(ctx, zzExportTable(), "", nil)
@@ -59,7 +62,7 @@ func TestExportPage(t *testing.T) {
 	zzHas(t, out, []string{
 		`action="/admin/config/export/sheet/file"`, `<option value="event" selected>Event</option>`, `value="" data-count="214" checked`, `value="published" data-count="206">`,
 		`name="column" value="title" checked>`, `name="column" value="path" checked disabled>`, `<input type="hidden" name="column" value="path">`, `name="column" value="author">`,
-		"Moss &amp; &lt;fern&gt;", `admin-export-example is-empty">empty<`, "One of several with the same name", "Another site downloads it.", `The fields of the type "Event &amp; &lt;co&gt;"`,
+		"Moss &amp; &lt;fern&gt;", `admin-export-example is-empty">empty<`, `Example: <span class="admin-export-item">Moss &amp; &lt;fern&gt;</span>`, `From the item "Fern &lt;2&gt;".</span> <span class="admin-setting-help">The names. One of several with the same name`, "Another site downloads it.", `The fields of the type "Event &amp; &lt;co&gt;"`,
 		`"Programme" (blocks aren&#39;t a text), comments, the history of changes.`, "Rows: 214, columns: 4", `href="/admin/config/import/sheet"`, `href="/admin/config/settings-transfer"`,
 	}, []string{"alert-danger", "address isn't set"})
 
@@ -69,7 +72,10 @@ func TestExportPage(t *testing.T) {
 	out = zzExportPage(t, map[string]any{"table": table, "problem": "No <luck>", "noAddress": true})
 	zzHas(t, out, []string{"No &lt;luck&gt;", "Rows: 8, columns: 2", `name="column" value="author" checked>`, `value="unpublished" data-count="8" checked`, "address isn't set"}, []string{`value="title" checked`})
 
-	// Nothing to choose from; a source whose import has no page.
+	// No items yet, nothing to choose from; a source whose import has no
+	// page.
+	empty := newExportTable(ctx, &importrun.ExportTable{}, "", nil)
+	zzHas(t, zzExportPage(t, map[string]any{"table": empty}), []string{"What it has", "Rows: 0, columns: 0"}, []string{"Example:"})
 	zzHas(t, zzExportPage(t, map[string]any{"types": entity.ContentTypeDefs(nil)}), []string{"The site has no content types yet."}, []string{"<select", "Download the table"})
 	zzHas(t, zzExportPage(t, map[string]any{"table": table, "importURL": nil}), []string{"Take it to another site"}, []string{"Open the import"})
 	zzHas(t, zzExportPage(t, map[string]any{"problem": "There is no such type."}), []string{"There is no such type.", "<select"}, []string{"Download the table"})

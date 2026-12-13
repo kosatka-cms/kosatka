@@ -46,11 +46,11 @@ func testExport() importkit.Source {
 			}
 		},
 		Page: &importkit.ExportPage{Type: "type", Only: "only", Columns: "columns",
-			Read: func(_ context.Context, _ importkit.Export, typ string) ([]importkit.ExportColumn, error) {
+			Read: func(_ context.Context, _ importkit.Export, typ string) (*importkit.ExportColumns, error) {
 				if typ != "event" {
 					return nil, errors.New("no such type")
 				}
-				return []importkit.ExportColumn{{Name: "Title"}}, nil
+				return &importkit.ExportColumns{Columns: []importkit.ExportColumn{{Name: "Title"}}, ExampleOf: "Winter fair"}, nil
 			}},
 	}}
 }
@@ -70,7 +70,7 @@ func TestExport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if table.All != 4 || table.Published != 3 || table.Unpublished != 1 || len(table.Columns) != 1 || len(table.LeftOut) != 1 {
+	if table.All != 4 || table.Published != 3 || table.Unpublished != 1 || len(table.Columns) != 1 || table.ExampleOf != "Winter fair" || len(table.LeftOut) != 1 {
 		t.Errorf("the table may have %+v", table)
 	}
 	if _, err := r.ExportTable(ctx, src, "page"); err == nil || !strings.Contains(err.Error(), "no such type") {

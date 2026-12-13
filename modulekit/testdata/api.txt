@@ -1491,15 +1491,19 @@ package modulekit/importkit
 		field Target modulekit/importkit.Target
 		field Name string
 		field Example string
+		field ExampleOf string
 		field Usual bool
 		field Always bool
+	type ExportColumns struct
+		field Columns []modulekit/importkit.ExportColumn
+		field ExampleOf string
 	type ExportPage struct
 		field Title string
 		field Description string
 		field Type string
 		field Only string
 		field Columns string
-		field Read func(ctx context.Context, exp modulekit/importkit.Export, contentType string) ([]modulekit/importkit.ExportColumn, error)
+		field Read func(ctx context.Context, exp modulekit/importkit.Export, contentType string) (*modulekit/importkit.ExportColumns, error)
 		field Extension string
 		field MIME string
 	func modulekit/importkit.ExportPagePath(name string) string

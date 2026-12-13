@@ -120,11 +120,12 @@ to a colleague: **Configuration → CSV export** gives the items of a
 content type as a table, each a row. Nothing changes on the site.
 
 Choose the type and the items - all of them, the published or the
-unpublished ones. Under them are the columns the table may have, each
-with an example from the latest items. The fields are chosen already;
-add the author, the page's SEO and the rest if you need them, or leave
-only what you are going to correct. The address is always there: the
-import knows an item by it. The bar at the bottom tells how many rows and
+unpublished ones. Under them are the columns the table may have, with
+what one of the latest items has in each; a field it leaves empty shows
+another item's value and whose it is. The fields are chosen already; add
+the author, the page's SEO and the rest if you need them, or leave only
+what you are going to correct. The address is always there: the import
+knows an item by it. The bar at the bottom tells how many rows and
 columns there will be, and **Download the table** gives the file.
 
 To bring it back:

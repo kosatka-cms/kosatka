@@ -32,6 +32,7 @@
         </td>
         <td>
             <span class="admin-export-example{{if not .Example}} is-empty{{end}}">{{or .Example (t "empty")}}</span>
+            {{with .ExampleOf}}<span class="admin-setting-help">{{t "From the item \"@title\"." "@title" .}}</span>{{end}}
             {{with .Hint}}<span class="admin-setting-help">{{.}}</span>{{end}}
         </td>
     </tr>
@@ -77,12 +78,12 @@
     <section class="admin-settings-group" aria-labelledby="export-columns">
         <h2 class="admin-settings-title" id="export-columns">{{t "Columns"}}</h2>
         <div class="admin-export-lead">
-            <p class="admin-transfer-hint">{{t "Each has an example from the latest items. What the table doesn't have stays as it is when you bring it back."}}</p>
+            <p class="admin-transfer-hint">{{t "What the table doesn't have stays as it is when you bring it back."}}</p>
             <button type="button" class="admin-settings-fold-all" data-export-all data-all="{{t "Select all"}}" data-none="{{t "Clear all"}}" hidden>{{t "Select all"}}</button>
         </div>
         <div class="admin-table-card">
             <table class="table admin-table admin-import-columns admin-export-columns">
-                <thead><tr><th scope="col">{{t "Column"}}</th><th scope="col">{{t "What it has"}}</th></tr></thead>
+                <thead{{if .ExampleOf}} class="has-item"{{end}}><tr><th scope="col">{{t "Column"}}</th><th scope="col">{{with .ExampleOf}}{{t "Example:"}} <span class="admin-export-item">{{.}}</span>{{else}}{{t "What it has"}}{{end}}</th></tr></thead>
                 {{template "export_columns" (dict "title" (t "The item") "columns" .Item)}}
                 {{template "export_columns" (dict "title" (t "The fields of the type \"@type\"" "@type" $.typeLabel) "columns" .Fields)}}
             </table>
