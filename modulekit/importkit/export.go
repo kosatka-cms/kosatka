@@ -16,6 +16,51 @@ type Exporter struct {
 	// New defines its flags on fs and returns the run the values parsed
 	// into them configure: each run its own.
 	New func(fs *flag.FlagSet) ExportRunner
+	// Page - its page in the admin (ExportPagePath); nil - there is none.
+	Page *ExportPage
+}
+
+// ExportsPath - the exports' pages in the admin: a source's is under it, by
+// its name (ExportPagePath).
+const ExportsPath = "/admin/config/export"
+
+// ExportPagePath - the admin page of the export of the source name: what
+// the module's menu item (manifestkit.AdminMenuItem.Path) leads to.
+func ExportPagePath(name string) string { return ExportsPath + "/" + name }
+
+// ExportPage - the page of an export in the admin (ExportPagePath;
+// Exporter.Page) whose file is a table, the items of a content type in its
+// rows: the core makes it of these - the type and which of its items, the
+// columns to choose from with an example of each, the table to download.
+// The texts are i18n.N sources, translated where shown.
+type ExportPage struct {
+	// Title - the page's title ("Export to CSV"); Description - what the
+	// export is for, under it.
+	Title, Description string
+	// Type, Only, Columns - the exporter's flags the page sets: the content
+	// type (its machine name), which of its items (as ItemQuery.Only), the
+	// columns - the names of their targets, comma-separated.
+	Type, Only, Columns string
+	// Read - the columns a table of the type's items may have, in the
+	// table's order. An error is shown on the page (i18n.Errorf).
+	Read func(ctx context.Context, exp Export, contentType string) ([]ExportColumn, error)
+	// Extension, MIME - the file's (".csv", "text/csv; charset=utf-8").
+	Extension, MIME string
+}
+
+// ExportColumn - a column of an export's table, as its page shows it.
+type ExportColumn struct {
+	// Target - where its cells come from, and where an import puts them
+	// back; its label is in the context's language.
+	Target Target
+	// Name - the column's name in the table.
+	Name string
+	// Example - one of its cells, of the items added last; "" - they have
+	// nothing for it.
+	Example string
+	// Usual - the table has it unless asked otherwise; Always - it can't
+	// be left out: the import knows the items by it.
+	Usual, Always bool
 }
 
 // ExportRunner writes an export to w. After an error what it wrote isn't
@@ -42,6 +87,8 @@ type Export interface {
 	Targets(ctx context.Context, ct *ContentType) ([]Target, error)
 	// LeftOut - the fields of ct Items doesn't read, each with why.
 	LeftOut(ctx context.Context, ct *ContentType) ([]LeftOut, error)
+	// Count - how many items q asks for; its Targets don't matter.
+	Count(ctx context.Context, q ItemQuery) (int, error)
 	// Items gives fn the items q asks for one by one, the oldest first -
 	// what an item names mostly comes before it. An error of fn's ends it.
 	Items(ctx context.Context, q ItemQuery, fn func(ItemValues) error) error

@@ -39,7 +39,7 @@ These modules are built into the engine:
 | [Content API](./builtin/content-api.md) | `content_api` | The site's content as JSON at `/api/v1/`: content types, a content item by ID or by its page's address, every field's value; read with tokens made for the site's accounts, or by guests if allowed; rates, fields left out |
 | [Webhooks](./builtin/webhooks.md) | `webhooks` | The site's changes told to other services: content created, published, changed, unpublished, deleted, restored, comments published and deleted - a POST with JSON signed as Standard Webhooks says, sent in the background with retries; a log of the deliveries (**Configuration → Webhooks**) |
 | [WordPress import](./builtin/wordpress-import.md) | `wordpress_import` | A WordPress site brought in from its export, in the admin or with `app import wordpress`: authors, categories and tags, media, posts and pages with their comments; redirects from the old addresses |
-| [CSV import](./builtin/csv-import.md) | `csv_import` | A table saved as CSV (Excel, Google Sheets, an accounting system) made into items of any content type, in the admin or with `app import csv`, and the items updated from the same table later; the items of a type written as such a table with `app export csv` |
+| [CSV import and export](./builtin/csv-import.md) | `csv_import` | A table saved as CSV (Excel, Google Sheets, an accounting system) made into items of any content type, in the admin or with `app import csv`, and the items updated from the same table later; the items of a type written as such a table, in the admin or with `app export csv` |
 
 The name is the module's machine name: you type it to confirm an
 uninstall and pass it to `app install -modules`. Each module's page
@@ -49,10 +49,9 @@ describes what it adds and how to use it.
 
 A new site (`app install`) installs the standard modules: **Forms**,
 **Private messages**, **Subscriptions**, **Video embeds**, **Action
-log**, **404 log**, **WordPress import** and **CSV import**. The others
-are there but not installed; enabling one on the Modules page installs
-it. To choose a
-different set at install time, pass `-modules` (see
+log**, **404 log**, **WordPress import** and **CSV import and export**.
+The others are there but not installed; enabling one on the Modules page
+installs it. To choose a different set at install time, pass `-modules` (see
 [Choose the modules of a new site](./using-modules.md#choose-the-modules-of-a-new-site)).
 
 ## Enable, disable, uninstall

@@ -314,6 +314,36 @@ err := exp.Items(ctx, importkit.ItemQuery{
   After an error the file isn't left half-written.
 - The module and the migrations are checked as before an import.
 
+### Its page in the admin
+
+An export whose file is a table, the items of a content type in its rows,
+can have a page as well: the type and which of its items, the columns
+with an example of each, the table to download. Tell the core which flags
+it sets and how to read the columns:
+
+```go
+Page: &importkit.ExportPage{
+	Title: i18n.N("Export the products"), Description: i18n.N("Writes the products as the shop's CSV."),
+	Type: "type", Only: "only", Columns: "columns", // the exporter's flags
+	Read: func(ctx context.Context, exp importkit.Export, contentType string) ([]importkit.ExportColumn, error) {
+		return columns(ctx, exp, contentType)
+	},
+	Extension: ".csv", MIME: "text/csv; charset=utf-8",
+},
+```
+
+- The page is at `importkit.ExportPagePath(<source>)`: give the module's
+  menu item this path. It is for those with full access. The source's
+  import page links to it.
+- `Read` gives the columns in the table's order. `Usual` ones are chosen
+  when the page opens, an `Always` one can't be left out, `Example` is a
+  cell of one of the latest items: read a few with `Items` and `Limit`.
+- The page tells how many items there are of each kind (`exp.Count`) and
+  what `exp.LeftOut` names.
+- `New` is run with the flags chosen, its `w` is the browser. If it fails
+  at once, the page tells the error; later the download breaks off, so
+  that half a table isn't taken for a whole one.
+
 ## A dry run
 
 With `-dry-run`, `imp.DryRun()` is true and every write returns

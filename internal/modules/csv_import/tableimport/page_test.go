@@ -1,6 +1,7 @@
 package tableimport
 
 import (
+	"bytes"
 	"context"
 	"flag"
 	"maps"
@@ -166,5 +167,62 @@ func TestSample(t *testing.T) {
 		if err != nil || name != "book.csv" || string(data) != c.want {
 			t.Errorf("%s: %s, %q, %v, want %q", c.lang, name, data, err, c.want)
 		}
+	}
+}
+
+// TestExportPage - the page's flags are the command's; its columns are
+// those of the whole table, named as there, each with the newest example;
+// the address is always there, the usual ones as the command has them.
+func TestExportPage(t *testing.T) {
+	page := exportPage()
+	fs := flag.NewFlagSet("csv", flag.ContinueOnError)
+	exporter().New(fs)
+	for _, name := range []string{page.Type, page.Only, page.Columns} {
+		if fs.Lookup(name) == nil {
+			t.Errorf("no flag -%s", name)
+		}
+	}
+
+	exp := &zzExport{zzSite: zzSite{targets: zzExportTargets()}, items: []map[string][]string{
+		{"title": {"First"}, "path": {"a/one"}, "field_price": {"5"}, "field_photo": {"https://example.com/a.png", "https://example.com/b.png"}},
+		{"title": {"Second\n  one"}, "path": {"a/two"}, "field_note": {strings.Repeat("long ", 100)}},
+	}}
+	columns, err := exportTable(context.Background(), exp, "book")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exp.asked.Limit != exampleItems || exp.asked.Only != "" {
+		t.Errorf("the examples are of %+v", exp.asked)
+	}
+	var out bytes.Buffer
+	if err := Export(context.Background(), exp, ExportOptions{Type: "book", Columns: allColumns}, &out); err != nil {
+		t.Fatal(err)
+	}
+	header, _, _ := strings.Cut(strings.TrimPrefix(out.String(), "\ufeff"), "\n")
+	var names []string
+	for i, c := range columns {
+		if c.Target.Name != exp.asked.Targets[i] {
+			t.Errorf("the column %d is %s, in the table %s", i, c.Target.Name, exp.asked.Targets[i])
+		}
+		if want := c.Target.Name == importkit.TargetPath; c.Always != want {
+			t.Errorf("%s: always %v", c.Target.Name, c.Always)
+		}
+		if want := c.Target.Name != importkit.TargetAuthor; c.Usual != want {
+			t.Errorf("%s: usual %v", c.Target.Name, c.Usual)
+		}
+		names = append(names, c.Name)
+		want, ok := map[string]string{"title": "Second one", "path": "a/two", "field_price": "5", "field_photo": "https://example.com/a.png, https://example.com/b.png", "created": ""}[c.Target.Name]
+		if ok && c.Example != want {
+			t.Errorf("%s: the example %q, want %q", c.Target.Name, c.Example, want)
+		}
+		if c.Target.Name == "field_note" && (len([]rune(c.Example)) > sampleLength+1 || !strings.HasPrefix(c.Example, "long long")) {
+			t.Errorf("a long text's example: %q", c.Example)
+		}
+	}
+	if got := strings.Join(names, ","); got != header {
+		t.Errorf("the columns are %s, the table has %s", got, header)
+	}
+	if _, err := exportTable(context.Background(), exp, "page"); err == nil {
+		t.Error("the columns of a type that isn't there")
 	}
 }

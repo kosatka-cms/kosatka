@@ -122,6 +122,7 @@
                     <span class="admin-setting-help" role="status"></span>
                 </div>
                 {{with $.sample}}<p class="admin-import-sample">{{t "No table yet?"}} <a href="{{.}}" data-import-sample>{{t "Download a sample"}}</a> {{t "with the columns of the chosen type and fill it in."}}</p>{{end}}
+                {{with $.export}}<p class="admin-import-sample">{{t "Editing what is on the site already?"}} <a href="{{.}}" data-import-sample>{{t "Export it as a table first"}}</a></p>{{end}}
             </div>
         </div>
         {{end}}

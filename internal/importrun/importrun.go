@@ -147,6 +147,8 @@ type Config struct {
 	// Open - an import of src that writes nothing, to read a table's
 	// columns with (Columns, Sample).
 	Open func(ctx context.Context, src importkit.Source, userID int) (importkit.Import, error)
+	// OpenExport - an export of src, what it tells dropped.
+	OpenExport func(ctx context.Context, src importkit.Source) (importkit.Export, error)
 	// Dir - the directory of the files and the states: under the private
 	// files directory, on this server's disk.
 	Dir string

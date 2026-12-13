@@ -11,6 +11,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/importrun"
+	"github.com/kosatka-cms/kosatka/internal/interfaces"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -27,6 +28,9 @@ const (
 	importStepCheck   = "check"
 	importStepRun     = "run"
 )
+
+// csvMIME - the content type of a table to download.
+const csvMIME = "text/csv; charset=utf-8"
 
 // importStep - a step as the page names it: State - "done", "now" or ""
 // (ahead); URL - a done one's, while one may go back to it.
@@ -173,6 +177,7 @@ func (c *Controller) renderImportTable(w http.ResponseWriter, r *http.Request, s
 	if src.Page.Table.Sample != nil {
 		data["sample"] = sampleURL(src, places[importkit.PlaceFile])
 	}
+	data["export"] = exportURL(src, places[importkit.PlaceFile])
 	if step == importStepCheck || ended {
 		rows, err := c.importReport(src, st)
 		if err != nil {
@@ -195,18 +200,38 @@ func (c *Controller) renderImportTable(w http.ResponseWriter, r *http.Request, s
 	c.RenderOrFail(w, r, "admin/config/import_table.html", data)
 }
 
+// shown - the value the option's control has: a list with nothing chosen
+// shows its first.
+func (o importOption) shown() string {
+	if len(o.Choices) > 0 && !slices.ContainsFunc(o.Choices, func(c importChoice) bool { return c.Value == o.Value }) {
+		return o.Choices[0].Value
+	}
+	return o.Value
+}
+
 // sampleURL - the address of the sample for the options of the file's step
-// as chosen (a list with nothing chosen shows its first).
+// as chosen.
 func sampleURL(src importkit.Source, options []importOption) string {
 	query := url.Values{}
 	for _, o := range options {
-		value := o.Value
-		if len(o.Choices) > 0 && !slices.ContainsFunc(o.Choices, func(c importChoice) bool { return c.Value == value }) {
-			value = o.Choices[0].Value
-		}
-		query.Set(o.Flag, value)
+		query.Set(o.Flag, o.shown())
 	}
 	return importkit.PagePath(src.Name) + "/sample?" + query.Encode()
+}
+
+// exportURL - the page that exports the items of the type chosen on the
+// file's step as a table src reads; "" - there is none.
+func exportURL(src importkit.Source, options []importOption) string {
+	if src.Export == nil || src.Export.Page == nil {
+		return ""
+	}
+	query := url.Values{}
+	for _, o := range options {
+		if o.Kind == importkit.OptionContentType {
+			query.Set("type", o.shown())
+		}
+	}
+	return importkit.ExportPagePath(src.Name) + "?" + query.Encode()
 }
 
 // forTable fits the option to the table t (nil - not read): the columns to
@@ -469,7 +494,7 @@ func (c *Controller) ImportFailed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	csvHeaders(w, name)
+	interfaces.DownloadHeaders(w, name, csvMIME)
 	if _, err := io.Copy(w, file); err != nil {
 		c.LogFailure(err, "error sending the rows not imported", "source", src.Name)
 	}
@@ -492,17 +517,8 @@ func (c *Controller) ImportSample(w http.ResponseWriter, r *http.Request) {
 		c.refuseImport(w, r, src, err)
 		return
 	}
-	csvHeaders(w, name)
+	interfaces.DownloadHeaders(w, name, csvMIME)
 	if _, err := w.Write(data); err != nil {
 		c.LogFailure(err, "error sending a sample table", "source", src.Name)
 	}
-}
-
-// csvHeaders - the headers of a table for download, named name.
-func csvHeaders(w http.ResponseWriter, name string) {
-	h := w.Header()
-	h.Set("Content-Type", "text/csv; charset=utf-8")
-	h.Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(name))
-	h.Set("Cache-Control", "no-store")
-	h.Set("X-Content-Type-Options", "nosniff")
 }

@@ -82,8 +82,10 @@ func TestAdminMenuPathsAreRoutes(t *testing.T) {
 	}
 	for _, p := range paths {
 		_, pattern := mux.Handler(httptest.NewRequest(http.MethodGet, p, nil))
-		if strings.HasPrefix(p, importkit.PagesPath+"/") && pattern == "GET "+importkit.PagesPath+"/{source}" {
-			// The import sources' pages are one route of the core's.
+		// The import sources' pages are one route of the core's, those of
+		// their exports another.
+		if (strings.HasPrefix(p, importkit.PagesPath+"/") && pattern == "GET "+importkit.PagesPath+"/{source}") ||
+			(strings.HasPrefix(p, importkit.ExportsPath+"/") && pattern == "GET "+importkit.ExportsPath+"/{source}") {
 			continue
 		}
 		if pattern != "GET "+p {

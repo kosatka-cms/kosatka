@@ -1479,6 +1479,7 @@ package modulekit/importkit
 	var modulekit/importkit.ErrDryRun error
 	type Export interface
 		method ContentType(ctx context.Context, name string) (*modulekit/importkit.ContentType, error)
+		method Count(ctx context.Context, q modulekit/importkit.ItemQuery) (int, error)
 		method Items(ctx context.Context, q modulekit/importkit.ItemQuery, fn func(modulekit/importkit.ItemValues) error) error
 		method LeftOut(ctx context.Context, ct *modulekit/importkit.ContentType) ([]modulekit/importkit.LeftOut, error)
 		method Now() time.Time
@@ -1486,10 +1487,28 @@ package modulekit/importkit
 		method Progress(line string)
 		method Source() string
 		method Targets(ctx context.Context, ct *modulekit/importkit.ContentType) ([]modulekit/importkit.Target, error)
+	type ExportColumn struct
+		field Target modulekit/importkit.Target
+		field Name string
+		field Example string
+		field Usual bool
+		field Always bool
+	type ExportPage struct
+		field Title string
+		field Description string
+		field Type string
+		field Only string
+		field Columns string
+		field Read func(ctx context.Context, exp modulekit/importkit.Export, contentType string) ([]modulekit/importkit.ExportColumn, error)
+		field Extension string
+		field MIME string
+	func modulekit/importkit.ExportPagePath(name string) string
 	type ExportRunner func(ctx context.Context, exp modulekit/importkit.Export, w io.Writer) error
 	type Exporter struct
 		field Summary string
 		field New func(fs *flag.FlagSet) modulekit/importkit.ExportRunner
+		field Page *modulekit/importkit.ExportPage
+	const modulekit/importkit.ExportsPath untyped string
 	type FieldSpec struct
 		field Name string
 		field Label string
