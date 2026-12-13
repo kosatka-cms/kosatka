@@ -1493,6 +1493,7 @@ package modulekit/importkit
 		method DryRun() bool
 		method Fetch(ctx context.Context, rawURL string) ([]byte, error)
 		method Files(ctx context.Context, ids []int) (map[int]modulekit/importkit.StoredFile, error)
+		method FindItems(ctx context.Context, ct *modulekit/importkit.ContentType, target string, value string) ([]int, error)
 		method FindUser(ctx context.Context, p modulekit/importkit.Person) (int, error)
 		method Imported(kind string, id string) (int, bool)
 		method Now() time.Time
@@ -1501,9 +1502,11 @@ package modulekit/importkit
 		method Progress(line string)
 		method Record(ctx context.Context, kind string, id string, target int) error
 		method Redirect(ctx context.Context, to string, olds ...string) error
+		method SaveItem(ctx context.Context, it modulekit/importkit.Item) (modulekit/importkit.ItemResult, error)
 		method SetTermParent(ctx context.Context, id int, parent int) error
 		method Source() string
 		method StoreFile(ctx context.Context, f modulekit/importkit.File) (modulekit/importkit.StoredFile, error)
+		method Targets(ctx context.Context, ct *modulekit/importkit.ContentType) ([]modulekit/importkit.Target, error)
 		method Term(ctx context.Context, t modulekit/importkit.Term) (ref modulekit/importkit.TermRef, created bool, err error)
 		method TermByID(ctx context.Context, id int) (modulekit/importkit.TermRef, error)
 		method TermField(ctx context.Context, ct *modulekit/importkit.ContentType, vid int, spec modulekit/importkit.FieldSpec) (f modulekit/importkit.TermField, created bool, err error)
@@ -1511,6 +1514,59 @@ package modulekit/importkit
 		method Tx(ctx context.Context, fn func(ctx context.Context) error) error
 		method User() int
 		method Vocabulary(ctx context.Context, slug string, name string) (id int, created bool, err error)
+	type Item struct
+		field Type *modulekit/importkit.ContentType
+		field ID int
+		field Kind string
+		field Key string
+		field Values map[string][]string
+		field ItemOptions modulekit/importkit.ItemOptions
+	type ItemChange struct
+		field Label string
+		field Old string
+		field New string
+	const modulekit/importkit.ItemChanged modulekit/importkit.ItemState
+	const modulekit/importkit.ItemGone modulekit/importkit.ItemState
+	const modulekit/importkit.ItemNew modulekit/importkit.ItemState
+	type ItemOptions struct
+		field Publish bool
+		field NewTerms bool
+		field ClearEmpty bool
+		field MonthFirst bool
+		field Separator string
+	type ItemProblem struct
+		field Target string
+		field Label string
+		field Text string
+	const modulekit/importkit.ItemRefused modulekit/importkit.ItemState
+	type ItemResult struct
+		field State modulekit/importkit.ItemState
+		field ID int
+		field Path string
+		field Title string
+		field Published bool
+		field Changes []modulekit/importkit.ItemChange
+		field Problems []modulekit/importkit.ItemProblem
+		field Warnings []modulekit/importkit.ItemProblem
+		field NewTerms []string
+	const modulekit/importkit.ItemSame modulekit/importkit.ItemState
+	type ItemState string
+	func modulekit/importkit.Key(s string) string
+	const modulekit/importkit.KindBool string
+	const modulekit/importkit.KindDate string
+	const modulekit/importkit.KindEmail string
+	const modulekit/importkit.KindFile string
+	const modulekit/importkit.KindImage string
+	const modulekit/importkit.KindLink string
+	const modulekit/importkit.KindList string
+	const modulekit/importkit.KindNumber string
+	const modulekit/importkit.KindPath untyped string
+	const modulekit/importkit.KindPhone string
+	const modulekit/importkit.KindReference string
+	const modulekit/importkit.KindTerm string
+	const modulekit/importkit.KindText string
+	const modulekit/importkit.KindTime untyped string
+	const modulekit/importkit.KindUser string
 	func modulekit/importkit.Lookup(name string) (modulekit/importkit.Source, bool)
 	const modulekit/importkit.MaxDownload untyped int
 	type NewTextFormat struct
@@ -1552,6 +1608,11 @@ package modulekit/importkit
 		field Options []modulekit/importkit.Option
 	func modulekit/importkit.PagePath(name string) string
 	const modulekit/importkit.PagesPath untyped string
+	const modulekit/importkit.PartAlt untyped string
+	const modulekit/importkit.PartEnd untyped string
+	const modulekit/importkit.PartEndTime untyped string
+	const modulekit/importkit.PartTime untyped string
+	const modulekit/importkit.PartTitle untyped string
 	type Person struct
 		field Email string
 		field Name string
@@ -1571,6 +1632,24 @@ package modulekit/importkit
 		field ID int
 		field URL string
 		field Alt string
+	type Target struct
+		field Name string
+		field Label string
+		field Kind string
+		field Multiple bool
+		field Required bool
+		field Choices []string
+		field Finds bool
+	const modulekit/importkit.TargetAuthor untyped string
+	const modulekit/importkit.TargetCreated untyped string
+	const modulekit/importkit.TargetOldPath untyped string
+	const modulekit/importkit.TargetPath untyped string
+	const modulekit/importkit.TargetPromote untyped string
+	const modulekit/importkit.TargetPublished untyped string
+	const modulekit/importkit.TargetSEODescription untyped string
+	const modulekit/importkit.TargetSEOTitle untyped string
+	const modulekit/importkit.TargetSticky untyped string
+	const modulekit/importkit.TargetTitle untyped string
 	type Term struct
 		field Vocabulary int
 		field Slug string

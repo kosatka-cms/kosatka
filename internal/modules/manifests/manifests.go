@@ -13,6 +13,7 @@ import (
 	actionlog "github.com/kosatka-cms/kosatka/internal/modules/action_log/manifest"
 	complaints "github.com/kosatka-cms/kosatka/internal/modules/complaints/manifest"
 	contentapi "github.com/kosatka-cms/kosatka/internal/modules/content_api/manifest"
+	csvimport "github.com/kosatka-cms/kosatka/internal/modules/csv_import/manifest"
 	errorreports "github.com/kosatka-cms/kosatka/internal/modules/error_reports/manifest"
 	feeds "github.com/kosatka-cms/kosatka/internal/modules/feeds/manifest"
 	forms "github.com/kosatka-cms/kosatka/internal/modules/forms/manifest"
@@ -48,6 +49,7 @@ func All() []entity.Module {
 		notfoundlog.Module(),
 		languages.Module(),
 		wordpressimport.Module(),
+		csvimport.Module(),
 	}
 }
 
@@ -76,6 +78,7 @@ func Register() {
 		notfoundlog.RegisterSteps()
 		languages.RegisterSteps()
 		wordpressimport.RegisterSteps()
+		csvimport.RegisterSteps()
 		// The modules from outside the engine (modulekit.Register, from
 		// their packages' init), after the engine's own.
 		external, steps := manifestkit.Registered()

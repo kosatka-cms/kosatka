@@ -76,9 +76,9 @@ opens it in a new tab.
    SMTP on the Mail page (or a mail service's API with its module, such
    as Resend's), or in the config (`email`); see [Email](../guides/mail.md).
 3. **Modules.** A new site has the standard ones (forms, private
-   messages, subscriptions, video embeds, the action log, the 404 log
-   and the WordPress import). Enabling another module on the Modules page installs it:
-   its tables and its starter settings. Each
+   messages, subscriptions, video embeds, the action log, the 404 log,
+   the WordPress import and the CSV import). Enabling another module on
+   the Modules page installs it: its tables and its starter settings. Each
    [module's page](../modules/index.md) says how to use it.
 4. **Appearance.** The engine ships the `kosatka` theme (the default)
    and its own templates (*Base*). Others, such as Respawn and C64, are installed from

@@ -11,7 +11,6 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/form"
-	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/sitetime"
 )
@@ -20,13 +19,12 @@ import (
 // (a node's fields' and a block's): resolve - what the request gives the
 // field beyond its raw value (ParseDynamicForm: uploads, rows, tags, a
 // text's format…), into f; hidden - a field hidden in the form: its saved
-// value kept (the request has none; nil - nothing to keep); value - its
-// value from the resolved form (false - none) and, a text, its text
-// format. Every field type is here (TestFieldTypesInForm).
+// value kept (the request has none; nil - nothing to keep). The resolved
+// form's values - form.DynamicForm.Values. Every field type is here
+// (TestFieldTypesInForm).
 type formFieldType struct {
 	resolve func(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error
 	hidden  func(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error
-	value   func(f *form.DynamicForm, field entity.FieldInstanceDef) (v any, textFormat int, ok bool)
 }
 
 // formRequest - a content form's request as its fields' resolvers see it:
@@ -113,66 +111,27 @@ func (c *DynamicContentController) resolveFormFields(r *http.Request, contentTyp
 	return nil
 }
 
-// dynamicValuesFromForm - the values of fields from the resolved form f,
-// and the text formats of the texts having one; by field instance ID.
-func dynamicValuesFromForm(f *form.DynamicForm, fields entity.FieldInstanceDefs) (map[int]any, map[int]int) {
-	values := make(map[int]any, len(fields))
-	textFormats := make(map[int]int)
-	for _, field := range fields {
-		value := formFieldTypes[field.FieldType].value
-		if value == nil {
-			continue
-		}
-		v, format, ok := value(f, field)
-		if !ok {
-			continue
-		}
-		values[field.ID] = v
-		if format > 0 {
-			textFormats[field.ID] = format
-		}
-	}
-	return values, textFormats
-}
-
 var formFieldTypes = map[entity.ContentTypeFieldType]formFieldType{
-	entity.FieldTypeText:   {resolve: resolveTextFormat, hidden: keepText, value: textValue},
-	entity.FieldTypeEmail:  {hidden: keepString, value: trimmedValue},
-	entity.FieldTypePhone:  {hidden: keepString, value: trimmedValue},
-	entity.FieldTypeNumber: {hidden: keepNumber, value: numberValue},
-	entity.FieldTypeDate:   {resolve: resolveDates, hidden: keepDates, value: dateValue},
-	entity.FieldTypeBool: {hidden: keepBool, value: func(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-		return f.FieldValues[field.ID] == "1", 0, true
-	}},
-	entity.FieldTypeTaxonomy:  {resolve: resolveTags, hidden: keepIDs, value: idsValue},
-	entity.FieldTypeList:      {resolve: resolveListValues, hidden: keepListValues, value: listValue},
-	entity.FieldTypeReference: {hidden: keepIDs, value: idsValue},
-	entity.FieldTypeImage:     {resolve: resolveFileUploads, hidden: keepIDs, value: idsValue},
-	entity.FieldTypeFile:      {resolve: resolveFileUploads, hidden: keepIDs, value: idsValue},
-	// The user IDs in order (the picker's hidden input).
-	entity.FieldTypeUser: {hidden: keepIDs, value: func(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-		ids := form.ParseIDList(f.FieldValues[field.ID])
-		return ids, 0, len(ids) > 0
-	}},
-	entity.FieldTypeLink: {resolve: resolveLinks, hidden: keepLinks, value: func(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-		// Checked already (form.DynamicForm.Validate).
-		links := f.FieldLinks[field.ID]
-		return links, 0, len(links) > 0
-	}},
-	entity.FieldTypeGroup: {},
+	entity.FieldTypeText:      {resolve: resolveTextFormat, hidden: keepText},
+	entity.FieldTypeEmail:     {hidden: keepString},
+	entity.FieldTypePhone:     {hidden: keepString},
+	entity.FieldTypeNumber:    {hidden: keepNumber},
+	entity.FieldTypeDate:      {resolve: resolveDates, hidden: keepDates},
+	entity.FieldTypeBool:      {hidden: keepBool},
+	entity.FieldTypeTaxonomy:  {resolve: resolveTags, hidden: keepIDs},
+	entity.FieldTypeList:      {resolve: resolveListValues, hidden: keepListValues},
+	entity.FieldTypeReference: {hidden: keepIDs},
+	entity.FieldTypeImage:     {resolve: resolveFileUploads, hidden: keepIDs},
+	entity.FieldTypeFile:      {resolve: resolveFileUploads, hidden: keepIDs},
+	entity.FieldTypeUser:      {hidden: keepIDs},
+	entity.FieldTypeLink:      {resolve: resolveLinks, hidden: keepLinks},
+	entity.FieldTypeGroup:     {},
 }
 
 func init() {
 	// Blocks resolve their own fields through formFieldTypes: set after it
 	// (an initialization cycle in its literal).
-	formFieldTypes[entity.FieldTypeBlocks] = formFieldType{resolve: resolveBlocks, hidden: keepBlocks, value: func(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-		// The blocks in the form's order; none - the node's are deleted.
-		items := []entity.BlockItem{}
-		for _, in := range f.FieldBlocks[field.ID] {
-			items = append(items, in.Item)
-		}
-		return items, 0, true
-	}}
+	formFieldTypes[entity.FieldTypeBlocks] = formFieldType{resolve: resolveBlocks, hidden: keepBlocks}
 }
 
 // --- Texts ---
@@ -180,7 +139,7 @@ func init() {
 // resolveTextFormat picks a text's format, when it has allowed ones: the
 // submitted "text_format_<id>" if the field allows it and the user may use
 // it (AuthService.CanUseTextFormat), else the lowest-weight usable one;
-// none usable - no entry, and textValue falls back to the strict
+// none usable - no entry, and the value (form.DynamicForm.Values) falls back to the strict
 // sanitizer.
 func resolveTextFormat(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
 	if len(field.AllowedTextFormatIDs()) == 0 {
@@ -235,42 +194,12 @@ func keepText(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicFor
 	return resolveTextFormat(fr, field, f)
 }
 
-// textValue - a text, its HTML sanitized: by its text format
-// (resolveTextFormat; none usable - the strict sanitizer, never
-// unsanitized), or the allowlist of the old safe_html or wysiwyg widget.
-func textValue(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-	raw := f.FieldValues[field.ID]
-	if raw == "" {
-		return nil, 0, false
-	}
-	switch {
-	case len(field.AllowedTextFormatIDs()) > 0:
-		if tf, ok := f.TextFormatValues[field.ID]; ok {
-			return htmlsanitize.SanitizeWithFormat(raw, tf.AllowedTags, tf.AllowClassAttribute), tf.ID, true
-		}
-		return htmlsanitize.Sanitize(raw), 0, true
-	case field.Widget() == entity.WidgetSafeHTML:
-		// Sanitized on save: this widget accepts hand-typed HTML, so it
-		// goes through the same allowlist as forum/comment input.
-		return htmlsanitize.Sanitize(raw), 0, true
-	case field.Widget() == entity.WidgetWYSIWYG:
-		return htmlsanitize.SanitizeEditor(raw), 0, true
-	}
-	return raw, 0, true
-}
-
 // keepString - a hidden field's saved string.
 func keepString(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
 	if s, ok := fr.saved[field.ID].(string); ok {
 		f.FieldValues[field.ID] = s
 	}
 	return nil
-}
-
-// trimmedValue - an e-mail address, a phone number: as typed, trimmed.
-func trimmedValue(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-	raw := strings.TrimSpace(f.FieldValues[field.ID])
-	return raw, 0, raw != ""
 }
 
 // --- Numbers, yes/no ---
@@ -280,20 +209,6 @@ func keepNumber(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicF
 		f.FieldValues[field.ID] = strconv.FormatFloat(n, 'f', -1, 64)
 	}
 	return nil
-}
-
-// numberValue - a number as the field keeps them: whole, or to its
-// decimals.
-func numberValue(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-	raw := strings.TrimSpace(f.FieldValues[field.ID])
-	if raw == "" {
-		return nil, 0, false
-	}
-	n, err := strconv.ParseFloat(raw, 64)
-	if err != nil {
-		return nil, 0, false
-	}
-	return field.RoundNumber(n), 0, true
 }
 
 func keepBool(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
@@ -360,27 +275,6 @@ func initDates(f *form.DynamicForm) {
 	}
 }
 
-// dateValue - a date (time.Time), one with a time or an end
-// (entity.DateValue) or several ([]entity.DateValue): resolveDates'.
-func dateValue(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-	dates := f.FieldDates[field.ID]
-	switch {
-	case field.DateList():
-		return dates, 0, len(dates) > 0
-	case field.DateRich():
-		if len(dates) == 0 {
-			return nil, 0, false
-		}
-		return dates[0], 0, true
-	}
-	raw := f.FieldValues[field.ID]
-	if raw == "" {
-		return nil, 0, false
-	}
-	t, err := time.Parse("2006-01-02", raw)
-	return t, 0, err == nil
-}
-
 // --- IDs: terms, content, files, users ---
 
 // keepIDs - a hidden field's saved ID(s), comma-joined.
@@ -398,23 +292,6 @@ func keepIDs(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm
 		f.FieldValues[field.ID] = joinIDs(ids)
 	}
 	return nil
-}
-
-// idsValue - an ID, or several (a field with several values; a user
-// field's always), from the comma-joined raw value.
-func idsValue(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-	raw := f.FieldValues[field.ID]
-	if !field.Multiple() {
-		n, err := strconv.Atoi(raw)
-		return n, 0, err == nil && n > 0
-	}
-	var ids []int
-	for _, tok := range strings.Split(raw, ",") {
-		if n, err := strconv.Atoi(strings.TrimSpace(tok)); err == nil && n > 0 {
-			ids = append(ids, n)
-		}
-	}
-	return ids, 0, len(ids) > 0
 }
 
 func joinIDs(ids []int) string {
@@ -479,7 +356,7 @@ func (c *DynamicContentController) writeFormChanges(ctx context.Context, f *form
 				if err := c.writeFormChanges(ctx, block.Form, block.Item.Fields, userID); err != nil {
 					return err
 				}
-				block.Item.Values, block.Item.TextFormats = dynamicValuesFromForm(block.Form, block.Item.Fields)
+				block.Item.Values, block.Item.TextFormats = block.Form.Values(block.Item.Fields)
 			}
 		}
 	}
@@ -506,24 +383,6 @@ func keepListValues(fr *formRequest, field entity.FieldInstanceDef, f *form.Dyna
 		f.FieldValues[field.ID] = strings.Join(v, ",")
 	}
 	return nil
-}
-
-// listValue - a list's value, or its several ([]string).
-func listValue(f *form.DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-	raw := f.FieldValues[field.ID]
-	if raw == "" {
-		return nil, 0, false
-	}
-	if !field.Multiple() {
-		return raw, 0, true
-	}
-	var vals []string
-	for _, tok := range strings.Split(raw, ",") {
-		if tok = strings.TrimSpace(tok); tok != "" {
-			vals = append(vals, tok)
-		}
-	}
-	return vals, 0, len(vals) > 0
 }
 
 // --- Links ---
@@ -556,7 +415,7 @@ func initLinks(f *form.DynamicForm) map[int][]entity.Link {
 // --- Images and files ---
 
 // resolveFileUploads gives an image or a file field its file ID(s) from
-// the multipart body, as idsValue reads them: a new upload's ID (when the
+// the multipart body, comma-joined as the form's values are read: a new upload's ID (when the
 // field takes uploads), a file picked from the media library
 // (<field>_library, one the field may take: pickedFiles), "0" for a
 // ticked delete_field_<id>, otherwise the saved one carried forward -

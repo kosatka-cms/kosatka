@@ -141,11 +141,14 @@ its kind, its ID at the source and the ID it got here.
   and whether there is one.
 - `imp.Record(ctx, kind, id, target)` - records that the source's `id`
   of `kind` became `target`. The kinds are the source's own words
-  (`"post"`, `"comment"`).
+  (`"post"`, `"comment"`). An ID is at most 191 characters, and a
+  database may take `A1` and `a1` for one: pass what people made up - a
+  product's code, an address - through `importkit.Key`.
 
-What was brought before is left alone: the import adds and never
-changes. A source can still use the earlier IDs. For example, a new
-comment can be filed under a post brought by an earlier run.
+`CreateNode` and the other methods of the table below only add: what was
+brought before is left alone. A source can still use the earlier IDs. For
+example, a new comment can be filed under a post brought by an earlier
+run. To update what came, save it with [`SaveItem`](#whole-items).
 
 ## Writing
 
@@ -172,12 +175,60 @@ is there whole or not at all, and a second run goes on from it.
 `imp.Progress(line)` tells a line about the progress, and `imp.Out()` is
 where the source writes its report.
 
+## Whole items
+
+`CreateNode` knows an article: a body, a picture, terms. `SaveItem` fills
+any field of any type, from values as people write them - a date
+`17.01.2027 19:00`, a price `1 200,50`, a term's name, a picture's
+address - and changes an item that is there:
+
+```go
+targets, err := imp.Targets(ctx, ct) // title, path, author… field_price, field_date, field_date:end…
+
+id, _ := imp.Imported("product", importkit.Key(code)) // 0 - a new one
+res, err := imp.SaveItem(ctx, importkit.Item{
+	Type: ct, ID: id, Kind: "product", Key: importkit.Key(code),
+	Values: map[string][]string{
+		"title":       {"Garden chair"},
+		"field_price": {"1 200,50"},
+		"field_kind":  {"Chairs", "Garden"},
+	},
+	ItemOptions: importkit.ItemOptions{NewTerms: true},
+})
+```
+
+- The values are checked as the site's own form checks them. With a
+  mistake in any of them the item isn't saved: `res.State` is
+  `ItemRefused`, and `res.Problems` tells every one, by its target, in
+  the context's language.
+- Only the targets in `Values` change, and only what differs is written
+  (`ItemSame` - nothing did); `res.Changes` tells what it was and what it
+  is. An empty value changes nothing, unless `ClearEmpty`.
+- Files are downloaded from their addresses by the field's rules, each
+  once. One that couldn't be is left out and told in `res.Warnings`.
+- With a `Key` the item is recorded, as `Record` does.
+- An item deleted on the site isn't brought back (`ItemGone`): save it
+  with no `ID` to add it again.
+- The type's history keeps the change. The hooks don't fire, as with the
+  other writes.
+- It saves in a transaction of its own: don't call it inside `Tx`.
+
+`Targets` lists where the values may go, with a label, the kind of the
+values and a list field's choices; a field that can't be filled from text
+(blocks) isn't there. `FindItems(ctx, ct, target, value)` finds the items
+with a value in a target that `Finds` - a product made by hand, by its
+code.
+
+In a dry run `SaveItem` doesn't return `ErrDryRun`: it tells the same
+result and writes nothing.
+
 ## A dry run
 
 With `-dry-run`, `imp.DryRun()` is true and every write returns
 `importkit.ErrDryRun`. The source reads its input and tells what it
 would import without writing anything. What changes nothing is still
-allowed: `Imported`, `FindUser`, `ContentType`, `TextFormat`.
+allowed: `Imported`, `FindUser`, `ContentType`, `TextFormat`, `Targets`,
+`FindItems`.
 
 ## Tests
 
@@ -185,4 +236,5 @@ allowed: `Imported`, `FindUser`, `ContentType`, `TextFormat`.
 a fake of it. A test of the real writes needs a site's database. The
 engine's `TestImport` (in `internal/app`) runs a made-up source as `app
 import` does and checks the rows it wrote; `TestImportPage` runs one
-from its page in the admin.
+from its page in the admin; `TestSaveItem` saves an item with a field of
+every kind.

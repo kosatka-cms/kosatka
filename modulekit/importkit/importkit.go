@@ -19,10 +19,13 @@ package importkit
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"io"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -82,8 +85,9 @@ type Import interface {
 	// (kind, id): kind is the source's word ("post", "comment"…), id its
 	// own.
 	Imported(kind, id string) (int, bool)
-	// Record keeps that the source's (kind, id) became target here; in a
-	// transaction it counts once the transaction commits.
+	// Record keeps that the source's (kind, id) became target here (one
+	// recorded before - its new target); in a transaction it counts once
+	// the transaction commits.
 	Record(ctx context.Context, kind, id string, target int) error
 	// Tx runs fn in a transaction: what it writes stays whole or not at
 	// all (a post with its comments).
@@ -123,6 +127,21 @@ type Import interface {
 	// edited stays in it); added - it didn't. A body that takes any format
 	// is left.
 	AllowTextFormat(ctx context.Context, ct *ContentType, format int) (added bool, err error)
+
+	// Targets - where the values of ct's items go: an item's own parts (its
+	// title, address, author…), then the fields in the form's order. What a
+	// field can't take from text (blocks) has none.
+	Targets(ctx context.Context, ct *ContentType) ([]Target, error)
+	// FindItems - the items of ct whose target has the value, as typed (a
+	// target that Finds): how an item made by hand is recognised.
+	FindItems(ctx context.Context, ct *ContentType, target, value string) ([]int, error)
+	// SaveItem adds the item it, or changes the one of it.ID: the values
+	// read and checked as the site's own form does, only what differs
+	// written, the type's history kept. In a dry run it tells what it
+	// would do and writes nothing (no ErrDryRun). It saves in a transaction
+	// of its own - the files it needs are downloaded before it: not inside
+	// Tx.
+	SaveItem(ctx context.Context, it Item) (ItemResult, error)
 
 	// CreateNode adds the content n: its ID and address (no leading "/").
 	CreateNode(ctx context.Context, n Node) (id int, path string, err error)
@@ -356,4 +375,31 @@ func SafePath(rel string) (string, bool) {
 		return "", false
 	}
 	return clean, true
+}
+
+// plainKey - a text Key leaves as it is.
+var plainKey = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9 _.,:;/#@+=-]*[a-z0-9_/#+=-])?$`)
+
+// keyMax - the longest ID of a record.
+const keyMax = 191
+
+// Key - the ID Record and Imported take of a text s a person made up (a
+// product's code, an address): itself when it is short, lowercase and
+// plain; else its beginning with its hash, as a database may take "A1" and
+// "a1" for one, and a long one doesn't fit.
+func Key(s string) string {
+	if len(s) <= keyMax && plainKey.MatchString(s) {
+		return s
+	}
+	sum := sha256.Sum256([]byte(s))
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if b.Len() == 60 {
+			break
+		}
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == '.' || r == '/' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String() + "~" + hex.EncodeToString(sum[:12])
 }

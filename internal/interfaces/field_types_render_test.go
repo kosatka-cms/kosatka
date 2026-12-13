@@ -17,7 +17,7 @@ import (
 // form and the page handle it.
 
 // fieldTypeForm - a submitted form holding a value of a field of type ft
-// (its ID 1), as the resolvers leave it for dynamicValuesFromForm.
+// (its ID 1), as the resolvers leave it for form.DynamicForm.Values.
 func fieldTypeForm(ft entity.ContentTypeFieldType) (form.DynamicForm, bool) {
 	f := form.DynamicForm{FieldValues: map[int]string{}}
 	switch ft {
@@ -60,7 +60,7 @@ func TestFieldTypesInForm(t *testing.T) {
 			t.Errorf("%s: no submitted form - add one to fieldTypeForm", ft)
 			continue
 		}
-		if values, _ := dynamicValuesFromForm(&f, entity.FieldInstanceDefs{field}); values[1] == nil {
+		if values, _ := f.Values(entity.FieldInstanceDefs{field}); values[1] == nil {
 			t.Errorf("%s: no value from the form", ft)
 		}
 		data := map[string]any{

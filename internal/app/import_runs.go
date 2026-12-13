@@ -31,7 +31,8 @@ func newImportRuns(s *wiring) *importrun.Runs {
 		Run: func(ctx context.Context, job importrun.Job) (bool, error) {
 			imp, err := importer.New(ctx, importer.Config{
 				Client: s.client, Source: job.Source.Name, DryRun: job.DryRun, UserID: job.UserID,
-				Out: job.Out, OnProgress: job.OnProgress, HTTP: httpc,
+				Out: job.Out, OnProgress: job.OnProgress, HTTP: httpc, Uploads: s.fileUploadService,
+				Logger: s.baseLogger.With("component", "import"),
 			})
 			if err != nil {
 				return false, err

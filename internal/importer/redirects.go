@@ -2,6 +2,7 @@ package importer
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -61,6 +62,32 @@ func (imp *Import) Redirect(ctx context.Context, to string, olds ...string) erro
 		database.AfterCommit(ctx, func() { imp.redirects++ })
 	}
 	return nil
+}
+
+// dropRedirects removes the redirects from paths: one would hide the item
+// put there.
+func (imp *Import) dropRedirects(ctx context.Context, paths ...string) error {
+	if _, err := imp.client(ctx).Redirect.Delete().Where(redirect.FromPathIn(paths...)).Exec(ctx); err != nil {
+		return fmt.Errorf("the redirects from %s: %w", strings.Join(paths, ", "), err)
+	}
+	return nil
+}
+
+// freePaths - the addresses an import's items may get by their types'
+// patterns: not another item's, nor one a redirect leads from - it would
+// hide the item.
+type freePaths struct {
+	*database.NodeRepository
+	imp *Import
+}
+
+// SlugExistsExcludingNode - whether path is taken by an item but the node
+// id, or by a redirect.
+func (p freePaths) SlugExistsExcludingNode(ctx context.Context, path string, id int) (bool, error) {
+	if taken, err := p.NodeRepository.SlugExistsExcludingNode(ctx, path, id); taken || err != nil {
+		return taken, err
+	}
+	return p.imp.client(ctx).Redirect.Query().Where(redirect.FromPath(path)).Exist(ctx)
 }
 
 // pathTaken - whether the site answers path (no leading "/") itself:

@@ -36,3 +36,22 @@ func TestUserFieldValue(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckUsers - a chosen user who is gone, or without one of the
+// field's roles, isn't taken.
+func TestCheckUsers(t *testing.T) {
+	field := entity.FieldInstanceDef{Label: "Speaker", FieldType: entity.FieldTypeUser, Config: map[string]any{"user_roles": []any{float64(2)}}}
+	users := map[int]entity.User{5: {ID: 5, Username: "ivy", RoleID: 2}, 6: {ID: 6, Username: "rose", RoleID: 3}}
+	for _, tc := range []struct {
+		ids  []int
+		want string
+	}{
+		{nil, ""}, {[]int{5}, ""},
+		{[]int{5, 6}, "Speaker: rose can't be chosen here."},
+		{[]int{7}, "Speaker: a chosen user no longer exists."},
+	} {
+		if got := CheckUsers(t.Context(), field, tc.ids, users); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.ids, got, tc.want)
+		}
+	}
+}

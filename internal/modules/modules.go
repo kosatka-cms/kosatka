@@ -19,6 +19,8 @@ import (
 	complaintsm "github.com/kosatka-cms/kosatka/internal/modules/complaints/manifest"
 	contentapi "github.com/kosatka-cms/kosatka/internal/modules/content_api"
 	contentapim "github.com/kosatka-cms/kosatka/internal/modules/content_api/manifest"
+	csvimport "github.com/kosatka-cms/kosatka/internal/modules/csv_import"
+	csvimportm "github.com/kosatka-cms/kosatka/internal/modules/csv_import/manifest"
 	errorreports "github.com/kosatka-cms/kosatka/internal/modules/error_reports"
 	errorreportsm "github.com/kosatka-cms/kosatka/internal/modules/error_reports/manifest"
 	"github.com/kosatka-cms/kosatka/internal/modules/feeds"
@@ -76,6 +78,7 @@ var registry = map[string]module{
 	notfoundlogm.Name:     {wire: notfoundlog.Wire, assets: notfoundlog.Assets},
 	languagesm.Name:       {wire: languages.Wire, assets: languages.Assets},
 	wordpressimportm.Name: {wire: wordpressimport.Wire},
+	csvimportm.Name:       {wire: csvimport.Wire},
 }
 
 // Wired - a module's name and the Parts its Wire returned.
