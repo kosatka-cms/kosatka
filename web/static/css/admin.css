@@ -2304,6 +2304,13 @@ body.admin-shell .admin-export-lead {
 body.admin-shell .admin-export-lead > .admin-settings-fold-all {
     flex: none;
 }
+/* The item the examples are of, in the table's head. */
+body.admin-shell .admin-export-item {
+    color: var(--admin-ink);
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+}
 body.admin-shell .admin-table.admin-export-columns > tbody > tr > td {
     padding-top: 11px;
     padding-bottom: 11px;
@@ -2347,6 +2354,7 @@ body.admin-shell .admin-export-columns .is-off .admin-export-example {
     color: var(--admin-muted);
 }
 body.admin-shell .admin-export-columns .admin-setting-help {
+    display: block;
     margin-top: 2px;
 }
 body.admin-shell .admin-export-left {
@@ -2437,6 +2445,18 @@ body.admin-shell .admin-import-counts .is-bad dd {
     }
     body.admin-shell .admin-export-lead > .admin-settings-fold-all {
         margin-top: 8px;
+    }
+    /* Of the head only the item the examples are of. */
+    body.admin-shell .admin-export-columns thead.has-item,
+    body.admin-shell .admin-table.admin-export-columns > thead > tr > th {
+        display: block;
+    }
+    body.admin-shell .admin-table.admin-export-columns > thead > tr > th {
+        padding: 0;
+        border: 0;
+    }
+    body.admin-shell .admin-table.admin-export-columns > thead > tr > th:first-child {
+        display: none;
     }
     body.admin-shell .admin-table.admin-export-columns > tbody > .admin-export-group {
         padding: 14px 14px 6px;

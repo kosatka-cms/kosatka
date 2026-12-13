@@ -23,7 +23,7 @@ func ExportSource(name string) (importkit.Source, bool) {
 
 // ExportTable - what the table of a type's items may have.
 type ExportTable struct {
-	Columns []importkit.ExportColumn
+	importkit.ExportColumns
 	// LeftOut - the fields it can't have.
 	LeftOut []importkit.LeftOut
 	// All, Published, Unpublished - how many items there are.
@@ -55,10 +55,11 @@ func (r *Runs) ExportTable(ctx context.Context, src importkit.Source, contentTyp
 		return nil, err
 	}
 	// The source tells the person when there is no such type.
-	out := &ExportTable{}
-	if out.Columns, err = src.Export.Page.Read(ctx, exp, contentType); err != nil {
+	columns, err := src.Export.Page.Read(ctx, exp, contentType)
+	if err != nil {
 		return nil, err
 	}
+	out := &ExportTable{ExportColumns: *columns}
 	ct, err := exp.ContentType(ctx, contentType)
 	if err != nil {
 		return nil, err

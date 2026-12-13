@@ -64,8 +64,7 @@ func page() *importkit.Page {
 }
 
 // exampleItems - how many of the items added last the page of an export
-// looks for an example of a column among: the very last one may have
-// nothing for it.
+// takes the columns' examples from.
 const exampleItems = 20
 
 // exportPage - the export's page in the admin.
@@ -81,7 +80,7 @@ func exportPage() *importkit.ExportPage {
 
 // exportTable - the columns a table of the type's items may have
 // (ExportPage.Read).
-func exportTable(ctx context.Context, exp importkit.Export, typ string) ([]importkit.ExportColumn, error) {
+func exportTable(ctx context.Context, exp importkit.Export, typ string) (*importkit.ExportColumns, error) {
 	ct, shown, err := contentType(ctx, exp, typ)
 	if err != nil {
 		return nil, err
@@ -100,23 +99,63 @@ func exportTable(ctx context.Context, exp importkit.Export, typ string) ([]impor
 		return nil, err
 	}
 	names := m.columnNames(slices.DeleteFunc(slices.Clone(targets), func(t importkit.Target) bool { return !t.Exports }))
-	out := make([]importkit.ExportColumn, len(shown))
+	out := &importkit.ExportColumns{Columns: make([]importkit.ExportColumn, len(shown))}
 	asked := make([]string, len(shown))
 	for i, t := range shown {
-		out[i] = importkit.ExportColumn{Target: t, Name: names[i], Usual: usual(t), Always: t.Name == importkit.TargetPath}
+		out.Columns[i] = importkit.ExportColumn{Target: t, Name: names[i], Usual: usual(t), Always: t.Name == importkit.TargetPath}
 		asked[i] = t.Name
 	}
+	var items [][]string
 	err = exp.Items(site, importkit.ItemQuery{Type: ct, Targets: asked, Limit: exampleItems}, func(it importkit.ItemValues) error {
-		// The newest come last: theirs stays.
-		for i := range out {
-			cell := strings.Join(strings.Fields(exportCell(out[i].Target, it.Values[asked[i]])), " ")
-			if cell != "" {
-				out[i].Example = textcut.Runes(cell, sampleLength)
-			}
+		cells := make([]string, len(shown))
+		for i, t := range shown {
+			cells[i] = textcut.Runes(strings.Join(strings.Fields(exportCell(t, it.Values[t.Name])), " "), sampleLength)
 		}
+		items = append(items, cells)
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	giveExamples(out, items)
+	return out, nil
+}
+
+// giveExamples gives the columns of t their examples from the cells of the
+// items, the oldest first. They are of one item, so that they read as a row
+// of the table: the fullest one, the newest of such. A column it has
+// nothing for has that of the newest item that does.
+func giveExamples(t *importkit.ExportColumns, items [][]string) {
+	var best []string
+	most := 0
+	for _, cells := range items {
+		filled := 0
+		for _, cell := range cells {
+			if cell != "" {
+				filled++
+			}
+		}
+		if filled >= most {
+			best, most = cells, filled
+		}
+	}
+	if best == nil {
+		return
+	}
+	title := slices.IndexFunc(t.Columns, func(c importkit.ExportColumn) bool { return c.Target.Name == importkit.TargetTitle })
+	t.ExampleOf = best[title]
+	for i := range t.Columns {
+		c := &t.Columns[i]
+		if c.Example = best[i]; c.Example != "" {
+			continue
+		}
+		for _, cells := range slices.Backward(items) {
+			if cells[i] != "" {
+				c.Example, c.ExampleOf = cells[i], cells[title]
+				break
+			}
+		}
+	}
 }
 
 // readColumns reads the table in: its columns, where they go as chosen

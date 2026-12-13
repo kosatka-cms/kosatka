@@ -47,7 +47,7 @@ func TestCSVExportPage(t *testing.T) {
 			t.Fatalf("the page: %d\n%s", code, body)
 		}
 		has(body, "Export to CSV", `<option value="event" selected>Event</option>`, "Rows: 3, columns: ", `value="published" data-count="2"`, `value="unpublished" data-count="1"`,
-			"events/spring-fair", "2027-04-01", "1200.5", `"Blocks" (blocks aren&#39;t a text)`, `action="`+page+`/file"`, `href="`+importkit.PagePath("csv")+`"`)
+			`Example: <span class="admin-export-item">Winter fair</span>`, "events/winter-fair", "1200.5", `"Blocks" (blocks aren&#39;t a text)`, `action="`+page+`/file"`, `href="`+importkit.PagePath("csv")+`"`)
 		if code, body = site.get(page); code != http.StatusOK || !strings.Contains(body, "Download the table") {
 			t.Errorf("the page of the first type: %d", code)
 		}

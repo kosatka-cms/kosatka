@@ -41,11 +41,20 @@ type ExportPage struct {
 	// type (its machine name), which of its items (as ItemQuery.Only), the
 	// columns - the names of their targets, comma-separated.
 	Type, Only, Columns string
-	// Read - the columns a table of the type's items may have, in the
-	// table's order. An error is shown on the page (i18n.Errorf).
-	Read func(ctx context.Context, exp Export, contentType string) ([]ExportColumn, error)
+	// Read - the columns a table of the type's items may have. An error is
+	// shown on the page (i18n.Errorf).
+	Read func(ctx context.Context, exp Export, contentType string) (*ExportColumns, error)
 	// Extension, MIME - the file's (".csv", "text/csv; charset=utf-8").
 	Extension, MIME string
+}
+
+// ExportColumns - the columns of an export's table, as its page shows them.
+type ExportColumns struct {
+	// Columns - in the table's order.
+	Columns []ExportColumn
+	// ExampleOf - the title of the item the columns' examples are of; "" -
+	// there are no items.
+	ExampleOf string
 }
 
 // ExportColumn - a column of an export's table, as its page shows it.
@@ -55,9 +64,10 @@ type ExportColumn struct {
 	Target Target
 	// Name - the column's name in the table.
 	Name string
-	// Example - one of its cells, of the items added last; "" - they have
-	// nothing for it.
-	Example string
+	// Example - its cell of the item ExportColumns.ExampleOf, or of another
+	// one, if that has nothing for it: ExampleOf - the other's title. ""
+	// - there is no example.
+	Example, ExampleOf string
 	// Usual - the table has it unless asked otherwise; Always - it can't
 	// be left out: the import knows the items by it.
 	Usual, Always bool
