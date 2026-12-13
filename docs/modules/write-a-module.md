@@ -814,7 +814,7 @@ On a site that already exists, `hello` is on as soon as the binary has
 it (its manifest doesn't set `OffByDefault`), and `app migrate -apply`
 installs it; a new site gets it with the standard modules too when
 `-modules` lists them all:
-`app install … -modules action_log,forms,not_found_log,private_messages,subscriptions,video_embed,hello`.
+`app install … -modules action_log,csv_import,forms,not_found_log,private_messages,subscriptions,video_embed,wordpress_import,hello`.
 Then open `/hello`. The full steps, the deployment too, are in
 [Using modules](./using-modules.md#add-a-module-from-its-own-repository).
 

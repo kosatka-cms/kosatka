@@ -27,6 +27,9 @@ var (
 	// ErrNodePathPatternToken - a token the pattern can't take: not one of
 	// the node's, or not a taxonomy field of the type.
 	ErrNodePathPatternToken = errors.New("unknown token in the path pattern")
+	// ErrNoFreeNodePath - a thousand nodes have the address the pattern
+	// gives, numbered.
+	ErrNoFreeNodePath = errors.New("no free slug")
 )
 
 // nodePathTerms - terms by ID with their vocabularies (implemented by
@@ -191,7 +194,7 @@ func (s *NodePathService) unique(ctx context.Context, base string, excludeNodeID
 			return candidate, nil
 		}
 	}
-	return "", fmt.Errorf("no free slug for %q", base)
+	return "", fmt.Errorf("%w for %q", ErrNoFreeNodePath, base)
 }
 
 // nodePathToken - a token in a pattern: […] (its | alternatives split by

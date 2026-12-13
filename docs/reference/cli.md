@@ -250,7 +250,8 @@ Every source takes:
   author of its own is its (default: the first administrator).
 
 What an import brought is recorded (`import_items`): run again, it
-brings only what is new. It refuses while the source's module is off,
+brings only what is new (a table with a key also updates what it brought
+before). It refuses while the source's module is off,
 and a database with pending migrations. A source that adds redirects
 says so: restart the site after it (the redirects are read at start).
 Exits with code 1 on an error: what was imported stays, and a second
@@ -269,6 +270,12 @@ The engine's sources:
   read from `-uploads` (a copy of `wp-content/uploads`), or downloaded
   from the old site. The [WordPress import](../modules/builtin/wordpress-import.md)
   module's; see [Moving from WordPress](../guides/import-wordpress.md).
+- `app import csv -type <type> [-key <column>] [-map "<column>=<target>"]…
+  [-publish] [-failed <file>] [other flags] <table.csv>` - the rows of a
+  table saved as CSV as items of a content type; with `-key` the same
+  table again updates them. `-fields` lists where the columns may go. The
+  [CSV import](../modules/builtin/csv-import.md) module's, with all its
+  flags there.
 
 ## `app settings`
 

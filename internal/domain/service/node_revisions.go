@@ -96,8 +96,9 @@ func ResetNodePublished() {
 }
 
 // NodeRevisionService - the changes of nodes: every change goes through
-// it (Track, Created). The history of the nodes of admin-created types
-// that keep it (ContentTypeDef.Revisions): every save becomes a revision
+// it (Track, Created; an import's - Keep, KeepCreated). The history of
+// the nodes of admin-created types that keep it
+// (ContentTypeDef.Revisions): every save becomes a revision
 // (NodeSnapshot), the state before the first one too, so it can be
 // brought back; two revisions compare field by field. And a node that
 // becomes public is announced (RegisterNodePublished).
@@ -223,13 +224,7 @@ func (s *NodeRevisionService) Track(ctx context.Context, nodeID int, user *entit
 		if before, err = s.d.Nodes.ByID(ctx, nodeID); err != nil {
 			return fmt.Errorf("loading node %d: %w", nodeID, err)
 		}
-		if err := s.baseline(ctx, nodeID); err != nil {
-			return err
-		}
-		if err := save(ctx); err != nil {
-			return err
-		}
-		if err := s.record(ctx, nodeID, user, entity.RevisionEdit, time.Time{}); err != nil {
+		if err := s.Keep(ctx, nodeID, user, save); err != nil {
 			return err
 		}
 		if after, err = s.d.Nodes.ByID(ctx, nodeID); err != nil {
@@ -242,6 +237,26 @@ func (s *NodeRevisionService) Track(ctx context.Context, nodeID int, user *entit
 		AuditNodeChange(ctx, *before, *after)
 	}
 	return err
+}
+
+// Keep is Track without telling anyone: save and its revision, for the
+// changes nobody is told of one by one (an import's).
+func (s *NodeRevisionService) Keep(ctx context.Context, nodeID int, user *entity.User, save func(ctx context.Context) error) error {
+	return s.d.UoW.Do(ctx, func(ctx context.Context) error {
+		if err := s.baseline(ctx, nodeID); err != nil {
+			return err
+		}
+		if err := save(ctx); err != nil {
+			return err
+		}
+		return s.record(ctx, nodeID, user, entity.RevisionEdit, time.Time{})
+	})
+}
+
+// KeepCreated is Created without telling anyone: the first revision of
+// the node nodeID user just created (in the caller's transaction).
+func (s *NodeRevisionService) KeepCreated(ctx context.Context, nodeID int, user *entity.User) error {
+	return s.record(ctx, nodeID, user, entity.RevisionCreate, time.Time{})
 }
 
 // baseline records the node's current state when it has no revision yet:

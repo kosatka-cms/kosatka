@@ -43,7 +43,7 @@ func (c *DynamicContentController) validateSlugFree(ctx context.Context, f *form
 // (<field>_alt_<file id>), then the new uploads (<field>, several files,
 // when the field takes uploads; an image field's as images, a file
 // field's as documents) while the field's MaxValues allows. The value is
-// the file IDs, comma-joined, as dynamicValuesFromForm parses them.
+// the file IDs, comma-joined, as form.DynamicForm.Values parses them.
 func (c *DynamicContentController) resolveFilesField(r *http.Request, contentType string, field entity.FieldInstanceDef, existing any, f *form.DynamicForm) {
 	ctx := r.Context()
 	fieldName := fmt.Sprintf("field_%d", field.ID)
@@ -165,17 +165,8 @@ func (c *DynamicContentController) validateUserFields(ctx context.Context, field
 			errs[key] = i18n.T(ctx, "Illegal value")
 			continue
 		}
-		roles := field.UserRoles()
-		for _, id := range ids {
-			u, ok := users[id]
-			if !ok {
-				errs[key] = i18n.T(ctx, "@field: a chosen user no longer exists.", "@field", field.Label)
-				break
-			}
-			if len(roles) > 0 && !slices.Contains(roles, u.RoleID) {
-				errs[key] = i18n.T(ctx, "@field: @name can't be chosen here.", "@field", field.Label, "@name", u.Username)
-				break
-			}
+		if msg := form.CheckUsers(ctx, field, ids, users); msg != "" {
+			errs[key] = msg
 		}
 	}
 }

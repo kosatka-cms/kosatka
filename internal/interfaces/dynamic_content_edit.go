@@ -679,7 +679,7 @@ func (cf contentForm) emptyForm() form.DynamicForm {
 // asks for the file again. A saved file ticked for deleting shows ticked
 // (f.FileDeletes).
 func sentBack(ctx context.Context, cf contentForm, f *form.DynamicForm, saved entity.DynamicContent) entity.DynamicContent {
-	values, formats := dynamicValuesFromForm(f, cf.fields)
+	values, formats := f.Values(cf.fields)
 	for _, field := range cf.fields {
 		if field.FieldType != entity.FieldTypeImage && field.FieldType != entity.FieldTypeFile {
 			continue
@@ -736,7 +736,7 @@ func sentBack(ctx context.Context, cf contentForm, f *form.DynamicForm, saved en
 // toEntity - the node f describes (without its type, slug and author:
 // CreateSubmit's, applyEdit's).
 func (cf contentForm) toEntity(f *form.DynamicForm) *entity.DynamicContent {
-	values, textFormats := dynamicValuesFromForm(f, cf.fields)
+	values, textFormats := f.Values(cf.fields)
 	// Without the flags in the form: the type's defaults (a new node; an
 	// edited one keeps its own, applyEdit).
 	promote, sticky := cf.def.DefaultPromote, cf.def.DefaultSticky

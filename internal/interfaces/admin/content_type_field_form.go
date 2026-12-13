@@ -22,7 +22,7 @@ func isValidFieldType(ft string) bool {
 // WidgetWYSIWYG are no longer offered: the editor and rendering are decided
 // by the allowed text formats (TextFormatDef.HasRichEditor, RendersInBody).
 // The constants remain for already-saved fields (isValidWidget,
-// dynamicValuesFromForm) and Views' synthetic fields.
+// form.DynamicForm.Values) and Views' synthetic fields.
 var fieldWidgets = []entity.FieldWidget{
 	entity.WidgetInput,
 	entity.WidgetTextarea,

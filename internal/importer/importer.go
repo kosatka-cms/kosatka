@@ -15,12 +15,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/files"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
@@ -84,6 +86,11 @@ type Config struct {
 	HTTP *http.Client
 	// Now - the import's time; zero - now.
 	Now time.Time
+	// Uploads - the site's upload service, for the files of the items' fields
+	// (SaveItem); nil - an item's files aren't downloaded.
+	Uploads *files.FileUploadService
+	// Logger - where what doesn't stop an import is logged; nil - nowhere.
+	Logger *slog.Logger
 }
 
 // Import - one run of an import (importkit.Import): what it writes with,
@@ -122,8 +129,16 @@ type Import struct {
 	// answers itself, none added.
 	redirects int
 	skipped   []string
-	// wrote - whether a write was made (the search index is rebuilt).
-	wrote bool
+	// uploads - Config.Uploads; content, found - what SaveItem writes with
+	// and what it has found by name.
+	uploads *files.FileUploadService
+	logger  *slog.Logger
+	content *content
+	found   *lookups
+	// wrote - whether a write was made; reindex - of content past the
+	// site's repositories, which index its words themselves (the search
+	// index is rebuilt).
+	wrote, reindex bool
 }
 
 // New - an import of cfg.Source as cfg.User (or the first
@@ -142,7 +157,12 @@ func New(ctx context.Context, cfg Config) (*Import, error) {
 		comments: database.NewCommentRepository(cfg.Client), key: cfg.Source,
 		vocabularies: map[int]vocabularyInfo{}, types: map[string]typeInfo{},
 	}
-	imp.paths = service.NewNodePathService(nil, database.NewNodeRepository(cfg.Client))
+	if cfg.Logger == nil {
+		cfg.Logger = slog.New(slog.DiscardHandler)
+	}
+	imp.uploads, imp.logger, imp.found = cfg.Uploads, cfg.Logger, newLookups()
+	imp.content = imp.newContent()
+	imp.paths = service.NewNodePathService(imp.taxonomy, freePaths{imp.content.nodes, imp})
 	var err error
 	if imp.user, err = Account(ctx, cfg.Client, cfg.User, cfg.UserID); err != nil {
 		return nil, err
@@ -219,7 +239,8 @@ func (imp *Import) Imported(kind, id string) (int, bool) {
 }
 
 // Record keeps that the source's (kind, id) became the record target here:
-// a later run finds it (Imported). In a transaction (Tx) it counts once
+// a later run finds it (Imported); one recorded before gets the new
+// target. In a transaction (Tx) it counts once
 // the transaction commits.
 func (imp *Import) Record(ctx context.Context, kind, id string, target int) error {
 	if err := imp.write(); err != nil {
@@ -228,9 +249,15 @@ func (imp *Import) Record(ctx context.Context, kind, id string, target int) erro
 	if imp.done == nil {
 		imp.done = map[string]int{}
 	}
-	if err := imp.client(ctx).ImportItem.Create().
-		SetSource(imp.key).SetKind(kind).SetSourceID(id).SetTargetID(target).
-		Exec(ctx); err != nil {
+	c := imp.client(ctx).ImportItem
+	var err error
+	if _, ok := imp.Imported(kind, id); ok {
+		// It became something else here (its first one was deleted).
+		err = c.Update().Where(importitem.Source(imp.key), importitem.Kind(kind), importitem.SourceID(id)).SetTargetID(target).Exec(ctx)
+	} else {
+		err = c.Create().SetSource(imp.key).SetKind(kind).SetSourceID(id).SetTargetID(target).Exec(ctx)
+	}
+	if err != nil {
 		return fmt.Errorf("recording %s %s: %w", kind, id, err)
 	}
 	database.AfterCommit(ctx, func() { imp.done[kind+"\x00"+id] = target })
@@ -262,7 +289,7 @@ func (imp *Import) Redirects() (added int, skipped []string) {
 // Finish ends a run that wrote: the search index takes the imported
 // content.
 func (imp *Import) Finish(ctx context.Context) error {
-	if !imp.wrote {
+	if !imp.reindex {
 		return nil
 	}
 	if _, err := database.RebuildSearchIndex(ctx, imp.c); err != nil {

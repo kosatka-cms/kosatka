@@ -151,7 +151,7 @@ func resolveBlocks(fr *formRequest, field entity.FieldInstanceDef, f *form.Dynam
 		if err != nil {
 			return err
 		}
-		values, formats := dynamicValuesFromForm(bf, set.Fields)
+		values, formats := bf.Values(set.Fields)
 		// Its new tags aren't values yet (writeFormChanges makes them).
 		if id == 0 && blockEmpty(values) && len(newTags(set.Fields, *bf)) == 0 {
 			continue

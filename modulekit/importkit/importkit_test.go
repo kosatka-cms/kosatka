@@ -3,6 +3,7 @@ package importkit
 import (
 	"context"
 	"flag"
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,27 @@ func TestRegister(t *testing.T) {
 			}()
 			Register(bad)
 		}()
+	}
+}
+
+// TestKey - a plain short text is its own ID; what a database could take
+// for another's (a capital, an accent) or couldn't hold gets a hash.
+func TestKey(t *testing.T) {
+	for _, s := range []string{"7", "mos-123", "vk.com/wall-1_2", "cat 5"} {
+		if got := Key(s); got != s {
+			t.Errorf("Key(%q) = %q, want it as it is", s, got)
+		}
+	}
+	seen := map[string]string{}
+	long := strings.Repeat("a", 300)
+	for _, s := range []string{"A1", "a1", "\u00e11", "a1 ", "", "\u0410\u0420\u0422-5", "\u0430\u0440\u0442-5", long, long + "b", "a~b"} {
+		got := Key(s)
+		if len(got) > keyMax || got != strings.ToLower(got) {
+			t.Errorf("Key(%q) = %q", s, got)
+		}
+		if other, ok := seen[got]; ok {
+			t.Errorf("Key(%q) and Key(%q) are both %q", s, other, got)
+		}
+		seen[got] = s
 	}
 }

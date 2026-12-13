@@ -52,29 +52,47 @@ func (imp *Import) Term(ctx context.Context, t Term) (TermRef, bool, error) {
 	if base == "" {
 		base = slug.Generate(name)
 	}
-	if base == "" {
-		base = "term"
-	}
-	if v.prefix != "" {
-		base = v.prefix + "/" + base
-	}
-	c := imp.client(ctx)
-	found, err := c.TaxonomyTermData.Query().Where(taxonomytermdata.Vid(t.Vocabulary), taxonomytermdata.Slug(base)).Only(ctx)
+	base = v.termPath(base)
+	found, err := imp.client(ctx).TaxonomyTermData.Query().Where(taxonomytermdata.Vid(t.Vocabulary), taxonomytermdata.Slug(base)).Only(ctx)
 	switch {
 	case err == nil:
 		return TermRef{ID: found.ID, Path: found.Slug, Public: v.public}, false, nil
 	case !generated.IsNotFound(err):
 		return TermRef{}, false, err
 	}
-	if err := imp.write(); err != nil {
-		return TermRef{}, false, err
+	ref, err := imp.createTerm(ctx, t.Vocabulary, name, base, t.Description)
+	return ref, err == nil, err
+}
+
+// termPath - the address of a vocabulary's term of the slug base ("" - a
+// name of no letters an address takes: "term").
+func (v vocabularyInfo) termPath(base string) string {
+	if base == "" {
+		base = "term"
 	}
+	if v.prefix != "" {
+		base = v.prefix + "/" + base
+	}
+	return base
+}
+
+// createTerm adds a term to the vocabulary vid at the address base, with
+// -1, -2… when it's taken ("" name - the address's last part).
+func (imp *Import) createTerm(ctx context.Context, vid int, name, base, description string) (TermRef, error) {
+	if err := imp.write(); err != nil {
+		return TermRef{}, err
+	}
+	v, err := imp.vocabulary(ctx, vid)
+	if err != nil {
+		return TermRef{}, err
+	}
+	c := imp.client(ctx)
 	// The address free in every vocabulary, as the site's own terms get.
 	path := base
 	for i := 1; ; i++ {
 		taken, err := c.TaxonomyTermData.Query().Where(taxonomytermdata.Slug(path)).Exist(ctx)
 		if err != nil {
-			return TermRef{}, false, err
+			return TermRef{}, err
 		}
 		if !taken {
 			break
@@ -85,16 +103,16 @@ func (imp *Import) Term(ctx context.Context, t Term) (TermRef, bool, error) {
 		name = path[strings.LastIndexByte(path, '/')+1:]
 	}
 	q := c.TaxonomyTermData.Create().
-		SetVid(t.Vocabulary).SetName(name).SetSlug(path).SetWeight(0).
+		SetVid(vid).SetName(name).SetSlug(path).SetWeight(0).
 		SetCreatedBy(imp.user).SetCreatedAt(imp.now).SetUpdatedAt(imp.now)
-	if d := strings.TrimSpace(t.Description); d != "" {
+	if d := strings.TrimSpace(description); d != "" {
 		q = q.SetDescription(d)
 	}
 	row, err := q.Save(ctx)
 	if err != nil {
-		return TermRef{}, false, fmt.Errorf("the term %q: %w", name, err)
+		return TermRef{}, fmt.Errorf("the term %q: %w", name, err)
 	}
-	return TermRef{ID: row.ID, Path: row.Slug, Public: v.public}, true, nil
+	return TermRef{ID: row.ID, Path: row.Slug, Public: v.public}, nil
 }
 
 // TermByID - the term of id.

@@ -7,17 +7,23 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
 
+	"github.com/kosatka-cms/kosatka/internal/config"
+	"github.com/kosatka-cms/kosatka/internal/domain/files"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/importer"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
+	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
+	"github.com/kosatka-cms/kosatka/pkg/sitetime"
 )
 
 const importUsage = `usage:
@@ -89,6 +95,7 @@ func runImportSource(src importkit.Source, args []string, out io.Writer) int {
 	}
 	defer func() { _ = db.Close() }()
 	client := generated.NewClient(generated.Driver(drv))
+	r.boot = func(ctx context.Context) error { return bootImport(ctx, db, cfg) }
 	if err := r.exec(context.Background(), db, sqldialect.Dialect(cfg.DB.Dialect()), client, outbound.Client(importer.DownloadTimeout), out); err != nil {
 		fmt.Fprintln(os.Stderr, "import:", err)
 		return 1
@@ -96,14 +103,33 @@ func runImportSource(src importkit.Source, args []string, out io.Writer) int {
 	return 0
 }
 
+// bootImport sets the site's time zone and interface language, as the site
+// boots: what a source reads is written by the site's people - "Да", a
+// day without its zone.
+func bootImport(ctx context.Context, db *sql.DB, cfg *config.Config) error {
+	if _, err := translationsService(ctx, db, cfg, cfg.TranslationsCatalogURL, os.Stderr); err != nil {
+		return fmt.Errorf("the site's translations: %w", err)
+	}
+	info, err := database.NewSiteInformationRepository(db).Get(ctx)
+	if err != nil {
+		return fmt.Errorf("loading the site information: %w", err)
+	}
+	if info.Timezone == "" {
+		return nil
+	}
+	return sitetime.Set(info.Timezone)
+}
+
 // importRun - an import a command line asked for: its source, the run
-// its flags configured, the common flags, the arguments.
+// its flags configured, the common flags, the arguments; boot - the
+// site's language and time zone (nil - as they are).
 type importRun struct {
 	src    importkit.Source
 	run    importkit.Runner
 	dryRun bool
 	user   string
 	args   []string
+	boot   func(context.Context) error
 }
 
 // parseImport reads the flags of an import of src (the common ones and
@@ -142,8 +168,18 @@ func (r *importRun) exec(ctx context.Context, db *sql.DB, d sqldialect.Dialect, 
 	if err := importer.Check(ctx, db, d, r.src); err != nil {
 		return err
 	}
+	if r.boot != nil {
+		if err := r.boot(ctx); err != nil {
+			return err
+		}
+	}
+	// The commands speak English, whatever the site's language.
+	ctx = i18n.WithLang(ctx, i18n.SourceLanguage)
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	uploads := files.NewFileUploadService(paths.PublicStore(), database.NewUploadSettingsRepository(db), database.NewAccountSettingsRepository(db), database.NewTextFormatRepository(client), logger)
+	uploads.SetPrivateStore(paths.PrivateStore())
 	imp, err := importer.New(ctx, importer.Config{
-		Client: client, Source: r.src.Name, DryRun: r.dryRun, User: r.user, Out: out, HTTP: httpc,
+		Client: client, Source: r.src.Name, DryRun: r.dryRun, User: r.user, Out: out, HTTP: httpc, Uploads: uploads, Logger: logger,
 	})
 	if err != nil {
 		return err

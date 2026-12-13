@@ -27,19 +27,25 @@ func ParseLinkRows(r *http.Request, fieldID int) []entity.Link {
 	titles := r.Form[fmt.Sprintf("field_%d_title", fieldID)]
 	var links []entity.Link
 	for i, u := range urls {
-		l := entity.Link{URL: strings.TrimSpace(u)}
+		title := ""
 		if i < len(titles) {
-			l.Title = strings.TrimSpace(titles[i])
+			title = titles[i]
 		}
-		if l.URL == "" && l.Title == "" {
-			continue
+		if l := LinkOf(u, title); l != (entity.Link{}) {
+			links = append(links, l)
 		}
-		if l.URL != "" && !strings.Contains(l.URL, "://") && !strings.HasPrefix(l.URL, "/") && strings.Contains(l.URL, ".") {
-			l.URL = "https://" + l.URL
-		}
-		links = append(links, l)
 	}
 	return links
+}
+
+// LinkOf - the link of an address and a title as typed: trimmed, an
+// address without a scheme gets https://.
+func LinkOf(address, title string) entity.Link {
+	l := entity.Link{URL: strings.TrimSpace(address), Title: strings.TrimSpace(title)}
+	if l.URL != "" && !strings.Contains(l.URL, "://") && !strings.HasPrefix(l.URL, "/") && strings.Contains(l.URL, ".") {
+		l.URL = "https://" + l.URL
+	}
+	return l
 }
 
 // validateLinks - what's wrong with a link field's links ("" - nothing):

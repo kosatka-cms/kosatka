@@ -64,6 +64,7 @@ func (imp *Import) CreateNode(ctx context.Context, n Node) (int, string, error) 
 	if err != nil {
 		return 0, "", err
 	}
+	imp.reindex = true
 	if n.Type.Body != 0 && n.BodyFormat != nil {
 		body := strings.TrimSpace(htmlsanitize.SanitizeWithFormat(n.Body, n.BodyFormat.Tags, n.BodyFormat.Class))
 		if body != "" {
