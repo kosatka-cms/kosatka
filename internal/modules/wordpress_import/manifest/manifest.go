@@ -19,11 +19,11 @@ const Name = "wordpress_import"
 func Module() manifestkit.Module {
 	return manifestkit.Module{
 		Name: Name, Label: i18n.N("WordPress import"),
-		Description:      i18n.N("Brings a WordPress site from its export file: authors, categories and tags, media, posts and pages with their comments; the old addresses redirect to the new ones. Configuration → WordPress import, or the command app import wordpress."),
+		Description:      i18n.N("Brings a WordPress site from its export file: authors, categories and tags, media, posts and pages with their comments; the old addresses redirect to the new ones. Configuration → Import and export, or the command app import wordpress."),
 		Category:         manifestkit.CategoryIntegrations,
 		InstallByDefault: true,
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("WordPress import"), Path: importkit.PagePath(wpimport.SourceName), Group: manifestkit.AdminGroupModules,
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("WordPress import"), Path: importkit.PagePath(wpimport.SourceName),
 				Permission: manifestkit.PermFullAccess, Keywords: i18n.N("migrate, move, WXR, export file, blog")}}},
 	}
 }

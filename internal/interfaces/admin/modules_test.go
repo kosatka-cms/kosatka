@@ -113,7 +113,8 @@ func TestModuleDetails(t *testing.T) {
 		PluginBlocks: []entity.ModulePluginBlock{{ID: "latest_topics", Label: "Latest topics"}},
 		Permissions:  []entity.ModulePermission{{Key: "moderate boards", Label: "Moderate boards"}},
 		AdminMenu: []entity.ModuleMenuItem{{Section: entity.AdminSectionConfiguration,
-			Item: entity.AdminMenuItem{Label: "Boards", Path: "/admin/config/boards"}}},
+			Item: entity.AdminMenuItem{Label: "Boards", Path: "/admin/config/boards"}},
+			{Section: entity.AdminSectionConfiguration, Item: entity.AdminMenuItem{Label: "Boards import", Path: "/admin/config/import/boards"}}},
 		Data: []entity.ModuleData{{Label: "Topics", Table: "topics"}, {Label: "Broken", Table: "broken"}},
 		CSS:  []string{"boards"},
 	}
@@ -144,7 +145,7 @@ func TestModuleDetails(t *testing.T) {
 		"Content types":        {"Board topic - 12"},
 		"Blocks":               {"Latest topics - site: Sidebar"},
 		"Permissions":          {"Moderate boards - roles: 1"},
-		"Admin sections":       {"Configuration → Boards"},
+		"Admin sections":       {"Configuration → Import and export → Boards import", "Configuration → Boards"},
 		"Data (kept when off)": {"Topics - 7", "Broken"},
 		"Files":                {"boards.css"},
 	}

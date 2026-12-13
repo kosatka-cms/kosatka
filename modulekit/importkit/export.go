@@ -25,7 +25,8 @@ type Exporter struct {
 const ExportsPath = "/admin/config/export"
 
 // ExportPagePath - the admin page of the export of the source name: what
-// the module's menu item (manifestkit.AdminMenuItem.Path) leads to.
+// the module's menu item (manifestkit.AdminMenuItem.Path) leads to, a tab
+// beside the import's (PagePath).
 func ExportPagePath(name string) string { return ExportsPath + "/" + name }
 
 // ExportPage - the page of an export in the admin (ExportPagePath;
@@ -35,7 +36,7 @@ func ExportPagePath(name string) string { return ExportsPath + "/" + name }
 // The texts are i18n.N sources, translated where shown.
 type ExportPage struct {
 	// Title - the page's title ("Export to CSV"); Description - what the
-	// export is for, under it.
+	// export is for, under the tabs.
 	Title, Description string
 	// Type, Only, Columns - the exporter's flags the page sets: the content
 	// type (its machine name), which of its items (as ItemQuery.Only), the

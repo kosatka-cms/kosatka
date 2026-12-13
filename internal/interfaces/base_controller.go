@@ -337,10 +337,13 @@ func (c *BaseController) GetCommonDataWithUser(r *http.Request, user *entity.Use
 	}
 	// adminSection/adminItem - the admin menu's section and item of the
 	// page: the open section and the marked item of the admin's sidebar,
-	// the page's breadcrumbs.
+	// the page's breadcrumbs; adminTab - the item's tab the page is of.
 	if section, item, ok := entity.AdminMenuCurrent(adminMenu, r.URL.Path); ok {
 		data["adminSection"] = section
 		data["adminItem"] = item
+		if tab := entity.AdminMenuTab(item, r.URL.Path); tab != nil {
+			data["adminTab"] = tab
+		}
 	}
 	// The modules' own data of every page (AddPageData), the admin's
 	// pages too (AdminPageData): e.g. the number on the user menu's

@@ -20,14 +20,14 @@ const Name = "csv_import"
 func Module() manifestkit.Module {
 	return manifestkit.Module{
 		Name: Name, Label: i18n.N("CSV import and export"),
-		Description:      i18n.N("Makes content of a table saved as CSV (Excel, Google Sheets, an accounting system): its rows become items of any content type, its columns their fields; the same table again updates them. Writes the items of a type as such a table: to correct many at once or to take them to another site. Configuration → CSV import, CSV export, or the commands app import csv and app export csv."),
+		Description:      i18n.N("Makes content of a table saved as CSV (Excel, Google Sheets, an accounting system): its rows become items of any content type, its columns their fields; the same table again updates them. Writes the items of a type as such a table: to correct many at once or to take them to another site. Configuration → Import and export, or the commands app import csv and app export csv."),
 		Category:         manifestkit.CategoryIntegrations,
 		InstallByDefault: true,
 		AdminMenu: []manifestkit.ModuleMenuItem{{Section: manifestkit.AdminSectionConfiguration,
-			Item: manifestkit.AdminMenuItem{Label: i18n.N("CSV import"), Path: importkit.PagePath(tableimport.SourceName), Group: manifestkit.AdminGroupModules,
+			Item: manifestkit.AdminMenuItem{Label: i18n.N("CSV import"), Path: importkit.PagePath(tableimport.SourceName),
 				Permission: manifestkit.PermFullAccess, Keywords: i18n.N("table, Excel, spreadsheet, Google Sheets, upload content, migrate")}},
 			{Section: manifestkit.AdminSectionConfiguration,
-				Item: manifestkit.AdminMenuItem{Label: i18n.N("CSV export"), Path: importkit.ExportPagePath(tableimport.SourceName), Group: manifestkit.AdminGroupModules,
+				Item: manifestkit.AdminMenuItem{Label: i18n.N("CSV export"), Path: importkit.ExportPagePath(tableimport.SourceName),
 					Permission: manifestkit.PermFullAccess, Keywords: i18n.N("table, Excel, spreadsheet, Google Sheets, download content, edit many items, migrate")}}},
 	}
 }

@@ -21,13 +21,28 @@
          only when it has them; the title defaults to .title. */}}
     {{block "breadcrumb" .}}{{end}}
 
+    {{/* A page of a tab of the admin menu's item (.adminTab: AdminMenuItem
+         .Tabs) has the item's name as its title, then the tabs, then the
+         "page_meta" of its own: the tabs stay where they are from one to
+         another. */}}
     <div class="admin-page-head">
         <div class="admin-page-heading">
-            {{block "title" .}}<h1 class="article-title">{{.title}}</h1>{{end}}
-            {{block "page_meta" .}}{{end}}
+            {{if .adminTab}}<h1 class="article-title">{{t .adminItem.Label}}</h1>
+            {{else}}{{block "title" .}}<h1 class="article-title">{{.title}}</h1>{{end}}
+            {{block "page_meta" .}}{{end}}{{end}}
         </div>
         <div class="admin-page-actions">{{block "page_actions" .}}{{end}}</div>
     </div>
+    {{with .adminTab}}
+    <nav aria-label="{{t $.adminItem.Label}}">
+        <ul class="nav nav-tabs">
+            {{range $.adminItem.Tabs}}{{$current := eq .Path $.adminTab.Path}}
+            <li class="nav-item"><a class="nav-link{{if $current}} active{{end}}"{{if $current}} aria-current="page"{{end}} href="{{.Path}}">{{t .Label}}{{if .Count}} <span class="admin-tab-count">{{.Count}}</span>{{end}}</a></li>
+            {{end}}
+        </ul>
+    </nav>
+    <div class="admin-tab-meta">{{template "page_meta" $}}</div>
+    {{end}}
 
     {{/* A page redesigned as cards defines "page_body" as its bare
          content; the others keep theirs on a white card. */}}

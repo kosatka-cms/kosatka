@@ -95,7 +95,9 @@
                 {{range .Items}}
                 {{if and .Group (ne .Group $group)}}{{$group = .Group}}<div class="admin-nav-group" data-search-label="{{.Group}}">{{t .Group}}</div>{{end}}
                 <a href="{{.Path}}" class="admin-nav-item{{if eq .Path $active}} is-active{{end}}"{{if eq .Path $active}} aria-current="page"{{end}} data-search-label="{{.Label}}"{{with .Keywords}} data-search-words="{{.}}, {{t .}}"{{end}}>{{t .Label}}{{if .Count}} <span class="admin-nav-count">{{.Count}}</span>{{end}}</a>
-                {{end}}
+                {{/* An item's tabs - for the search only. */}}
+                {{range .Tabs}}<a href="{{.Path}}" class="admin-nav-tab" hidden data-search-label="{{.Label}}"{{with .Keywords}} data-search-words="{{.}}, {{t .}}"{{end}}>{{t .Label}}{{if .Count}} <span class="admin-nav-count">{{.Count}}</span>{{end}}</a>
+                {{end}}{{end}}
                 {{if and .CreateContent $user $creatable}}
                 <details class="admin-nav-create">
                     <summary class="admin-nav-item">{{t "Create content"}}</summary>
@@ -144,13 +146,14 @@
     {{/* The breadcrumbs: the menu's section and item of the page, the
          page's own trail (.adminTrail, entity.BreadcrumbItem: a page of
          something under the item), then the page's title when it is a
-         page under the item. */}}
+         page under the item. A tab's page (.adminTab) is the item's own. */}}
     <nav class="admin-crumbs" aria-label="{{t "Breadcrumbs"}}">
         {{/* The section, unless it is a link itself or named as its item. */}}
         {{with .adminSection}}{{if and (not .Path) (ne .Label $.adminItem.Label)}}<span>{{t .Label}}</span><span class="admin-crumbs-sep" aria-hidden="true">/</span>{{end}}{{end}}
         {{with .adminItem}}
-        {{if eq .Path $.currentPath}}<span class="admin-crumbs-current">{{t .Label}}</span>
-        {{else}}<a href="{{.Path}}">{{t .Label}}</a>{{range $.adminTrail}}<span class="admin-crumbs-sep" aria-hidden="true">/</span><a href="{{.URL}}">{{.Label}}</a>{{end}}{{if $.title}}<span class="admin-crumbs-sep" aria-hidden="true">/</span><span class="admin-crumbs-current">{{$.title}}</span>{{end}}{{end}}
+        {{$path := .Path}}{{with $.adminTab}}{{$path = .Path}}{{end}}
+        {{if eq $path $.currentPath}}<span class="admin-crumbs-current">{{t .Label}}</span>
+        {{else}}<a href="{{$path}}">{{t .Label}}</a>{{range $.adminTrail}}<span class="admin-crumbs-sep" aria-hidden="true">/</span><a href="{{.URL}}">{{.Label}}</a>{{end}}{{if $.title}}<span class="admin-crumbs-sep" aria-hidden="true">/</span><span class="admin-crumbs-current">{{$.title}}</span>{{end}}{{end}}
         {{else}}{{if .title}}<span class="admin-crumbs-current">{{.title}}</span>{{end}}{{end}}
     </nav>
     <div class="admin-topbar-end">

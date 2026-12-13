@@ -675,7 +675,8 @@
             return copy.textContent.replace(/\s+/g, ' ').trim();
         }
         // The menu's pages: the label, where it is (section › group or
-        // "Create content"), its section's icon, its count, the words.
+        // item of a tab, or "Create content"), its section's icon, its
+        // count, the words.
         function index() {
             var out = [];
             sidebar.querySelectorAll('.admin-nav a[href]').forEach(function (a) {
@@ -690,12 +691,15 @@
                     if (create) {
                         where.push(textOf(create.querySelector(':scope > summary')));
                     } else {
+                        // Its group, and a tab's item.
+                        var item = a.classList.contains('admin-nav-tab'), at = where.length;
                         for (var p = a.previousElementSibling; p; p = p.previousElementSibling) {
-                            if (p.classList.contains('admin-nav-group')) {
-                                where.push(textOf(p));
-                                whereSource.push(p.getAttribute('data-search-label') || '');
-                                break;
-                            }
+                            var group = p.classList.contains('admin-nav-group');
+                            if (!group && !(item && p.classList.contains('admin-nav-item'))) continue;
+                            where.splice(at, 0, textOf(p));
+                            whereSource.push(p.getAttribute('data-search-label') || '');
+                            if (group) break;
+                            item = false;
                         }
                     }
                 }

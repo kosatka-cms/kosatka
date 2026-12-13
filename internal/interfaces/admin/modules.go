@@ -182,6 +182,11 @@ func moduleDetails(ctx context.Context, m entity.Module, src moduleDetailSources
 			if it.Module == m.Name {
 				sections = append(sections, i18n.T(ctx, sec.Label)+" → "+i18n.T(ctx, it.Label))
 			}
+			for _, tab := range it.Tabs {
+				if tab.Module == m.Name {
+					sections = append(sections, i18n.T(ctx, sec.Label)+" → "+i18n.T(ctx, it.Label)+" → "+i18n.T(ctx, tab.Label))
+				}
+			}
 		}
 	}
 	add(i18n.T(ctx, "Admin sections"), sections)

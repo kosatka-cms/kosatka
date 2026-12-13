@@ -7,7 +7,8 @@ import "context"
 const PagesPath = "/admin/config/import"
 
 // PagePath - the admin page of the source name: what the module's menu
-// item (manifestkit.AdminMenuItem.Path) leads to.
+// item (manifestkit.AdminMenuItem.Path) leads to. Such items are the tabs
+// of one, "Import and export".
 func PagePath(name string) string { return PagesPath + "/" + name }
 
 // Page - a source's page in the admin (PagePath; Source.Page): the core
@@ -17,7 +18,7 @@ func PagePath(name string) string { return PagesPath + "/" + name }
 type Page struct {
 	// Title - the page's title ("Import from WordPress").
 	Title string
-	// Description - what the import brings, under the title.
+	// Description - what the import brings, under the tabs.
 	Description string
 	// File - the file the run reads: uploaded on the page, its path on the
 	// server the run's only argument. nil - the source reads none (no

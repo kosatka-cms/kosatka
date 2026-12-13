@@ -295,7 +295,7 @@ The engine's source:
 
 - `app export csv -type <type> [-columns <names>|all] [-only published]
   [-limit <number>] [<table.csv>]` - the items of a content type as a
-  table, each a row; the same as the **CSV export** page of the admin. See
+  table, each a row; the same as the **CSV export** tab in the admin. See
   [CSV import and export](../modules/builtin/csv-import.md#export).
 
 ## `app settings`

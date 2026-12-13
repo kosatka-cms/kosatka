@@ -138,14 +138,20 @@ func (c *Controller) dashboardTiles(ctx context.Context, st entity.DashboardStat
 }
 
 // dashboardWaiting - the admin menu's items (the user's, counted) with
-// something waiting.
+// something waiting, the tabs of an item of tabs each by itself.
 func dashboardWaiting(menu any) []entity.AdminMenuItem {
 	sections, _ := menu.([]entity.AdminMenuSection)
 	var out []entity.AdminMenuItem
 	for _, s := range sections {
-		for _, it := range s.Items {
-			if it.Count > 0 {
-				out = append(out, it)
+		for _, item := range s.Items {
+			items := item.Tabs
+			if len(items) == 0 {
+				items = []entity.AdminMenuItem{item}
+			}
+			for _, it := range items {
+				if it.Count > 0 {
+					out = append(out, it)
+				}
 			}
 		}
 	}

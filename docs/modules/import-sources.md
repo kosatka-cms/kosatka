@@ -116,18 +116,24 @@ prints English. An error for the person - the file is of another kind,
 say - is an `i18n.Errorf`: the page shows it as it is, and it isn't
 logged as an error of the site.
 
-The page has no link by itself. Give it an item in the admin's menu in
-the module's manifest:
+The page has no link by itself. Name it in the module's manifest, among
+its pages in the admin:
 
 ```go
 AdminMenu: []manifestkit.ModuleMenuItem{{
 	Section: manifestkit.AdminSectionConfiguration,
 	Item: manifestkit.AdminMenuItem{
 		Label: i18n.N("Shop import"), Path: importkit.PagePath("shopcsv"),
-		Group: manifestkit.AdminGroupModules, Permission: manifestkit.PermFullAccess,
+		Permission: manifestkit.PermFullAccess, Keywords: i18n.N("products, catalog, migrate"),
 	},
 }},
 ```
+
+It becomes a tab of **Configuration → Import and export**, with those of
+the other modules: the core gathers there the pages of every import and
+export by their addresses. `Label` is the tab's name; the admin's search
+finds the tab by it and by `Keywords`. The page's `Description` goes
+under the tabs.
 
 ### When the file is a table
 
@@ -332,9 +338,9 @@ Page: &importkit.ExportPage{
 },
 ```
 
-- The page is at `importkit.ExportPagePath(<source>)`: give the module's
-  menu item this path. It is for those with full access. The source's
-  import page links to it.
+- The page is at `importkit.ExportPagePath(<source>)`: name it in the
+  module's manifest, as the import's, and it is a tab beside it. It is for
+  those with full access. The source's import page links to it.
 - `Read` gives the columns in the table's order. `Usual` ones are chosen
   when the page opens, an `Always` one can't be left out.
 - The examples are the cells of one item, so that they read as a row of

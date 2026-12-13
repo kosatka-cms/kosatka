@@ -137,3 +137,51 @@ func TestCountAdminMenu(t *testing.T) {
 		}
 	}
 }
+
+// TestAdminMenuTabsOfUser - an item of tabs has those the user may see and
+// whose modules are on, leads to the first of them and shows the sum of
+// their numbers; without any it is gone.
+func TestAdminMenuTabsOfUser(t *testing.T) {
+	withModules(t, nil)
+	tabbed := func(has func(string) bool) (item entity.AdminMenuItem) {
+		menu := VisibleAdminMenu(has)
+		CountAdminMenu(context.Background(), menu, nil)
+		for _, s := range menu {
+			for _, it := range s.Items {
+				if len(it.TabsFrom) > 0 {
+					item = it
+				}
+			}
+		}
+		return item
+	}
+	labels := func(item entity.AdminMenuItem) string {
+		out := []string{item.Path}
+		for _, tab := range item.Tabs {
+			out = append(out, tab.Label)
+		}
+		return strings.Join(out, "|")
+	}
+	all := func(string) bool { return true }
+	withAdminMenuCount(t, "/admin/config/import/csv", func(context.Context) (int, error) { return 2, nil })
+	withAdminMenuCount(t, "/admin/config/import/wordpress", func(context.Context) (int, error) { return 3, nil })
+	item := tabbed(all)
+	if got := labels(item); got != "/admin/config/import/csv|CSV import|CSV export|WordPress import" {
+		t.Errorf("tabs: %s", got)
+	}
+	if item.Count != 5 || item.Tabs[0].Count != 2 || item.Tabs[1].Count != 0 {
+		t.Errorf("counts: %d %+v", item.Count, item.Tabs)
+	}
+	SetModules(map[string]bool{"csv_import": false})
+	if got := labels(tabbed(all)); got != "/admin/config/import/wordpress|WordPress import" {
+		t.Errorf("one module on: %s", got)
+	}
+	SetModules(map[string]bool{"csv_import": false, "wordpress_import": false})
+	if got := labels(tabbed(all)); got != "" {
+		t.Errorf("no module on: %s", got)
+	}
+	SetModules(nil)
+	if got := labels(tabbed(func(p string) bool { return p != "full_access" })); got != "" {
+		t.Errorf("without the permission: %s", got)
+	}
+}

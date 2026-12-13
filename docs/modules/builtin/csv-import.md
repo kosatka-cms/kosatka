@@ -17,12 +17,12 @@ The other way works too: [the items of a type are written as a
 table](#export) this import reads - to correct many at once, or to take
 them to another site.
 
-It has two pages in the admin. **Configuration → CSV import**: the file,
-where its columns go, a check of every row, the import. **Configuration →
-CSV export**: the type, the columns, the table. The guide [Importing a
-table](../../guides/import-csv.md) goes through them. This page is about
-what the module reads and writes, and about its commands, which take the
-same settings as flags:
+It has two tabs in the admin's **Configuration → Import and export**.
+**CSV import**: the file, where its columns go, a check of every row, the
+import. **CSV export**: the type, the columns, the table. The guide
+[Importing a table](../../guides/import-csv.md) goes through them. This
+page is about what the module reads and writes, and about its commands,
+which take the same settings as flags:
 
 ```bash
 app import csv -type event -key "Code" -dry-run events.csv
@@ -187,8 +187,8 @@ have it.
 
 ## Export
 
-**Configuration → CSV export** and `app export csv` write the items of a
-type as a table, each a row, in the order they were added. The page
+The **CSV export** tab and `app export csv` write the items of a type as
+a table, each a row, in the order they were added. The page
 shows the columns with an example of each and gives the file to the
 browser; the command writes the same table to a file or to the output:
 

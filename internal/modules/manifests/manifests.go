@@ -30,7 +30,8 @@ import (
 	"github.com/kosatka-cms/kosatka/modulekit/manifestkit"
 )
 
-// All - the modules' entries, in the order of the Modules page.
+// All - the modules' entries, in the order of the Modules page and of the
+// admin menu's items and tabs.
 func All() []entity.Module {
 	return []entity.Module{
 		polls.Module(),
@@ -48,8 +49,8 @@ func All() []entity.Module {
 		actionlog.Module(),
 		notfoundlog.Module(),
 		languages.Module(),
-		wordpressimport.Module(),
 		csvimport.Module(),
+		wordpressimport.Module(),
 	}
 }
 
