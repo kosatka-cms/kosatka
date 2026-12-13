@@ -20,6 +20,9 @@ func TestFieldTypesImported(t *testing.T) {
 		if (read == nil) != (len(targets) == 0) {
 			t.Errorf("%s: read %v, %d targets", ft, read != nil, len(targets))
 		}
+		if write, ok := fieldTexts[ft]; !ok || (write == nil) != (read == nil) {
+			t.Errorf("%s: read %v, but in fieldTexts %v, written %v", ft, read != nil, ok, write != nil)
+		}
 	}
 }
 

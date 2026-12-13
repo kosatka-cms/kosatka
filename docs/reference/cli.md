@@ -277,6 +277,27 @@ The engine's sources:
   [CSV import](../modules/builtin/csv-import.md) module's, with all its
   flags there.
 
+## `app export`
+
+```bash
+app export <source> [flags] [<file>]
+app export <source> -h
+```
+
+Writes the site's content in the format `app import <source>` reads: to
+bring it back corrected, or to another site. Without a file, or with `-`,
+it writes to the output; a file that is there is replaced when the export
+ends well. It changes nothing on the site. `app export` alone lists the
+sources that export. It refuses while the source's module is off, and a
+database with pending migrations.
+
+The engine's source:
+
+- `app export csv -type <type> [-columns <names>|all] [-only published]
+  [-limit <number>] [<table.csv>]` - the items of a content type as a
+  table, each a row. See [CSV import and
+  export](../modules/builtin/csv-import.md#export).
+
 ## `app settings`
 
 ```bash

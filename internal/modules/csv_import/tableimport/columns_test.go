@@ -108,13 +108,16 @@ func TestMatchColumns(t *testing.T) {
 // TestKeyColumn - the key's column by its name; an unknown one is told.
 func TestKeyColumn(t *testing.T) {
 	names := []string{"Code", "Title"}
-	if i, err := keyColumn(names, " code "); i != 0 || err != nil {
+	if i, err := keyColumn(names, " code ", nil); i != 0 || err != nil {
 		t.Errorf("%d, %v", i, err)
 	}
-	if i, err := keyColumn(names, ""); i != -1 || err != nil {
+	if i, err := keyColumn(names, "", []column{{name: "Code"}, {name: "Title", target: &importkit.Target{Name: importkit.TargetTitle}}}); i != -1 || err != nil {
 		t.Errorf("none: %d, %v", i, err)
 	}
-	if _, err := keyColumn(names, "ID"); err == nil || !strings.Contains(err.Error(), "Code, Title") {
+	if i, err := keyColumn(names, "", []column{{name: "Code"}, {name: "Title", target: &importkit.Target{Name: importkit.TargetPath}}}); i != 1 || err != nil {
+		t.Errorf("none, with the addresses: %d, %v", i, err)
+	}
+	if _, err := keyColumn(names, "ID", nil); err == nil || !strings.Contains(err.Error(), "Code, Title") {
 		t.Errorf("an unknown one: %v", err)
 	}
 }

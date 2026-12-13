@@ -1,6 +1,6 @@
 ---
 title: Import sources
-description: Write a module that brings content in from elsewhere with app import or from the admin - the source, its page, the core's writes, the records of what came, dry runs and redirects.
+description: Write a module that brings content in from elsewhere with app import or from the admin - the source, its page, the core's writes, the records of what came, dry runs and redirects, the way back with app export.
 sidebar:
   order: 4
 ---
@@ -158,7 +158,9 @@ Page: &importkit.Page{
   before (`TableInput.Columns`) or by its name - and the targets to
   choose from, those of `Import.Targets`. Its error is shown on the page
   beside the reading options. `TableColumns.Locked` names the options
-  that would change nothing for this table, with why.
+  that would change nothing for this table, with why;
+  `TableColumns.Defaults` - what an option is for this table while the
+  person hasn't chosen it.
 - `Map` is the flag the choices are given with: it is set once for each
   column as `Column=target`, or `Column=` for nowhere. `Failed`, if there
   is one, is the flag naming a file to write the skipped rows to; the
@@ -261,8 +263,56 @@ values and a list field's choices; a field that can't be filled from text
 with a value in a target that `Finds` - a product made by hand, by its
 code.
 
+A source whose cells have several values gives `SaveItem` the whole cell
+and the sign between them (`ItemOptions.Separator`):
+`importkit.SplitValues` and `importkit.JoinValues` are how such a cell is
+read and written, with a backslash before a value's own sign.
+
 In a dry run `SaveItem` doesn't return `ErrDryRun`: it tells the same
 result and writes nothing.
+
+## The way back: an export
+
+A source can write what it reads. With `Export` the site's content goes
+out with `app export <source>`, to be corrected and brought back, or
+taken to another site:
+
+```go
+importkit.Register(importkit.Source{
+	Name: "shopcsv", Module: Name, New: newRunner,
+	Export: &importkit.Exporter{
+		Summary: "the products as the shop's CSV",
+		New: func(fs *flag.FlagSet) importkit.ExportRunner {
+			typ := fs.String("type", "product", "the content type of the products")
+			return func(ctx context.Context, exp importkit.Export, w io.Writer) error {
+				return write(ctx, exp, *typ, w)
+			}
+		},
+	},
+})
+```
+
+`Items` gives the items of a type one by one, with the values of the
+targets asked for, written as `SaveItem` reads them: terms by name,
+content by address, people by username, files by their whole web address.
+
+```go
+err := exp.Items(ctx, importkit.ItemQuery{
+	Type: ct, Targets: []string{"path", "title", "field_price"}, Only: importkit.OnlyPublished,
+}, func(it importkit.ItemValues) error {
+	return writeProduct(w, it.Values) // map[string][]string, as importkit.Item's
+})
+```
+
+- Of the targets `exp.Targets` lists, those with `Exports` can be asked
+  for. `exp.LeftOut` names the fields that can't, each with why.
+- What `Items` gives, `SaveItem` brings back without a change: a value
+  that is what the item has now isn't written again.
+- The items come in the order they were added, read in batches: write each as it
+  comes instead of keeping them.
+- `w` is the file or the output, `exp.Out()` is for what there is to tell.
+  After an error the file isn't left half-written.
+- The module and the migrations are checked as before an import.
 
 ## A dry run
 
@@ -279,4 +329,4 @@ a fake of it. A test of the real writes needs a site's database. The
 engine's `TestImport` (in `internal/app`) runs a made-up source as `app
 import` does and checks the rows it wrote; `TestImportPage` runs one
 from its page in the admin; `TestSaveItem` saves an item with a field of
-every kind.
+every kind; `TestCSVExport` exports such items and brings them back.

@@ -136,6 +136,13 @@ func TestReadColumns(t *testing.T) {
 		t.Errorf("a place taken: %s", got)
 	}
 
+	if got.Defaults != nil {
+		t.Errorf("a key without the addresses: %v", got.Defaults)
+	}
+	if got := read(map[string]string{"Note": "path"}); got.Defaults["key"] != "Note" {
+		t.Errorf("the addresses aren't the key: %v", got.Defaults)
+	}
+
 	for _, options := range []map[string]string{{"type": "page"}, {"type": "book", "delimiter": "x1"}, {"type": "book", "encoding": "klingon"}} {
 		if _, err := readColumns(context.Background(), zzSite{targets: en}, importkit.TableInput{Path: name, Options: options}); !i18n.IsUserError(err) {
 			t.Errorf("%v: %v", options, err)

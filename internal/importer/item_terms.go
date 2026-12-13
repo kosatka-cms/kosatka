@@ -73,6 +73,24 @@ func (x *termIndex) named(value string) []namedTerm {
 	return slices.DeleteFunc(slices.Clone(x.byName[folded(names[last])]), func(t namedTerm) bool { return !x.under(t, names[:last]) })
 }
 
+// told - how to write the term t so that it alone is found (findTerm): by
+// its name, with its parent, else by its address.
+func (x *termIndex) told(t namedTerm) string {
+	texts := []string{t.name}
+	if parent, ok := x.byID[t.parent]; ok {
+		texts = append(texts, parent.name+" "+termUnder+" "+t.name)
+	}
+	for _, text := range texts {
+		if _, taken := x.byPath[strings.Trim(text, "/")]; taken {
+			continue
+		}
+		if found := x.named(text); len(found) == 1 && found[0].id == t.id {
+			return text
+		}
+	}
+	return t.path
+}
+
 // shown - how to write the term t to tell it from the others of its name:
 // with its parent, or by its address when that isn't enough.
 func (x *termIndex) shown(t namedTerm, others []namedTerm) string {

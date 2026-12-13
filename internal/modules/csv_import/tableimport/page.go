@@ -113,6 +113,9 @@ func readColumns(ctx context.Context, imp importkit.Import, in importkit.TableIn
 	for i, name := range t.Columns {
 		if name != "" {
 			out.Columns = append(out.Columns, importkit.TableColumn{Name: name, Samples: cells[i], Target: places[i]})
+			if places[i] == importkit.TargetPath {
+				out.Defaults = map[string]string{"key": name}
+			}
 		}
 	}
 	return out, nil

@@ -103,9 +103,9 @@ func runImportSource(src importkit.Source, args []string, out io.Writer) int {
 	return 0
 }
 
-// bootImport sets the site's time zone and interface language, as the site
-// boots: what a source reads is written by the site's people - "Да", a
-// day without its zone.
+// bootImport sets the site's time zone, address and interface language, as
+// the site boots: what a source reads is written by the site's people -
+// "Да", a day without its zone; its files' addresses are the site's.
 func bootImport(ctx context.Context, db *sql.DB, cfg *config.Config) error {
 	if _, err := translationsService(ctx, db, cfg, cfg.TranslationsCatalogURL, os.Stderr); err != nil {
 		return fmt.Errorf("the site's translations: %w", err)
@@ -114,6 +114,7 @@ func bootImport(ctx context.Context, db *sql.DB, cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("loading the site information: %w", err)
 	}
+	service.NewSiteURL(cfg.PublicBaseURL).Apply(info.BaseURL)
 	if info.Timezone == "" {
 		return nil
 	}

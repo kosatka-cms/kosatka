@@ -100,20 +100,20 @@ func (imp *Import) Targets(ctx context.Context, ct *ContentType) ([]Target, erro
 		return nil, err
 	}
 	out := []Target{
-		{Name: importkit.TargetTitle, Label: i18n.T(ctx, "Title"), Kind: importkit.KindText, Required: true, Finds: true},
-		{Name: importkit.TargetPath, Label: i18n.T(ctx, "Address"), Kind: importkit.KindPath, Finds: true},
+		{Name: importkit.TargetTitle, Label: i18n.T(ctx, "Title"), Kind: importkit.KindText, Required: true, Finds: true, Exports: true},
+		{Name: importkit.TargetPath, Label: i18n.T(ctx, "Address"), Kind: importkit.KindPath, Finds: true, Exports: true},
 		{Name: importkit.TargetOldPath, Label: i18n.T(ctx, "Old address"), Kind: importkit.KindPath, Multiple: true},
-		{Name: importkit.TargetAuthor, Label: i18n.T(ctx, "Author"), Kind: importkit.KindUser},
-		{Name: importkit.TargetCreated, Label: i18n.T(ctx, "Creation date"), Kind: importkit.KindDate},
+		{Name: importkit.TargetAuthor, Label: i18n.T(ctx, "Author"), Kind: importkit.KindUser, Exports: true},
+		{Name: importkit.TargetCreated, Label: i18n.T(ctx, "Creation date"), Kind: importkit.KindDate, Exports: true},
 	}
 	if interfaces.NodeWorkflowFor(ctx, t.def.MachineName) == nil {
-		out = append(out, Target{Name: importkit.TargetPublished, Label: i18n.T(ctx, "Published"), Kind: importkit.KindBool})
+		out = append(out, Target{Name: importkit.TargetPublished, Label: i18n.T(ctx, "Published"), Kind: importkit.KindBool, Exports: true})
 	}
 	out = append(out,
-		Target{Name: importkit.TargetPromote, Label: i18n.T(ctx, "On the front page"), Kind: importkit.KindBool},
-		Target{Name: importkit.TargetSticky, Label: i18n.T(ctx, "Sticky"), Kind: importkit.KindBool},
-		Target{Name: importkit.TargetSEOTitle, Label: i18n.T(ctx, "Page title"), Kind: importkit.KindText},
-		Target{Name: importkit.TargetSEODescription, Label: i18n.T(ctx, "Description (meta description)"), Kind: importkit.KindText},
+		Target{Name: importkit.TargetPromote, Label: i18n.T(ctx, "On the front page"), Kind: importkit.KindBool, Exports: true},
+		Target{Name: importkit.TargetSticky, Label: i18n.T(ctx, "Sticky"), Kind: importkit.KindBool, Exports: true},
+		Target{Name: importkit.TargetSEOTitle, Label: i18n.T(ctx, "Page title"), Kind: importkit.KindText, Exports: true},
+		Target{Name: importkit.TargetSEODescription, Label: i18n.T(ctx, "Description (meta description)"), Kind: importkit.KindText, Exports: true},
 	)
 	for _, f := range t.fields {
 		out = append(out, fieldTargets(ctx, f)...)
@@ -124,9 +124,9 @@ func (imp *Import) Targets(ctx context.Context, ct *ContentType) ([]Target, erro
 // fieldTargets - a field's target and those of its value's parts; none for
 // a field a text can't fill (blocks, a group).
 func fieldTargets(ctx context.Context, f entity.FieldInstanceDef) []Target {
-	own := Target{Name: f.MachineName, Label: f.Label, Kind: string(f.FieldType), Multiple: f.Multiple(), Required: f.Required && !f.HiddenInForm}
+	own := Target{Name: f.MachineName, Label: f.Label, Kind: string(f.FieldType), Multiple: f.Multiple(), Required: f.Required && !f.HiddenInForm, Exports: !f.PrivateFiles()}
 	part := func(name, kind, label string) Target {
-		return Target{Name: f.MachineName + ":" + name, Label: label, Kind: kind, Multiple: own.Multiple}
+		return Target{Name: f.MachineName + ":" + name, Label: label, Kind: kind, Multiple: own.Multiple, Exports: own.Exports && kind != importkit.KindTime}
 	}
 	switch f.FieldType {
 	case entity.FieldTypeBlocks, entity.FieldTypeGroup:
@@ -162,9 +162,9 @@ func fieldTargets(ctx context.Context, f entity.FieldInstanceDef) []Target {
 }
 
 // splitValues - the values of a target: as they are, or, one that takes
-// several with a separator, each split by it (whole - a value that isn't to
-// be split: a term's name with a comma); trimmed, the empty ones kept (a
-// part's values go with the field's).
+// several with a separator, each split by it (importkit.SplitValues; whole -
+// a value that isn't to be split: a term's name with a comma); trimmed, the
+// empty ones kept (a part's values go with the field's).
 func splitValues(values []string, multiple bool, separator string, whole func(string) bool) []string {
 	var out []string
 	for _, v := range values {
@@ -173,9 +173,7 @@ func splitValues(values []string, multiple bool, separator string, whole func(st
 			out = append(out, v)
 			continue
 		}
-		for _, part := range strings.Split(v, separator) {
-			out = append(out, strings.TrimSpace(part))
-		}
+		out = append(out, importkit.SplitValues(v, separator)...)
 	}
 	return out
 }

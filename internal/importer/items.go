@@ -79,6 +79,9 @@ func (imp *Import) SaveItem(ctx context.Context, it Item) (ItemResult, error) {
 		s.res.State = importkit.ItemGone
 		return s.res, err
 	}
+	if err := s.dropSame(ctx); err != nil {
+		return ItemResult{}, err
+	}
 	if err := s.read(ctx); err != nil {
 		return ItemResult{}, err
 	}
@@ -432,6 +435,10 @@ func (s *itemSave) readPaths(ctx context.Context) error {
 	if slug == n.Slug && slug != "" {
 		return nil
 	}
+	if _, ok := nodeNumber(slug); ok {
+		// It had no address of its own where the table is from.
+		return nil
+	}
 	if query || slug == "" {
 		s.problem(ctx, importkit.TargetPath, i18n.T(ctx, "\"@address\" can't be an address of the site", "@address", raw))
 		return nil
@@ -444,7 +451,7 @@ func (s *itemSave) readPaths(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if taken || s.imp.found.paths[slug] {
+	if _, coming := s.imp.found.paths[slug]; taken || coming {
 		s.problem(ctx, importkit.TargetPath, i18n.T(ctx, "This address is taken by another page of the site."))
 		return nil
 	}
@@ -739,7 +746,7 @@ func (s *itemSave) tellNew() {
 	}
 	s.imp.knowTitle(s.t.def.MachineName, s.next.Node.Title, id)
 	if s.imp.dryRun && s.next.Node.Slug != "" {
-		s.imp.found.paths[s.next.Node.Slug] = true
+		s.imp.found.paths[s.next.Node.Slug] = s.t.def.MachineName
 	}
 	s.tellTerms()
 }

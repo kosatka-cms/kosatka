@@ -50,7 +50,8 @@ cells and press **Read again**.
 
 Then the settings:
 
-- **Know a row by the column** - the column of codes. When the table
+- **Know a row by the column** - the column of codes, or that of the
+  pages' addresses: it is chosen by itself if the table has one. When the table
   comes again, the row with the same code updates its item. Without it
   the same table again adds nothing, but a row changed in it comes as a
   new item.
@@ -110,6 +111,10 @@ Correct the table where it lives, save it as CSV and bring it the same
 way. With a column of codes only what differs is written: the check
 shows it before you agree. Nothing is ever deleted: an item whose row is
 gone from the table stays on the site.
+
+Is what you want to correct already on the site, and not in a table? The
+command `app export csv` writes [the content of a type as a
+table](../modules/builtin/csv-import.md#export) that this page reads.
 
 What exactly each kind of field reads, the pictures and the addresses of
 the old site are in the [module's

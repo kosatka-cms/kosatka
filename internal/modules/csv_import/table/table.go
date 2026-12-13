@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -136,7 +137,7 @@ func read(r io.ReadSeeker, o Options) (*Table, error) {
 func (t *Table) setColumns(names []string) error {
 	seen := map[string]bool{}
 	for i, name := range names {
-		names[i] = strings.Join(strings.Fields(name), " ")
+		names[i] = strings.Join(strings.Fields(unguard(name)), " ")
 		if key := strings.ToLower(names[i]); key != "" {
 			if seen[key] {
 				return i18n.Errorf("Two columns are named \"@name\": each needs a name of its own.", "@name", names[i])
@@ -240,20 +241,28 @@ func quoteError(err *csv.ParseError, delimiter rune) error {
 // unguard - a cell without the apostrophe that keeps a spreadsheet from
 // running it as a formula (Guard).
 func unguard(cell string) string {
-	if rest, ok := strings.CutPrefix(cell, "'"); ok && formula(rest) {
+	if rest, ok := strings.CutPrefix(cell, "'"); ok && guardable(rest) {
 		return rest
 	}
 	return cell
 }
 
 // Guard - a cell to write: one a spreadsheet would run as a formula gets a
-// leading apostrophe, shown as text there.
+// leading apostrophe, shown as text there. A number below zero isn't one.
 func Guard(cell string) string {
-	if formula(cell) {
+	if guardable(cell) && !negative.MatchString(cell) {
 		return "'" + cell
 	}
 	return cell
 }
+
+// negative - a number below zero.
+var negative = regexp.MustCompile(`^-[0-9]+(?:[.,][0-9]+)?$`)
+
+// guardable - whether Guard and unguard see to the cell: a formula, or
+// what would be read as a guarded one - a formula after apostrophes of its
+// own.
+func guardable(cell string) bool { return formula(strings.TrimLeft(cell, "'")) }
 
 // formula - whether a spreadsheet would run the cell.
 func formula(cell string) bool {

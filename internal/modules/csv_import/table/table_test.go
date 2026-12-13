@@ -163,9 +163,13 @@ func TestParseDelimiter(t *testing.T) {
 			t.Errorf("%q as a delimiter", in)
 		}
 	}
-	for _, cell := range []string{"=1+1", "+371 2", "-5", "@x", "x", "'x", ""} {
-		if got := unguard(Guard(cell)); got != cell {
-			t.Errorf("%q came back as %q", cell, got)
+	for cell, want := range map[string]string{"=1+1": "'=1+1", "+371 2": "'+371 2", "-5": "-5", "-5,25": "-5,25", "-5+1": "'-5+1", "@x": "'@x", "x": "x", "'x": "'x", "'=1": "''=1", "'-5": "''-5", "": ""} {
+		got := Guard(cell)
+		if got != want {
+			t.Errorf("%q is written as %q, want %q", cell, got, want)
+		}
+		if back := unguard(got); back != cell {
+			t.Errorf("%q came back as %q", cell, back)
 		}
 	}
 }

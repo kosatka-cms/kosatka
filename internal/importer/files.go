@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
 	_ "golang.org/x/image/webp" // the pictures' sizes
@@ -150,6 +151,10 @@ func (imp *Import) Fetch(ctx context.Context, rawURL string) ([]byte, error) {
 	return data, nil
 }
 
+// scripts - the extensions of programs of a site: what one answers with
+// its address doesn't tell. Some servers' lists of file kinds have them.
+var scripts = []string{".php", ".php5", ".phtml", ".asp", ".aspx", ".jsp", ".cgi", ".pl", ".cfm"}
+
 // pageInstead - whether data is a web page though address names a file of
 // another kind: a picture, a document.
 func pageInstead(address string, data []byte) bool {
@@ -157,8 +162,9 @@ func pageInstead(address string, data []byte) bool {
 	if err != nil {
 		return false
 	}
-	kind := mime.TypeByExtension(strings.ToLower(path.Ext(u.Path)))
-	if kind == "" || strings.HasPrefix(kind, "text/") || strings.HasPrefix(kind, "application/xhtml") {
+	ext := strings.ToLower(path.Ext(u.Path))
+	kind := mime.TypeByExtension(ext)
+	if kind == "" || slices.Contains(scripts, ext) || strings.HasPrefix(kind, "text/") || strings.HasPrefix(kind, "application/xhtml") {
 		return false
 	}
 	head := bytes.ToLower(data[:min(len(data), 1024)])

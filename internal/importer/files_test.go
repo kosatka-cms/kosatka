@@ -1,8 +1,17 @@
 package importer
 
-import "testing"
+import (
+	"mime"
+	"testing"
+)
 
+// TestPageInstead - a page under a picture's address is one; what a
+// script answers isn't known by its name, on a server that has a kind for
+// it too.
 func TestPageInstead(t *testing.T) {
+	if err := mime.AddExtensionType(".php", "application/x-httpd-php"); err != nil {
+		t.Fatal(err)
+	}
 	const page = "\n<!DOCTYPE html>\n<html><head><title>Not found</title></head></html>"
 	for address, c := range map[string]struct {
 		data string

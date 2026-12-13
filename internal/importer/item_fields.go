@@ -2,6 +2,7 @@ package importer
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -122,20 +123,15 @@ func readBool(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error
 
 // readList - a list's values, each written as its label or as it is kept.
 func readList(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error {
-	byText := map[string]string{}
-	allowed := f.AllowedValues()
-	labels := make([]string, len(allowed))
-	for i, v := range allowed {
-		labels[i] = f.AllowedValueLabel(v.Value)
-		byText[folded(labels[i])] = v.Value
-	}
-	for _, v := range allowed {
-		byText[folded(v.Value)] = v.Value
-	}
+	byText := listValues(f)
 	var values []string
 	for _, v := range s.several(f.MachineName, f, func(v string) bool { _, ok := byText[folded(v)]; return ok }) {
 		value, ok := byText[folded(v)]
 		if !ok {
+			var labels []string
+			for _, v := range f.AllowedValues() {
+				labels = append(labels, f.AllowedValueLabel(v.Value))
+			}
 			s.problem(ctx, f.MachineName, i18n.T(ctx, "there is no \"@value\" among the choices: @choices", "@value", v, "@choices", strings.Join(labels, ", ")))
 			return nil
 		}
@@ -145,6 +141,19 @@ func readList(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error
 	}
 	s.f.FieldValues[f.ID] = strings.Join(values, ",")
 	return nil
+}
+
+// listValues - the values of the list field f by how they may be written
+// (folded): the label, the value itself.
+func listValues(f entity.FieldInstanceDef) map[string]string {
+	byText := map[string]string{}
+	for _, v := range f.AllowedValues() {
+		byText[folded(f.AllowedValueLabel(v.Value))] = v.Value
+	}
+	for _, v := range f.AllowedValues() {
+		byText[folded(v.Value)] = v.Value
+	}
+	return byText
 }
 
 func readReferences(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error {
@@ -362,9 +371,17 @@ func readFiles(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) erro
 		}
 		return nil
 	}
+	here, err := s.ownFiles(ctx, f)
+	if err != nil {
+		return err
+	}
 	var files []itemFile
 	for i, v := range addresses {
 		if v == "" || slices.ContainsFunc(files, func(file itemFile) bool { return file.address == v }) {
+			continue
+		}
+		if id, ok := here[v]; ok {
+			files = append(files, itemFile{id: id, address: v, place: i})
 			continue
 		}
 		u, err := url.Parse(v)
@@ -393,6 +410,25 @@ func readFiles(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) erro
 	s.files[f.ID] = files
 	s.setFiles(f)
 	return nil
+}
+
+// ownFiles - the files the item has in the field f by their addresses, as
+// an export writes them: those still named stay, nothing is downloaded.
+func (s *itemSave) ownFiles(ctx context.Context, f entity.FieldInstanceDef) (map[string]int, error) {
+	here := map[string]int{}
+	if s.old == nil {
+		return here, nil
+	}
+	files, err := s.imp.content.files.ByIDs(ctx, entity.FileIDs(s.old.Values[f.ID]))
+	if err != nil {
+		return nil, fmt.Errorf("the item's files: %w", err)
+	}
+	for id, file := range files {
+		if !file.Private() {
+			here[fileAddress(file)] = id
+		}
+	}
+	return here, nil
 }
 
 // setFiles - the files of f in the form.

@@ -1,6 +1,6 @@
 ---
-title: CSV import
-description: Make content of a table saved as CSV, in the admin or with app import csv - the rows become items of any content type, the columns their fields - and update it from the same table later.
+title: CSV import and export
+description: Make content of a table saved as CSV, in the admin or with app import csv - the rows become items of any content type, the columns their fields - update it from the same table later, and write a type's content as such a table with app export csv.
 sidebar:
   order: 20
 ---
@@ -12,6 +12,10 @@ Google Sheets, an accounting system or another CMS, saved as CSV.
 
 Run it again with the same table, and the items are updated instead of
 added twice. Nothing is ever deleted.
+
+The other way works too: `app export csv` writes [the items of a type as
+a table](#export) this import reads - to correct many at once, or to take
+them to another site.
 
 It has a page in the admin, **Configuration → CSV import**: the file,
 where its columns go, a check of every row, the import. The guide
@@ -106,7 +110,9 @@ users - are those of the site's own form.
 
 Several values in one cell are separated by a comma; `-separator ";"`
 changes that. A term or a title with a comma in its name is still
-recognised when the whole cell is its name.
+recognised when the whole cell is its name; among others, put a backslash
+before that comma: `Music\, dance, Film` is two values. An address with a
+comma in it needs the same.
 
 If several terms have the name in the cell, the report lists them as they
 can be told apart - `Clothing > Sale`, `Shoes > Sale`, or the term's address
@@ -126,8 +132,12 @@ item:
 - An empty cell changes nothing. `-clear-empty` makes it empty the field.
 - A row with nothing new isn't written. If the type keeps a history, the
   previous version stays in it.
+- A cell that has what [the export](#export) would write now changes
+  nothing, though its text was saved by earlier rules of its format.
 - If the key's column also goes to a field, the title or the address, an
   item with that value made on the site by hand is found and updated.
+- A column that goes to `path` is the key by itself when `-key` names no
+  other. A row with no address in it is a new item.
 - An item deleted on the site stays deleted, and the report says so.
   `-recreate` adds such items again.
 - An item whose row is gone from the table stays on the site.
@@ -174,6 +184,66 @@ is required: the item is saved without it, and the report says so. An
 address that doesn't answer is tried once an import, however many rows
 have it.
 
+## Export
+
+`app export csv` writes the items of a type as a table, each a row, in
+the order they were added:
+
+```bash
+app export csv -type event events.csv
+app export csv -type event -columns title,field_price -only published prices.csv
+```
+
+The import reads that table as it is: the columns are named as the fields,
+the cells are written as [above](#what-the-cells-have). Brought back
+untouched, it changes nothing.
+
+**To correct many items at once**, export them, correct the cells in a
+spreadsheet, save it as CSV and import it. The check shows what would
+change. A row is known by the item's address, the column that is always
+there, so the address itself can't be changed this way.
+
+**To take them to another site**, transfer the content type and its terms
+there first (see [Moving settings between
+sites](../../guides/settings-transfer.md)), then import the table. The
+items come under the same addresses; those the site already has at them
+are updated. Both sites should speak one language: the columns' names, the
+yes and no are in the site's.
+
+| What | How it is written |
+|---|---|
+| Address | The path: `events/winter-fair`. An item without one - the whole address it is at: `https://example.com/node/12` |
+| Number | With the site's decimal sign, no spaces, no unit: `1200.5` |
+| Date | `2027-01-17 19:00`, in the site's time zone |
+| Yes or no, list | In the site's language; a choice by its label |
+| Terms | By name. One of several with that name - with its parent (`Shoes > Sale`), or by its address |
+| Content | By its address: `/events/winter-fair` |
+| User, author | The username |
+| Image, file | The whole web address. On the same site it stays the same file; another site downloads it |
+| Formatted text | HTML, as it is kept. The pictures and links inside it stay as they are |
+
+- **The columns.** All the fields, the title, the address, whether it is
+  published and the creation date. `-columns all` adds the author, the
+  front page, the top of lists and the page's SEO; `-columns
+  title,field_price` takes only those named, with the address. `-fields`
+  lists them.
+- **What isn't in the table.** Blocks, files kept private, comments, the
+  history. The command names the fields it left out. It isn't a
+  backup: for that, see [Backups](../../guides/production.md#10-backups).
+- **Files need the site's address.** Set it on the *Site information*
+  page or as `public_base_url`; without it another site can't download
+  them.
+- **Items that name each other.** An item's reference is found when the
+  other one is there already or is above it in the table. If it is below,
+  the row is told as one with a mistake: import the table once more and
+  it comes.
+- **Cells that look like formulas** get an apostrophe before them, so that
+  a spreadsheet doesn't run them. The import takes it off.
+- **A spreadsheet may spoil cells** as it opens or saves a table: a code's
+  leading zeros, a phone's plus, texts longer than it can hold (32,767
+  characters in Excel). Look through the check before importing, or export
+  only the columns you are going to correct.
+
 ## Publishing
 
 New items aren't published: look at them in **Content** first and publish
@@ -204,7 +274,7 @@ was imported.
 |---|---|
 | `-type <type>` | The content type (its machine name). Required |
 | `-fields` | List where the columns may go, and stop |
-| `-key <column>` | The column a row is known by |
+| `-key <column>` | The column a row is known by. Without it - the one that goes to `path`, if there is one |
 | `-map "<column>=<target>"` | Where a column goes; repeat it for each |
 | `-publish` | Publish the new items |
 | `-clear-empty` | An empty cell empties the field |
@@ -218,3 +288,14 @@ was imported.
 | `-dry-run`, `-user <name>` | Every import's: change nothing; the account the items are added as |
 
 An interrupted import goes on when it is run again.
+
+Those of `app export csv [flags] [<file>]`, which writes to the output
+without a file:
+
+| Flag | What it does |
+|---|---|
+| `-type <type>` | The content type (its machine name). Required |
+| `-fields` | List the columns there may be, and stop |
+| `-columns <names>` | The columns, comma-separated, or `all` |
+| `-only published` | Only the published items; `unpublished` - only the others |
+| `-limit <number>` | Only so many of the items, those added last |
