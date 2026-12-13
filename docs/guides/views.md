@@ -316,6 +316,12 @@ the *Profile owner and administrators*, the contextual `created_by`
 filter and no `status` filter - shows each item's state with `Status`,
 `Update date` and `Link to edit the content`.
 
+A reference field shows the titles of the content it names, linked to it,
+in the order chosen in the item - as on the content page: the published
+only, the visitor may view; with none to show, the field is left out,
+its label too. In a carousel the titles aren't links: the slide is one
+itself (a *Row template* has them linked).
+
 A date field with times or periods shows them as on the content page.
 To show a second title (a translation, an original name) where an item
 has one and its title where it doesn't, add that text field with
@@ -331,7 +337,7 @@ has one and its title where it doesn't, add that text field with
 | *How to show*, *Several values* | a link field: as links or in a module's way (a video preview, say), and how several values show - one after another, the first large and the others small, or only the first; independent of the content page's choice |
 | *Date format* | a format from `/admin/config/date-formats`; empty - the field's own |
 | *Tag format* | taxonomy fields: `plain` (names), `linked` (links), `badges`; a term of a vocabulary without public term pages is never a link |
-| *Link* | *To the content*, or *To the original image* for an image; not for taxonomy and link fields, which are links themselves |
+| *Link* | *To the content*, or *To the original image* for an image; not for taxonomy, reference and link fields, which are links themselves |
 | *Custom CSS class* | a class on the field's wrapper |
 | *Trim text (characters)* | strips the HTML, leaves out the code blocks (`<pre>`) and cuts the text at a word boundary, with "…" |
 | *Rewrite HTML* | your markup around the value: `{{value}}` is the value, `{{field:<key>}}` another field of the row |

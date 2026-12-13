@@ -164,7 +164,8 @@ const (
 )
 
 // ViewFieldLinkTarget - what a field's rendered value links to: nothing,
-// the item ("content", any field type) or the original unstyled image
+// the item ("content", any field type but those that link their own
+// values: a term, a referenced item, a link) or the original unstyled image
 // ("file", image fields only - enforced in resolveViewFieldTarget).
 type ViewFieldLinkTarget string
 

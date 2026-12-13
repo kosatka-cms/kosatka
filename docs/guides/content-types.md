@@ -351,9 +351,10 @@ See [Taxonomy](./taxonomy.md) for vocabularies, terms and term pages.
 
 On the content page a reference field is a line of links to the content
 it names - the published only, the visitor may view - when *Show on the
-page* is ticked. To show related content another way (cards, a list with
-pictures), untick it and add a [View](./views.md) attachment with a
-contextual filter on the field.
+page* is ticked; a [View](./views.md) that has the field shows the same
+links in its rows. To show related content another way (cards, a list
+with pictures), untick it and add a View attachment with a contextual
+filter on the field.
 
 **image**
 

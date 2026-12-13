@@ -8,7 +8,9 @@
 
 {{/* dynamic_list_field_value_raw - one field's rendered value, shared
      by the grid and table styles. Expects dict "Field"
-     (entity.FieldInstanceDef-shaped) "Value" $value "Item" $item.
+     (entity.FieldInstanceDef-shaped) "Value" $value "Item" $item;
+     "InLink" true - it stands in a link already (a carousel's slide):
+     a reference field's titles without links of their own.
 
      dynamic_list_field_value - wraps the raw value with
      ViewFieldDef.RewriteHTML when set, substituting the literal "{{value}}"
@@ -25,12 +27,12 @@
      row's {{field:<machine name>}} values for RewriteHTML and row templates:
      each field's rendered value (dynamic_list_field_value_raw), images
      with only a default picture too; empty fields get no token.
-     (dict "Item" <row> "Tokens" <map>). */}}
-{{define "dynamic_list_row_tokens"}}{{$item := .Item}}{{$tokens := .Tokens}}
+     (dict "Item" <row> "Tokens" <map>; "InLink" - the raw value's). */}}
+{{define "dynamic_list_row_tokens"}}{{$item := .Item}}{{$tokens := .Tokens}}{{$inLink := .InLink}}
 {{- range $item.Fields}}
 {{- $tval := index $item.Values .ID}}
 {{- $tfallback := and (eq (print .FieldType) "image") (index $item.ImageFieldURLs .ID)}}
-{{- if or $tval $tfallback}}{{$_ := setFieldToken $tokens .MachineName (renderBlock "dynamic_list_field_value_raw" (dict "Field" . "Value" $tval "Item" $item))}}{{end}}
+{{- if or $tval $tfallback}}{{$_ := setFieldToken $tokens .MachineName (renderBlock "dynamic_list_field_value_raw" (dict "Field" . "Value" $tval "Item" $item "InLink" $inLink))}}{{end}}
 {{- end}}
 {{- end}}
 
@@ -39,14 +41,13 @@
      node, "file" (image fields) to the original image, "author" (the
      builtin author field) to the author's profile, "edit" (the builtin
      edit link) to the node's edit form. Skipped for
-     taxonomy, link, user, e-mail and phone fields, which render their own
-     links - wrapping
-     would nest <a>.
+     taxonomy, reference, link, user, e-mail and phone fields, which
+     render their own links - wrapping would nest <a>.
      Node.URL, not "/"+Slug: some slugs (e.g. forum topics) aren't the
      full path (see entity.NodeRelPath). */}}
 {{$linkTo := index .Field.Config "link_to"}}
 {{$href := ""}}
-{{if and (ne (print .Field.FieldType) "taxonomy") (ne (print .Field.FieldType) "link") (ne (print .Field.FieldType) "user") (ne (print .Field.FieldType) "email") (ne (print .Field.FieldType) "phone")}}
+{{if and (ne (print .Field.FieldType) "taxonomy") (ne (print .Field.FieldType) "reference") (ne (print .Field.FieldType) "link") (ne (print .Field.FieldType) "user") (ne (print .Field.FieldType) "email") (ne (print .Field.FieldType) "phone")}}
 {{if eq $linkTo "content"}}{{$href = .Item.Node.URL}}{{else if eq $linkTo "file"}}{{$href = index .Item.ImageFieldOriginalURLs .Field.ID}}{{else if and (eq $linkTo "author") .Item.Node.CreatedBy.Slug}}{{$href = userURL .Item.Node.CreatedBy.Slug}}{{else if eq $linkTo "edit"}}{{$href = printf "/node/%d/edit" .Item.Node.ID}}{{end}}
 {{end}}
 {{if $href}}<a href="{{$href}}" class="item-field-link">{{end}}
@@ -97,6 +98,13 @@
      fields/user.html. */}}
 {{$name := .Field.MachineName}}
 {{with index .Item.UserFieldUsers .Field.ID}}<div class="item-field-value">{{renderSuggestion "field_users" $name .}}</div>{{end}}
+{{else if eq (print .Field.FieldType) "reference"}}
+{{/* The content it names (ContentListItem.ReferenceFieldNodes), linked,
+     fields/reference.html; in a link already - its titles, the value;
+     none, but a fallback field (FallbackFieldKey) supplied a value -
+     that. */}}
+{{$nodes := index .Item.ReferenceFieldNodes .Field.ID}}
+<span class="item-field-value">{{if and $nodes (not .InLink)}}{{renderSuggestion "field_references" .Field.MachineName $nodes}}{{else}}{{.Value}}{{end}}</span>
 {{else if eq (print .Field.FieldType) "link"}}
 {{/* The View field's formatter and layout (ViewFieldDef.Formatter,
      Layout), fields/link.html. */}}
@@ -445,7 +453,9 @@
     <div class="swiper-wrapper">
         {{range .Items}}
         {{$item := .}}
-        {{$tokens := newFieldTokenMap}}{{template "dynamic_list_row_tokens" (dict "Item" $item "Tokens" $tokens)}}
+        {{/* InLink - the slide is one link around its fields, unless a row
+             template lays it out (below). */}}
+        {{$tokens := newFieldTokenMap}}{{template "dynamic_list_row_tokens" (dict "Item" $item "Tokens" $tokens "InLink" (not $ctx.rowTemplate))}}
         {{/* carouselLinkFieldStorageID
              (entity.ViewDisplayDef.CarouselLinkFieldStorageID): when set and
              non-empty for the item, the slide links to that text field's
@@ -470,7 +480,7 @@
             {{if or $value $hasFallbackImage}}
             <div class="item-field item-field-{{fieldTypeClass .FieldType}} item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
                 {{if .ShowLabelInList}}<span class="item-field-label">{{.Label}}:</span>{{end}}
-                {{template "dynamic_list_field_value" (dict "Field" . "Value" $value "Item" $item "Tokens" $tokens)}}
+                {{template "dynamic_list_field_value" (dict "Field" . "Value" $value "Item" $item "Tokens" $tokens "InLink" true)}}
             </div>
             {{end}}
             {{end}}

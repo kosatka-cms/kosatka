@@ -601,9 +601,9 @@
 
         // Image style and tag format apply only to their own field types: show them
         // only when the selected (add mode) or existing (edit mode) field has that
-        // type. The link_to option is hidden for taxonomy (terms link on their own),
-        // and its "link to original image" option shows only for image fields, as
-        // in updateFilterOperatorOptions.
+        // type. The link_to option is hidden for taxonomy, reference and link fields
+        // (they link on their own), and its "link to original image" option shows
+        // only for image fields, as in updateFilterOperatorOptions.
         function toggleFieldTypeSections(fieldType) {
             fieldImageStyleWrap.classList.toggle('d-none', fieldType !== 'image');
             // Two "layout" selects (link and date): only the shown one is sent.
@@ -623,7 +623,7 @@
                 }
             }
             fieldTagFormatWrap.classList.toggle('d-none', fieldType !== 'taxonomy');
-            fieldLinkToWrap.classList.toggle('d-none', fieldType === 'taxonomy' || fieldType === 'link');
+            fieldLinkToWrap.classList.toggle('d-none', ['taxonomy', 'reference', 'link'].indexOf(fieldType) >= 0);
             fieldLinkToFileOption.hidden = fieldType !== 'image';
             if (fieldType !== 'image' && fieldLinkToSelect.value === 'file') {
                 fieldLinkToSelect.value = '';
