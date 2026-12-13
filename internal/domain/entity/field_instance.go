@@ -2,6 +2,7 @@ package entity
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 )
@@ -195,12 +196,29 @@ func (f FieldInstanceDef) FormGroupIDValue() int {
 // as it is, escaped, not by the field's own template.
 type FallbackText string
 
+// FallbackValue - a value standing in for a field that can't show it
+// itself (ApplyFieldFallbacks): a date, a number, a link or HTML in the
+// place of a text. Shown the way Field, the one it comes from, shows it
+// (the creation date in the place of a date - Field is the empty one, its
+// value a moment too: Config "timestamp"); what is around it (the label,
+// link_to, trim_length, the rewrite) stays the empty field's.
+type FallbackValue struct {
+	Field FieldInstanceDef
+	Value any
+}
+
+// String - the value alone, for a template that prints it (a theme's own
+// dynamic/list.html).
+func (v FallbackValue) String() string { return fmt.Sprint(v.Value) }
+
 // ApplyFieldFallbacks fills empty field values from another field: for
-// each field with a FallbackFieldKey whose value is empty, it copies the
+// each field with a FallbackFieldKey whose value is empty, it takes the
 // value of the field whose MachineName matches the key (same namespace
-// as RewriteHTML's {{field:<key>}} tokens), a text the field can't show
-// itself as a FallbackText. Missing or empty targets are ignored. values
-// is mutated in place; call it after all values are resolved.
+// as RewriteHTML's {{field:<key>}} tokens): as it is where the field shows
+// such values itself, else as a FallbackText or a FallbackValue (standIn).
+// Missing or empty targets are ignored, and so is an image field: its
+// files are kept apart, nothing can stand in for them. values is mutated
+// in place; call it after all values are resolved, again when more are.
 func ApplyFieldFallbacks(fields FieldInstanceDefs, values map[int]any) {
 	byKey := make(map[string]int, len(fields))
 	for i, f := range fields {
@@ -209,7 +227,7 @@ func ApplyFieldFallbacks(fields FieldInstanceDefs, values map[int]any) {
 		}
 	}
 	for _, f := range fields {
-		if f.FallbackFieldKey == "" || !isEmptyFieldValue(values[f.ID]) {
+		if f.FallbackFieldKey == "" || f.FieldType == FieldTypeImage || !isEmptyFieldValue(values[f.ID]) {
 			continue
 		}
 		i, ok := byKey[f.FallbackFieldKey]
@@ -217,28 +235,77 @@ func ApplyFieldFallbacks(fields FieldInstanceDefs, values map[int]any) {
 			continue
 		}
 		if v, ok := values[fields[i].ID]; ok && !isEmptyFieldValue(v) {
-			if s, text := v.(string); text && !f.showsTextOf(fields[i]) {
-				v = FallbackText(s)
-			}
-			values[f.ID] = v
+			values[f.ID] = f.standIn(fields[i], v)
 		}
 	}
 }
 
-// showsTextOf - whether f's own display takes from's value, a string, as
-// f's: HTML only of a field holding HTML, an address or a number typed in
-// a text field. An image has no values of its own here (its files are kept
-// apart), so nothing stands in for it.
-func (f FieldInstanceDef) showsTextOf(from FieldInstanceDef) bool {
+// standIn - v, the value of the field from, as the empty field f holds it.
+func (f FieldInstanceDef) standIn(from FieldInstanceDef, v any) any {
+	switch val := v.(type) {
+	case FallbackText:
+		return val
+	case FallbackValue:
+		// from is empty too and holds a third field's: that one's.
+		return f.standIn(val.Field, val.Value)
+	}
+	if moment, _ := from.Config[timestampConfigKey].(bool); moment && f.FieldType == FieldTypeDate {
+		// By f's settings, but a moment as from's: its day depends on the
+		// page's time zone.
+		f.Config = withTimestamp(f.Config)
+		return FallbackValue{Field: f, Value: v}
+	}
+	if f.showsValueOf(from, v) {
+		return v
+	}
+	if s, ok := v.(string); ok && !from.formatsText() {
+		return FallbackText(s)
+	}
+	return FallbackValue{Field: from, Value: v}
+}
+
+// showsValueOf - whether f's own display takes v, the value of the field
+// from, as f's: a value of its own type; a plain text (names of terms,
+// users or content too) wherever texts are printed, and an address or a
+// number typed in a text field. HTML only of a field holding HTML.
+func (f FieldInstanceDef) showsValueOf(from FieldInstanceDef, v any) bool {
+	if _, text := v.(string); !text {
+		// A module's field is a text one too, but its markup isn't HTML a
+		// field holding HTML could cut.
+		return f.FieldType == from.FieldType && !f.RichText()
+	}
+	if from.formatsText() {
+		return f.FieldType == from.FieldType && f.RichText() == from.RichText()
+	}
 	switch f.FieldType {
 	case FieldTypeText:
-		return !f.RichText() || from.RichText()
+		return !f.RichText()
 	case FieldTypeEmail, FieldTypePhone:
-		return from.FieldType == f.FieldType || from.FieldType == FieldTypeText
+		return from.FieldType == FieldTypeText
 	case FieldTypeNumber, FieldTypeBool, FieldTypeDate, FieldTypeList, FieldTypeLink:
 		return false
 	}
 	return true
+}
+
+// timestampConfigKey - the Config key of a View's date field whose value is
+// a moment (the content's creation, its last save), shown in the page's
+// time zone; a content type's date field holds a day, the same in every
+// zone.
+const timestampConfigKey = "timestamp"
+
+// withTimestamp - a copy of config of a field whose value is a moment.
+func withTimestamp(config map[string]any) map[string]any {
+	out := make(map[string]any, len(config)+1)
+	maps.Copy(out, config)
+	out[timestampConfigKey] = true
+	return out
+}
+
+// formatsText - a field whose values are strings with a display of their
+// own: HTML, an e-mail address, a phone.
+func (f FieldInstanceDef) formatsText() bool {
+	return f.RichText() || f.FieldType == FieldTypeEmail || f.FieldType == FieldTypePhone
 }
 
 // isEmptyFieldValue reports whether v is a zero/blank value, matching the

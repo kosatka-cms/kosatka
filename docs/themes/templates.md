@@ -348,6 +348,11 @@ content, links, e-mails and phones aren't used in it: the values show as
 text (the names, the titles, the number), unless the View has a row
 template.
 
+An empty View field with a *Fallback field* shows the other field's value
+by that field's template (`field_date_premiere` for a date of `premiere`,
+whatever field it stands in for); a value of the same type goes through
+the empty field's own.
+
 A list field's chosen options go through `field_list_<field>` (default -
 `field_list_default`, `fields/list.html`): its value is the options
 (`entity.ListItems`), each with `.Value`, `.Label` and `.Index` - the
