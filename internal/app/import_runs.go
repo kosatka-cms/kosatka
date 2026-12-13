@@ -21,7 +21,7 @@ const importsDir = "import"
 // the site taking what they changed at once (the command needs a restart).
 func newImportRuns(s *wiring) *importrun.Runs {
 	db, dialect := s.drv.DB(), sqldialect.Dialect(s.cfg.DB.Dialect())
-	httpc := outbound.Client(importer.DownloadTimeout)
+	httpc := outbound.Downloads(importer.DownloadTimeout)
 	return importrun.New(s.ctx, importrun.Config{
 		Dir:    filepath.Join(paths.PrivateFilesDir(), importsDir),
 		Logger: s.baseLogger.With("component", "import"),

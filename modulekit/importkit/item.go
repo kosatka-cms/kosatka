@@ -121,7 +121,8 @@ type ItemResult struct {
 	// Problems - why it was refused; Warnings - what was left out of one
 	// saved: a picture that couldn't be downloaded.
 	Problems, Warnings []ItemProblem
-	// NewTerms - the terms added for it, none told twice in a run.
+	// NewTerms - the terms added for it, each with its parent ("Shoes >
+	// Sale"), none told twice in a run.
 	NewTerms []string
 	// About - a few of the values it got, as they were read, to tell it
 	// by: "2027-01-17 19:30", "Concerts".

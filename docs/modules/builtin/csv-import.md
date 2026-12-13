@@ -98,15 +98,19 @@ users - are those of the site's own form.
 | Date | `17.01.2027`, `2027-01-17`, `17/01/2027`, with a time or without: `17.01.2027 19:00`. `-month-first` reads `01/02/2027` as January 2. The time is the site's |
 | Yes or no | `yes`, `no`, `true`, `false`, `1`, `0`, and the same in the site's language |
 | List | The choice's label or its value |
-| Terms | Names. One that isn't in the vocabulary is added; `-no-new-terms` makes it a mistake |
+| Terms | Names, with the parent before it if you like: `Shoes > Sale`. One that isn't in the vocabulary is added, under its parent if given, and so is a parent that isn't there; `-no-new-terms` makes it a mistake |
 | Content | The title, the address or the ID of an item. An earlier row's item can be named |
 | User | The username or email. Accounts aren't created |
-| Image, file | A web address. The file is downloaded and checked as an upload in the form is; the same address isn't downloaded twice |
+| Image, file | A web address. The file is downloaded, redirects followed, and checked as an upload in the form is; the same address isn't downloaded twice |
 | Link, email, phone | As in the form |
 
 Several values in one cell are separated by a comma; `-separator ";"`
 changes that. A term or a title with a comma in its name is still
 recognised when the whole cell is its name.
+
+If several terms have the name in the cell, the report lists them as they
+can be told apart - `Clothing > Sale`, `Shoes > Sale`, or the term's address
+(`catalog/sale-0`) when the parent isn't enough. Write one of these.
 
 Blocks can't be filled from a table.
 

@@ -9,24 +9,18 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluenumber"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetext"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
-	"github.com/kosatka-cms/kosatka/pkg/slug"
 )
 
 // notHere - the ID of what a dry run would have made by now: a term, an
 // item of an earlier row.
 const notHere = -1
-
-// termNameMax - the longest term name.
-const termNameMax = 100
 
 // lookups - what an import found by name, read once: a table names the
 // same terms, people and content over and over.
@@ -39,7 +33,8 @@ type lookups struct {
 	users map[string]*entity.User
 	// coming - the titles a dry run's items would have, by type.
 	coming map[string][]string
-	// newTerms - the terms told as new already (ItemResult.NewTerms);
+	// newTerms - the terms told as new already (ItemResult.NewTerms), by
+	// newTerm.key;
 	// paths - the addresses a dry run's items would have.
 	newTerms, paths map[string]bool
 	// files - the files a dry run would have downloaded (countFiles).
@@ -53,83 +48,6 @@ type lookups struct {
 
 func newLookups() *lookups {
 	return &lookups{terms: map[int]*termIndex{}, items: map[string]map[string][]int{}, users: map[string]*entity.User{}, coming: map[string][]string{}, newTerms: map[string]bool{}, paths: map[string]bool{}, files: map[string]bool{}, lost: map[string]string{}}
-}
-
-// termIndex - a vocabulary's terms: by name (folded) and by address.
-type termIndex struct {
-	byName map[string][]namedTerm
-	byPath map[string]namedTerm
-}
-
-type namedTerm struct {
-	id         int
-	name, path string
-}
-
-func (x *termIndex) add(t namedTerm) {
-	x.byName[folded(t.name)] = append(x.byName[folded(t.name)], t)
-	if t.path != "" {
-		x.byPath[t.path] = t
-	}
-}
-
-// termsOf - the terms of the vocabulary vid.
-func (imp *Import) termsOf(ctx context.Context, vid int) (*termIndex, error) {
-	if x, ok := imp.found.terms[vid]; ok {
-		return x, nil
-	}
-	rows, err := imp.client(ctx).TaxonomyTermData.Query().Where(taxonomytermdata.Vid(vid)).
-		Order(generated.Asc(taxonomytermdata.FieldID)).
-		Select(taxonomytermdata.FieldID, taxonomytermdata.FieldName, taxonomytermdata.FieldSlug).All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("the terms of vocabulary %d: %w", vid, err)
-	}
-	x := &termIndex{byName: map[string][]namedTerm{}, byPath: map[string]namedTerm{}}
-	for _, r := range rows {
-		x.add(namedTerm{id: r.ID, name: r.Name, path: r.Slug})
-	}
-	imp.found.terms[vid] = x
-	return x, nil
-}
-
-// findTerm - the vocabulary vid's term named value (or at that address):
-// false - none; a problem - several have the name.
-func (imp *Import) findTerm(ctx context.Context, vid int, value string) (namedTerm, bool, string, error) {
-	x, err := imp.termsOf(ctx, vid)
-	if err != nil {
-		return namedTerm{}, false, "", err
-	}
-	if t, ok := x.byPath[strings.Trim(value, "/")]; ok {
-		return t, true, "", nil
-	}
-	found := x.byName[folded(value)]
-	switch len(found) {
-	case 1:
-		return found[0], true, "", nil
-	case 0:
-		return namedTerm{}, false, "", nil
-	}
-	paths := make([]string, len(found))
-	for i, t := range found {
-		paths[i] = t.path
-	}
-	return namedTerm{}, false, i18n.T(ctx, "several terms are named \"@name\": write the address of one (@addresses)", "@name", value, "@addresses", strings.Join(paths, ", ")), nil
-}
-
-// makeTerm adds the vocabulary vid's term name, at an address of its own
-// ("C++" isn't "C"); the next items find it once the transaction commits.
-func (imp *Import) makeTerm(ctx context.Context, vid int, name string) (int, error) {
-	v, err := imp.vocabulary(ctx, vid)
-	if err != nil {
-		return 0, err
-	}
-	name = truncate(strings.TrimSpace(name), termNameMax)
-	ref, err := imp.createTerm(ctx, vid, name, v.termPath(slug.Generate(name)), "")
-	if err != nil {
-		return 0, err
-	}
-	database.AfterCommit(ctx, func() { imp.found.terms[vid].add(namedTerm{id: ref.ID, name: name, path: ref.Path}) })
-	return ref.ID, nil
 }
 
 // findUser - the account of value, an email address or a username; nil -

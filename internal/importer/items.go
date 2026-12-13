@@ -41,8 +41,9 @@ type itemSave struct {
 	f     form.DynamicForm
 	// terms, files, alts - the terms, the files and the pictures' texts of
 	// the fields given, by field ID; pending - what a dry run's earlier
-	// rows would have added, by name.
+	// rows would have added, by name; added - the terms made for the item.
 	terms   map[int][]namedTerm
+	added   []newTerm
 	files   map[int][]itemFile
 	alts    map[int][]string
 	pending map[int][]string
@@ -225,8 +226,8 @@ func (s *itemSave) yesNo(ctx context.Context, target string) (yes, given bool) {
 	return yes, ok
 }
 
-// told - a problem of the target, its label before it dropped (the form's
-// texts begin with the field's).
+// told - a problem of the target: the form's texts name the field, here its
+// label goes before them.
 func (s *itemSave) told(ctx context.Context, target, text string) ItemProblem {
 	label := target
 	if own, ok := itemParts[target]; ok {
@@ -240,6 +241,9 @@ func (s *itemSave) told(ctx context.Context, target, text string) ItemProblem {
 				}
 			}
 			text = strings.TrimPrefix(text, f.Label+": ")
+			if text == i18n.T(ctx, "@field is required", "@field", f.Label) {
+				text = i18n.T(ctx, "a value is needed")
+			}
 		}
 	}
 	return ItemProblem{Target: target, Label: label, Text: text}
@@ -338,7 +342,7 @@ func (s *itemSave) readParts(ctx context.Context) error {
 	s.res.Title = n.Title
 	switch {
 	case n.Title == "" || (s.has(importkit.TargetTitle) && blank(s.it.Values[importkit.TargetTitle])):
-		s.problem(ctx, importkit.TargetTitle, i18n.T(ctx, "The title field is required"))
+		s.problem(ctx, importkit.TargetTitle, i18n.T(ctx, "a value is needed"))
 	case len([]rune(n.Title)) > titleMax:
 		s.problem(ctx, importkit.TargetTitle, i18n.Plural(ctx, titleMax, "at most @count character", "at most @count characters"))
 	}
@@ -646,44 +650,6 @@ func (s *itemSave) recorded() bool {
 	return s.it.Key == "" || (ok && id == s.res.ID)
 }
 
-// addTerms adds the item's new terms and puts them in its fields.
-func (s *itemSave) addTerms(ctx context.Context) error {
-	for _, f := range s.given {
-		terms, ok := s.terms[f.ID]
-		if !ok {
-			continue
-		}
-		for i, t := range terms {
-			if t.id != notHere {
-				continue
-			}
-			// Another field of the item may have added it just now.
-			for _, others := range s.terms {
-				for _, o := range others {
-					if o.id != notHere && o.path == addedTerm(f, t.name) {
-						terms[i].id = o.id
-					}
-				}
-			}
-			if terms[i].id == notHere {
-				id, err := s.imp.makeTerm(ctx, f.VocabularyID(), t.name)
-				if err != nil {
-					return err
-				}
-				terms[i].id, terms[i].path = id, addedTerm(f, t.name)
-			}
-		}
-		s.setTerms(f)
-	}
-	return nil
-}
-
-// addedTerm - how a term added for this item is known until the item is
-// saved: by its vocabulary and name.
-func addedTerm(f entity.FieldInstanceDef, name string) string {
-	return fmt.Sprintf("%d\x00%s", f.VocabularyID(), folded(name))
-}
-
 // create adds the item with the fields given: its address from its type's
 // pattern, unless given.
 func (s *itemSave) create(ctx context.Context) error {
@@ -775,14 +741,7 @@ func (s *itemSave) tellNew() {
 	if s.imp.dryRun && s.next.Node.Slug != "" {
 		s.imp.found.paths[s.next.Node.Slug] = true
 	}
-	for _, f := range s.given {
-		for _, t := range s.terms[f.ID] {
-			if key := addedTerm(f, t.name); (t.id == notHere || t.path == key) && !s.imp.found.newTerms[key] {
-				s.imp.found.newTerms[key] = true
-				s.res.NewTerms = append(s.res.NewTerms, t.name)
-			}
-		}
-	}
+	s.tellTerms()
 }
 
 // textFormats - the site's text formats by weight, read once.

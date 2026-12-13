@@ -147,51 +147,6 @@ func readList(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error
 	return nil
 }
 
-// readTerms - terms by name or address; one that isn't there is added with
-// the item (ItemOptions.NewTerms).
-func readTerms(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error {
-	vid := f.VocabularyID()
-	index, err := s.imp.termsOf(ctx, vid)
-	if err != nil {
-		return err
-	}
-	var terms []namedTerm
-	for _, v := range s.several(f.MachineName, f, func(v string) bool { return len(index.byName[folded(v)]) > 0 }) {
-		t, ok, problem, err := s.imp.findTerm(ctx, vid, v)
-		switch {
-		case err != nil:
-			return err
-		case problem != "":
-			s.problem(ctx, f.MachineName, problem)
-			return nil
-		case !ok && !s.it.NewTerms:
-			s.problem(ctx, f.MachineName, i18n.T(ctx, "there is no term \"@name\"", "@name", v))
-			return nil
-		case !ok:
-			if len([]rune(v)) > termNameMax {
-				s.problem(ctx, f.MachineName, i18n.Plural(ctx, termNameMax, "a term's name is at most @count character", "a term's name is at most @count characters"))
-				return nil
-			}
-			t = namedTerm{id: notHere, name: v}
-		}
-		if !slices.ContainsFunc(terms, func(o namedTerm) bool { return o.id == t.id && folded(o.name) == folded(t.name) }) {
-			terms = append(terms, t)
-		}
-	}
-	s.terms[f.ID] = terms
-	s.setTerms(f)
-	return nil
-}
-
-// setTerms - the terms of f in the form: notHere for one to be added.
-func (s *itemSave) setTerms(f entity.FieldInstanceDef) {
-	ids := make([]int, len(s.terms[f.ID]))
-	for i, t := range s.terms[f.ID] {
-		ids[i] = t.id
-	}
-	s.f.FieldValues[f.ID] = joinIDs(ids)
-}
-
 func readReferences(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error {
 	var ids []int
 	whole := func(v string) bool {

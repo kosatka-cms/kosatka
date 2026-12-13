@@ -141,6 +141,13 @@ func TestRunJobSoon(t *testing.T) {
 	}
 	s.Add(job("send"))
 	s.Add(job("other"))
+	// busy runs until it is told to end: what is asked meanwhile waits.
+	started, end := make(chan struct{}), make(chan struct{})
+	s.Add(Job{Name: "busy", Every: time.Hour, Run: func(context.Context) error {
+		started <- struct{}{}
+		<-end
+		return nil
+	}})
 	SetModules(map[string]bool{"scheduler-soon-module": false})
 	t.Cleanup(func() { SetModules(map[string]bool{"scheduler-soon-module": true}) })
 	off := job("module")
@@ -157,6 +164,8 @@ func TestRunJobSoon(t *testing.T) {
 	for range 2 {
 		first[<-ran] = true
 	}
+	<-started
+	end <- struct{}{}
 	if !first["send"] || !first["other"] {
 		t.Fatalf("the first tick ran %v", first)
 	}
@@ -193,9 +202,12 @@ func TestRunJobSoon(t *testing.T) {
 	none("paused")
 	down.Store(false)
 
+	s.RunSoon("busy")
+	<-started
 	s.RunSoon("send")
 	s.RunSoon("other")
 	s.RunSoon("send")
+	end <- struct{}{}
 	got := map[string]int{}
 	got[next()]++
 	got[next()]++

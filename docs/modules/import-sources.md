@@ -204,7 +204,7 @@ Every write goes through `imp`:
 | `TextFormat`, `CreateTextFormat`, `AllowTextFormat` | A text format, a new one with its allowed tags (edited as HTML), the type's body allowed to use it |
 | `CreateNode` | Content: its address from its type's pattern (`PathTitle` gives the words), the body sanitized by its format, a picture, terms, the page's SEO title and description, published, scheduled (`PublishOn`) or not |
 | `CreateComment` | A comment: an account's, or a guest's under their name (`AuthorName`); a reply (`Parent`); waiting for approval (`Pending`). A comment with no text left after sanitizing is skipped (ID 0) |
-| `StoreFile`, `Files`, `Fetch` | A file among the public ones, under `content/images/<source>/` or `content/files/<source>/` (a picture with its size); the files of earlier runs; a download through the site's outgoing client (the server's own and private addresses refused unless allowed) |
+| `StoreFile`, `Files`, `Fetch` | A file among the public ones, under `content/images/<source>/` or `content/files/<source>/` (a picture with its size); the files of earlier runs; a download through the site's outgoing client (redirects followed, the server's own and private addresses refused unless allowed) |
 | `Redirect` | Redirects (301) from the old addresses to the new one, with and without the trailing slash; an address another redirect has, or the site answers itself, is skipped and reported |
 
 The writes don't fire the content's hooks. Webhooks, subscriptions'

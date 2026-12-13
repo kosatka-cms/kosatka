@@ -96,7 +96,7 @@ func runImportSource(src importkit.Source, args []string, out io.Writer) int {
 	defer func() { _ = db.Close() }()
 	client := generated.NewClient(generated.Driver(drv))
 	r.boot = func(ctx context.Context) error { return bootImport(ctx, db, cfg) }
-	if err := r.exec(context.Background(), db, sqldialect.Dialect(cfg.DB.Dialect()), client, outbound.Client(importer.DownloadTimeout), out); err != nil {
+	if err := r.exec(context.Background(), db, sqldialect.Dialect(cfg.DB.Dialect()), client, outbound.Downloads(importer.DownloadTimeout), out); err != nil {
 		fmt.Fprintln(os.Stderr, "import:", err)
 		return 1
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,4 +87,53 @@ func TestClient(t *testing.T) {
 		t.Fatalf("a redirect: %v %v, want the 302 itself", resp, err)
 	}
 	_ = resp.Body.Close()
+}
+
+// TestDownloads - a redirect is followed, not without an end; the address
+// it leads to is checked as the first one.
+func TestDownloads(t *testing.T) {
+	t.Cleanup(func() { SetAllowPrivate(false) })
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/moved":
+			http.Redirect(w, r, "/elsewhere", http.StatusMovedPermanently)
+		case "/loop":
+			http.Redirect(w, r, "/loop", http.StatusFound)
+		case "/file":
+			http.Redirect(w, r, "file:///etc/hosts", http.StatusFound)
+		case "/inside":
+			// Another address of the server's own.
+			SetAllowPrivate(false)
+			http.Redirect(w, r, "http://127.0.0.2:1/", http.StatusFound)
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c := Downloads(5 * time.Second)
+	get := func(path string) (int, error) {
+		t.Helper()
+		resp, err := c.Get(srv.URL + path)
+		if err != nil {
+			return 0, err
+		}
+		return resp.StatusCode, resp.Body.Close()
+	}
+
+	if _, err := get("/"); !errors.Is(err, ErrForbiddenAddress) {
+		t.Fatalf("to 127.0.0.1: %v, want refused", err)
+	}
+	SetAllowPrivate(true)
+	if status, err := get("/moved"); err != nil || status != http.StatusNoContent {
+		t.Errorf("a redirect: %d %v, want followed", status, err)
+	}
+	if _, err := get("/loop"); err == nil || !strings.Contains(err.Error(), "too many redirects") {
+		t.Errorf("redirects without an end: %v", err)
+	}
+	if _, err := get("/file"); err == nil {
+		t.Error("a redirect to a file of the server is followed")
+	}
+	if _, err := get("/inside"); !errors.Is(err, ErrForbiddenAddress) {
+		t.Errorf("a redirect to the server's own address: %v, want refused", err)
+	}
 }

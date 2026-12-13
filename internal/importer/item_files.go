@@ -115,7 +115,11 @@ func (imp *Import) fetchFile(ctx context.Context, f entity.FieldInstanceDef, typ
 		if wrapped := (*url.Error)(nil); errors.As(err, &wrapped) {
 			err = wrapped.Err
 		}
-		return 0, i18n.T(ctx, "not downloaded (@error)", "@error", err.Error()), nil
+		why := err.Error()
+		if i18n.IsUserError(err) {
+			why = i18n.ErrorText(ctx, err)
+		}
+		return 0, i18n.T(ctx, "not downloaded (@error)", "@error", why), nil
 	}
 	if err := imp.write(); err != nil {
 		return 0, "", err

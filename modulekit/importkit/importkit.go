@@ -159,7 +159,8 @@ type Import interface {
 	Files(ctx context.Context, ids []int) (map[int]StoredFile, error)
 	// Fetch downloads rawURL (up to MaxDownload) with the site's outgoing
 	// client: the server's own and private addresses refused unless the
-	// site's config allows them.
+	// site's config allows them, redirects followed. A web page at the
+	// address of a file of another kind is an error.
 	Fetch(ctx context.Context, rawURL string) ([]byte, error)
 
 	// Redirect adds the redirects (301) from the old addresses - paths,
