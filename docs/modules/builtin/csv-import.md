@@ -1,6 +1,6 @@
 ---
 title: CSV import
-description: Make content of a table saved as CSV with app import csv - the rows become items of any content type, the columns their fields - and update it from the same table later.
+description: Make content of a table saved as CSV, in the admin or with app import csv - the rows become items of any content type, the columns their fields - and update it from the same table later.
 sidebar:
   order: 20
 ---
@@ -13,7 +13,11 @@ Google Sheets, an accounting system or another CMS, saved as CSV.
 Run it again with the same table, and the items are updated instead of
 added twice. Nothing is ever deleted.
 
-It is a source of the `app import` command:
+It has a page in the admin, **Configuration → CSV import**: the file,
+where its columns go, a check of every row, the import. The guide
+[Importing a table](../../guides/import-csv.md) goes through it. This
+page is about what the import reads and does, and about the command,
+which takes the same settings as flags:
 
 ```bash
 app import csv -type event -key "Code" -dry-run events.csv
@@ -25,7 +29,8 @@ tells what would be added and changed, and what is wrong. The second one
 imports. The flags go before the file's name.
 
 The module has no tables of its own. It is on by default and does nothing
-until an import is run; if it is disabled, the command refuses (see
+until an import is run; if it is disabled, its page is gone and the
+command refuses (see
 [Using modules](../using-modules.md)).
 
 ## The table
@@ -51,6 +56,10 @@ app import csv -type event -key "Code" \
   -map "Name=title" -map "Starts=field_date" -map "Our notes=" \
   events.csv
 ```
+
+On the page of the admin each column has a list to choose from, and what
+was chosen is kept for the next table of the type. The page also guesses
+a little more: *Price, EUR* goes to *Price*, *Name* to the title.
 
 An empty target (`"Our notes="`) leaves the column out. A column that
 goes nowhere isn't an error: the report lists every column with where it
@@ -151,12 +160,15 @@ Table events.csv (windows-1251, the cells separated by ";")
     row 4 "Jazz evening": Price: 900 -> 1200
 ```
 
-`-failed mistakes.csv` writes the skipped rows to a table of the same
+On the page of the admin these are lists, and the skipped rows can be
+downloaded. `-failed mistakes.csv` writes the skipped rows to a table of the same
 columns, with one more that tells why. Correct the rows there and import
 that file the same way.
 
 A picture that can't be downloaded doesn't stop its row, unless the field
-is required: the item is saved without it, and the report says so.
+is required: the item is saved without it, and the report says so. An
+address that doesn't answer is tried once an import, however many rows
+have it.
 
 ## Publishing
 

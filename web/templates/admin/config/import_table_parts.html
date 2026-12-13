@@ -1,0 +1,69 @@
+{{/* Parts of the pages of an import whose file is a table
+     (import_table.html, import_rows.html). */}}
+
+{{/* import_control - the control of an option (importOption): two choices
+     are a segmented control, more - a select; a locked one tells why. */}}
+{{define "import_control"}}
+{{$id := printf "import-%s" .Flag}}{{$value := .Value}}{{$flag := .Flag}}{{$locked := .Locked}}
+{{- if eq .Kind "switch"}}
+<div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+    <input type="hidden" name="has-{{.Flag}}" value="1">
+    <input role="switch" type="checkbox" class="form-check-input" id="{{$id}}" name="{{.Flag}}" value="1"{{if eq .Value "true"}} checked{{end}}>
+</div>
+{{- else}}
+<div class="admin-setting-control">
+    {{- if .Locked}}
+    <span class="admin-setting-help">{{.Locked}}</span>
+    {{- else if and (eq .Kind "choice") (eq (len .Choices) 2)}}
+    <div class="admin-segmented" role="radiogroup" aria-label="{{t .Label}}">
+        {{range $i, $c := .Choices}}<input type="radio" name="{{$flag}}" id="{{$id}}-{{$i}}" value="{{$c.Value}}"{{if eq $c.Value $value}} checked{{end}}><label for="{{$id}}-{{$i}}">{{if $c.Own}}{{$c.Label}}{{else}}{{t $c.Label}}{{end}}</label>{{end}}
+    </div>
+    {{- else if .Choices}}
+    <select id="{{$id}}" name="{{.Flag}}" class="form-select"{{if eq .Kind "column"}} data-import-key{{end}}>
+        {{range .Choices}}<option value="{{.Value}}"{{if eq .Value $value}} selected{{end}}>{{if .Own}}{{.Label}}{{else}}{{t .Label}}{{end}}</option>{{end}}
+    </select>
+    {{- with .NoneNote}}<div class="admin-transfer-note" data-import-none{{if $value}} hidden{{end}}>{{t .}}</div>{{end}}
+    {{- else}}
+    <input type="text" id="{{$id}}" name="{{.Flag}}" class="form-control" value="{{.Value}}">
+    {{- end}}
+</div>
+{{- end}}
+{{end}}
+
+{{/* import_setting - an option as a row of a settings card. */}}
+{{define "import_setting"}}
+<div class="admin-setting">
+    <div class="admin-setting-text">
+        <label for="import-{{.Flag}}" class="admin-setting-label">{{t .Label}}</label>
+        {{with .Help}}<span class="admin-setting-help">{{t .}}</span>{{end}}
+    </div>
+    {{template "import_control" .}}
+</div>
+{{end}}
+
+{{/* import_rows - rows of the report as a table: .list (importRows), .url -
+     the import's page. "Show more" is a page of the rows after these; the
+     script (admin_import.js) adds them to the table instead. */}}
+{{define "import_rows"}}
+{{$kind := .list.Kind}}
+<div class="admin-table-card" data-import-rows>
+    <table class="table admin-table admin-transfer-table admin-import-rows">
+        <thead class="visually-hidden"><tr><th scope="col">{{t "Row"}}</th><th scope="col">{{t "Item"}}</th></tr></thead>
+        <tbody>
+            {{range .list.Rows}}
+            <tr>
+                <td class="admin-import-row">{{.Number}}</td>
+                <td>
+                    <span class="admin-table-title">{{if and .ID .Path}}<a href="/{{.Path}}">{{or .Title .Path}}</a>{{else}}{{or .Title (t "(no title)")}}{{end}}</span>
+                    {{if ne $kind "refused"}}{{with .About}}<span class="admin-table-sub">{{range $i, $about := .}}{{if $i}} · {{end}}{{$about}}{{end}}</span>{{end}}{{end}}
+                    {{if eq $kind "changed"}}{{range .Changes}}<div class="admin-transfer-diff"><span class="admin-transfer-count">{{.Label}}:</span> {{with .Old}}<del>{{.}}</del>{{else}}<span class="admin-transfer-count">{{t "empty"}}</span>{{end}} <span aria-hidden="true">→</span> {{with .New}}<ins>{{.}}</ins>{{else}}<span class="admin-transfer-count">{{t "empty"}}</span>{{end}}</div>{{end}}{{end}}
+                    {{range .Problems}}<div class="admin-transfer-problem">{{with .Label}}<strong>{{.}}</strong>: {{end}}{{.Text}}</div>{{end}}
+                    {{if eq $kind "warned"}}{{range .Warnings}}<div class="admin-transfer-note">{{with .Label}}<strong>{{.}}</strong>: {{end}}{{.Text}}</div>{{end}}{{end}}
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+    {{with .list.Next}}<div class="admin-transfer-more"><a href="{{$.url}}/rows?kind={{$kind}}&amp;from={{.}}" class="admin-settings-fold-all" data-import-more>{{t "Show more"}}</a></div>{{end}}
+</div>
+{{end}}

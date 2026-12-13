@@ -96,6 +96,11 @@ type Import interface {
 	// the command, the latest shown on the source's page. Write it in
 	// ctx's language (i18n.T), as the report.
 	Progress(line string)
+	// Rows - how many rows the source's table has; Row - what came of one
+	// of them. The table's page counts and lists them (TablePage); the
+	// command doesn't: the report in Out tells what it has to.
+	Rows(total int)
+	Row(row RowResult)
 
 	// FindUser - the account with p's email; 0 - none.
 	FindUser(ctx context.Context, p Person) (int, error)

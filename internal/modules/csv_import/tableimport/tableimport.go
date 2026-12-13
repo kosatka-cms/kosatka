@@ -59,6 +59,7 @@ func Source(module string) importkit.Source {
 system) as items of a content type; with -key the same table again updates
 them.`,
 		Args: "<table.csv>",
+		Page: page(),
 		New: func(fs *flag.FlagSet) importkit.Runner {
 			var o Options
 			var fields, noNewTerms bool

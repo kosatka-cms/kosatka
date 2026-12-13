@@ -2178,7 +2178,198 @@ body.admin-shell .admin-import-run > .admin-meter {
     width: 100%;
     margin-top: 12px;
 }
+/* The import of a table (admin/config/import_table.html): the steps, where
+   the columns go, the rows of the report, the counts of what came. */
+body.admin-shell .admin-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+    color: var(--admin-muted);
+    font-weight: 600;
+}
+body.admin-shell .admin-steps li > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: inherit;
+}
+body.admin-shell .admin-steps-number {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 13px;
+}
+body.admin-shell .admin-steps .is-now {
+    color: var(--admin-ink);
+}
+body.admin-shell .admin-steps .is-now .admin-steps-number {
+    border-color: var(--admin-accent);
+    background: var(--admin-accent);
+    color: #fff;
+}
+body.admin-shell .admin-steps .is-done {
+    color: var(--admin-accent);
+}
+body.admin-shell .admin-import-sample {
+    margin: 8px 0 0;
+    color: var(--admin-muted);
+    font-size: 14px;
+}
+body.admin-shell .admin-import-reading > summary {
+    color: var(--admin-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+body.admin-shell .admin-import-reading[open] {
+    flex-basis: 100%;
+}
+body.admin-shell .admin-import-reading-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 20px;
+    margin: 12px 0 8px;
+}
+body.admin-shell .admin-import-reading > .admin-setting-help {
+    margin: 0;
+}
+body.admin-shell .admin-import-reading-form label {
+    font-size: 14px;
+}
+body.admin-shell .admin-import-reading-form .form-select {
+    min-width: 170px;
+}
+body.admin-shell .admin-import-lead {
+    margin: -4px 0 12px;
+}
+body.admin-shell [data-import-empty],
+body.admin-shell [data-import-missing] {
+    margin: 10px 0 0;
+}
+body.admin-shell .admin-import-columns {
+    margin: 0;
+}
+body.admin-shell .admin-table.admin-import-columns th {
+    padding-right: 22px;
+    padding-left: 22px;
+}
+body.admin-shell .admin-table.admin-import-columns > tbody > tr > td {
+    width: 50%;
+    padding: 13px 22px;
+    vertical-align: middle;
+}
+body.admin-shell .admin-import-columns .is-off .admin-table-title {
+    color: var(--admin-muted);
+}
+body.admin-shell .admin-import-columns .admin-pill {
+    margin-left: 8px;
+}
+body.admin-shell .admin-import-columns .admin-pill[hidden] {
+    display: none;
+}
+body.admin-shell .admin-import-columns .admin-setting-help {
+    margin-top: 4px;
+}
+body.admin-shell .admin-import-columns .admin-setting-help:empty {
+    display: none;
+}
+body.admin-shell .admin-import-samples {
+    display: grid;
+    gap: 1px;
+    margin-top: 3px;
+    color: var(--admin-muted);
+    font-size: 13.5px;
+}
+body.admin-shell .admin-import-samples > span {
+    max-width: 420px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.admin-shell .admin-transfer-table > tbody .admin-import-row {
+    width: 92px;
+    color: var(--admin-muted);
+    font-variant-numeric: tabular-nums;
+}
+body.admin-shell .admin-import-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 44px;
+    margin: 16px 0 0;
+}
+body.admin-shell .admin-import-counts > div {
+    display: grid;
+}
+body.admin-shell .admin-import-counts dt {
+    order: 2;
+    color: var(--admin-muted);
+    font-size: 14px;
+    font-weight: 500;
+}
+body.admin-shell .admin-import-counts dd {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+body.admin-shell .admin-import-counts .is-bad dd {
+    color: #9b1c1c;
+}
 @media (max-width: 575.98px) {
+    body.admin-shell .admin-steps {
+        gap: 8px 16px;
+        font-size: 14px;
+    }
+    body.admin-shell .admin-steps-number {
+        width: 22px;
+        height: 22px;
+        font-size: 12px;
+    }
+    /* A column over its place, not beside it. */
+    body.admin-shell .admin-import-columns thead {
+        display: none;
+    }
+    body.admin-shell .admin-import-columns,
+    body.admin-shell .admin-import-columns tbody,
+    body.admin-shell .admin-import-columns tr,
+    body.admin-shell .admin-import-columns td {
+        display: block;
+        width: auto;
+    }
+    body.admin-shell .admin-import-columns tr {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--admin-line-soft);
+    }
+    body.admin-shell .admin-import-columns tr:last-child {
+        border-bottom: 0;
+    }
+    body.admin-shell .admin-table.admin-import-columns > tbody > tr > td {
+        width: auto;
+        padding: 0;
+        border: 0;
+    }
+    body.admin-shell .admin-table.admin-import-columns > tbody > tr > td + td {
+        margin-top: 8px;
+    }
+    body.admin-shell .admin-import-samples > span {
+        max-width: 78vw;
+    }
+    body.admin-shell .admin-transfer-table > tbody .admin-import-row {
+        width: 1%;
+    }
+    body.admin-shell .admin-transfer-summary .admin-segmented {
+        flex-wrap: wrap;
+    }
+    body.admin-shell .admin-import-counts {
+        gap: 14px 30px;
+    }
     body.admin-shell .admin-transfer-section .admin-settings-fold-title {
         flex: 1 1 60%;
     }

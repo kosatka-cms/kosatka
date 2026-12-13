@@ -18,7 +18,7 @@ func TestImportPageRender(t *testing.T) {
 	page := &importkit.Page{Title: "Import notes", Description: "Brings notes.", File: &importkit.FileInput{Label: "Notes file", Extensions: []string{".txt", ".md"}}}
 	options := []importOption{
 		{OptionValue: importrun.OptionValue{Option: importkit.Option{Flag: "type", Label: "Type", Kind: importkit.OptionContentType}, Value: "page"},
-			Choices: []importChoice{{"article", "Article"}, {"page", "Page"}}},
+			Choices: []importChoice{{Value: "article", Label: "Article"}, {Value: "page", Label: "Page"}}},
 		{OptionValue: importrun.OptionValue{Option: importkit.Option{Flag: "drafts", Label: "Drafts", Kind: importkit.OptionSwitch}, Value: "true"}},
 		{OptionValue: importrun.OptionValue{Option: importkit.Option{Flag: "prefix", Label: "Prefix", Kind: importkit.OptionText}, Value: `a"b`}},
 	}

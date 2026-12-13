@@ -37,6 +37,31 @@ func zzMatch(columns, choices []string) (string, error) {
 	return strings.Join(to, ","), err
 }
 
+// TestSuggestColumns - the page's places: a name with a unit after it, a
+// word for a title are guessed, after the names themselves and what was
+// chosen; one value is for one column.
+func TestSuggestColumns(t *testing.T) {
+	en, de := zzTargets()
+	m := newMatcher(en, de)
+	for _, tc := range []struct {
+		columns string
+		chosen  map[string]string
+		want    string
+	}{
+		{"Name|Price, EUR|Photo (address)|Comment, long", nil, "title,field_price,field_photo,"},
+		{" NAME |Title", nil, ",title"},
+		{"Name|Heading", nil, "title,"},
+		{"Price (EUR)|Price", nil, ",field_price"},
+		{"Name|Price, EUR", map[string]string{"Name": "", "Price, EUR": "field_note"}, ",field_note"},
+		{"Headline|Title", map[string]string{"Title": "path"}, "title,path"},
+		{", Price|(x)", nil, ","},
+	} {
+		if got := strings.Join(suggestColumns(strings.Split(tc.columns, "|"), tc.chosen, m, []string{"name", " heading", " headline"}), ","); got != tc.want {
+			t.Errorf("%s, chosen %v: %s, want %s", tc.columns, tc.chosen, got, tc.want)
+		}
+	}
+}
+
 // TestMatchColumns - a column goes where its name says - a target's name
 // or label, in the site's language or English, a field's before the item's
 // own part - unless a choice sends it elsewhere or nowhere.

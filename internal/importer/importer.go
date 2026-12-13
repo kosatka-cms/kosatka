@@ -82,6 +82,10 @@ type Config struct {
 	Out io.Writer
 	// OnProgress is given the progress's lines; nil - they go to Out.
 	OnProgress func(line string)
+	// OnRows, OnRow are given how many rows the source's table has and
+	// what came of each; nil - nobody is.
+	OnRows func(total int)
+	OnRow  func(importkit.RowResult)
 	// HTTP - the client of the downloads (Fetch); nil - none.
 	HTTP *http.Client
 	// Now - the import's time; zero - now.
@@ -104,8 +108,10 @@ type Import struct {
 	user   int
 	now    time.Time
 	out    io.Writer
-	// onProgress - Config.OnProgress.
+	// onProgress, onRows, onRow - Config's.
 	onProgress func(line string)
+	onRows     func(total int)
+	onRow      func(importkit.RowResult)
 
 	c        *generated.Client
 	http     *http.Client
@@ -151,7 +157,7 @@ func New(ctx context.Context, cfg Config) (*Import, error) {
 		cfg.Out = io.Discard
 	}
 	imp := &Import{
-		source: cfg.Source, dryRun: cfg.DryRun, now: cfg.Now, out: cfg.Out, onProgress: cfg.OnProgress,
+		source: cfg.Source, dryRun: cfg.DryRun, now: cfg.Now, out: cfg.Out, onProgress: cfg.OnProgress, onRows: cfg.OnRows, onRow: cfg.OnRow,
 		c: cfg.Client, http: cfg.HTTP,
 		uow: database.NewUnitOfWork(cfg.Client), taxonomy: database.NewTaxonomyRepository(cfg.Client),
 		comments: database.NewCommentRepository(cfg.Client), key: cfg.Source,

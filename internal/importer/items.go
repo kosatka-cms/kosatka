@@ -81,7 +81,11 @@ func (imp *Import) SaveItem(ctx context.Context, it Item) (ItemResult, error) {
 	if err := s.read(ctx); err != nil {
 		return ItemResult{}, err
 	}
-	if len(s.res.Problems) == 0 && !imp.dryRun {
+	switch {
+	case len(s.res.Problems) > 0:
+	case imp.dryRun:
+		s.countFiles()
+	default:
 		if err := s.download(ctx); err != nil {
 			return ItemResult{}, err
 		}
@@ -103,7 +107,7 @@ func (imp *Import) SaveItem(ctx context.Context, it Item) (ItemResult, error) {
 			return ItemResult{}, err
 		}
 	}
-	s.res.Published = s.next.Node.Status == 1
+	s.res.Published, s.res.About = s.next.Node.Status == 1, s.about()
 	if s.res.State == importkit.ItemNew || s.res.State == importkit.ItemChanged {
 		s.tellNew()
 	}

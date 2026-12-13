@@ -13,9 +13,11 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -53,6 +55,10 @@ type State struct {
 	FileSize int    `json:"file_size"`
 	// Options - the source's flags the last run had (Page.Options).
 	Options map[string]string `json:"options"`
+	// Columns - where the columns of a table go, as chosen on its page: the
+	// targets' names by the columns' ("" - nowhere). nil - nothing is
+	// chosen yet.
+	Columns map[string]string `json:"columns"`
 	// Started, Ended - the last run's times.
 	Started time.Time `json:"started"`
 	Ended   time.Time `json:"ended"`
@@ -61,6 +67,8 @@ type State struct {
 	Report string `json:"report"`
 	Error  string `json:"error"`
 	Detail string `json:"detail"`
+	// Rows - what came of a table's rows; nil - the run told of none.
+	Rows *Rows `json:"rows,omitempty"`
 
 	// HasFile - the file is there: a run can read it. Progress - the last
 	// line of the run under way.
@@ -120,6 +128,12 @@ type Job struct {
 	// Out - the report; OnProgress - the progress's lines.
 	Out        io.Writer
 	OnProgress func(line string)
+	// OnRows, OnRow - how many rows the source's table has, what came of
+	// each; OnRedirects - the redirects added from the old addresses, those
+	// the site answers itself.
+	OnRows      func(total int)
+	OnRow       func(importkit.RowResult)
+	OnRedirects func(added int, skipped []string)
 }
 
 // Config - what Runs works with.
@@ -130,6 +144,9 @@ type Config struct {
 	// Run runs the job; changed - whether it wrote to the site (an error
 	// doesn't undo that).
 	Run func(ctx context.Context, job Job) (changed bool, err error)
+	// Open - an import of src that writes nothing, to read a table's
+	// columns with (Columns, Sample).
+	Open func(ctx context.Context, src importkit.Source, userID int) (importkit.Import, error)
 	// Dir - the directory of the files and the states: under the private
 	// files directory, on this server's disk.
 	Dir string
@@ -212,7 +229,12 @@ func (r *Runs) State(src importkit.Source) (State, error) {
 // state - State; r.mu is held.
 func (r *Runs) state(src importkit.Source) (State, error) {
 	if a := r.active; a != nil && a.source == src.Name {
-		return a.state, nil
+		st := a.state
+		if st.Rows != nil {
+			rows := *st.Rows
+			st.Rows = &rows
+		}
+		return st, nil
 	}
 	var st State
 	data, err := os.ReadFile(filepath.Join(r.dir(src), stateName))
@@ -342,6 +364,18 @@ func (r *Runs) Append(src importkit.Source, id string, offset int64, part []byte
 		}
 	}
 	st := State{Stage: StageUploaded, FileName: u.name, FileSize: int(u.size), Options: old.Options}
+	if src.Page.Table != nil {
+		// How the file before was read is its own.
+		st.Options = maps.Clone(old.Options)
+		for _, o := range src.Page.Options {
+			if o.Place == importkit.PlaceReading {
+				delete(st.Options, o.Flag)
+			}
+		}
+		if err := r.clearRows(src); err != nil {
+			return 0, err
+		}
+	}
 	if err := os.Rename(path, r.file(src, st)); err != nil {
 		return 0, err
 	}
@@ -384,7 +418,7 @@ func (r *Runs) Upload(src importkit.Source, name string, size int64, file io.Rea
 }
 
 // Reset forgets src's import: its file, its options, its report. What it
-// brought to the site stays.
+// brought to the site stays, and where the columns of the tables went.
 func (r *Runs) Reset(src importkit.Source) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -392,7 +426,26 @@ func (r *Runs) Reset(src importkit.Source) error {
 		return ErrRunning
 	}
 	delete(r.uploads, src.Name)
-	return os.RemoveAll(r.dir(src))
+	return forget(r.dir(src))
+}
+
+// forget deletes what is in a source's directory but the choices made for
+// its tables.
+func forget(dir string) error {
+	files, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, f := range files {
+		if f.Name() != choicesName {
+			errs = append(errs, os.RemoveAll(filepath.Join(dir, f.Name())))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // OptionValue - an option of a source's page with its value: the last
@@ -437,6 +490,9 @@ type StartConfig struct {
 	// Options - the source's flags by name; only those its page asks for
 	// count. nil - the last run's.
 	Options map[string]string
+	// Columns - where the columns of a table go (State.Columns); nil - the
+	// last run's.
+	Columns map[string]string
 	// UserID - who starts it: what has no author of its own is theirs;
 	// Lang - the report's language.
 	UserID int
@@ -469,12 +525,10 @@ func (r *Runs) Start(ctx context.Context, src importkit.Source, cfg StartConfig)
 		return ErrUnready
 	}
 	if cfg.Options != nil {
-		st.Options = map[string]string{}
-		for _, o := range src.Page.Options {
-			if v, ok := cfg.Options[o.Flag]; ok {
-				st.Options[o.Flag] = strings.TrimSpace(v)
-			}
-		}
+		st.Options = mergeOptions(src, st.Options, cfg.Options)
+	}
+	if cfg.Columns != nil {
+		st.Columns = cfg.Columns
 	}
 	fs, run := newFlags(src)
 	for _, o := range src.Page.Options {
@@ -486,7 +540,18 @@ func (r *Runs) Start(ctx context.Context, src importkit.Source, cfg StartConfig)
 			return fmt.Errorf("%w: %w", i18n.Errorf("A wrong value: @option.", "@option", i18n.T(ctx, o.Label)), err)
 		}
 	}
-	st.Stage, st.DryRun = StageRunning, cfg.DryRun
+	if err := r.tableFlags(src, st, fs.Set); err != nil {
+		return err
+	}
+	if src.Page.Table != nil {
+		if err := r.clearRows(src); err != nil {
+			return err
+		}
+		if err := r.remember(src, st); err != nil {
+			return err
+		}
+	}
+	st.Stage, st.DryRun, st.Rows = StageRunning, cfg.DryRun, nil
 	st.Started, st.Ended = r.cfg.Now(), time.Time{}
 	st.Report, st.Error, st.Detail, st.Progress = "", "", "", ""
 	if err := r.save(src, st); err != nil {
@@ -525,12 +590,36 @@ func (r *Runs) run(ctx context.Context, a *activeRun, src importkit.Source, run 
 			report, err = out.String(), fmt.Errorf("panic: %v", p)
 		}
 	}()
+	told := &rowsLog{dir: r.dir(src), files: map[string]*rowsFile{}}
+	defer func() {
+		if err := told.close(); err != nil {
+			r.cfg.Logger.Error("keeping what came of a table's rows", "source", src.Name, "error", err)
+		}
+	}()
 	changed, err := r.cfg.Run(ctx, Job{
 		Source: src, Run: run, Args: args, DryRun: cfg.DryRun, UserID: cfg.UserID, Out: &out,
 		OnProgress: func(line string) {
 			r.mu.Lock()
-			a.state.Progress = line
-			r.mu.Unlock()
+			defer r.mu.Unlock()
+			// A table's progress is its rows (OnRow).
+			if a.state.Rows == nil || a.state.Rows.Total == 0 {
+				a.state.Progress = line
+			}
+		},
+		OnRows: func(total int) { r.told(a, func(rows *Rows) { rows.Total = total }) },
+		OnRow: func(row importkit.RowResult) {
+			var kinds []string
+			r.told(a, func(rows *Rows) { kinds, a.state.Progress = rows.add(row), row.Title })
+			for _, kind := range kinds {
+				told.write(kind, row)
+			}
+		},
+		OnRedirects: func(added int, skipped []string) {
+			if src.Page.Table != nil {
+				r.told(a, func(rows *Rows) {
+					rows.Redirects, rows.NoRedirect, rows.NoRedirectCount = added, skipped[:min(len(skipped), maxNamed)], len(skipped)
+				})
+			}
 		},
 	})
 	if changed && r.cfg.Refresh != nil {
@@ -540,6 +629,16 @@ func (r *Runs) run(ctx context.Context, a *activeRun, src importkit.Source, run 
 		}
 	}
 	return out.String(), err
+}
+
+// told changes what the run a told of its rows.
+func (r *Runs) told(a *activeRun, change func(rows *Rows)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if a.state.Rows == nil {
+		a.state.Rows = &Rows{}
+	}
+	change(a.state.Rows)
 }
 
 // end keeps what came of the run a.
@@ -622,7 +721,8 @@ func (r *Runs) purgeSource(name string) error {
 	}
 	old := false
 	for _, f := range files {
-		if f.Name() != partName && !strings.HasPrefix(f.Name(), fileBase) {
+		uploaded := strings.HasPrefix(f.Name(), fileBase)
+		if f.Name() != partName && f.Name() != failedName && !strings.HasPrefix(f.Name(), rowsPrefix) && !uploaded {
 			continue
 		}
 		info, err := f.Info()
@@ -632,9 +732,7 @@ func (r *Runs) purgeSource(name string) error {
 		if r.cfg.Now().Sub(info.ModTime()) < KeepUploads {
 			continue
 		}
-		if f.Name() != partName {
-			old = true
-		}
+		old = old || uploaded
 		if err := os.Remove(filepath.Join(dir, f.Name())); err != nil {
 			return err
 		}
@@ -648,16 +746,20 @@ func (r *Runs) purgeSource(name string) error {
 		err = json.Unmarshal(data, &st)
 	}
 	if err != nil || st.Stage == StageUploaded || st.DryRun {
-		return os.RemoveAll(dir)
+		return forget(dir)
 	}
 	return nil
 }
 
 // FormOptions - the values of the options a page's form sent, by flag: what
-// form gives for each (a switch not sent - off).
-func FormOptions(src importkit.Source, form func(name string) string) map[string]string {
+// form gives for each (a switch not sent - off). A table's form has those
+// of some places only.
+func FormOptions(src importkit.Source, form func(name string) string, places ...importkit.OptionPlace) map[string]string {
 	out := map[string]string{}
 	for _, o := range src.Page.Options {
+		if src.Page.Table != nil && !slices.Contains(places, o.Place) {
+			continue
+		}
 		v := form(o.Flag)
 		if o.Kind == importkit.OptionSwitch {
 			v = map[bool]string{true: "true", false: "false"}[v == "1"]

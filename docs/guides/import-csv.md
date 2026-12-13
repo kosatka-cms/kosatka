@@ -1,0 +1,116 @@
+---
+title: Importing a table
+description: Make content of a table from Excel, Google Sheets or another program - choose where each column goes, check every row, import, and update the content from the same table later.
+sidebar:
+  order: 23
+---
+
+A list that lives in a table - events, staff, branches, products, old
+articles - can become content without typing it in: each row an item,
+each column one of its fields. **Configuration → CSV import** does it in
+four steps, and nothing changes on the site until the last one.
+
+The page is for those with full access. It belongs to the [CSV
+import](../modules/builtin/csv-import.md) module, which is on by default;
+if it was disabled, enable it on the **Modules** page. The same import
+runs as a command, for a table that comes every night.
+
+## Before you start
+
+- **The content type.** Its fields must be there: the import fills
+  fields, it doesn't create them. See [Content
+  types](./content-types.md).
+- **The table as CSV.** In Excel, *Save as → CSV UTF-8*; in Google
+  Sheets, *File → Download → Comma-separated values*. The first row
+  names the columns, and no two names are the same.
+- **A column of codes**, if you are going to bring the table again: a
+  number, an article code, anything that stays the same when the rest of
+  the row changes.
+
+No table yet? **Download a sample** on the first step gives an empty one
+with the columns of the chosen type. Fill it in and the columns will
+find their places by themselves.
+
+## 1. The file
+
+Choose the content type the rows become and the table. The file goes to
+the server in small parts, so the size of a request the server takes
+doesn't matter.
+
+## 2. The columns
+
+Each column of the table is shown with a few of its values and the place
+it goes to. The columns named as the fields have found theirs; choose
+the rest from the lists, or leave *Don't import*. Under the table are the
+fields that stay empty, and what a new item can't be saved without.
+
+If there are signs instead of letters, or everything is in one column,
+open *Read as…* at the top, choose another encoding or sign between the
+cells and press **Read again**.
+
+Then the settings:
+
+- **Know a row by the column** - the column of codes. When the table
+  comes again, the row with the same code updates its item. Without it
+  the same table again adds nothing, but a row changed in it comes as a
+  new item.
+- **New items** - left unpublished, to look at them first, or published
+  at once. If a column goes to *Published*, it decides for each row.
+- **Terms the site doesn't have** - a category or a tag named in the
+  table is added to its vocabulary, or the row is skipped as one with a
+  mistake.
+- **Between several values in a cell** - in *Music, For children* a
+  comma separates two terms.
+- **An empty cell empties the field** - off: an empty cell changes
+  nothing.
+- **Bring back what was deleted** - off: an item of an earlier table
+  deleted on the site stays deleted.
+
+All of this, and where the columns went, is kept for the next table of
+the same type.
+
+## 3. The check
+
+**Check** reads every row by the rules of the site's own form and shows
+what the import would do. It changes nothing.
+
+- **Rows with mistakes** - what is wrong with each, by its number in the
+  table: a date that doesn't exist, a hall the site doesn't have. These
+  rows will be skipped and the others imported. **Download these rows**
+  gives them as a table of their own, with a column that tells why.
+- **Will change** - the items the rows update, with each value before
+  and after.
+- **Will be added** - the new items.
+- **Along with them** - new terms, files to be downloaded.
+
+If something isn't what you meant, go back to the columns: check as
+often as you like.
+
+## 4. The import
+
+Back the site up and press **Import**: there is no undo. It runs on the
+server, so the page may be closed and opened again. If it is stopped or
+interrupted, what came stays, and **Go on with the import** brings the
+rest.
+
+In the end the page tells what was added, changed and skipped, and what
+is next:
+
+- look through the new items and publish them together (the link opens
+  **Content** with the unpublished ones of the type);
+- correct the skipped rows and upload them, or the whole table, again;
+- add by hand what didn't come - a picture whose address doesn't answer.
+
+The table is deleted from the server after the import, or in seven days
+if it wasn't imported.
+
+## The same table again
+
+Correct the table where it lives, save it as CSV and bring it the same
+way. With a column of codes only what differs is written: the check
+shows it before you agree. Nothing is ever deleted: an item whose row is
+gone from the table stays on the site.
+
+What exactly each kind of field reads, the pictures and the addresses of
+the old site are in the [module's
+reference](../modules/builtin/csv-import.md#what-the-cells-have).
