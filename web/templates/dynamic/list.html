@@ -10,7 +10,7 @@
      by the grid and table styles. Expects dict "Field"
      (entity.FieldInstanceDef-shaped) "Value" $value "Item" $item;
      "InLink" true - it stands in a link already (a carousel's slide):
-     a reference field's titles without links of their own.
+     the value without links of its own.
 
      dynamic_list_field_value - wraps the raw value with
      ViewFieldDef.RewriteHTML when set, substituting the literal "{{value}}"
@@ -42,21 +42,26 @@
      builtin author field) to the author's profile, "edit" (the builtin
      edit link) to the node's edit form. Skipped for
      taxonomy, reference, link, user, e-mail and phone fields, which
-     render their own links - wrapping would nest <a>.
+     render their own links - wrapping would nest <a>. In a link already
+     (.InLink) the content's and the author's are left out; the original's
+     and the edit form's stay: the slide's doesn't lead there.
      Node.URL, not "/"+Slug: some slugs (e.g. forum topics) aren't the
      full path (see entity.NodeRelPath). */}}
 {{$linkTo := index .Field.Config "link_to"}}
 {{$href := ""}}
 {{if and (ne (print .Field.FieldType) "taxonomy") (ne (print .Field.FieldType) "reference") (ne (print .Field.FieldType) "link") (ne (print .Field.FieldType) "user") (ne (print .Field.FieldType) "email") (ne (print .Field.FieldType) "phone")}}
-{{if eq $linkTo "content"}}{{$href = .Item.Node.URL}}{{else if eq $linkTo "file"}}{{$href = index .Item.ImageFieldOriginalURLs .Field.ID}}{{else if and (eq $linkTo "author") .Item.Node.CreatedBy.Slug}}{{$href = userURL .Item.Node.CreatedBy.Slug}}{{else if eq $linkTo "edit"}}{{$href = printf "/node/%d/edit" .Item.Node.ID}}{{end}}
+{{if and (eq $linkTo "content") (not .InLink)}}{{$href = .Item.Node.URL}}{{else if eq $linkTo "file"}}{{$href = index .Item.ImageFieldOriginalURLs .Field.ID}}{{else if and (eq $linkTo "author") .Item.Node.CreatedBy.Slug (not .InLink)}}{{$href = userURL .Item.Node.CreatedBy.Slug}}{{else if eq $linkTo "edit"}}{{$href = printf "/node/%d/edit" .Item.Node.ID}}{{end}}
 {{end}}
 {{if $href}}<a href="{{$href}}" class="item-field-link">{{end}}
+{{/* Another field's text (FallbackFieldKey: a title, the names of terms)
+     where the field's own display takes something else. */}}
+{{$standsIn := eq (printf "%T" .Value) "entity.FallbackText"}}
 {{if eq (print .Field.FieldType) "text"}}
 {{$trim := index .Field.Config "trim_length"}}
 {{if and $trim (gt $trim 0)}}
 {{/* trim_length (ViewFieldDef.TrimLength): plain text, cut at a word. */}}
 <span class="item-field-value">{{plainExcerpt (print .Value) $trim}}</span>
-{{else if .Field.RichText}}
+{{else if and .Field.RichText (not $standsIn)}}
 {{/* HTML values only (FieldInstanceDef.RichText): truncate keeps the
      markup, so its input must be HTML sanitized on save. */}}
 <span class="item-field-value">{{truncate .Value 150}}</span>
@@ -67,15 +72,19 @@
      (a list showing an original where there's no translation): marked
      with its language. */}}
 {{if and (lt .Field.ID 0) (eq .Field.MachineName "title")}}{{with otherLanguage .Item.Node.Langcode}} <span class="badge text-bg-secondary node-teaser-language">{{.}}</span>{{end}}{{end}}
+{{else if $standsIn}}
+<span class="item-field-value">{{.Value}}</span>
 {{else if eq (print .Field.FieldType) "list"}}
 {{/* Its chosen options (entity.ListItems), by fields/list.html. */}}
 <span class="item-field-value">{{renderSuggestion "field_list" .Field.MachineName .Value}}</span>
 {{else if eq (print .Field.FieldType) "number"}}
 <span class="item-field-value">{{renderSuggestion "field_number" .Field.MachineName (fieldNumber .Field .Value)}}</span>
 {{else if eq (print .Field.FieldType) "email"}}
-<span class="item-field-value">{{renderSuggestion "field_email" .Field.MachineName (fieldEmail .Field .Value)}}</span>
+{{$email := fieldEmail .Field .Value}}
+<span class="item-field-value">{{if .InLink}}{{or $email.Masked $email.Address}}{{else}}{{renderSuggestion "field_email" .Field.MachineName $email}}{{end}}</span>
 {{else if eq (print .Field.FieldType) "phone"}}
-<span class="item-field-value">{{renderSuggestion "field_phone" .Field.MachineName (fieldPhone .Value)}}</span>
+{{$phone := fieldPhone .Value}}
+<span class="item-field-value">{{if .InLink}}{{$phone.Number}}{{else}}{{renderSuggestion "field_phone" .Field.MachineName $phone}}{{end}}</span>
 {{else if eq (print .Field.FieldType) "bool"}}
 <span class="item-field-value">{{renderSuggestion "field_bool" .Field.MachineName .Value}}</span>
 {{else if and (eq (print .Field.FieldType) "date") .Field.Multiple}}
@@ -95,9 +104,10 @@
 {{end}}
 {{else if eq (print .Field.FieldType) "user"}}
 {{/* The users, resolved in order (ContentListItem.UserFieldUsers),
-     fields/user.html. */}}
-{{$name := .Field.MachineName}}
-{{with index .Item.UserFieldUsers .Field.ID}}<div class="item-field-value">{{renderSuggestion "field_users" $name .}}</div>{{end}}
+     fields/user.html; in a link already - their names, the value; none,
+     but a fallback field supplied a value - that. */}}
+{{$users := index .Item.UserFieldUsers .Field.ID}}
+{{if and $users (not .InLink)}}<div class="item-field-value">{{renderSuggestion "field_users" .Field.MachineName $users}}</div>{{else}}<span class="item-field-value">{{.Value}}</span>{{end}}
 {{else if eq (print .Field.FieldType) "reference"}}
 {{/* The content it names (ContentListItem.ReferenceFieldNodes), linked,
      fields/reference.html; in a link already - its titles, the value;
@@ -108,25 +118,27 @@
 {{else if eq (print .Field.FieldType) "link"}}
 {{/* The View field's formatter and layout (ViewFieldDef.Formatter,
      Layout), fields/link.html. */}}
-<div class="item-field-value">{{template "field_link" (dict "Field" .Field "Value" .Value "Formatter" (index .Field.Config "formatter") "Layout" (index .Field.Config "layout"))}}</div>
+<div class="item-field-value">{{template "field_link" (dict "Field" .Field "Value" .Value "Formatter" (index .Field.Config "formatter") "Layout" (index .Field.Config "layout") "InLink" .InLink)}}</div>
 {{else if eq (print .Field.FieldType) "taxonomy"}}
 {{$terms := index .Item.TaxonomyFieldTerms .Field.ID}}
-{{if and (not $terms) (eq (printf "%T" .Value) "string")}}
-{{/* No terms, but a fallback field (FallbackFieldKey) supplied a plain
-     value, e.g. the content type label. */}}
+{{$inLink := .InLink}}
+{{if not $terms}}
+{{/* No terms, but a fallback field (FallbackFieldKey) supplied a value,
+     e.g. the content type label. */}}
 <span class="item-field-value">{{.Value}}</span>
 {{else}}
 {{/* tag_format: plain (default, comma-joined names), linked
      (comma-joined links), badges (linked pills, same markup as
      dynamic/page.html's tags); a term of a vocabulary without public
-     term pages (TaxonomyTerm.HasPublicPage) is never a link. */}}
+     term pages (TaxonomyTerm.HasPublicPage) is never a link, in a link
+     already (.InLink) none is. */}}
 {{$tagFormat := index .Field.Config "tag_format"}}
 {{if eq $tagFormat "linked"}}
-<span class="item-field-value">{{range $i, $t := $terms}}{{if $i}}, {{end}}{{if $t.HasPublicPage}}<a href="{{localURL (print "/" $t.Slug)}}">{{termName $t}}</a>{{else}}{{termName $t}}{{end}}{{end}}</span>
+<span class="item-field-value">{{range $i, $t := $terms}}{{if $i}}, {{end}}{{if and $t.HasPublicPage (not $inLink)}}<a href="{{localURL (print "/" $t.Slug)}}">{{termName $t}}</a>{{else}}{{termName $t}}{{end}}{{end}}</span>
 {{else if eq $tagFormat "badges"}}
 <ul class="links inline">
     {{range $terms}}
-    <li class="taxonomy_term">{{if .HasPublicPage}}<a href="{{localURL (print "/" .Slug)}}">{{termName .}}</a>{{else}}<span>{{termName .}}</span>{{end}}</li>
+    <li class="taxonomy_term">{{if and .HasPublicPage (not $inLink)}}<a href="{{localURL (print "/" .Slug)}}">{{termName .}}</a>{{else}}<span>{{termName .}}</span>{{end}}</li>
     {{end}}
 </ul>
 {{else}}

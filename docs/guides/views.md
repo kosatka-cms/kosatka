@@ -318,9 +318,14 @@ filter and no `status` filter - shows each item's state with `Status`,
 
 A reference field shows the titles of the content it names, linked to it,
 in the order chosen in the item - as on the content page: the published
-only, the visitor may view; with none to show, the field is left out,
-its label too. In a carousel the titles aren't links: the slide is one
-itself (a *Row template* has them linked).
+only, the visitor may view. With none to show, the field is left out,
+its label too; so is a taxonomy or a user field whose terms or users are
+gone.
+
+In a carousel the whole slide is one link, so its fields have none of
+their own: terms, users, the content a field names, e-mail addresses,
+phones and links show as text, and *Link* set to *To the content* changes
+nothing. A *Row template* lays the slide out itself, so it has the links.
 
 A date field with times or periods shows them as on the content page.
 To show a second title (a translation, an original name) where an item
@@ -343,7 +348,7 @@ has one and its title where it doesn't, add that text field with
 | *Rewrite HTML* | your markup around the value: `{{value}}` is the value, `{{field:<key>}}` another field of the row |
 | *Exclude from display* | the field isn't shown itself but is available as a token |
 | *Hide in the compact "rest" list* | see *Show the first N in full* below |
-| *Fallback field* | the key of another field shown when this one is empty |
+| *Fallback field* | the key of another field whose value is shown when this one is empty; a taxonomy, user or reference field gives the names of its terms, users or content, as text |
 
 A field's key in tokens is its machine name, or the built-in's name
 (`title`, `created_at`…).

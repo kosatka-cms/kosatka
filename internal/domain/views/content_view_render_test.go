@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 func storageID(v int) *int { return &v }
@@ -118,6 +119,21 @@ type fakeListTypes struct {
 	valueErr error
 	// fieldsByType - content type ID → its fields.
 	fieldsByType map[int]entity.FieldInstanceDefs
+	// terms - storage ID → node ID → its term IDs (a field of one - the
+	// first).
+	terms map[int]map[int][]int
+}
+
+func (f *fakeListTypes) FieldTaxonomyMultiValuesForNodes(_ context.Context, storageID int, _ []int) (map[int][]int, error) {
+	return f.terms[storageID], nil
+}
+
+func (f *fakeListTypes) FieldTaxonomyValuesForNodes(_ context.Context, storageID int, _ []int) (map[int]int, error) {
+	out := map[int]int{}
+	for nid, ids := range f.terms[storageID] {
+		out[nid] = ids[0]
+	}
+	return out, nil
 }
 
 func (f *fakeListTypes) FieldStorageByID(_ context.Context, id int) (*entity.FieldStorageDef, error) {
@@ -263,7 +279,7 @@ func TestBuildContentListItemsImageWithoutStyle(t *testing.T) {
 	listFields := BuildContentFieldInstances(t.Context(), entity.ViewFieldDefs{{ID: 1, FieldStorageID: storageID(17)}},
 		map[int]entity.FieldStorageDef{17: {ID: 17, MachineName: "cover", FieldType: entity.FieldTypeImage}}, nil, nil)
 	files := fakeListFiles{90: {ID: 90, URI: "public://cover.png"}}
-	items, err := BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files, nil)
+	items, err := BuildContentListItems(t.Context(), ContentListSources{Types: types, Files: files}, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +288,7 @@ func TestBuildContentListItemsImageWithoutStyle(t *testing.T) {
 	}
 
 	listFields[0].ListImageStyle = "thumbnail"
-	items, err = BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files, nil)
+	items, err = BuildContentListItems(t.Context(), ContentListSources{Types: types, Files: files}, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +308,7 @@ func TestBuildContentListItemsSeveralImages(t *testing.T) {
 		map[int]entity.FieldStorageDef{17: {ID: 17, MachineName: "photos", FieldType: entity.FieldTypeImage, Config: map[string]any{"multiple": true}}}, nil, nil)
 	listFields[0].ListImageStyle = "thumbnail"
 	files := fakeListFiles{90: {ID: 90, URI: "public://a.png", Alt: "A"}, 92: {ID: 92, URI: "public://b.png", Alt: "B"}}
-	items, err := BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files, nil)
+	items, err := BuildContentListItems(t.Context(), ContentListSources{Types: types, Files: files}, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,6 +522,123 @@ func TestBuildContentListReferences(t *testing.T) {
 		src := named()
 		if _, _, err := BuildContentList(t.Context(), ContentListSources{Types: types, Nodes: src}, 1, viewFields[1:], nodes); err != nil || len(src.queries) != 0 {
 			t.Errorf("queries = %v, err = %v, want none", src.queries, err)
+		}
+	})
+}
+
+type fakeListTerms map[int]entity.TaxonomyTerm
+
+func (f fakeListTerms) TermsByIDs(context.Context, []int) (map[int]entity.TaxonomyTerm, error) {
+	return f, nil
+}
+
+// fakeListUsers - the users of user fields, by ID.
+type fakeListUsers struct {
+	users   map[int]entity.User
+	queries [][]int
+	err     error
+}
+
+func (f *fakeListUsers) ByIDs(_ context.Context, ids []int) (map[int]entity.User, error) {
+	f.queries = append(f.queries, ids)
+	return f.users, f.err
+}
+
+// TestBuildContentListTermsAndUsers - the value of a taxonomy and a user
+// field is the names of its terms (in the page's language) and users, in
+// order, so a field falling back to one gets them, not the IDs; a field
+// whose terms or users are all gone has no value, so its own fallback
+// field's stands in. The users of the whole list - one query.
+func TestBuildContentListTermsAndUsers(t *testing.T) {
+	entity.SetTextTranslator(func(lang, kind, ref string) (string, bool) {
+		return "Théâtre", lang == "fr" && kind == entity.TextTermName && ref == "3"
+	})
+	t.Cleanup(func() { entity.SetTextTranslator(nil) })
+	const tags, kind, crew, note = 20, 21, 22, 23
+	several := map[string]any{"multiple": true}
+	types := &fakeListTypes{
+		storages: map[int]entity.FieldStorageDef{
+			tags: {ID: tags, MachineName: "tags", FieldType: entity.FieldTypeTaxonomy, Config: several},
+			kind: {ID: kind, MachineName: "kind", FieldType: entity.FieldTypeTaxonomy},
+			crew: {ID: crew, MachineName: "crew", FieldType: entity.FieldTypeUser, Config: several},
+			note: {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+		},
+		terms: map[int]map[int][]int{
+			tags: {1: {4, 3}, 2: {404}, 3: {404, 4}},
+			kind: {1: {3}, 2: {3}},
+		},
+		values: map[int]map[int]any{
+			1: {crew: []int{6, 5}},
+			2: {crew: []int{404}},
+			3: {crew: []int{404, 5}, note: "Own"},
+			4: {crew: []int{404}},
+		},
+	}
+	terms := fakeListTerms{3: {ID: 3, Name: "Theatre"}, 4: {ID: 4, Name: "Music"}}
+	users := func() *fakeListUsers {
+		return &fakeListUsers{users: map[int]entity.User{5: {ID: 5, Username: "ahab"}, 6: {ID: 6, Username: "ishmael"}}}
+	}
+	fields := func(tagsFrom, crewFrom, noteFrom string) entity.ViewFieldDefs {
+		return entity.ViewFieldDefs{
+			{ID: 1, FieldStorageID: storageID(tags), FallbackFieldKey: tagsFrom, SortOrder: 10},
+			{ID: 2, FieldStorageID: storageID(kind), SortOrder: 20},
+			{ID: 3, FieldStorageID: storageID(crew), FallbackFieldKey: crewFrom, SortOrder: 30},
+			{ID: 4, FieldStorageID: storageID(note), FallbackFieldKey: noteFrom, SortOrder: 40},
+		}
+	}
+	nodes := entity.Nodes{{ID: 1}, {ID: 2}, {ID: 3}, {ID: 4}}
+	for _, tc := range []struct {
+		name                         string
+		ctx                          context.Context
+		tagsFrom, crewFrom, noteFrom string
+		// want - each item's tags, crew and note.
+		want [4][3]any
+	}{
+		{"no fallbacks", t.Context(), "", "", "", [4][3]any{{"Music, Theatre", "ishmael, ahab", nil}, {nil, nil, nil}, {"Music", "ahab", "Own"}, {nil, nil, nil}}},
+		{"to terms", t.Context(), "kind", "kind", "tags", [4][3]any{{"Music, Theatre", "ishmael, ahab", "Music, Theatre"}, {"Theatre", "Theatre", "Theatre"}, {"Music", "ahab", "Own"}, {nil, nil, nil}}},
+		{"to users", t.Context(), "crew", "", "crew", [4][3]any{{"Music, Theatre", "ishmael, ahab", "ishmael, ahab"}, {nil, nil, nil}, {"Music", "ahab", "Own"}, {nil, nil, nil}}},
+		{"in another language", i18n.WithLang(t.Context(), "fr"), "kind", "", "kind", [4][3]any{{"Music, Théâtre", "ishmael, ahab", "Théâtre"}, {"Théâtre", nil, "Théâtre"}, {"Music", "ahab", "Own"}, {nil, nil, nil}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := users()
+			_, items, err := BuildContentList(tc.ctx, ContentListSources{Types: types, Terms: terms, Users: src}, 1, fields(tc.tagsFrom, tc.crewFrom, tc.noteFrom), nodes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fmt.Sprint(src.queries) != "[[5 6 404]]" {
+				t.Errorf("queries = %v, want one with each ID once", src.queries)
+			}
+			for i, want := range tc.want {
+				if got := [3]any{items[i].Values[tags], items[i].Values[crew], items[i].Values[note]}; got != want {
+					t.Errorf("item %d: %v, want %v", i+1, got, want)
+				}
+			}
+			// The terms and the users themselves: the field's own only.
+			if len(items[0].TaxonomyFieldTerms[tags]) != 2 || len(items[0].UserFieldUsers[crew]) != 2 || items[0].UserFieldUsers[crew][0].ID != 6 {
+				t.Errorf("item 1: terms %v, users %v", items[0].TaxonomyFieldTerms[tags], items[0].UserFieldUsers[crew])
+			}
+			if len(items[1].TaxonomyFieldTerms[tags]) != 0 || len(items[1].UserFieldUsers[crew]) != 0 {
+				t.Errorf("item 2: terms %v, users %v, want none", items[1].TaxonomyFieldTerms[tags], items[1].UserFieldUsers[crew])
+			}
+		})
+	}
+
+	t.Run("without loaders the fields show nothing, not the IDs", func(t *testing.T) {
+		_, items, err := BuildContentList(t.Context(), ContentListSources{Types: types}, 1, fields("", "", "crew"), nodes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(items[0].Values) != 0 {
+			t.Errorf("values = %v, want none", items[0].Values)
+		}
+	})
+
+	t.Run("a failure to load the users is returned", func(t *testing.T) {
+		boom := errors.New("boom")
+		failing := users()
+		failing.err = boom
+		if _, _, err := BuildContentList(t.Context(), ContentListSources{Types: types, Terms: terms, Users: failing}, 1, fields("", "", ""), nodes); !errors.Is(err, boom) {
+			t.Errorf("err = %v, want boom", err)
 		}
 	})
 }

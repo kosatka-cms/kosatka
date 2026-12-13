@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -57,10 +58,10 @@ type ContentListItem struct {
 	// field ID (a View field showing them all, "image_display" "all").
 	ImageFieldImages map[int][]ListImage
 	// TaxonomyFieldTerms - a taxonomy field's resolved terms by field
-	// ID (dynamic/list.html renders them; Values holds the term IDs).
+	// ID (dynamic/list.html renders them; Values holds their names).
 	TaxonomyFieldTerms map[int]entity.TaxonomyTerms
 	// UserFieldUsers - a user field's users in order by field ID
-	// (dynamic/list.html renders them; Values holds their IDs).
+	// (dynamic/list.html renders them; Values holds their names).
 	UserFieldUsers map[int][]entity.User
 	// ReferenceFieldNodes - the content a reference field names in order,
 	// the public that the list's visitor may view, by field ID
@@ -152,12 +153,11 @@ func BuildContentList(ctx context.Context, src ContentListSources, viewID int, v
 		}
 	}
 	listFields := BuildContentListFields(ctx, src, viewID, viewFields)
-	items, err := BuildContentListItems(ctx, src.Types, nodes, listFields, typeLabels, src.Terms, commentCounts, src.Files, src.Nodes)
+	items, err := BuildContentListItems(ctx, src, nodes, listFields, typeLabels, commentCounts)
 	if err != nil {
 		return listFields, items, err
 	}
 	addModuleFieldValues(ctx, src.Logger, viewID, listFields, items)
-	addUserFieldUsers(ctx, src, viewID, listFields, items)
 	return listFields, items, nil
 }
 
@@ -195,45 +195,6 @@ func BuildContentListFields(ctx context.Context, src ContentListSources, viewID 
 		fallback.Log(src.Logger, err, "loading which text fields hold HTML (all escaped)", "viewID", viewID)
 	}
 	return BuildContentFieldInstances(ctx, sorted, storages, labels, rich)
-}
-
-// addUserFieldUsers fills the items' UserFieldUsers: the users of their
-// user fields, one query for the list; failing - none shown (logged).
-func addUserFieldUsers(ctx context.Context, src ContentListSources, viewID int, listFields entity.FieldInstanceDefs, items []ContentListItem) {
-	if src.Users == nil {
-		return
-	}
-	var ids []int
-	for _, it := range items {
-		for _, lf := range listFields {
-			if lf.FieldType == entity.FieldTypeUser {
-				ids = append(ids, entity.UserIDs(it.Values[lf.ID])...)
-			}
-		}
-	}
-	if len(ids) == 0 {
-		return
-	}
-	users, err := src.Users.ByIDs(ctx, uniqueIDs(ids))
-	if err != nil {
-		fallback.Log(src.Logger, err, "loading the users of a View's user fields (left out)", "viewID", viewID)
-		return
-	}
-	for i := range items {
-		for _, lf := range listFields {
-			if lf.FieldType != entity.FieldTypeUser {
-				continue
-			}
-			for _, id := range entity.UserIDs(items[i].Values[lf.ID]) {
-				if u, ok := users[id]; ok {
-					if items[i].UserFieldUsers == nil {
-						items[i].UserFieldUsers = map[int][]entity.User{}
-					}
-					items[i].UserFieldUsers[lf.ID] = append(items[i].UserFieldUsers[lf.ID], u)
-				}
-			}
-		}
-	}
 }
 
 // addModuleFieldValues fills the modules' fields of items: each module's
@@ -442,21 +403,23 @@ func BuildContentFieldInstances(ctx context.Context, viewFields entity.ViewField
 
 // BuildContentListItems pairs each node with listFields
 // (BuildContentFieldInstances) and their resolved values, batching
-// queries across all nodes:
+// queries across all nodes; a source left out of src - its fields show
+// nothing:
 //   - generic fields via one FieldValuesForNodes call; image files via
-//     one files.ByIDs call (an image field without a style shows nothing:
+//     one src.Files call (an image field without a style shows nothing:
 //     there is no derivative to point at);
-//   - taxonomy term IDs per field, names via one terms.TermsByIDs call
-//     (IDs go to Values so FallbackFieldKey sees empty fields as empty);
-//   - the content reference fields name via one named.ByIDs call (nil -
-//     such a field shows nothing): the public only, its titles in Values;
+//   - the terms, users and content (the public only) that taxonomy, user
+//     and reference fields name via one call each of src.Terms, src.Users
+//     and src.Nodes: their names go to Values (what a field falling back
+//     to one shows), none - no value (FallbackFieldKey sees an empty field
+//     as empty);
 //   - Title - n.Title;
 //   - ContentType from contentTypeLabels (machine name → label).
 //
 // commentCounts is nodeID → count; a nil map means 0 for every node.
-func BuildContentListItems(ctx context.Context, contentTypeRepo entity.ContentTypeRepository, nodes entity.Nodes, listFields entity.FieldInstanceDefs, contentTypeLabels map[string]string, terms TermsLoader, commentCounts map[int]int, files FileLoader, named NodesLoader) ([]ContentListItem, error) {
-	b := &listBatch{fields: listFields, contentTypeLabels: contentTypeLabels, commentCounts: commentCounts}
-	if err := b.load(ctx, contentTypeRepo, nodes, terms, files, named); err != nil {
+func BuildContentListItems(ctx context.Context, src ContentListSources, nodes entity.Nodes, listFields entity.FieldInstanceDefs, contentTypeLabels map[string]string, commentCounts map[int]int) ([]ContentListItem, error) {
+	b := &listBatch{fields: listFields, contentTypeLabels: contentTypeLabels, commentCounts: commentCounts, lang: i18n.FromContext(ctx)}
+	if err := b.load(ctx, src, nodes); err != nil {
 		return nil, err
 	}
 	items := make([]ContentListItem, len(nodes))
@@ -472,6 +435,8 @@ type listBatch struct {
 	fields            entity.FieldInstanceDefs
 	contentTypeLabels map[string]string
 	commentCounts     map[int]int
+	// lang - the page's language (the terms' names).
+	lang string
 	// readingTimes - node → its reading time as the list shows it ("5
 	// min read"), when the list has the reading time field.
 	readingTimes map[int]string
@@ -489,16 +454,19 @@ type listBatch struct {
 	// (imageDefaults: type → field storage → file).
 	imageFiles    map[int]entity.File
 	imageDefaults map[string]map[int]int
-	// named - the content the reference fields name.
+	// named - the content the reference fields name; users - the users
+	// of the user fields.
 	named map[int]entity.Node
+	users map[int]entity.User
 }
 
 // load reads the fields' values of the nodes: generic ones in one
 // FieldValuesForNodes call, taxonomy terms (viewRowTerms), the content the
-// reference fields name (loadNamed), the images' files with the default
-// images in one files.ByIDs call (without files an image field shows
-// nothing).
-func (b *listBatch) load(ctx context.Context, contentTypeRepo entity.ContentTypeRepository, nodes entity.Nodes, terms TermsLoader, files FileLoader, named NodesLoader) error {
+// reference fields name and the users of the user fields (loadNamed), the
+// images' files with the default images in one src.Files call (without
+// files an image field shows nothing).
+func (b *listBatch) load(ctx context.Context, src ContentListSources, nodes entity.Nodes) error {
+	contentTypeRepo, files := src.Types, src.Files
 	var genericFields, taxonomyFields entity.FieldInstanceDefs
 	for _, lf := range b.fields {
 		if lf.ID < 0 || (lf.FieldType == entity.FieldTypeImage && files == nil) {
@@ -511,7 +479,7 @@ func (b *listBatch) load(ctx context.Context, contentTypeRepo entity.ContentType
 		genericFields = append(genericFields, lf)
 	}
 	var err error
-	if b.termIDs, b.termsByID, err = viewRowTerms(ctx, contentTypeRepo, terms, nodes, taxonomyFields); err != nil {
+	if b.termIDs, b.termsByID, err = viewRowTerms(ctx, contentTypeRepo, src.Terms, nodes, taxonomyFields); err != nil {
 		return err
 	}
 	if slices.ContainsFunc(b.fields, func(f entity.FieldInstanceDef) bool { return f.ID == contentViewBuiltinStatusID }) {
@@ -535,7 +503,7 @@ func (b *listBatch) load(ctx context.Context, contentTypeRepo entity.ContentType
 			return err
 		}
 	}
-	if err = b.loadNamed(ctx, named); err != nil {
+	if err = b.loadNamed(ctx, src); err != nil {
 		return err
 	}
 	if files == nil {
@@ -550,13 +518,7 @@ func (b *listBatch) load(ctx context.Context, contentTypeRepo entity.ContentType
 			ids = append(ids, fid)
 		}
 	}
-	for _, byField := range b.batched {
-		for _, lf := range b.fields {
-			if lf.FieldType == entity.FieldTypeImage {
-				ids = append(ids, entity.FileIDs(byField[lf.ID])...)
-			}
-		}
-	}
+	ids = append(ids, b.idsIn(entity.FieldTypeImage, entity.FileIDs)...)
 	if len(ids) > 0 {
 		if b.imageFiles, err = files.ByIDs(ctx, uniqueIDs(ids)); err != nil {
 			return err
@@ -565,34 +527,42 @@ func (b *listBatch) load(ctx context.Context, contentTypeRepo entity.ContentType
 	return nil
 }
 
-// loadNamed reads the content the rows' reference fields name, in one
-// query; without a loader none is known, and such a field shows nothing.
-func (b *listBatch) loadNamed(ctx context.Context, named NodesLoader) error {
-	if named == nil {
-		return nil
-	}
-	var ids []int
-	for _, byField := range b.batched {
-		for _, lf := range b.fields {
-			if lf.FieldType == entity.FieldTypeReference {
-				ids = append(ids, entity.ReferenceIDs(byField[lf.ID])...)
-			}
+// loadNamed reads the content the rows' reference fields name and the
+// users of their user fields, a query each; without a loader none is
+// known, and such a field shows nothing.
+func (b *listBatch) loadNamed(ctx context.Context, src ContentListSources) error {
+	var err error
+	if ids := b.idsIn(entity.FieldTypeReference, entity.ReferenceIDs); src.Nodes != nil && len(ids) > 0 {
+		if b.named, err = src.Nodes.ByIDs(ctx, ids); err != nil {
+			return fmt.Errorf("loading the content of a View's reference fields: %w", err)
 		}
 	}
-	if len(ids) == 0 {
-		return nil
-	}
-	var err error
-	if b.named, err = named.ByIDs(ctx, uniqueIDs(ids)); err != nil {
-		return fmt.Errorf("loading the content of a View's reference fields: %w", err)
+	if ids := b.idsIn(entity.FieldTypeUser, entity.UserIDs); src.Users != nil && len(ids) > 0 {
+		if b.users, err = src.Users.ByIDs(ctx, ids); err != nil {
+			return fmt.Errorf("loading the users of a View's user fields: %w", err)
+		}
 	}
 	return nil
 }
 
+// idsIn - the IDs the rows' fields of type t hold (idsOf reads a value),
+// each once.
+func (b *listBatch) idsIn(t entity.ContentTypeFieldType, idsOf func(any) []int) []int {
+	var ids []int
+	for _, byField := range b.batched {
+		for _, lf := range b.fields {
+			if lf.FieldType == t {
+				ids = append(ids, idsOf(byField[lf.ID])...)
+			}
+		}
+	}
+	return uniqueIDs(ids)
+}
+
 // item - node n's row: each field's value (a builtin's - viewBuiltins), a
-// taxonomy field's terms, the content a reference field names, an image
-// field's images; then the fallbacks (image values live in the image maps,
-// so fallbacks don't apply to image fields).
+// taxonomy field's terms, the content a reference field names, a user
+// field's users, an image field's images; then the fallbacks (image values
+// live in the image maps, so fallbacks don't apply to image fields).
 func (b *listBatch) item(n entity.Node) ContentListItem {
 	it := ContentListItem{Node: n, Fields: b.fields, Values: make(map[int]any, len(b.fields)),
 		ImageFieldURLs: map[int]string{}, ImageFieldAlts: map[int]string{}, ImageFieldOriginalURLs: map[int]string{}, ImageFieldPictures: map[int]imageurl.Picture{}}
@@ -602,6 +572,8 @@ func (b *listBatch) item(n entity.Node) ContentListItem {
 			b.addTerms(&it, lf)
 		case entity.FieldTypeReference:
 			b.addNamed(&it, lf)
+		case entity.FieldTypeUser:
+			b.addUsers(&it, lf)
 		case entity.FieldTypeImage:
 			b.addImages(&it, lf)
 		case entity.FieldTypeList:
@@ -626,14 +598,16 @@ func (b *listBatch) item(n entity.Node) ContentListItem {
 	return it
 }
 
-// addTerms adds taxonomy field lf's terms to it (its value - their IDs,
-// so FallbackFieldKey sees an empty field as empty).
+// addTerms adds taxonomy field lf's terms to it (its value - their names
+// in the page's language; none - no value, so FallbackFieldKey sees an
+// empty field as empty).
 func (b *listBatch) addTerms(it *ContentListItem, lf entity.FieldInstanceDef) {
-	ids := b.termIDs[lf.ID][it.Node.ID]
 	var ts entity.TaxonomyTerms
-	for _, id := range ids {
+	var names []string
+	for _, id := range b.termIDs[lf.ID][it.Node.ID] {
 		if t, ok := b.termsByID[id]; ok {
 			ts = append(ts, t)
+			names = append(names, entity.TranslatedText(b.lang, entity.TextTermName, strconv.Itoa(t.ID), t.Name))
 		}
 	}
 	if len(ts) == 0 {
@@ -643,7 +617,28 @@ func (b *listBatch) addTerms(it *ContentListItem, lf entity.FieldInstanceDef) {
 		it.TaxonomyFieldTerms = map[int]entity.TaxonomyTerms{}
 	}
 	it.TaxonomyFieldTerms[lf.ID] = ts
-	it.Values[lf.ID] = ids
+	it.Values[lf.ID] = strings.Join(names, ", ")
+}
+
+// addUsers adds user field lf's users to it, in the editor's order (its
+// value - their names; none left - no value, as addTerms).
+func (b *listBatch) addUsers(it *ContentListItem, lf entity.FieldInstanceDef) {
+	var users []entity.User
+	var names []string
+	for _, id := range entity.UserIDs(b.batched[it.Node.ID][lf.ID]) {
+		if u, ok := b.users[id]; ok {
+			users = append(users, u)
+			names = append(names, u.Username)
+		}
+	}
+	if len(users) == 0 {
+		return
+	}
+	if it.UserFieldUsers == nil {
+		it.UserFieldUsers = map[int][]entity.User{}
+	}
+	it.UserFieldUsers[lf.ID] = users
+	it.Values[lf.ID] = strings.Join(names, ", ")
 }
 
 // addNamed adds the content reference field lf names to it, the public

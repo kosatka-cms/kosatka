@@ -343,6 +343,11 @@ without it); a phone - `field_phone_<field>` (`fieldPhone value`:
 `.Number` as typed, `.Tel` - its `tel:` link). A yes/no
 value is a `bool`.
 
+A carousel View's slide is a link itself, so the templates of users,
+content, links, e-mails and phones aren't used in it: the values show as
+text (the names, the titles, the number), unless the View has a row
+template.
+
 A list field's chosen options go through `field_list_<field>` (default -
 `field_list_default`, `fields/list.html`): its value is the options
 (`entity.ListItems`), each with `.Value`, `.Label` and `.Index` - the
