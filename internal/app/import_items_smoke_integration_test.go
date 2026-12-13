@@ -20,6 +20,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/importer"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/lib/outbound"
 	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
@@ -87,8 +88,8 @@ func testEventType(t *testing.T, client *generated.Client) {
 	}
 }
 
-// testItemSite - the files an item's addresses name: a picture, a text;
-// hits counts the downloads.
+// testItemSite - the files an item's addresses name: a picture, a text, a
+// picture that moved; hits counts the downloads.
 func testItemSite(t *testing.T) (base string, hits *[]string) {
 	picture := testPicture(t)
 	hits = &[]string{}
@@ -99,6 +100,13 @@ func testItemSite(t *testing.T) (base string, hits *[]string) {
 			_, _ = w.Write(picture)
 		case "/programme.txt":
 			_, _ = io.WriteString(w, "19:00 doors")
+		case "/moved.png":
+			http.Redirect(w, r, "/a.png", http.StatusMovedPermanently)
+		case "/home.png":
+			// A site that sends to its front page for what it doesn't have.
+			http.Redirect(w, r, "/", http.StatusFound)
+		case "/":
+			_, _ = io.WriteString(w, "<!DOCTYPE html><html><body>Welcome</body></html>")
 		default:
 			http.NotFound(w, r)
 		}
@@ -112,7 +120,8 @@ func testItemSite(t *testing.T) (base string, hits *[]string) {
 // again - not written; only the given fields change, the rest (blocks too)
 // stay; the history keeps it; what's wrong refuses the item, all of it
 // told; a deleted item isn't brought back; a file that can't be downloaded is
-// tried once a run.
+// tried once a run, one that moved is followed; a term is named with its
+// parents, and made under them.
 func TestSaveItem(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, db testdb.DB) {
 		s := serveSite(t, db)
@@ -128,11 +137,13 @@ func TestSaveItem(t *testing.T) {
 			return n
 		}
 		logger := slog.New(slog.DiscardHandler)
+		outbound.SetAllowPrivate(true)
+		t.Cleanup(func() { outbound.SetAllowPrivate(false) })
 		uploads := files.NewFileUploadService(paths.PublicStore(), database.NewUploadSettingsRepository(db.DB), database.NewAccountSettingsRepository(db.DB), database.NewTextFormatRepository(client), logger)
 		// run - a run of the import, dry or not.
 		run := func(t *testing.T, dry bool, do func(ctx context.Context, imp *importer.Import, ct *importkit.ContentType)) {
 			t.Helper()
-			imp, err := importer.New(ctx, importer.Config{Client: client, Source: "table", DryRun: dry, Out: io.Discard, HTTP: http.DefaultClient, Uploads: uploads, Logger: logger})
+			imp, err := importer.New(ctx, importer.Config{Client: client, Source: "table", DryRun: dry, Out: io.Discard, HTTP: outbound.Downloads(importer.DownloadTimeout), Uploads: uploads, Logger: logger})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -387,7 +398,7 @@ func TestSaveItem(t *testing.T) {
 					strict := options
 					strict.NewTerms = false
 					res = save(t, ctx, imp, importkit.Item{Type: ct, Values: one(map[string]string{"title": "No date", "field_city": "Liepaja"}), ItemOptions: strict})
-					if got := told(res.Problems); res.State != importkit.ItemRefused || !strings.Contains(got, "field_date (Date)") || !strings.Contains(got, `field_city (City): there is no term "Liepaja"`) {
+					if got := told(res.Problems); res.State != importkit.ItemRefused || !strings.Contains(got, "field_date (Date): a value is needed") || !strings.Contains(got, `field_city (City): there is no term "Liepaja"`) {
 						t.Errorf("%s:\n%s", res.State, got)
 					}
 					res = save(t, ctx, imp, importkit.Item{Type: ct, Values: map[string][]string{"title": {"Two", "Three"}, "field_date": {"2027-01-17"}, "field_code": {"1", "2"}, "field_cities": {"Riga", "Riga"}}})
@@ -453,6 +464,46 @@ func TestSaveItem(t *testing.T) {
 			}
 			if n := len(*hits) - before; n != 2 {
 				t.Errorf("asked for %d times, want once a run", n)
+			}
+		})
+
+		t.Run("a file that moved", func(t *testing.T) {
+			files := count(`SELECT COUNT(*) FROM files`)
+			run(t, false, func(ctx context.Context, imp *importer.Import, ct *importkit.ContentType) {
+				res := save(t, ctx, imp, importkit.Item{Type: ct, Values: one(map[string]string{"title": "Moved", "field_date": "2028-01-17", "field_photo": site + "/moved.png, " + site + "/home.png"}), ItemOptions: options})
+				if got := told(res.Warnings); res.Files != 1 || !strings.HasSuffix(got, "/home.png: not downloaded (a web page there, not the file)") || len(res.Warnings) != 1 {
+					t.Errorf("%d files, the warnings: %s", res.Files, got)
+				}
+			})
+			if n := count(`SELECT COUNT(*) FROM files`) - files; n != 1 {
+				t.Errorf("the files added: %d, want the moved picture only", n)
+			}
+		})
+
+		t.Run("a term under its parents", func(t *testing.T) {
+			tours := func(ct *importkit.ContentType, value string) importkit.Item {
+				return importkit.Item{Type: ct, Values: one(map[string]string{"title": "Tour", "field_date": "2028-01-17", "field_cities": value, "field_city": "Latvia > Centre"}), ItemOptions: options}
+			}
+			under := func(name, parent string) int {
+				return count(`SELECT COUNT(*) FROM taxonomy_term_data t JOIN taxonomy_term_data p ON p.id = t.parent_id WHERE t.name = ? AND p.name = ?`, name, parent)
+			}
+			for _, dry := range []bool{true, false} {
+				run(t, dry, func(ctx context.Context, imp *importer.Import, ct *importkit.ContentType) {
+					// Both fields name the new "Latvia"; "Riga" is there.
+					res := save(t, ctx, imp, tours(ct, "Latvia > Centre, Latvia > North > Valka, Riga > Centre"))
+					if want := []string{"Latvia", "Latvia > Centre", "Latvia > North", "North > Valka", "Riga > Centre"}; len(res.Problems) > 0 || !slices.Equal(res.NewTerms, want) {
+						t.Errorf("dry %v: %s, the new terms %q", dry, told(res.Problems), res.NewTerms)
+					}
+					if dry {
+						return
+					}
+					if got := told(save(t, ctx, imp, tours(ct, "Centre")).Problems); got != `field_cities (Tour): several terms are named "Centre": write which one (Latvia > Centre, Riga > Centre)` {
+						t.Errorf("two of the name: %s", got)
+					}
+				})
+			}
+			if under("Centre", "Latvia") != 1 || under("Centre", "Riga") != 1 || under("North", "Latvia") != 1 || under("Valka", "North") != 1 || count(`SELECT COUNT(*) FROM taxonomy_term_data WHERE name = 'Latvia'`) != 1 {
+				t.Error("the terms aren't under their parents, or made twice")
 			}
 		})
 		s.checkLog()

@@ -114,6 +114,26 @@ func Client(timeout time.Duration) *http.Client {
 	}
 }
 
+// maxRedirects - how many redirects a download (Downloads) follows.
+const maxRedirects = 5
+
+// Downloads - a client for the files a person's table or an old site names:
+// as Client, but a redirect is followed (http:// to https://, to "www", to
+// where a file is kept now), up to maxRedirects of them. The address each
+// one leads to is checked as the first is.
+func Downloads(timeout time.Duration) *http.Client {
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport,
+		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+			if len(via) > maxRedirects {
+				return errors.New("too many redirects")
+			}
+			return nil
+		},
+	}
+}
+
 // Errors of CheckURL.
 var (
 	// ErrURLScheme - not an http:// or https:// address.

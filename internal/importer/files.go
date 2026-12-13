@@ -14,6 +14,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"path"
 	"strings"
 
@@ -26,6 +27,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 	"github.com/kosatka-cms/kosatka/pkg/filestore"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // maxURI - the longest file address (files.uri).
@@ -112,9 +114,13 @@ func (imp *Import) Files(ctx context.Context, ids []int) (map[int]StoredFile, er
 	return out, nil
 }
 
-// Fetch downloads rawURL (up to importkit.MaxDownload) with the import's client: the
-// server's own and private addresses refused, unless the site's settings
-// allow them.
+// errPage - a site that answers for a file it doesn't have by its own page.
+var errPage = i18n.Errorf("a web page there, not the file")
+
+// Fetch downloads rawURL (up to importkit.MaxDownload) with the import's
+// client: the server's own and private addresses refused, unless the site's
+// settings allow them; redirects followed. A web page at the address of a
+// file of another kind ("/photo.jpg") is an error: the file is gone.
 func (imp *Import) Fetch(ctx context.Context, rawURL string) ([]byte, error) {
 	if imp.http == nil {
 		return nil, errors.New("no downloads")
@@ -138,5 +144,23 @@ func (imp *Import) Fetch(ctx context.Context, rawURL string) ([]byte, error) {
 	if len(data) > importkit.MaxDownload {
 		return nil, fmt.Errorf("larger than %d MB", importkit.MaxDownload>>20)
 	}
+	if pageInstead(rawURL, data) {
+		return nil, errPage
+	}
 	return data, nil
+}
+
+// pageInstead - whether data is a web page though address names a file of
+// another kind: a picture, a document.
+func pageInstead(address string, data []byte) bool {
+	u, err := url.Parse(address)
+	if err != nil {
+		return false
+	}
+	kind := mime.TypeByExtension(strings.ToLower(path.Ext(u.Path)))
+	if kind == "" || strings.HasPrefix(kind, "text/") || strings.HasPrefix(kind, "application/xhtml") {
+		return false
+	}
+	head := bytes.ToLower(data[:min(len(data), 1024)])
+	return bytes.Contains(head, []byte("<!doctype html")) || bytes.Contains(head, []byte("<html"))
 }
