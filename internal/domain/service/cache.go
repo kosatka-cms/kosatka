@@ -179,6 +179,8 @@ type CacheService struct {
 	// files - View-block image fields' files (SetFiles).
 	files views.FileLoader
 	users views.UsersLoader
+	// nodes - the content View blocks' reference fields name (SetNodes).
+	nodes views.NodesLoader
 	// contentTypeRepo - resolves generic View block fields and the
 	// content type builtin field; when nil, such fields render empty.
 	contentTypeRepo entity.ContentTypeRepository
@@ -442,6 +444,12 @@ func (s *CacheService) update(ctx context.Context) error {
 // SetUsers gives View blocks their user fields' users (wiring).
 func (s *CacheService) SetUsers(u views.UsersLoader) {
 	s.users = u
+}
+
+// SetNodes gives View blocks the content their reference fields name
+// (wiring).
+func (s *CacheService) SetNodes(n views.NodesLoader) {
+	s.nodes = n
 }
 
 // SetFiles gives View blocks their image fields' files (wiring).
@@ -797,7 +805,7 @@ func (s *CacheService) renderContentViewBlock(ctx context.Context, cfg views.Con
 	}
 	viewFields := cfg.Fields
 	listFields, items, err := views.BuildContentList(ctx, views.ContentListSources{Types: s.contentTypeRepo,
-		Terms: s.taxonomyService, Files: s.files, Comments: s.commentsService, Users: s.users, Logger: s.logger}, view.ID, viewFields, nodes)
+		Terms: s.taxonomyService, Files: s.files, Comments: s.commentsService, Users: s.users, Nodes: s.nodes, Logger: s.logger}, view.ID, viewFields, nodes)
 	if err != nil {
 		return "", fmt.Errorf("error building content view block items: %w", err)
 	}

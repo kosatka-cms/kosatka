@@ -1,0 +1,6 @@
+{{/* Default content of a reference field: renderSuggestion
+     "field_references" <machine name> <entity.Nodes> - the theme's
+     "field_references_<machine name>" if defined, else this one: links to
+     the content named, in the editor's order (the public the visitor may
+     view). */}}
+{{define "field_references_default"}}{{range $i, $n := .}}{{if $i}}, {{end}}<a href="{{$n.URL}}">{{$n.Title}}</a>{{end}}{{end}}

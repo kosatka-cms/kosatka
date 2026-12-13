@@ -1,0 +1,3 @@
+{{/* A reference field's own template (field_references_<machine name>):
+     "hall" links the content it names without commas. */}}
+{{define "field_references_hall"}}{{range .}}<a class="fixture-hall" href="{{.URL}}">{{.Title}}</a>{{end}}{{end}}

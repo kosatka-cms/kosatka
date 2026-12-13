@@ -154,6 +154,7 @@ a file of its own; it doesn't copy the whole page.
 | a link field's links | `field_links_<field>`, `field_links_default` | `fields/<name>.html` |
 | a date field's several dates | `field_dates_<field>`, `field_dates_default` | `fields/<name>.html` |
 | a user field's people | `field_users_<field>`, `field_users_default` | `fields/<name>.html` |
+| the content a reference field names | `field_references_<field>`, `field_references_default` | `fields/<name>.html` |
 | a number field's value | `field_number_<field>`, `field_number_default` | `fields/<name>.html` |
 | a list field's chosen options | `field_list_<field>`, `field_list_default` | `fields/<name>.html` |
 | an e-mail, a phone | `field_email_<field>`, `field_phone_<field>` (and `_default`) | `fields/<name>.html` |
@@ -322,6 +323,16 @@ A user field goes through `field_users_<field>` (default -
 profile); its value is the users (`entity.User`: `.Username`, `.Slug` -
 `userURL .Slug` for the profile's address, `.Avatar.URI`). A page
 template has them in `.userFieldUsers` by field ID.
+
+A reference field goes through `field_references_<field>` (default -
+`field_references_default`, `fields/reference.html`: links with commas
+between them), on the content page and in View lists; its value is the
+content to show (`entity.Node`: `.Title`, `.URL`, `.Type`), already
+without what isn't published or is closed to the visitor:
+
+```html
+{{define "field_references_hall"}}{{range .}}<a class="hall" href="{{.URL}}">{{.Title}}</a>{{end}}{{end}}
+```
 
 A number goes through `field_number_<field>` (`fieldNumber field value`:
 `.Value`, and `.Formatted` - by the field's settings in the page's

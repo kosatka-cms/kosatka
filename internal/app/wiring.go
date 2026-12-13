@@ -497,6 +497,7 @@ func (s *wiring) wirePresentation() {
 	s.cacheService.SetTeasers(s.teaserBuilder)
 	s.cacheService.SetFiles(s.fileRepo)
 	s.cacheService.SetUsers(s.userRepo)
+	s.cacheService.SetNodes(s.nodeRepo)
 
 	s.siteInformationRepo = database.NewSiteInformationRepository(s.drv.DB())
 	// A display renamed: the front page feed choosing it follows.

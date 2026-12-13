@@ -40,6 +40,10 @@ func (r *fakeContentTypeRepoForBlocks) FieldInstanceLabelsByFieldStorageIDs(_ co
 	return out, nil
 }
 
+func (r *fakeContentTypeRepoForBlocks) RichTextFieldStorageIDs(context.Context, []int) (map[int]bool, error) {
+	return nil, nil
+}
+
 func (r *fakeContentTypeRepoForBlocks) ContentTypes(context.Context) (entity.ContentTypeDefs, error) {
 	return r.contentTypes, nil
 }
@@ -83,7 +87,7 @@ func TestBuildContentListItems_GenericDateFieldAndContentTypeBuiltin(t *testing.
 	nodes := entity.Nodes{{ID: 1, Type: "video", Title: "Test video"}}
 	contentTypeLabels := map[string]string{"video": "Video"}
 
-	items, err := views.BuildContentListItems(context.Background(), repo, nodes, listFields, contentTypeLabels, nil, nil, nil)
+	items, err := views.BuildContentListItems(context.Background(), repo, nodes, listFields, contentTypeLabels, nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -271,7 +275,7 @@ func TestBuildContentListItemsTaxonomyWithFallback(t *testing.T) {
 	repo := fakeViewTaxonomyRepo{single: map[int]map[int]int{storageID: {1: 2848}}}
 	terms := fakeViewTerms{2848: {ID: 2848, Name: "Kind A", Slug: "vidy/vid-a"}}
 	labels := map[string]string{"video": "Video", "product": "Products"}
-	items, err := views.BuildContentListItems(context.Background(), repo, nodes, listFields, labels, terms, nil, nil)
+	items, err := views.BuildContentListItems(context.Background(), repo, nodes, listFields, labels, terms, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -354,7 +358,7 @@ func TestContentListDefaultImage(t *testing.T) {
 	viewFields := entity.ViewFieldDefs{{ID: 1, FieldStorageID: &storageID, ImageStyle: "thumbnail"}}
 	listFields := views.BuildContentFieldInstances(t.Context(), viewFields, map[int]entity.FieldStorageDef{storageID: {ID: storageID, MachineName: "cover_image", FieldType: entity.FieldTypeImage}}, nil, nil)
 	files := fakeTeaserFiles{90: {ID: 90, URI: "public://default.png"}}
-	items, err := views.BuildContentListItems(t.Context(), ct, entity.Nodes{{ID: 1, Type: "article"}, {ID: 2, Type: "page"}}, listFields, nil, nil, nil, files)
+	items, err := views.BuildContentListItems(t.Context(), ct, entity.Nodes{{ID: 1, Type: "article"}, {ID: 2, Type: "page"}}, listFields, nil, nil, nil, files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,7 +387,7 @@ func TestContentListAuthorAndLink(t *testing.T) {
 		{ID: 1, Type: "article", Slug: "article/whale", CreatedBy: entity.User{Username: "ishmael", Slug: "ishmael"}},
 		{ID: 2, Type: "article", Slug: "article/sea", CreatedBy: entity.User{Username: "starbuck"}},
 	}
-	items, err := views.BuildContentListItems(t.Context(), &fakeContentTypeRepoForBlocks{}, nodes, listFields, nil, nil, nil, nil)
+	items, err := views.BuildContentListItems(t.Context(), &fakeContentTypeRepoForBlocks{}, nodes, listFields, nil, nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("BuildContentListItems: %v", err)
 	}
@@ -404,5 +408,113 @@ func TestContentListAuthorAndLink(t *testing.T) {
 	}
 	if strings.Contains(out, "Read on:") {
 		t.Errorf("the link shows a label before it:\n%s", out)
+	}
+}
+
+// zzNamedNodes - a NodesLoader of what reference fields name, by ID.
+type zzNamedNodes map[int]entity.Node
+
+func (n zzNamedNodes) ByIDs(context.Context, []int) (map[int]entity.Node, error) { return n, nil }
+
+// TestContentListReferences - a reference field in every look of a list:
+// links to the published content it names, in the editor's order; a draft
+// and an item naming none show nothing, its label neither. A carousel's
+// slide is a link already: the titles alone, unless a row template lays
+// the slide out.
+func TestContentListReferences(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	svc := NewTemplateService(false)
+	const hall, note = 130, 131
+	hallID, noteID := hall, note
+	ct := &fakeTeaserContentTypes{values: map[int]map[int]any{1: {hall: []int{32, 30}}, 2: {hall: 31}, 3: {note: "x"}}}
+	storages := map[int]entity.FieldStorageDef{
+		hall: {ID: hall, MachineName: "hall", FieldType: entity.FieldTypeReference},
+		note: {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+	}
+	named := zzNamedNodes{
+		30: {ID: 30, Title: "Main & Co", Slug: "halls/main", Status: 1},
+		31: {ID: 31, Title: "A draft", Slug: "halls/draft"},
+		32: {ID: 32, Title: "Small hall", Slug: "halls/small", Status: 1},
+	}
+	nodes := entity.Nodes{{ID: 1, Title: "Hamlet", Slug: "hamlet"}, {ID: 2, Title: "Faust", Slug: "faust"}, {ID: 3, Title: "Medea", Slug: "medea"}}
+	const links, titles = `<a href="/halls/small">Small hall</a>, <a href="/halls/main">Main &amp; Co</a>`, `<span class="item-field-value">Small hall, Main &amp; Co</span>`
+	render := func(t *testing.T, field entity.ViewFieldDef, view entity.ViewDisplayDef) string {
+		t.Helper()
+		field.FieldStorageID, field.Label, field.ShowLabel = &hallID, "Hall", true
+		listFields := views.BuildContentFieldInstances(t.Context(), entity.ViewFieldDefs{field, {FieldStorageID: &noteID, ExcludeFromDisplay: true}}, storages, nil, nil)
+		items, err := views.BuildContentListItems(t.Context(), ct, nodes, listFields, nil, nil, nil, nil, named)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := svc.RenderNamed(&buf, "content", views.ContentListData(view, listFields, items, nil), "dynamic/list.html", "pagination.html"); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Fields(buf.String()), " ")
+	}
+	for _, tc := range []struct {
+		name  string
+		field entity.ViewFieldDef
+		view  entity.ViewDisplayDef
+		want  string
+		// count - how many times the field shows; labels - its label (a
+		// table's is the column's).
+		count, labels int
+	}{
+		{name: "list", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList}, want: `<span class="item-field-value">` + links + `</span>`, count: 1, labels: 1},
+		{name: "grid", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleGrid}, want: links, count: 1, labels: 1},
+		{name: "table", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleTable}, want: links, count: 1},
+		{name: "the rest as a compact list", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList, OverflowAfter: 1}, want: links, count: 1, labels: 1},
+		{name: "carousel", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleCarousel}, want: titles, count: 1, labels: 1},
+		{name: "carousel with a row template", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleCarousel, RowTemplate: `<p>{{field:hall}}</p>`}, want: `<p>` + " " + `<span class="item-field-value">` + links, count: 1},
+		{name: "row template", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList, RowTemplate: `<p>{{field:hall}}</p>`}, want: links, count: 1},
+		{name: "rewritten", field: entity.ViewFieldDef{RewriteHTML: `<b>{{value}}</b>`}, view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList}, want: links, count: 1, labels: 1},
+		// Links of its own: not wrapped in one more.
+		{name: "linked to the content", field: entity.ViewFieldDef{LinkTo: entity.ViewFieldLinkContent}, view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList}, want: links, count: 1, labels: 1},
+		{name: "grouped by it", view: entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList, GroupByField: "hall"}, want: links, count: 2, labels: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := render(t, tc.field, tc.view)
+			if got := strings.Count(out, tc.want); got != tc.count {
+				t.Errorf("%d times %s, want %d, in:\n%s", got, tc.want, tc.count, out)
+			}
+			if got := strings.Count(out, `<span class="item-field-label">Hall:</span>`); got != tc.labels {
+				t.Errorf("%d labels, want %d (none for an item naming nothing public):\n%s", got, tc.labels, out)
+			}
+			if strings.Contains(out, "draft") || strings.Contains(out, `item-field-value">31`) || strings.Contains(out, `item-field-link`) {
+				t.Errorf("a draft, an ID or a link around the links:\n%s", out)
+			}
+		})
+	}
+
+	// A theme's template for the field (field_references_<machine name>).
+	zzUseFixtureTheme(t)
+	if out := render(t, entity.ViewFieldDef{}, entity.ViewDisplayDef{DisplayStyle: entity.ViewDisplayStyleList}); !strings.Contains(out, `<a class="fixture-hall" href="/halls/small">Small hall</a><a class="fixture-hall" href="/halls/main">Main &amp; Co</a>`) {
+		t.Errorf("the theme's template isn't used:\n%s", out)
+	}
+}
+
+// TestCacheViewBlockReferences - a View block shows a reference field's
+// content (CacheService.SetNodes), as a View's page does.
+func TestCacheViewBlockReferences(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	hall := 130
+	ct := &fakeContentTypeRepoForBlocks{
+		fieldStorages: map[int]entity.FieldStorageDef{hall: {ID: hall, MachineName: "hall", FieldType: entity.FieldTypeReference}},
+		valuesByNode:  map[int]map[int]any{1: {hall: 30}},
+	}
+	s := &CacheService{
+		viewService:     fakeBlockViewService{nodes: entity.Nodes{{ID: 1, Title: "Hamlet", Slug: "hamlet"}}},
+		templateService: NewTemplateService(false),
+		contentTypeRepo: ct,
+	}
+	s.SetNodes(zzNamedNodes{30: {ID: 30, Title: "Main hall", Slug: "halls/main", Status: 1}})
+	cfg := views.Config{View: entity.ViewDisplayDef{ID: 1, DisplayStyle: entity.ViewDisplayStyleList}, Fields: entity.ViewFieldDefs{{FieldStorageID: &hall}}}
+	html, err := s.renderContentViewBlock(t.Context(), cfg, viewBlockPart{page: 1}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `<a href="/halls/main">Main hall</a>`; !strings.Contains(string(html), want) {
+		t.Errorf("no %s in:\n%s", want, html)
 	}
 }

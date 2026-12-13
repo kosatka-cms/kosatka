@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -262,7 +263,7 @@ func TestBuildContentListItemsImageWithoutStyle(t *testing.T) {
 	listFields := BuildContentFieldInstances(t.Context(), entity.ViewFieldDefs{{ID: 1, FieldStorageID: storageID(17)}},
 		map[int]entity.FieldStorageDef{17: {ID: 17, MachineName: "cover", FieldType: entity.FieldTypeImage}}, nil, nil)
 	files := fakeListFiles{90: {ID: 90, URI: "public://cover.png"}}
-	items, err := BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files)
+	items, err := BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +272,7 @@ func TestBuildContentListItemsImageWithoutStyle(t *testing.T) {
 	}
 
 	listFields[0].ListImageStyle = "thumbnail"
-	items, err = BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files)
+	items, err = BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +292,7 @@ func TestBuildContentListItemsSeveralImages(t *testing.T) {
 		map[int]entity.FieldStorageDef{17: {ID: 17, MachineName: "photos", FieldType: entity.FieldTypeImage, Config: map[string]any{"multiple": true}}}, nil, nil)
 	listFields[0].ListImageStyle = "thumbnail"
 	files := fakeListFiles{90: {ID: 90, URI: "public://a.png", Alt: "A"}, 92: {ID: 92, URI: "public://b.png", Alt: "B"}}
-	items, err := BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files)
+	items, err := BuildContentListItems(t.Context(), types, entity.Nodes{{ID: 1, Type: "movie"}}, listFields, nil, nil, nil, files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,4 +391,121 @@ func TestBuildContentListAtDate(t *testing.T) {
 			t.Errorf("row %d: talks %v, want both", i, got)
 		}
 	}
+}
+
+// fakeListNodes - the content reference fields name, by ID; like the
+// repository's query it leaves out what ctx's visitor may not view.
+type fakeListNodes struct {
+	nodes   map[int]entity.Node
+	queries [][]int
+	err     error
+}
+
+func (f *fakeListNodes) ByIDs(ctx context.Context, ids []int) (map[int]entity.Node, error) {
+	f.queries = append(f.queries, ids)
+	out := map[int]entity.Node{}
+	for _, id := range ids {
+		if n, ok := f.nodes[id]; ok && !slices.Contains(entity.HiddenNodeTypes(ctx), string(n.Type)) {
+			out[id] = n
+		}
+	}
+	return out, f.err
+}
+
+// TestBuildContentListReferences - a reference field's content for the
+// whole list in one query: the public that the visitor may view, in the
+// editor's order, its titles the field's value; a field naming none has
+// no value, so its fallback field's stands in.
+func TestBuildContentListReferences(t *testing.T) {
+	const hall, note = 10, 11
+	types := &fakeListTypes{
+		storages: map[int]entity.FieldStorageDef{
+			hall: {ID: hall, MachineName: "hall", FieldType: entity.FieldTypeReference, Config: map[string]any{"multiple": true}},
+			note: {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+		},
+		values: map[int]map[int]any{
+			1: {hall: 30},
+			2: {hall: []int{32, 30}},
+			3: {hall: []int{31, 33, 34, 404}, note: "Open air"},
+			4: {hall: 31},
+		},
+	}
+	named := func() *fakeListNodes {
+		return &fakeListNodes{nodes: map[int]entity.Node{
+			30: {ID: 30, Type: "hall", Title: "Main hall", Status: 1},
+			31: {ID: 31, Type: "hall", Title: "A draft", Status: 0},
+			32: {ID: 32, Type: "hall", Title: "Small hall", Status: 1},
+			33: {ID: 33, Type: "hall", Title: "Pending", Status: 1, OnModeration: 1},
+			34: {ID: 34, Type: "club", Title: "Members' club", Status: 1},
+		}}
+	}
+	viewFields := entity.ViewFieldDefs{
+		{ID: 1, FieldStorageID: storageID(hall), FallbackFieldKey: "note", SortOrder: 10},
+		{ID: 2, FieldStorageID: storageID(note), FallbackFieldKey: "hall", SortOrder: 20},
+	}
+	nodes := entity.Nodes{{ID: 1}, {ID: 2}, {ID: 3}, {ID: 4}, {ID: 5}}
+	guest := entity.WithContentVisitor(t.Context(), entity.ContentVisitor{HiddenTypes: []string{"club"}})
+
+	src := named()
+	_, items, err := BuildContentList(guest, ContentListSources{Types: types, Nodes: src}, 1, viewFields, nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(src.queries) != 1 || len(src.queries[0]) != 6 {
+		t.Errorf("queries = %v, want one with each ID once", src.queries)
+	}
+	for i, want := range []struct {
+		ids  string
+		hall any
+		note any
+	}{
+		{"[30]", "Main hall", "Main hall"},
+		{"[32 30]", "Small hall, Main hall", "Small hall, Main hall"},
+		{"[]", "Open air", "Open air"},
+		{"[]", nil, nil},
+		{"[]", nil, nil},
+	} {
+		ids := []int{}
+		for _, n := range items[i].ReferenceFieldNodes[hall] {
+			ids = append(ids, n.ID)
+		}
+		if fmt.Sprint(ids) != want.ids || items[i].Values[hall] != want.hall || items[i].Values[note] != want.note {
+			t.Errorf("item %d: content %v, value %v, note %v; want %+v", i+1, ids, items[i].Values[hall], items[i].Values[note], want)
+		}
+	}
+
+	// A visitor who may view the closed type gets its content too.
+	_, items, err = BuildContentList(t.Context(), ContentListSources{Types: types, Nodes: named()}, 1, viewFields, nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if items[2].Values[hall] != "Members' club" {
+		t.Errorf("who may view it: %v, want Members' club", items[2].Values[hall])
+	}
+
+	t.Run("without a loader the field shows nothing, not the IDs", func(t *testing.T) {
+		_, items, err := BuildContentList(t.Context(), ContentListSources{Types: types}, 1, viewFields, nodes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, ok := items[0].Values[hall]; ok {
+			t.Errorf("value = %v, want none", v)
+		}
+	})
+
+	t.Run("a failure to load the content is returned", func(t *testing.T) {
+		boom := errors.New("boom")
+		failing := named()
+		failing.err = boom
+		if _, _, err := BuildContentList(t.Context(), ContentListSources{Types: types, Nodes: failing}, 1, viewFields, nodes); !errors.Is(err, boom) {
+			t.Errorf("err = %v, want boom", err)
+		}
+	})
+
+	t.Run("no reference field - no query", func(t *testing.T) {
+		src := named()
+		if _, _, err := BuildContentList(t.Context(), ContentListSources{Types: types, Nodes: src}, 1, viewFields[1:], nodes); err != nil || len(src.queries) != 0 {
+			t.Errorf("queries = %v, err = %v, want none", src.queries, err)
+		}
+	})
 }

@@ -120,8 +120,9 @@
                         </select>
                     </div>
                     {{/* link_to - link the field to the content, or (images only) to the file
-                         (see entity.ViewFieldLinkTarget). Hidden for taxonomy fields, which link
-                         per term (see dynamic/list.html); see toggleFieldTypeSections. */}}
+                         (see entity.ViewFieldLinkTarget). Hidden for taxonomy, reference and link
+                         fields, which link each of their values (see dynamic/list.html); see
+                         toggleFieldTypeSections. */}}
                     <div class="mb-3" id="field-link-to-wrap">
                         <label class="form-label">{{t "Link"}}</label>
                         <select name="link_to" id="field-link-to" class="form-select">
