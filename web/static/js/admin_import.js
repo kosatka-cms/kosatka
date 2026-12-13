@@ -108,15 +108,17 @@
         });
     }
 
-    // The sample is of the type chosen.
-    var sample = document.querySelector('[data-import-sample]');
-    if (form && sample) {
+    // The sample and the export are of the type chosen.
+    var samples = document.querySelectorAll('[data-import-sample]');
+    if (form && samples.length) {
         var point = function() {
-            var url = new URL(sample.href);
-            Array.from(url.searchParams.keys()).forEach(function(name) {
-                if (form.elements[name]) url.searchParams.set(name, form.elements[name].value);
+            samples.forEach(function(sample) {
+                var url = new URL(sample.href);
+                Array.from(url.searchParams.keys()).forEach(function(name) {
+                    if (form.elements[name]) url.searchParams.set(name, form.elements[name].value);
+                });
+                sample.href = url.href;
             });
-            sample.href = url.href;
         };
         form.addEventListener('change', point);
         window.addEventListener('pageshow', point);

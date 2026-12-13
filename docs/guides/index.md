@@ -54,7 +54,8 @@ A typical order:
     posts, pages, comments, media, authors and terms brought in from its
     export, the old addresses redirected.
 23. [Importing a table](./import-csv.md) - content made of a table from
-    Excel, Google Sheets or another program, and updated from it later.
+    Excel, Google Sheets or another program, and updated from it later;
+    the site's content written as such a table.
 24. [Moving settings between sites](./settings-transfer.md) - content
     types, fields, Views, menus, blocks, roles and SEO set up on a test
     site and brought to the live one as a file.

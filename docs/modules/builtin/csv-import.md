@@ -1,11 +1,11 @@
 ---
 title: CSV import and export
-description: Make content of a table saved as CSV, in the admin or with app import csv - the rows become items of any content type, the columns their fields - update it from the same table later, and write a type's content as such a table with app export csv.
+description: Make content of a table saved as CSV, in the admin or with app import csv - the rows become items of any content type, the columns their fields - update it from the same table later, and write a type's content as such a table, in the admin or with app export csv.
 sidebar:
   order: 20
 ---
 
-The *CSV import* module (`csv_import`) makes content of a table: events,
+The *CSV import and export* module (`csv_import`) makes content of a table: events,
 staff, branches, a catalog, articles. Each row becomes an item of a
 content type, each column one of its fields. The table comes from Excel,
 Google Sheets, an accounting system or another CMS, saved as CSV.
@@ -13,15 +13,16 @@ Google Sheets, an accounting system or another CMS, saved as CSV.
 Run it again with the same table, and the items are updated instead of
 added twice. Nothing is ever deleted.
 
-The other way works too: `app export csv` writes [the items of a type as
-a table](#export) this import reads - to correct many at once, or to take
+The other way works too: [the items of a type are written as a
+table](#export) this import reads - to correct many at once, or to take
 them to another site.
 
-It has a page in the admin, **Configuration → CSV import**: the file,
-where its columns go, a check of every row, the import. The guide
-[Importing a table](../../guides/import-csv.md) goes through it. This
-page is about what the import reads and does, and about the command,
-which takes the same settings as flags:
+It has two pages in the admin. **Configuration → CSV import**: the file,
+where its columns go, a check of every row, the import. **Configuration →
+CSV export**: the type, the columns, the table. The guide [Importing a
+table](../../guides/import-csv.md) goes through them. This page is about
+what the module reads and writes, and about its commands, which take the
+same settings as flags:
 
 ```bash
 app import csv -type event -key "Code" -dry-run events.csv
@@ -33,8 +34,8 @@ tells what would be added and changed, and what is wrong. The second one
 imports. The flags go before the file's name.
 
 The module has no tables of its own. It is on by default and does nothing
-until an import is run; if it is disabled, its page is gone and the
-command refuses (see
+until an import is run; if it is disabled, its pages are gone and the
+commands refuse (see
 [Using modules](../using-modules.md)).
 
 ## The table
@@ -186,8 +187,10 @@ have it.
 
 ## Export
 
-`app export csv` writes the items of a type as a table, each a row, in
-the order they were added:
+**Configuration → CSV export** and `app export csv` write the items of a
+type as a table, each a row, in the order they were added. The page
+shows the columns with an example of each and gives the file to the
+browser; the command writes the same table to a file or to the output:
 
 ```bash
 app export csv -type event events.csv
@@ -228,7 +231,7 @@ yes and no are in the site's.
   title,field_price` takes only those named, with the address. `-fields`
   lists them.
 - **What isn't in the table.** Blocks, files kept private, comments, the
-  history. The command names the fields it left out. It isn't a
+  history. The page and the command name the fields left out. It isn't a
   backup: for that, see [Backups](../../guides/production.md#10-backups).
 - **Files need the site's address.** Set it on the *Site information*
   page or as `public_base_url`; without it another site can't download

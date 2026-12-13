@@ -79,6 +79,41 @@ func (e *Export) LeftOut(ctx context.Context, ct *ContentType) ([]importkit.Left
 	return out, nil
 }
 
+// queried - which items of the type t q asks for (its Limit aside).
+func queried(t *itemType, q importkit.ItemQuery) ([]predicate.Node, error) {
+	which := []predicate.Node{node.Type(t.def.MachineName)}
+	switch q.Only {
+	case "":
+	case importkit.OnlyPublished:
+		which = append(which, node.Status(1))
+	case importkit.OnlyUnpublished:
+		which = append(which, node.StatusNEQ(1))
+	default:
+		return nil, fmt.Errorf("which items: %q", q.Only)
+	}
+	return which, nil
+}
+
+// Count - how many items q asks for.
+func (e *Export) Count(ctx context.Context, q importkit.ItemQuery) (int, error) {
+	t, err := e.imp.itemTypeOf(ctx, q.Type)
+	if err != nil {
+		return 0, err
+	}
+	which, err := queried(t, q)
+	if err != nil {
+		return 0, err
+	}
+	n, err := e.imp.c.Node.Query().Where(which...).Count(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("counting the items of %q: %w", t.def.MachineName, err)
+	}
+	if q.Limit > 0 {
+		n = min(n, q.Limit)
+	}
+	return n, nil
+}
+
 // Items gives fn the items q asks for, the oldest first: what an item names
 // is mostly older and so comes before it.
 func (e *Export) Items(ctx context.Context, q importkit.ItemQuery, fn func(importkit.ItemValues) error) error {
@@ -103,15 +138,9 @@ func (e *Export) Items(ctx context.Context, q importkit.ItemQuery, fn func(impor
 			fields = append(fields, f)
 		}
 	}
-	which := []predicate.Node{node.Type(t.def.MachineName)}
-	switch q.Only {
-	case "":
-	case importkit.OnlyPublished:
-		which = append(which, node.Status(1))
-	case importkit.OnlyUnpublished:
-		which = append(which, node.StatusNEQ(1))
-	default:
-		return fmt.Errorf("which items: %q", q.Only)
+	which, err := queried(t, q)
+	if err != nil {
+		return err
 	}
 	next := 0
 	if q.Limit > 0 {

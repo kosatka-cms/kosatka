@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"io"
 	"path/filepath"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
@@ -44,6 +45,9 @@ func newImportRuns(s *wiring) *importrun.Runs {
 		},
 		Open: func(ctx context.Context, src importkit.Source, userID int) (importkit.Import, error) {
 			return importer.New(ctx, importer.Config{Client: s.client, Source: src.Name, DryRun: true, UserID: userID})
+		},
+		OpenExport: func(ctx context.Context, src importkit.Source) (importkit.Export, error) {
+			return importer.NewExport(ctx, importer.Config{Client: s.client, Source: src.Name, Out: io.Discard})
 		},
 		Refresh: func(ctx context.Context) error {
 			// A content type's body may take a new text format, whose

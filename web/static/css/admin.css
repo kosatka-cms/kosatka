@@ -2292,6 +2292,77 @@ body.admin-shell .admin-import-samples > span {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* The export of a table (admin/config/export_table.html): the columns to
+   choose from, each with an example, in two groups. */
+body.admin-shell .admin-export-lead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    margin: -4px 0 12px;
+}
+body.admin-shell .admin-export-lead > .admin-settings-fold-all {
+    flex: none;
+}
+body.admin-shell .admin-table.admin-export-columns > tbody > tr > td {
+    padding-top: 11px;
+    padding-bottom: 11px;
+    vertical-align: top;
+}
+body.admin-shell .admin-table.admin-export-columns > tbody > tr > td:first-child {
+    width: 38%;
+}
+body.admin-shell .admin-table.admin-export-columns > tbody > .admin-export-group > th {
+    padding: 16px 22px 8px;
+    background: none;
+    color: var(--admin-ink);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+body.admin-shell .admin-export-check {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0;
+    cursor: pointer;
+}
+body.admin-shell .admin-export-check > .form-check-input {
+    flex: none;
+    margin: 0;
+}
+body.admin-shell .admin-export-check > .admin-pill {
+    margin-left: 0;
+}
+body.admin-shell .admin-export-example {
+    display: block;
+    max-width: 520px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.admin-shell .admin-export-example.is-empty,
+body.admin-shell .admin-export-columns .is-off .admin-export-example {
+    color: var(--admin-muted);
+}
+body.admin-shell .admin-export-columns .admin-setting-help {
+    margin-top: 2px;
+}
+body.admin-shell .admin-export-left {
+    margin-top: 10px;
+}
+body.admin-shell .admin-export-next {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px 40px;
+    margin: 12px 0 0;
+}
+body.admin-shell .admin-export-next dd {
+    margin: 4px 0 0;
+    color: var(--admin-muted);
+    font-size: 14.5px;
+}
 body.admin-shell .admin-transfer-table > tbody .admin-import-row {
     width: 92px;
     color: var(--admin-muted);
@@ -2360,6 +2431,34 @@ body.admin-shell .admin-import-counts .is-bad dd {
     }
     body.admin-shell .admin-import-samples > span {
         max-width: 78vw;
+    }
+    body.admin-shell .admin-export-lead {
+        display: block;
+    }
+    body.admin-shell .admin-export-lead > .admin-settings-fold-all {
+        margin-top: 8px;
+    }
+    body.admin-shell .admin-table.admin-export-columns > tbody > .admin-export-group {
+        padding: 14px 14px 6px;
+    }
+    body.admin-shell .admin-table.admin-export-columns > tbody > .admin-export-group > th {
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+    /* The example under the name, past its checkbox. */
+    body.admin-shell .admin-table.admin-export-columns > tbody > tr > td {
+        width: auto;
+        padding: 0;
+    }
+    body.admin-shell .admin-table.admin-export-columns > tbody > tr > td:first-child {
+        width: auto;
+    }
+    body.admin-shell .admin-table.admin-export-columns > tbody > tr > td + td {
+        margin: 3px 0 0 27px;
+    }
+    body.admin-shell .admin-export-example {
+        max-width: 74vw;
     }
     body.admin-shell .admin-transfer-table > tbody .admin-import-row {
         width: 1%;

@@ -63,6 +63,62 @@ func page() *importkit.Page {
 	}
 }
 
+// exampleItems - how many of the items added last the page of an export
+// looks for an example of a column among: the very last one may have
+// nothing for it.
+const exampleItems = 20
+
+// exportPage - the export's page in the admin.
+func exportPage() *importkit.ExportPage {
+	return &importkit.ExportPage{
+		Title:       i18n.N("Export to CSV"),
+		Description: i18n.N("The site's content as a table: to correct it and bring it back, or to take it to another site."),
+		Type:        "type", Only: "only", Columns: "columns",
+		Read:      exportTable,
+		Extension: ".csv", MIME: "text/csv; charset=utf-8",
+	}
+}
+
+// exportTable - the columns a table of the type's items may have
+// (ExportPage.Read).
+func exportTable(ctx context.Context, exp importkit.Export, typ string) ([]importkit.ExportColumn, error) {
+	ct, shown, err := contentType(ctx, exp, typ)
+	if err != nil {
+		return nil, err
+	}
+	if shown, err = exportColumns(shown, allColumns); err != nil {
+		return nil, err
+	}
+	// The table is in the site's language, its page - in the person's.
+	site := i18n.WithLang(ctx, i18n.Default())
+	targets, err := exp.Targets(site, ct)
+	if err != nil {
+		return nil, err
+	}
+	m, err := siteMatcher(site, exp, ct, targets)
+	if err != nil {
+		return nil, err
+	}
+	names := m.columnNames(slices.DeleteFunc(slices.Clone(targets), func(t importkit.Target) bool { return !t.Exports }))
+	out := make([]importkit.ExportColumn, len(shown))
+	asked := make([]string, len(shown))
+	for i, t := range shown {
+		out[i] = importkit.ExportColumn{Target: t, Name: names[i], Usual: usual(t), Always: t.Name == importkit.TargetPath}
+		asked[i] = t.Name
+	}
+	err = exp.Items(site, importkit.ItemQuery{Type: ct, Targets: asked, Limit: exampleItems}, func(it importkit.ItemValues) error {
+		// The newest come last: theirs stays.
+		for i := range out {
+			cell := strings.Join(strings.Fields(exportCell(out[i].Target, it.Values[asked[i]])), " ")
+			if cell != "" {
+				out[i].Example = textcut.Runes(cell, sampleLength)
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
 // readColumns reads the table in: its columns, where they go as chosen
 // before or by their names.
 func readColumns(ctx context.Context, imp importkit.Import, in importkit.TableInput) (*importkit.TableColumns, error) {

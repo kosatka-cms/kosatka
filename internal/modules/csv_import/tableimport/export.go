@@ -59,6 +59,7 @@ addresses; on another site it adds them.`,
 				return Export(ctx, exp, o, w)
 			}
 		},
+		Page: exportPage(),
 	}
 }
 
@@ -102,12 +103,7 @@ func Export(ctx context.Context, exp importkit.Export, opts ExportOptions, w io.
 	err = exp.Items(ctx, importkit.ItemQuery{Type: ct, Targets: names, Only: opts.Only, Limit: opts.Limit}, func(it importkit.ItemValues) error {
 		cells := make([]string, len(columns))
 		for i, t := range columns {
-			values := it.Values[t.Name]
-			if t.Multiple {
-				cells[i] = importkit.JoinValues(values, exportSeparator)
-			} else if len(values) > 0 {
-				cells[i] = values[0]
-			}
+			cells[i] = exportCell(t, it.Values[t.Name])
 		}
 		if rows++; rows%progressEvery == 0 {
 			exp.Progress(i18n.T(told, "rows: @count", "@count", rows))
@@ -121,6 +117,17 @@ func Export(ctx context.Context, exp importkit.Export, opts ExportOptions, w io.
 		return out.Error()
 	}
 	return tellExport(told, exp, ct, rows, len(columns))
+}
+
+// exportCell - the cell of the column t with the values (not guarded).
+func exportCell(t importkit.Target, values []string) string {
+	switch {
+	case t.Multiple:
+		return importkit.JoinValues(values, exportSeparator)
+	case len(values) > 0:
+		return values[0]
+	}
+	return ""
 }
 
 // tellExport tells what the table has and what it hasn't.

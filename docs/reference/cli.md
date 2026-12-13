@@ -274,8 +274,8 @@ The engine's sources:
   [-publish] [-failed <file>] [other flags] <table.csv>` - the rows of a
   table saved as CSV as items of a content type; with `-key` the same
   table again updates them. `-fields` lists where the columns may go. The
-  [CSV import](../modules/builtin/csv-import.md) module's, with all its
-  flags there.
+  [CSV import and export](../modules/builtin/csv-import.md) module's, with
+  all its flags there.
 
 ## `app export`
 
@@ -295,8 +295,8 @@ The engine's source:
 
 - `app export csv -type <type> [-columns <names>|all] [-only published]
   [-limit <number>] [<table.csv>]` - the items of a content type as a
-  table, each a row. See [CSV import and
-  export](../modules/builtin/csv-import.md#export).
+  table, each a row; the same as the **CSV export** page of the admin. See
+  [CSV import and export](../modules/builtin/csv-import.md#export).
 
 ## `app settings`
 

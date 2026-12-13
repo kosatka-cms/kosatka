@@ -1,6 +1,6 @@
 ---
 title: Importing a table
-description: Make content of a table from Excel, Google Sheets or another program - choose where each column goes, check every row, import, and update the content from the same table later.
+description: Make content of a table from Excel, Google Sheets or another program - choose where each column goes, check every row, import - and write the site's content as such a table, to correct it and bring it back.
 sidebar:
   order: 23
 ---
@@ -10,10 +10,10 @@ articles - can become content without typing it in: each row an item,
 each column one of its fields. **Configuration → CSV import** does it in
 four steps, and nothing changes on the site until the last one.
 
-The page is for those with full access. It belongs to the [CSV
-import](../modules/builtin/csv-import.md) module, which is on by default;
-if it was disabled, enable it on the **Modules** page. The same import
-runs as a command, for a table that comes every night.
+The page is for those with full access. It belongs to the [CSV import
+and export](../modules/builtin/csv-import.md) module, which is on by
+default; if it was disabled, enable it on the **Modules** page. The same
+import runs as a command, for a table that comes every night.
 
 ## Before you start
 
@@ -29,7 +29,8 @@ runs as a command, for a table that comes every night.
 
 No table yet? **Download a sample** on the first step gives an empty one
 with the columns of the chosen type. Fill it in and the columns will
-find their places by themselves.
+find their places by themselves. To correct what is on the site already,
+[export it as a table](#the-sites-content-as-a-table) first.
 
 ## 1. The file
 
@@ -112,10 +113,38 @@ way. With a column of codes only what differs is written: the check
 shows it before you agree. Nothing is ever deleted: an item whose row is
 gone from the table stays on the site.
 
-Is what you want to correct already on the site, and not in a table? The
-command `app export csv` writes [the content of a type as a
-table](../modules/builtin/csv-import.md#export) that this page reads.
+## The site's content as a table
 
-What exactly each kind of field reads, the pictures and the addresses of
-the old site are in the [module's
+Prices to correct in two hundred products, dates to move, a list to send
+to a colleague: **Configuration → CSV export** gives the items of a
+content type as a table, each a row. Nothing changes on the site.
+
+Choose the type and the items - all of them, the published or the
+unpublished ones. Under them are the columns the table may have, each
+with an example from the latest items. The fields are chosen already;
+add the author, the page's SEO and the rest if you need them, or leave
+only what you are going to correct. The address is always there: the
+import knows an item by it. The bar at the bottom tells how many rows and
+columns there will be, and **Download the table** gives the file.
+
+To bring it back:
+
+1. Correct the cells in Excel or Google Sheets. Don't touch the
+   addresses: a row with another address is another item.
+2. Save the table as CSV and bring it to **CSV import**, to the same
+   type. The columns find their places by themselves.
+3. Look through the check. **Will change** lists only what you corrected;
+   if there is more, the spreadsheet changed some cells by itself - dates
+   and codes are what it likes best.
+
+A column that isn't in the table stays as it is on the site, and so does
+an item whose row you deleted.
+
+The same table takes the items to another site of yours. First bring the
+content type and its terms there with [Settings
+transfer](./settings-transfer.md), then import the table; the pictures
+and files are downloaded from this site by their addresses.
+
+What exactly each kind of field reads and how the export writes it, the
+pictures and the addresses of the old site are in the [module's
 reference](../modules/builtin/csv-import.md#what-the-cells-have).

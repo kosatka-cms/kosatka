@@ -189,6 +189,8 @@ func registerAdminConfigRoutes(a adminRoutes, ac *admin.Controller, sg *interfac
 	a.with(service.PermFullAccess, "POST /admin/config/import/{source}/run", ac.ImportRun)
 	a.with(service.PermFullAccess, "POST /admin/config/import/{source}/stop", ac.ImportStop)
 	a.with(service.PermFullAccess, "POST /admin/config/import/{source}/reset", ac.ImportReset)
+	a.with(service.PermFullAccess, "GET /admin/config/export/{source}", ac.ExportPage)
+	a.with(service.PermFullAccess, "GET /admin/config/export/{source}/file", ac.ExportFile)
 	a.with(service.PermFullAccess, "GET /admin/config/settings-transfer", ac.SettingsTransferPage)
 	a.with(service.PermFullAccess, "GET /admin/config/settings-transfer/export", ac.SettingsTransferExport)
 	a.with(service.PermFullAccess, "POST /admin/config/settings-transfer/file", ac.SettingsTransferUpload)

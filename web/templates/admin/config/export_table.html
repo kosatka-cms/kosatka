@@ -1,0 +1,122 @@
+{{/* admin/config/export/{source} - the page of an export whose file is a
+     table (Controller.ExportPage): the content type (.types, .type,
+     .typeLabel), which of its items and the columns (.table -
+     exportTable), what the table is for (.importURL, .settingsURL).
+     .page - the export's (importkit.ExportPage), .url - its address,
+     .noAddress - the site's address isn't set. The table is made by the
+     same form, the summary follows what is chosen (admin_export.js). */}}
+{{template "layout.html" .}}
+
+{{define "page_meta"}}
+<span class="admin-page-meta">{{t .page.Description}}</span>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{/* export_columns - rows of the columns' table (.columns, exportColumn),
+     under a title. */}}
+{{define "export_columns"}}
+{{if .columns}}
+<tbody>
+    <tr class="admin-export-group"><th colspan="2" scope="rowgroup">{{.title}}</th></tr>
+    {{range .columns}}
+    {{$id := printf "export-%s" .Target.Name}}
+    <tr{{if not .Chosen}} class="is-off"{{end}} data-export-column>
+        <td>
+            <label class="admin-export-check" for="{{$id}}">
+                <input class="form-check-input" type="checkbox" id="{{$id}}" name="column" value="{{.Target.Name}}"{{if .Chosen}} checked{{end}}{{if .Always}} disabled{{end}}>
+                <span class="admin-table-title">{{.Target.Label}}</span>
+                {{if .Always}}<span class="admin-pill admin-pill--scheduled">{{t "Key"}}</span>{{end}}
+            </label>
+            {{if .Always}}<input type="hidden" name="column" value="{{.Target.Name}}">{{end}}
+        </td>
+        <td>
+            <span class="admin-export-example{{if not .Example}} is-empty{{end}}">{{or .Example (t "empty")}}</span>
+            {{with .Hint}}<span class="admin-setting-help">{{.}}</span>{{end}}
+        </td>
+    </tr>
+    {{end}}
+</tbody>
+{{end}}
+{{end}}
+
+{{define "content"}}
+<div class="admin-settings">
+{{with .problem}}<div class="alert alert-danger mb-0" role="alert">{{.}}</div>{{end}}
+{{if not .types}}
+<p class="admin-transfer-hint">{{t "The site has no content types yet."}}</p>
+{{else}}
+<form method="get" action="{{.url}}/file" class="admin-settings" id="export-form" data-export="{{.url}}">
+    <div class="admin-settings-card">
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="export-type" class="admin-setting-label">{{t "What to export"}}</label>
+                <span class="admin-setting-help">{{t "Each item becomes a row of the table."}}</span>
+            </div>
+            <div class="admin-setting-control">
+                <select id="export-type" name="type" class="form-select">
+                    {{$type := .type}}
+                    {{range .types}}<option value="{{.MachineName}}"{{if eq .MachineName $type}} selected{{end}}>{{.Label}}</option>{{end}}
+                </select>
+                <noscript><button type="submit" class="btn btn-outline-secondary btn-sm mt-2" formaction="{{.url}}">{{t "Show the columns of this type"}}</button></noscript>
+            </div>
+        </div>
+        {{with .table}}
+        <div class="admin-setting">
+            <div class="admin-setting-text"><span class="admin-setting-label" id="export-only">{{t "Which items"}}</span></div>
+            <div class="admin-setting-control">
+                <div class="admin-segmented" role="radiogroup" aria-labelledby="export-only">
+                    {{range $i, $o := .Items}}<input type="radio" name="only" id="export-only-{{$i}}" value="{{.Value}}" data-count="{{.Count}}"{{if .Chosen}} checked{{end}}><label for="export-only-{{$i}}">{{.Label}}</label>{{end}}
+                </div>
+            </div>
+        </div>
+        {{end}}
+    </div>
+
+    {{with .table}}
+    <section class="admin-settings-group" aria-labelledby="export-columns">
+        <h2 class="admin-settings-title" id="export-columns">{{t "Columns"}}</h2>
+        <div class="admin-export-lead">
+            <p class="admin-transfer-hint">{{t "Each has an example from the latest items. What the table doesn't have stays as it is when you bring it back."}}</p>
+            <button type="button" class="admin-settings-fold-all" data-export-all data-all="{{t "Select all"}}" data-none="{{t "Clear all"}}" hidden>{{t "Select all"}}</button>
+        </div>
+        <div class="admin-table-card">
+            <table class="table admin-table admin-import-columns admin-export-columns">
+                <thead><tr><th scope="col">{{t "Column"}}</th><th scope="col">{{t "What it has"}}</th></tr></thead>
+                {{template "export_columns" (dict "title" (t "The item") "columns" .Item)}}
+                {{template "export_columns" (dict "title" (t "The fields of the type \"@type\"" "@type" $.typeLabel) "columns" .Fields)}}
+            </table>
+        </div>
+        {{if and .Files $.noAddress}}<p class="admin-transfer-note">{{t "The site's address isn't set on the Site information page: another site can't download the pictures and files by the links of this table."}}</p>{{end}}
+        <p class="admin-transfer-hint admin-export-left">{{t "Not in the table:"}} {{range .LeftOut}}"{{.Label}}" ({{.Why}}), {{end}}{{t "comments, the history of changes."}}</p>
+    </section>
+
+    <div class="admin-transfer-bar">
+        <div class="admin-transfer-bar-text">
+            <strong data-export-sum role="status">{{t "Rows: @rows, columns: @columns" "@rows" .Rows "@columns" .Chosen}}</strong>
+            <span class="admin-setting-help">{{t "Nothing changes on the site."}}</span>
+        </div>
+        <div class="admin-transfer-bar-buttons"><button type="submit" class="btn btn-primary">{{t "Download the table"}}</button></div>
+    </div>
+
+    <section class="admin-settings-card admin-import-run" aria-labelledby="export-next">
+        <h2 class="admin-import-title" id="export-next">{{t "What to do with the table"}}</h2>
+        <dl class="admin-export-next">
+            {{with $.importURL}}
+            <div>
+                <dt>{{t "Correct it and bring it back"}}</dt>
+                <dd>{{t "Change the cells, save the table as CSV and upload it on the import's page. It shows what would change before anything does. A row deleted from the table doesn't delete the item."}} <a href="{{.}}">{{t "Open the import"}}</a></dd>
+            </div>
+            {{end}}
+            <div>
+                <dt>{{t "Take it to another site"}}</dt>
+                <dd>{{t "First bring the content type and its terms there, then upload the table on that site's import page."}} <a href="{{$.settingsURL}}">{{t "Settings transfer"}}</a></dd>
+            </div>
+        </dl>
+    </section>
+    {{end}}
+</form>
+{{end}}
+</div>
+<script src="{{ staticJS "admin_export" }}" defer></script>
+{{end}}
