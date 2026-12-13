@@ -1782,6 +1782,8 @@ package modulekit/manifestkit
 		field Count int
 		field CountLabel string
 		field Keywords string
+		field TabsFrom []string
+		field Tabs []internal/domain/entity.AdminMenuItem
 	var modulekit/manifestkit.AdminSectionConfiguration string
 	var modulekit/manifestkit.AdminSectionContent string
 	var modulekit/manifestkit.AdminSectionReports string

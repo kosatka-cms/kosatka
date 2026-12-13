@@ -7,8 +7,9 @@ sidebar:
 
 A list that lives in a table - events, staff, branches, products, old
 articles - can become content without typing it in: each row an item,
-each column one of its fields. **Configuration → CSV import** does it in
-four steps, and nothing changes on the site until the last one.
+each column one of its fields. **Configuration → Import and export**, the
+**CSV import** tab, does it in four steps, and nothing changes on the
+site until the last one.
 
 The page is for those with full access. It belongs to the [CSV import
 and export](../modules/builtin/csv-import.md) module, which is on by
@@ -116,8 +117,9 @@ gone from the table stays on the site.
 ## The site's content as a table
 
 Prices to correct in two hundred products, dates to move, a list to send
-to a colleague: **Configuration → CSV export** gives the items of a
-content type as a table, each a row. Nothing changes on the site.
+to a colleague: the **CSV export** tab of **Configuration → Import and
+export** gives the items of a content type as a table, each a row.
+Nothing changes on the site.
 
 Choose the type and the items - all of them, the published or the
 unpublished ones. Under them are the columns the table may have, with
@@ -132,8 +134,8 @@ To bring it back:
 
 1. Correct the cells in Excel or Google Sheets. Don't touch the
    addresses: a row with another address is another item.
-2. Save the table as CSV and bring it to **CSV import**, to the same
-   type. The columns find their places by themselves.
+2. Save the table as CSV and bring it to the **CSV import** tab, to the
+   same type. The columns find their places by themselves.
 3. Look through the check. **Will change** lists only what you corrected;
    if there is more, the spreadsheet changed some cells by itself - dates
    and codes are what it likes best.

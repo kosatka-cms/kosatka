@@ -41,7 +41,8 @@ new.
 
 ## From the admin
 
-**Configuration → WordPress import** (for those with full access):
+**Configuration → Import and export**, the **WordPress import** tab (for
+those with full access):
 
 1. Choose the export file and, if the defaults don't suit, the content
    types of the posts and the pages and the vocabularies of the

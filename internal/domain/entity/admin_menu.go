@@ -35,6 +35,12 @@ type AdminMenuSection struct {
 // search (admin/header.html, admin.js) besides its label: what's on it,
 // other names for it - comma-separated, an i18n.N source (translated, the
 // translation may name more; the English words find it too).
+//
+// TabsFrom - a core's item of tabs: the modules' items whose addresses are
+// under these are its Tabs, in the modules' order, not items of the menu.
+// It leads to the first of them (Path); with none it isn't shown. The
+// pages of the tabs have its label as their title and the tabs under it
+// (admin/layout.html).
 type AdminMenuItem struct {
 	Label      string
 	Path       string
@@ -45,6 +51,30 @@ type AdminMenuItem struct {
 	Count      int
 	CountLabel string
 	Keywords   string
+	TabsFrom   []string
+	Tabs       []AdminMenuItem
+}
+
+// AdminMenuWithTabs - item of tabs (TabsFrom) with these ones, leading to
+// the first; false - there are none, and so no item.
+func AdminMenuWithTabs(item AdminMenuItem, tabs []AdminMenuItem) (AdminMenuItem, bool) {
+	if len(tabs) == 0 {
+		return item, false
+	}
+	item.Path, item.Tabs = tabs[0].Path, tabs
+	return item, true
+}
+
+// AdminMenuTab - the tab of item path belongs to (as AdminMenuCurrent's
+// item); nil - none.
+func AdminMenuTab(item AdminMenuItem, path string) *AdminMenuItem {
+	var tab *AdminMenuItem
+	for i, t := range item.Tabs {
+		if pathUnder(path, t.Path) && (tab == nil || len(t.Path) > len(tab.Path)) {
+			tab = &item.Tabs[i]
+		}
+	}
+	return tab
 }
 
 // Admin menu groups (AdminMenuItem.Group) of the Configuration section;
@@ -70,24 +100,55 @@ var (
 
 // AdminMenu - the admin toolbar, in order: the core's sections with the
 // registered modules' pages added to theirs (each item tagged with its
-// module): after the last item of the item's group, else at the end.
-// Labels are i18n.N sources, translated when rendered.
+// module): a tab of the core's item that gathers such pages (TabsFrom),
+// else after the last item of the item's group, else at the end. Labels
+// are i18n.N sources, translated when rendered.
 func AdminMenu() []AdminMenuSection {
 	out := make([]AdminMenuSection, len(adminMenu))
 	for i, sec := range adminMenu {
-		sec.Items = append([]AdminMenuItem(nil), sec.Items...)
-		for _, m := range Modules {
-			for _, it := range m.AdminMenu {
-				if it.Section == sec.Label {
-					item := it.Item
-					item.Module = m.Name
-					sec.Items = insertInGroup(sec.Items, item)
-				}
-			}
-		}
+		sec.Items = slices.Clone(sec.Items)
 		out[i] = sec
 	}
+	for _, m := range Modules {
+		for _, it := range m.AdminMenu {
+			item := it.Item
+			item.Module = m.Name
+			addModuleItem(out, it.Section, item)
+		}
+	}
+	for i := range out {
+		items := out[i].Items[:0]
+		for _, it := range out[i].Items {
+			if len(it.TabsFrom) > 0 {
+				var ok bool
+				if it, ok = AdminMenuWithTabs(it, it.Tabs); !ok {
+					continue
+				}
+			}
+			items = append(items, it)
+		}
+		out[i].Items = items
+	}
 	return out
+}
+
+// addModuleItem adds a module's item to the menu: to the tabs of the item
+// that gathers such pages, else to section.
+func addModuleItem(menu []AdminMenuSection, section string, item AdminMenuItem) {
+	for i := range menu {
+		for j := range menu[i].Items {
+			to := &menu[i].Items[j]
+			if slices.ContainsFunc(to.TabsFrom, func(p string) bool { return pathUnder(item.Path, p) }) {
+				to.Tabs = append(to.Tabs, item)
+				return
+			}
+		}
+	}
+	for i := range menu {
+		if menu[i].Label == section {
+			menu[i].Items = insertInGroup(menu[i].Items, item)
+		}
+	}
 }
 
 // insertInGroup - items with item after the last one of its group (a
@@ -133,6 +194,9 @@ var adminMenu = []AdminMenuSection{
 		{Label: i18n.N("Date formats"), Path: "/admin/config/date-formats", Group: AdminGroupSite, Keywords: i18n.N("dates, time, format")},
 		{Label: i18n.N("Interface translations"), Path: "/admin/config/translations", Group: AdminGroupSite, Keywords: i18n.N("languages, translation, localization, strings, language packs")},
 		{Label: i18n.N("Settings transfer"), Path: "/admin/config/settings-transfer", Group: AdminGroupSite, Permission: "full_access", Keywords: i18n.N("export, import, copy settings, another site, configuration file, backup")},
+		// The pages of the modules' imports and exports (modulekit/importkit:
+		// PagesPath, ExportsPath).
+		{Label: i18n.N("Import and export"), Group: AdminGroupSite, TabsFrom: []string{"/admin/config/import", "/admin/config/export"}, Keywords: i18n.N("bring content, download content, migrate, table, another CMS")},
 		{Label: i18n.N("Maintenance mode"), Path: "/admin/config/maintenance", Group: AdminGroupSite, Keywords: i18n.N("offline, closed, downtime")},
 		{Label: i18n.N("Performance"), Path: "/admin/config/performance", Group: AdminGroupSite, Keywords: i18n.N("cache, clear cache, speed, thumbnails")},
 		{Label: i18n.N("Statistics"), Path: "/admin/config/statistics", Group: AdminGroupSite, Keywords: i18n.N("views, view counts, counters")},
@@ -164,23 +228,38 @@ var adminMenu = []AdminMenuSection{
 }
 
 // AdminMenuCurrent - the section and item of menu path belongs to: the
-// item whose Path is path or a prefix of it at a "/" (the longest such);
-// a section that is a link counts as its own item. False - none.
+// item whose Path, or a tab's, is path or a prefix of it at a "/" (the
+// longest such); a section that is a link counts as its own item. False -
+// none.
 func AdminMenuCurrent(menu []AdminMenuSection, path string) (AdminMenuSection, AdminMenuItem, bool) {
 	var section AdminMenuSection
 	var item AdminMenuItem
-	under := func(p string) bool {
-		return p != "" && (path == p || strings.HasPrefix(path, strings.TrimSuffix(p, "/")+"/")) && len(p) > len(item.Path)
+	longest := 0
+	closer := func(p string) bool {
+		if len(p) <= longest || !pathUnder(path, p) {
+			return false
+		}
+		longest = len(p)
+		return true
 	}
 	for _, s := range menu {
-		if s.Path != "" && (s.Exact && path == s.Path || !s.Exact && under(s.Path)) {
+		if s.Path != "" && (!s.Exact || path == s.Path) && closer(s.Path) {
 			section, item = s, AdminMenuItem{Label: s.Label, Path: s.Path}
 		}
 		for _, it := range s.Items {
-			if under(it.Path) {
+			found := closer(it.Path)
+			for _, tab := range it.Tabs {
+				found = closer(tab.Path) || found
+			}
+			if found {
 				section, item = s, it
 			}
 		}
 	}
-	return section, item, item.Path != ""
+	return section, item, longest > 0
+}
+
+// pathUnder - path is p or is under it.
+func pathUnder(path, p string) bool {
+	return p != "" && (path == p || strings.HasPrefix(path, strings.TrimSuffix(p, "/")+"/"))
 }

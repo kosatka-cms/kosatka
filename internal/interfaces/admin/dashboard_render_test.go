@@ -12,14 +12,16 @@ import (
 )
 
 // TestDashboardWaiting - what waits: the menu's items with a count, by
-// their count's label when they have one.
+// their count's label when they have one, the tabs of an item by
+// themselves.
 func TestDashboardWaiting(t *testing.T) {
 	menu := []entity.AdminMenuSection{
 		{Label: "Content", Items: []entity.AdminMenuItem{{Label: "Pending moderation", Path: "/admin/moderation", Count: 3}, {Label: "Comments", Path: "/c"}}},
-		{Label: "Configuration", Items: []entity.AdminMenuItem{{Label: "Redirects", Path: "/r", Count: 37, CountLabel: "Not found (404)"}}},
+		{Label: "Configuration", Items: []entity.AdminMenuItem{{Label: "Redirects", Path: "/r", Count: 37, CountLabel: "Not found (404)"},
+			{Label: "Tabs", Path: "/t/1", Count: 4, Tabs: []entity.AdminMenuItem{{Label: "One", Path: "/t/1"}, {Label: "Two", Path: "/t/2", Count: 4}}}}},
 	}
 	got := dashboardWaiting(menu)
-	if len(got) != 2 || got[0].Path != "/admin/moderation" || got[1].CountLabel != "Not found (404)" {
+	if len(got) != 3 || got[2].Path != "/t/2" || got[0].Path != "/admin/moderation" || got[1].CountLabel != "Not found (404)" {
 		t.Errorf("waiting: %+v", got)
 	}
 	if dashboardWaiting(nil) != nil {

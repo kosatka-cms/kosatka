@@ -11,11 +11,12 @@ WordPress). It brings the authors, the categories and tags, the media,
 and the posts and pages with their comments. The old addresses redirect
 to the new ones.
 
-It adds a page to the admin, **Configuration → WordPress import**, for
-those with full access: the export file is uploaded there and checked
-first (a dry run that tells what the import would bring), then imported
-in the background. And it is a source of the `app import` command, for
-a large site or one whose media are copied to the server:
+It adds a tab to the admin's **Configuration → Import and export**,
+**WordPress import**, for those with full access: the export file is
+uploaded there and checked first (a dry run that tells what the import
+would bring), then imported in the background. And it is a source of the
+`app import` command, for a large site or one whose media are copied to
+the server:
 
 ```bash
 app import wordpress -dry-run -uploads ./uploads export.xml

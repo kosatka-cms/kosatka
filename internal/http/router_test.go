@@ -72,13 +72,26 @@ func TestAdminMenuPathsAreRoutes(t *testing.T) {
 	contentapi.RegisterRoutes(mux, &contentapi.API{}, &contentapi.Controller{}, pass)
 	webhooks.RegisterRoutes(mux, &webhooks.Controller{}, pass)
 	var paths []string
+	// The item of the imports' and exports' pages gathers them by their
+	// addresses (importkit).
+	tabs := 0
 	for _, section := range entity.AdminMenu() {
 		if section.Path != "" {
 			paths = append(paths, section.Path)
 		}
 		for _, item := range section.Items {
 			paths = append(paths, item.Path)
+			for _, tab := range item.Tabs {
+				paths = append(paths, tab.Path)
+				tabs++
+			}
+			if item.Module != "" && (strings.HasPrefix(item.Path, importkit.PagesPath) || strings.HasPrefix(item.Path, importkit.ExportsPath)) {
+				t.Errorf("%s: an item of the menu, not a tab", item.Path)
+			}
 		}
+	}
+	if tabs == 0 {
+		t.Error("no tabs: the modules aren't registered?")
 	}
 	for _, p := range paths {
 		_, pattern := mux.Handler(httptest.NewRequest(http.MethodGet, p, nil))

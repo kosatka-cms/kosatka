@@ -1241,6 +1241,16 @@ body.admin-shell .nav-tabs .nav-link.active {
     font-weight: 600;
     box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
 }
+/* The number by a tab: what waits there. */
+body.admin-shell .admin-tab-count {
+    color: var(--admin-muted);
+    font-weight: 400;
+}
+/* What a tab of a menu's item is for, under the tabs (admin/layout.html). */
+body.admin-shell .admin-tab-meta {
+    max-width: 860px;
+    margin-bottom: 18px;
+}
 
 /* Settings as rows (a form redesigned): a group's heading, its card of
    rows - what it is on the left, the control on the right. */
