@@ -1,6 +1,7 @@
 package service
 
 import (
+	"html/template"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,6 +36,31 @@ func TestSiteIconFor(t *testing.T) {
 		if got := SiteIconFor(theme); got != want {
 			t.Errorf("%q with the site's icon: %+v, want %+v", theme, got, want)
 		}
+	}
+}
+
+// TestSiteIconRender - the pages' <head> has the icon's link; none at all
+// without an icon, not one with an empty address.
+func TestSiteIconRender(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	t.Cleanup(func() { SetSiteIcon("") })
+	svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
+	render := func() string {
+		t.Helper()
+		var buf strings.Builder
+		if err := svc.RenderNamed(&buf, "site_icon", nil, "partials/html.html"); err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(buf.String())
+	}
+	SetSiteIcon("")
+	if got := render(); got != "" {
+		t.Errorf("no icon: %s", got)
+	}
+	SetSiteIcon("public://site/icon/mark.png")
+	url := paths.PublicFilesURL() + "site/icon/mark.png"
+	if got := render(); !strings.Contains(got, `<link rel="icon" href="`+url+`" type="image/png">`) || !strings.Contains(got, `<link rel="apple-touch-icon" href="`+url+`">`) {
+		t.Errorf("the uploaded icon: %s", got)
 	}
 }
 
