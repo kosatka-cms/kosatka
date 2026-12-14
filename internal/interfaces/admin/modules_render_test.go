@@ -2,10 +2,12 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/interfaces"
 )
 
 // TestModulesPageGroups - the modules by their categories in the page's
@@ -32,6 +34,33 @@ func TestModulesPageGroups(t *testing.T) {
 	}
 }
 
+// TestModuleInstallState - a module with nothing to install isn't taken
+// for one not installed yet; a check that failed says neither.
+func TestModuleInstallState(t *testing.T) {
+	ac := testController(interfaces.BaseDeps{Logger: testLogger()}, nil)
+	ac.uninstall = &service.ModuleUninstall{
+		Installed: func(_ context.Context, name string) (bool, error) {
+			if name == "broken" {
+				return false, errors.New("no connection")
+			}
+			return name == "polls", nil
+		},
+		NothingToInstall: func(name string) (bool, error) { return name == "feeds", nil },
+	}
+	for name, want := range map[string]moduleRow{
+		"polls":  {Installed: true},
+		"feeds":  {NothingToInstall: true},
+		"forms":  {},
+		"broken": {Installed: true},
+	} {
+		row := moduleRow{Name: name, Enabled: true}
+		ac.setInstallState(context.Background(), &row)
+		if row.Installed != want.Installed || row.NothingToInstall != want.NothingToInstall {
+			t.Errorf("%s: installed %v, nothing to install %v", name, row.Installed, row.NothingToInstall)
+		}
+	}
+}
+
 // TestModulesPageRender - the links to the groups with their counts; a
 // group folded (opened by its link), its title with how many are on; a module's switch, its pills (not
 // installed, from its own repository), Uninstall for a disabled installed
@@ -42,6 +71,7 @@ func TestModulesPageRender(t *testing.T) {
 		{Name: "ratings", Label: "Ratings", Description: "Stars.", Installed: true},
 		{Name: "polls", Label: "Polls", Description: "Votes."},
 		{Name: "hello", Label: "Hello", Description: "Greets.", External: true, Installed: true, Enabled: true},
+		{Name: "feeds", Label: "Feeds", Description: "Pages only.", Enabled: true, NothingToInstall: true},
 	}
 	data := map[string]any{"groups": moduleGroups(context.Background(), rows), "uninstallAvailable": true}
 	var buf strings.Builder
@@ -65,6 +95,9 @@ func TestModulesPageRender(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in %s", want, out)
 		}
+	}
+	if n := strings.Count(out, "Not installed"); n != 1 {
+		t.Errorf("%d modules not installed, want Polls alone: one with nothing to install isn't", n)
 	}
 	if strings.Contains(out, "/admin/config/modules/subscriptions/uninstall") || strings.Contains(out, "/admin/config/modules/polls/uninstall") {
 		t.Error("Uninstall only for a disabled installed module")

@@ -17,6 +17,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/app/demoset"
 	"github.com/kosatka-cms/kosatka/internal/app/starter"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockplacementdef"
@@ -305,6 +306,18 @@ func TestInstallStandardModules(t *testing.T) {
 			installed, err := r.Installed(ctx, m.Name)
 			if err != nil || installed != ran[m.Name] {
 				t.Errorf("module %s installed %v %v, want %v", m.Name, installed, err, ran[m.Name])
+			}
+		}
+
+		// The status report: the modules of the site are installed, the one
+		// with nothing to install too.
+		status, err := statusModules(ctx, r, service.ModuleUpdateStatus{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range status {
+			if m.Installed != chosen[m.Name] {
+				t.Errorf("module %s installed %v on the status report, want %v", m.Name, m.Installed, chosen[m.Name])
 			}
 		}
 

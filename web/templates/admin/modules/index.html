@@ -1,9 +1,9 @@
 {{/* admin/modules/index.html - the Modules page (Controller.ModulesPage):
      the modules by their categories (.groups, entity.ModuleCategories),
      links to the groups with how many are on; a module's row - its name
-     (not installed, from its own repository), what it does, what it
-     includes, Uninstall for a disabled one, its switch; the groups folded
-     (admin-settings-fold). One form: Save at the top and the bottom. */}}
+     (not installed - unless it has nothing to install; from its own
+     repository), what it does, what it includes, Uninstall for a disabled
+     one, its switch; the groups folded (admin-settings-fold). One form: Save at the top and the bottom. */}}
 {{template "layout.html" .}}
 
 {{define "page_actions"}}
@@ -41,7 +41,7 @@
                 <div class="admin-setting-text">
                     <div class="admin-module-name">
                         <label for="module_{{.Name}}" class="admin-setting-label">{{.Label}}</label>
-                        {{if $.uninstallAvailable}}{{if not .Installed}}<span class="admin-pill">{{t "Not installed"}}</span>{{end}}{{end}}
+                        {{if $.uninstallAvailable}}{{if not (or .Installed .NothingToInstall)}}<span class="admin-pill">{{t "Not installed"}}</span>{{end}}{{end}}
                         {{if .External}}<span class="admin-pill admin-pill--external">{{t "from its own repository"}}</span>{{end}}
                         {{template "admin_module_update" .Source}}
                     </div>

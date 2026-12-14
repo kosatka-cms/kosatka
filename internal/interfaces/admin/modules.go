@@ -43,6 +43,9 @@ type moduleRow struct {
 	Source   entity.ModuleSource
 	// Installed - its tables exist (it was enabled once, not uninstalled).
 	Installed bool
+	// NothingToInstall - it has neither tables nor an install step, so
+	// there's no "not installed" to tell of it.
+	NothingToInstall bool
 	// UninstallBlocked - why an installed, disabled module can't be
 	// uninstalled now ("" - it can).
 	UninstallBlocked string
@@ -376,19 +379,7 @@ func (c *Controller) ModulesPage(w http.ResponseWriter, r *http.Request) {
 			row.Details = moduleDetails(ctx, m, src, c.logger)
 		}
 		if c.uninstall != nil {
-			if installed, err := c.uninstall.Installed(ctx, m.Name); err != nil {
-				c.logger.Warn("error checking a module's install state", "module", m.Name, "error", err)
-				row.Installed = true
-			} else {
-				row.Installed = installed
-			}
-			// Content doesn't block the link: the uninstall page deletes it
-			// first.
-			if row.Installed && !row.Enabled {
-				if err := c.uninstall.Check(ctx, m.Name); err != nil && !errors.Is(err, service.ErrModuleHasContent) {
-					row.UninstallBlocked = i18n.ErrorText(ctx, err)
-				}
-			}
+			c.setInstallState(ctx, &row)
 		}
 		rows = append(rows, row)
 	}
@@ -415,6 +406,28 @@ func (c *Controller) ModulesPage(w http.ResponseWriter, r *http.Request) {
 		data["requiresError"] = moduleRequiresMessage(ctx, q.Get("module"), q.Get("needs"))
 	}
 	c.RenderOrFail(w, r, "admin/modules/index.html", data)
+}
+
+// setInstallState fills in whether row's module is installed, has nothing
+// to install, and why it can't be uninstalled.
+func (c *Controller) setInstallState(ctx context.Context, row *moduleRow) {
+	installed, err := c.uninstall.Installed(ctx, row.Name)
+	if err != nil {
+		c.logger.Warn("error checking a module's install state", "module", row.Name, "error", err)
+		installed = true
+	}
+	row.Installed = installed
+	if !installed && c.uninstall.NothingToInstall != nil {
+		if row.NothingToInstall, err = c.uninstall.NothingToInstall(row.Name); err != nil {
+			c.logger.Warn("error checking whether a module has anything to install", "module", row.Name, "error", err)
+		}
+	}
+	// Content doesn't block the link: the uninstall page deletes it first.
+	if row.Installed && !row.Enabled {
+		if err := c.uninstall.Check(ctx, row.Name); err != nil && !errors.Is(err, service.ErrModuleHasContent) {
+			row.UninstallBlocked = i18n.ErrorText(ctx, err)
+		}
+	}
 }
 
 // ModuleUninstallPage handles GET/POST /admin/config/modules/{name}/uninstall:

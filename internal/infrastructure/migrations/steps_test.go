@@ -1,6 +1,7 @@
 package migrations
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"strings"
@@ -8,6 +9,27 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 )
+
+// TestNothingToInstall - a set with no files and no steps has nothing to
+// install; with an install step or a data step alone it has.
+func TestNothingToInstall(t *testing.T) {
+	const set = "nothing_to_install_test"
+	t.Cleanup(func() { delete(installs, set); delete(updates, set) })
+	r := Runner{Dialect: sqldialect.MySQL}
+	check := func(of string, want bool) {
+		t.Helper()
+		if got, err := r.NothingToInstall(of); err != nil || got != want {
+			t.Errorf("%s: %v %v, want %v", of, got, err, want)
+		}
+	}
+	check(CoreSet, false)
+	check(set, true)
+	RegisterInstall(set, func(context.Context, Env) error { return nil })
+	check(set, false)
+	delete(installs, set)
+	RegisterUpdate(set, Update{Version: "20260101000000", Description: "a data step"})
+	check(set, false)
+}
 
 // TestStepVersionsUnique - a data step's version is not a schema file's of
 // its set (both are recorded in schema_migrations by version), in either
