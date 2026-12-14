@@ -62,8 +62,15 @@
      them). It doesn't use the site theme's templates or CSS. */}}
 <div class="admin-app">
 <aside class="admin-sidebar" id="admin-sidebar" aria-label="{{t "Admin menu"}}">
-    <a href="/admin" class="admin-brand">
-        <img src="/static/images/kosatka-logo.svg" alt="" width="30" height="30">
+    {{/* The site's logo (.siteLogoURI - as its pages show it), with the
+         name where it fits by it; in the collapsed menu - the site's icon.
+         A dark logo gets a light plate (admin.js). The engine's logo - of a
+         site without its own. */}}
+    {{$logo := .siteLogoURI}}{{$engineLogo := "/static/images/kosatka-logo.svg"}}
+    {{$own := and $logo (ne $logo $engineLogo)}}
+    <a href="/admin" class="admin-brand{{if $own}} admin-brand--own{{end}}">
+        {{if $own}}{{with (siteIcon).URL}}<img src="{{.}}" alt="" class="admin-brand-icon" width="30" height="30">{{end}}<img src="{{$logo}}" alt="" class="admin-brand-logo">
+        {{else}}<img src="{{$engineLogo}}" alt="" width="30" height="30">{{end}}
         <span>{{if .siteName}}{{.siteName}}{{else}}Kosatka{{end}}</span>
     </a>
     {{/* The admin's search (admin.js): the menu's pages below by their

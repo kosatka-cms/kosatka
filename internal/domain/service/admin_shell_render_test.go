@@ -174,3 +174,42 @@ func TestAdminShellTabs(t *testing.T) {
 		t.Error("the tabs on a page of none")
 	}
 }
+
+// TestAdminShellLogo - the menu's logo is the site's own, with the site's
+// icon for the collapsed menu; the engine's for a site without one (the
+// kosatka theme's is the engine's too).
+func TestAdminShellLogo(t *testing.T) {
+	set := zzAdminShell(t)
+	const engine = `<img src="/static/images/kosatka-logo.svg" alt="" width="30" height="30">`
+	for _, c := range []struct {
+		logo   any
+		want   []string
+		unwant []string
+	}{
+		{"/sites/default/files/site/logo/mark.png", []string{`<a href="/admin" class="admin-brand admin-brand--own">`,
+			`<img src="/static/themes/fixture/favicon.ico" alt="" class="admin-brand-icon" width="30" height="30"><img src="/sites/default/files/site/logo/mark.png" alt="" class="admin-brand-logo">`, `<span>Example</span>`}, []string{engine}},
+		{"/static/images/kosatka-logo.svg", []string{`<a href="/admin" class="admin-brand">`, engine}, []string{"admin-brand-logo", "admin-brand-icon"}},
+		{"", []string{engine}, []string{"admin-brand-logo"}},
+		{nil, []string{engine}, []string{"admin-brand-logo"}},
+	} {
+		data := map[string]any{"isAdmin": true, "siteName": "Example", "pendingPeopleCount": 0, "pageSEO": map[string]any{"Title": "x"}}
+		if c.logo != nil {
+			data["siteLogoURI"] = c.logo
+		}
+		var buf strings.Builder
+		if err := set.ExecuteTemplate(&buf, "index.html", data); err != nil {
+			t.Fatal(err)
+		}
+		out := buf.String()
+		for _, want := range c.want {
+			if !strings.Contains(out, want) {
+				t.Errorf("logo %v: the menu lacks %s", c.logo, want)
+			}
+		}
+		for _, unwant := range c.unwant {
+			if strings.Contains(out, unwant) {
+				t.Errorf("logo %v: the menu has %s", c.logo, unwant)
+			}
+		}
+	}
+}

@@ -69,6 +69,7 @@ func TestAdminTopBarRender(t *testing.T) {
 	}
 	out := buf.String()
 	for _, want := range []string{
+		`<a href="/admin" class="admin-bar-home">`,
 		`<a href="/admin/config/modules" class="admin-bar-item admin-bar-top-link">Modules</a>`,
 		`<div class="admin-bar-group">Site</div>`,
 		`<div class="admin-bar-group">Security</div>`,
