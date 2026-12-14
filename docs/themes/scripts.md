@@ -471,6 +471,7 @@ working:
 | user menu (`blocks/user_menu.html`) | `#user-menu-toggle` and `#user-dropdown-menu` inside `.user-menu-dropdown`; the *Create* submenu's `.dropdown-create-submenu`, `#user-create-submenu-toggle` and `#user-create-submenu`; `#logout-link` (logging out in one click, not through the logout page) |
 | comments (`comments.html`) | `#comments` with `data-node-id`, the `.comments-content` the comments load into (and `.comments-loading`), its `.pagination`, the comment form's attributes above |
 | a View's list loaded in place | a list container with `data-ajax-pagination="1"` (`#view-list-container` of a page, `#view-list-container-block-<id>` of a block, `.view-block-pages` around a theme template's block), the `.pagination` inside it; the glossary `#view-glossary` with `a.glossary-letter` |
+| a View's filters that offer only options with results | the form's `data-found-filters` (the page to ask), the filter's `data-found-only` (its parameter) around its `<select>` or checkboxes, `data-not-found` on a chosen option that finds nothing |
 | the lightbox | `a.content-image-link` in `.node-content`, `.item-content` or `[data-lightbox]` |
 | back to top | `#back-to-top` (rendered by `html_end` when it is on) |
 

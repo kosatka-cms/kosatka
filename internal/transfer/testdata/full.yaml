@@ -169,6 +169,7 @@ view_displays:
       each_date: club_when
       pager: true
       pager_ajax: true
+      total: true
       glossary: true
       glossary_field: club_text
       group_by: club_when
@@ -195,7 +196,7 @@ view_displays:
       - {builtin: created_by, operator: eq, users: [ada]}
       - {builtin: similar_to_current_node, operator: eq, vocabulary: cuisines, contextual: true}
       - {field: club_when, operator: gte, value: "-7 days", relative: true}
-      - {field: club_level, operator: eq, exposed: level, exposed_label: Level}
+      - {field: club_level, operator: eq, exposed: level, exposed_label: Level, found_only: true}
     sorts:
       - {field: club_price, direction: asc, exposed: price, exposed_label: Cheap first}
       - {builtin: random, direction: desc}

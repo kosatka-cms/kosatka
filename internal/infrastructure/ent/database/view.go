@@ -185,6 +185,7 @@ func (r ViewRepository) CreateView(ctx context.Context, v entity.ViewDisplayDef)
 		SetCarouselEffect(v.CarouselEffect).
 		SetShowPagination(v.ShowPagination).
 		SetPaginationAjax(v.PaginationAjax).
+		SetShowTotal(v.ShowTotal).
 		SetShowGlossary(v.ShowGlossary).
 		SetPageSize(v.PageSize).
 		SetSkipItems(v.SkipItems).
@@ -258,6 +259,7 @@ func (r ViewRepository) UpdateView(ctx context.Context, v entity.ViewDisplayDef)
 		SetCarouselEffect(v.CarouselEffect).
 		SetShowPagination(v.ShowPagination).
 		SetPaginationAjax(v.PaginationAjax).
+		SetShowTotal(v.ShowTotal).
 		SetShowGlossary(v.ShowGlossary).
 		SetPageSize(v.PageSize).
 		SetSkipItems(v.SkipItems).
@@ -417,6 +419,7 @@ func (r ViewRepository) CreateFilter(ctx context.Context, f entity.ViewFilterDef
 		SetExposed(f.Exposed).
 		SetExposedParam(f.ExposedParam).
 		SetExposedLabel(f.ExposedLabel).
+		SetFoundOnly(f.FoundOnly).
 		SetContextual(f.Contextual).
 		SetSortOrder(f.SortOrder).
 		SetCreatedAt(now).
@@ -446,6 +449,7 @@ func (r ViewRepository) UpdateFilter(ctx context.Context, f entity.ViewFilterDef
 		SetExposed(f.Exposed).
 		SetExposedParam(f.ExposedParam).
 		SetExposedLabel(f.ExposedLabel).
+		SetFoundOnly(f.FoundOnly).
 		SetContextual(f.Contextual).
 		SetSortOrder(f.SortOrder).
 		SetUpdatedAt(time.Now())

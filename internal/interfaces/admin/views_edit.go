@@ -490,6 +490,7 @@ func (c *Controller) viewSettingsFromForm(ctx context.Context, r *http.Request, 
 	}
 	v.ShowPagination = r.FormValue("show_pagination") == "1"
 	v.PaginationAjax = r.FormValue("pagination_ajax") == "1"
+	v.ShowTotal = r.FormValue("show_total") == "1"
 	v.ShowGlossary = r.FormValue("show_glossary") == "1"
 	// glossary_field_storage_id - nil is the default (the title).
 	v.GlossaryFieldStorageID = storageID("glossary_field_storage_id")

@@ -134,6 +134,11 @@ type ViewDisplayDef struct {
 	// (see initViewPagination in web/static/js/app.js). Default false:
 	// plain ?page=N links that work without JS.
 	PaginationAjax bool
+	// ShowTotal - the number of items found (the pager's total, so without
+	// the skipped ones) is shown above the list. It is part of the list's
+	// body: paging by AJAX and blocks keep it. A theme's template of the
+	// list gets the number whether it is on or not.
+	ShowTotal bool
 	// ShowGlossary - renders a letter-index bar above the list. RunView
 	// then synthesizes (never persists) a starts_with filter from
 	// ?letter=X - see service.glossaryLetterFilter.

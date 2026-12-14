@@ -456,8 +456,13 @@ the display style; without the file the display style is used.
   ```
 - `.pagination` and `.showPagination` - the pager. The template
   outputs it itself (`pagination.html` takes the whole data, as above).
+- `.total` - how many items the list has on all its pages, whether the
+  display shows the number or not:
+  `{{plural .total "@count flat" "@count flats"}}`.
 - The display's *Text before the list* and *Text after the list* are
-  output around the template's list, as with the display style.
+  output around the template's list, as with the display style; so is
+  *Show the number of items found*, `<p class="view-total">` before the
+  list.
 - The file is rendered on its own, with `pagination.html`, the field
   templates and every `partials/*.html` of the engine and the theme
   (not the teasers or the page layout). Shared markup for View templates

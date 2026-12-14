@@ -3,6 +3,8 @@ package interfaces
 import (
 	"context"
 	"net/url"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -188,5 +190,45 @@ func TestExposedSortField(t *testing.T) {
 	}
 	if _, ok := exposedSortField(ctx, sorts[:1], ""); ok {
 		t.Error("a field with no criterion exposed")
+	}
+}
+
+// TestLimitToFound - a choice keeps the options that find something and the
+// chosen ones, those marked when they find nothing; a term is indented
+// under its parent only where the parent is left.
+func TestLimitToFound(t *testing.T) {
+	terms := entity.TaxonomyTerms{{ID: 1, Name: "Center"}, {ID: 2, Name: "Lake", ParentID: 1}, {ID: 3, Name: "Mill", ParentID: 1}, {ID: 4, Name: "North"}, {ID: 5, Name: "Pine", ParentID: 4}}
+	labels := terms.BuildHierarchy()
+	options := func() []exposedFilterOption {
+		var out []exposedFilterOption
+		for _, term := range terms.SortByHierarchy() {
+			out = append(out, exposedFilterOption{Value: strconv.Itoa(term.ID), Label: labels[term.ID]})
+		}
+		return out
+	}
+	for _, c := range []struct {
+		name   string
+		op     entity.ViewFilterOperator
+		value  string
+		values []string
+		want   []exposedFilterOption
+	}{
+		{"nothing chosen", entity.ViewFilterOperatorEq, "", []string{"2", "1", "5"}, []exposedFilterOption{{Value: "1", Label: "Center"}, {Value: "2", Label: labels[2]}, {Value: "5", Label: "Pine"}}},
+		{"one found", entity.ViewFilterOperatorEq, "2", []string{"2"}, []exposedFilterOption{{Value: "2", Label: "Lake"}}},
+		{"one not found", entity.ViewFilterOperatorEq, "5", []string{"2"}, []exposedFilterOption{{Value: "2", Label: "Lake"}, {Value: "5", Label: "Pine", NotFound: true}}},
+		{"several", entity.ViewFilterOperatorIn, "2,3", []string{"3"}, []exposedFilterOption{{Value: "2", Label: "Lake", NotFound: true}, {Value: "3", Label: "Mill"}}},
+		{"nothing found", entity.ViewFilterOperatorIn, "", []string{}, []exposedFilterOption{}},
+	} {
+		field := choiceFilterField("Street", "street", c.op, c.value, options())
+		limitToFound(&field, c.values, terms)
+		if !field.FoundOnly || !slices.Equal(field.Options, c.want) {
+			t.Errorf("%s: %+v, want %+v", c.name, field.Options, c.want)
+		}
+	}
+	// A list's options have no hierarchy.
+	field := choiceFilterField("Rooms", "rooms", entity.ViewFilterOperatorEq, "", []exposedFilterOption{{Value: "1", Label: "One"}, {Value: "2", Label: "Two"}})
+	limitToFound(&field, []string{"2"}, nil)
+	if want := []exposedFilterOption{{Value: "2", Label: "Two"}}; !slices.Equal(field.Options, want) {
+		t.Errorf("a list: %+v, want %+v", field.Options, want)
 	}
 }

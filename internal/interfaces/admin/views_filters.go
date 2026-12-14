@@ -177,6 +177,7 @@ func filterFromForm(r *http.Request, displayID int, old *entity.ViewFilterDef) (
 		Exposed:           r.FormValue("exposed") == "1",
 		ExposedParam:      strings.TrimSpace(r.FormValue("exposed_param")),
 		ExposedLabel:      strings.TrimSpace(r.FormValue("exposed_label")),
+		FoundOnly:         r.FormValue("found_only") == "1",
 		Contextual:        r.FormValue("contextual") == "1",
 	}
 	if old != nil {

@@ -147,3 +147,87 @@ function initViewGlossary() {
 
 document.addEventListener('DOMContentLoaded', initViewGlossary);
 
+
+// ===== Views: filters offering only what is found (entity.ViewFilterDef.FoundOnly) =====
+// Such a filter's options (data-found-only) are those that find something
+// with the other filters: the streets of the district chosen. The server
+// sends them so with the page (without JS - after "Find"); here they follow
+// the form while the visitor fills it in. When a filter changes, the form
+// is asked for anew with the values chosen (?_filters=1) and the options
+// are taken from it. A choice that finds nothing any more is let go.
+function initFoundFilters() {
+    document.addEventListener('change', function (e) {
+        const form = e.target.closest('form[data-found-filters]');
+        if (form && e.target.name) refreshFoundFilters(form, e.target.name);
+    });
+}
+
+async function refreshFoundFilters(form, changed) {
+    // Only the last change's answer counts.
+    const run = form.foundFiltersRun = (form.foundFiltersRun || 0) + 1;
+    form.setAttribute('aria-busy', 'true');
+    try {
+        // A choice let go may widen the others' options: asked again then,
+        // once per such filter at most.
+        let left = form.querySelectorAll('[data-found-only]').length;
+        let again = true;
+        while (again && left-- > 0) {
+            const query = new URLSearchParams(new FormData(form));
+            query.set('_filters', '1');
+            const response = await fetch(`${form.getAttribute('data-found-filters')}?${query}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            if (run !== form.foundFiltersRun) return;
+            again = takeFoundOptions(form, data.html, changed);
+        }
+    } catch (error) {
+        // The options stay as they were: "Find" answers with the right ones.
+        console.error('Error refreshing the filters:', error);
+    } finally {
+        if (run === form.foundFiltersRun) form.removeAttribute('aria-busy');
+    }
+}
+
+// takeFoundOptions puts the options of html (the form rendered anew) into
+// form; true - a choice that finds nothing was let go (never the one just
+// made, changed).
+function takeFoundOptions(form, html, changed) {
+    const fresh = new DOMParser().parseFromString(html, 'text/html');
+    const active = document.activeElement;
+    let dropped = false;
+    form.querySelectorAll('[data-found-only]').forEach(function (field) {
+        const name = field.dataset.foundOnly;
+        const now = fresh.querySelector(`[data-found-only="${CSS.escape(name)}"]`);
+        if (!now) return;
+        if (name !== changed) {
+            now.querySelectorAll('option[data-not-found], input[data-not-found]').forEach(function (option) {
+                dropped = true;
+                (option.closest('.form-check') || option).remove();
+            });
+            // Nothing to choose from: the group is out of the form, as the
+            // server has it.
+            if (now.matches('fieldset')) now.hidden = !now.querySelector('input');
+        }
+        const select = field.querySelector('select');
+        const list = now.querySelector('select');
+        if (select && list) {
+            // The same <select>, its options new: the focus stays.
+            const value = list.value;
+            select.replaceChildren(...list.children);
+            select.value = value;
+            return;
+        }
+        const focused = field.contains(active) ? active.value : null;
+        field.replaceChildren(...now.childNodes);
+        field.hidden = now.hidden;
+        if (focused !== null) {
+            const same = Array.from(field.querySelectorAll('input')).find(function (input) { return input.value === focused; });
+            if (same) same.focus({ preventScroll: true });
+        }
+    });
+    return dropped;
+}
+
+document.addEventListener('DOMContentLoaded', initFoundFilters);

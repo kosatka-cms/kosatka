@@ -114,11 +114,20 @@ type ViewQuery interface {
 
 	// GlossaryForView computes per-letter counts for the glossary bar
 	// using RunView's filter semantics (params as for RunView, its
-	// filters without the synthetic letter filter; the sorts, the page
-	// and the context aren't read), grouped by the uppercased first rune of
-	// the node title, or of the given text field when
+	// filters without the synthetic letter filter, the page isn't read and
+	// of the sorts only what they leave out), grouped by the uppercased first
+	// rune of the node title, or of the given text field when
 	// glossaryFieldStorageID is set.
 	GlossaryForView(ctx context.Context, params ViewRunParams, glossaryFieldStorageID *int) (GlossaryData, error)
+
+	// FoundFilterValues - for each exposed filter offering only what is
+	// found (ViewFilterDef.FoundOnly), by its ExposedParam: the values its
+	// field has among the items the other filters find (its own value left
+	// out), each once, as the filter takes them - a term's ID, a list
+	// option's value, "true" or "false", a module's choice; empty - none.
+	// params as for RunView; of the sorts only what they leave out is read
+	// (the views of the last days), the page isn't.
+	FoundFilterValues(ctx context.Context, params ViewRunParams) (map[string][]string, error)
 }
 
 // ViewRunParams - input for ViewQuery.RunView, assembled by the

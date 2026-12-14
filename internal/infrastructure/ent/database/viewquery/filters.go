@@ -333,26 +333,26 @@ func viaParents(ctx context.Context, client *generated.Client, f entity.ViewFilt
 }
 
 // matchingNodeIDs resolves the run's filters to the full set of matching
-// node IDs, without pagination or sorting - used by GlossaryForView. A
-// node is there as many times as a View listing it at each of its dates
-// (EachDate) has rows of it.
+// node IDs, without pagination or sorting - used by GlossaryForView and
+// FoundFilterValues. A node is there as many times as a View listing it at
+// each of its dates (EachDate) has rows of it.
 func matchingNodeIDs(ctx context.Context, client *generated.Client, params entity.ViewRunParams) ([]int, error) {
 	filters := params.Filters
 	var ofDate entity.ViewFilterDefs
 	if params.EachDate != nil {
 		filters, ofDate = splitDateFilters(filters, params.EachDate.ID)
 	}
-	// A glossary query has no "currently viewed node", so contextual filters
+	// Without a context (a glossary query has none) contextual filters
 	// degrade to "impossible" rather than leaking unfiltered content.
 	// The similar ranking is irrelevant here.
-	predicates, impossible, _, err := buildFilterPredicates(ctx, client, filters, params.FieldStorages, params.QueryParams, 0, 0, 0)
+	predicates, impossible, _, err := buildFilterPredicates(ctx, client, filters, params.FieldStorages, params.QueryParams, params.ContextCreatedByID, params.ContextNodeID, params.ContextTermID)
 	if err != nil {
 		return nil, err
 	}
 	if impossible {
 		return nil, nil
 	}
-	predicates = database.WithContentListFilter(ctx, predicates)
+	predicates = append(database.WithContentListFilter(ctx, predicates), viewedPredicates(params.Sorts)...)
 	predicates, ok, err := withModuleFilters(ctx, client, predicates, params.ModuleFilters, params.QueryParams)
 	if err != nil || !ok {
 		return nil, err

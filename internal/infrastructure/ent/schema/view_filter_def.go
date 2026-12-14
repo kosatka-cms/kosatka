@@ -56,6 +56,9 @@ func (ViewFilterDef) Fields() []ent.Field {
 		// exposed_label - label on the public exposed-filters form; empty falls
 		// back to the field's label at render time (never defaulted here).
 		field.String("exposed_label").MaxRuneLen(255).Optional(),
+		// found_only - the filter's public choice offers only the values found
+		// with the other filters applied (entity.ViewFilterDef.FoundOnly).
+		field.Bool("found_only").Default(false),
 		// contextual - the value comes from the page (the node, term or user
 		// it is for) instead of value/exposed_param: entity.ViewFilterDef.
 		// Contextual.

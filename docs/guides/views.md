@@ -206,6 +206,28 @@ filters have no form control but still work from the address. The
 pager keeps the parameters. A page filtered this way is marked
 `noindex`.
 
+By default such a choice has every option of the field, so a visitor can
+pick two that never meet - a district and a street of another one - and
+get an empty list. *Offer only options with results* (in the filter's
+form, for a filter on options) leaves only the options of the items the
+other filters find:
+
+- with a choice of districts and one of streets, and the option on for the
+  streets, the page offers every street that has items, and once a
+  district is chosen, the streets of that district;
+- the options change as soon as the visitor changes another filter; with
+  JavaScript off, after *Find*;
+- nothing says that a street belongs to a district: it comes from the
+  items themselves, so it works for any fields - a make and its models, a
+  city and its venues, a section and its authors;
+- a street chosen earlier that isn't in the district chosen now is let
+  go.
+
+Switch it on for the narrower of two filters, not for both: with both on,
+a street once chosen leaves one district to choose from, and the visitor
+has to clear the street to see the others. Each such filter adds a few
+queries to the page.
+
 Exposed filters work on a View's own page only: blocks, attachments,
 term pages, profile tabs and the front page feed show no form and read
 no parameters, so their exposed filters restrict nothing.
@@ -377,6 +399,7 @@ inherited.
 | *List display* | *List* (a row per item), *Grid (cards)* (*Grid columns* across), *Table* (a column per field), *Carousel* |
 | *Show the first N in full, the rest as a list* | the first N items in the chosen style, the rest as a compact list under *Heading above the compact list*; 0 - off |
 | *Show pagination*, *Items per page* | a pager (`?page=2`) and the page size; a block's pager loads its pages in place |
+| *Show the number of items found* | *Found: 12* above the list: the items on all its pages, with the filters the visitor has set |
 | *Skip the first N items* | the first N items of the result are left out: every page starts after them, the pager counts the rest; 0 - none |
 | *Show an item at each of its dates* | for a date field with several dates: the item is listed once per date ([below](#an-item-at-each-of-its-dates)); *No* - every item once |
 | *AJAX pagination (no page reload)* | the pager and the index letters load the list in place (content View pages; a block always does) |

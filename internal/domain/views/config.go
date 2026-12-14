@@ -3,6 +3,7 @@ package views
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/fallback"
@@ -95,6 +96,27 @@ func (s *DefaultService) GlossaryOf(ctx context.Context, cfg Config, queryParams
 		return entity.GlossaryData{}, nil
 	}
 	return s.glossary(ctx, cfg.View, cfg.Filters, queryParams)
+}
+
+// FoundFilterValues - see Service.FoundFilterValues.
+func (s *DefaultService) FoundFilterValues(ctx context.Context, cfg Config, rc RunContext) (map[string][]string, error) {
+	if !slices.ContainsFunc(cfg.Filters, func(f entity.ViewFilterDef) bool { return f.Exposed && f.FoundOnly }) {
+		return nil, nil
+	}
+	plan, err := s.planRun(ctx, cfg.Filters, cfg.Sorts.SortBySortOrder().WithChoice(rc.QueryParams[entity.ViewSortParam]))
+	if err != nil {
+		return nil, fmt.Errorf("loading view field storage for the values found (viewID %v): %w", cfg.View.ID, err)
+	}
+	eachDate, err := s.eachDateField(ctx, cfg.View)
+	if err != nil {
+		return nil, err
+	}
+	values, err := s.query.FoundFilterValues(ctx, entity.ViewRunParams{
+		Filters: plan.filters, ModuleFilters: plan.moduleFilters, FieldStorages: plan.fieldStorages, Sorts: plan.sorts,
+		QueryParams: rc.QueryParams, EachDate: eachDate,
+		ContextCreatedByID: rc.CreatedByID, ContextNodeID: rc.NodeID, ContextTermID: rc.TermID,
+	})
+	return entity.Wrapped(values, err, "the values the view's filters find (viewID %v)", cfg.View.ID)
 }
 
 // runPublished - a run of view as visitors see it (PublishedConfig, no

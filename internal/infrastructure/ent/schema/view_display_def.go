@@ -109,6 +109,9 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		// ViewPageFallback's X-Requested-With branch and initViewPagination in
 		// web/static/js/app.js). Off by default; plain ?page=N links need no JS.
 		field.Bool("pagination_ajax").Default(false),
+		// show_total - the number of items found, above the list
+		// (entity.ViewDisplayDef.ShowTotal).
+		field.Bool("show_total").Default(false),
 		// show_glossary - opt-in letter-index bar. RunView adds an in-memory
 		// title starts-with filter from ?letter=X (service.glossaryLetterFilter).
 		field.Bool("show_glossary").Default(false),

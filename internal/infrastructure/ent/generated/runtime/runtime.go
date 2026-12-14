@@ -2083,32 +2083,36 @@ func init() {
 	viewdisplaydefDescPaginationAjax := viewdisplaydefFields[33].Descriptor()
 	// viewdisplaydef.DefaultPaginationAjax holds the default value on creation for the pagination_ajax field.
 	viewdisplaydef.DefaultPaginationAjax = viewdisplaydefDescPaginationAjax.Default.(bool)
+	// viewdisplaydefDescShowTotal is the schema descriptor for show_total field.
+	viewdisplaydefDescShowTotal := viewdisplaydefFields[34].Descriptor()
+	// viewdisplaydef.DefaultShowTotal holds the default value on creation for the show_total field.
+	viewdisplaydef.DefaultShowTotal = viewdisplaydefDescShowTotal.Default.(bool)
 	// viewdisplaydefDescShowGlossary is the schema descriptor for show_glossary field.
-	viewdisplaydefDescShowGlossary := viewdisplaydefFields[34].Descriptor()
+	viewdisplaydefDescShowGlossary := viewdisplaydefFields[35].Descriptor()
 	// viewdisplaydef.DefaultShowGlossary holds the default value on creation for the show_glossary field.
 	viewdisplaydef.DefaultShowGlossary = viewdisplaydefDescShowGlossary.Default.(bool)
 	// viewdisplaydefDescPageSize is the schema descriptor for page_size field.
-	viewdisplaydefDescPageSize := viewdisplaydefFields[36].Descriptor()
+	viewdisplaydefDescPageSize := viewdisplaydefFields[37].Descriptor()
 	// viewdisplaydef.DefaultPageSize holds the default value on creation for the page_size field.
 	viewdisplaydef.DefaultPageSize = viewdisplaydefDescPageSize.Default.(int)
 	// viewdisplaydefDescSkipItems is the schema descriptor for skip_items field.
-	viewdisplaydefDescSkipItems := viewdisplaydefFields[37].Descriptor()
+	viewdisplaydefDescSkipItems := viewdisplaydefFields[38].Descriptor()
 	// viewdisplaydef.DefaultSkipItems holds the default value on creation for the skip_items field.
 	viewdisplaydef.DefaultSkipItems = viewdisplaydefDescSkipItems.Default.(int)
 	// viewdisplaydefDescOverflowHeaderText is the schema descriptor for overflow_header_text field.
-	viewdisplaydefDescOverflowHeaderText := viewdisplaydefFields[41].Descriptor()
+	viewdisplaydefDescOverflowHeaderText := viewdisplaydefFields[42].Descriptor()
 	// viewdisplaydef.OverflowHeaderTextValidator is a validator for the "overflow_header_text" field. It is called by the builders before save.
 	viewdisplaydef.OverflowHeaderTextValidator = viewdisplaydefDescOverflowHeaderText.Validators[0].(func(string) error)
 	// viewdisplaydefDescGroupByField is the schema descriptor for group_by_field field.
-	viewdisplaydefDescGroupByField := viewdisplaydefFields[44].Descriptor()
+	viewdisplaydefDescGroupByField := viewdisplaydefFields[45].Descriptor()
 	// viewdisplaydef.GroupByFieldValidator is a validator for the "group_by_field" field. It is called by the builders before save.
 	viewdisplaydef.GroupByFieldValidator = viewdisplaydefDescGroupByField.Validators[0].(func(string) error)
 	// viewdisplaydefDescGroupDateFormat is the schema descriptor for group_date_format field.
-	viewdisplaydefDescGroupDateFormat := viewdisplaydefFields[45].Descriptor()
+	viewdisplaydefDescGroupDateFormat := viewdisplaydefFields[46].Descriptor()
 	// viewdisplaydef.GroupDateFormatValidator is a validator for the "group_date_format" field. It is called by the builders before save.
 	viewdisplaydef.GroupDateFormatValidator = viewdisplaydefDescGroupDateFormat.Validators[0].(func(string) error)
 	// viewdisplaydefDescStatus is the schema descriptor for status field.
-	viewdisplaydefDescStatus := viewdisplaydefFields[48].Descriptor()
+	viewdisplaydefDescStatus := viewdisplaydefFields[49].Descriptor()
 	// viewdisplaydef.DefaultStatus holds the default value on creation for the status field.
 	viewdisplaydef.DefaultStatus = viewdisplaydefDescStatus.Default.(int)
 	viewfielddefFields := schema.ViewFieldDef{}.Fields()
@@ -2217,12 +2221,16 @@ func init() {
 	viewfilterdefDescExposedLabel := viewfilterdefFields[10].Descriptor()
 	// viewfilterdef.ExposedLabelValidator is a validator for the "exposed_label" field. It is called by the builders before save.
 	viewfilterdef.ExposedLabelValidator = viewfilterdefDescExposedLabel.Validators[0].(func(string) error)
+	// viewfilterdefDescFoundOnly is the schema descriptor for found_only field.
+	viewfilterdefDescFoundOnly := viewfilterdefFields[11].Descriptor()
+	// viewfilterdef.DefaultFoundOnly holds the default value on creation for the found_only field.
+	viewfilterdef.DefaultFoundOnly = viewfilterdefDescFoundOnly.Default.(bool)
 	// viewfilterdefDescContextual is the schema descriptor for contextual field.
-	viewfilterdefDescContextual := viewfilterdefFields[11].Descriptor()
+	viewfilterdefDescContextual := viewfilterdefFields[12].Descriptor()
 	// viewfilterdef.DefaultContextual holds the default value on creation for the contextual field.
 	viewfilterdef.DefaultContextual = viewfilterdefDescContextual.Default.(bool)
 	// viewfilterdefDescSortOrder is the schema descriptor for sort_order field.
-	viewfilterdefDescSortOrder := viewfilterdefFields[12].Descriptor()
+	viewfilterdefDescSortOrder := viewfilterdefFields[13].Descriptor()
 	// viewfilterdef.DefaultSortOrder holds the default value on creation for the sort_order field.
 	viewfilterdef.DefaultSortOrder = viewfilterdefDescSortOrder.Default.(int)
 	viewsortdefFields := schema.ViewSortDef{}.Fields()

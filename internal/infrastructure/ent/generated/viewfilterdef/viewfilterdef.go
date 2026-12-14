@@ -32,6 +32,8 @@ const (
 	FieldExposedParam = "exposed_param"
 	// FieldExposedLabel holds the string denoting the exposed_label field in the database.
 	FieldExposedLabel = "exposed_label"
+	// FieldFoundOnly holds the string denoting the found_only field in the database.
+	FieldFoundOnly = "found_only"
 	// FieldContextual holds the string denoting the contextual field in the database.
 	FieldContextual = "contextual"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
@@ -84,6 +86,7 @@ var Columns = []string{
 	FieldExposed,
 	FieldExposedParam,
 	FieldExposedLabel,
+	FieldFoundOnly,
 	FieldContextual,
 	FieldSortOrder,
 	FieldCreatedAt,
@@ -113,6 +116,8 @@ var (
 	ExposedParamValidator func(string) error
 	// ExposedLabelValidator is a validator for the "exposed_label" field. It is called by the builders before save.
 	ExposedLabelValidator func(string) error
+	// DefaultFoundOnly holds the default value on creation for the "found_only" field.
+	DefaultFoundOnly bool
 	// DefaultContextual holds the default value on creation for the "contextual" field.
 	DefaultContextual bool
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
@@ -175,6 +180,11 @@ func ByExposedParam(opts ...sql.OrderTermOption) OrderOption {
 // ByExposedLabel orders the results by the exposed_label field.
 func ByExposedLabel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExposedLabel, opts...).ToFunc()
+}
+
+// ByFoundOnly orders the results by the found_only field.
+func ByFoundOnly(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFoundOnly, opts...).ToFunc()
 }
 
 // ByContextual orders the results by the contextual field.

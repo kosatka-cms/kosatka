@@ -57301,6 +57301,7 @@ type ViewDisplayDefMutation struct {
 	carousel_effect                    *string
 	show_pagination                    *bool
 	pagination_ajax                    *bool
+	show_total                         *bool
 	show_glossary                      *bool
 	page_size                          *int
 	addpage_size                       *int
@@ -58807,6 +58808,42 @@ func (m *ViewDisplayDefMutation) ResetPaginationAjax() {
 	m.pagination_ajax = nil
 }
 
+// SetShowTotal sets the "show_total" field.
+func (m *ViewDisplayDefMutation) SetShowTotal(b bool) {
+	m.show_total = &b
+}
+
+// ShowTotal returns the value of the "show_total" field in the mutation.
+func (m *ViewDisplayDefMutation) ShowTotal() (r bool, exists bool) {
+	v := m.show_total
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShowTotal returns the old "show_total" field's value of the ViewDisplayDef entity.
+// If the ViewDisplayDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewDisplayDefMutation) OldShowTotal(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShowTotal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShowTotal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShowTotal: %w", err)
+	}
+	return oldValue.ShowTotal, nil
+}
+
+// ResetShowTotal resets all changes to the "show_total" field.
+func (m *ViewDisplayDefMutation) ResetShowTotal() {
+	m.show_total = nil
+}
+
 // SetShowGlossary sets the "show_glossary" field.
 func (m *ViewDisplayDefMutation) SetShowGlossary(b bool) {
 	m.show_glossary = &b
@@ -59982,7 +60019,7 @@ func (m *ViewDisplayDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ViewDisplayDefMutation) Fields() []string {
-	fields := make([]string, 0, 51)
+	fields := make([]string, 0, 52)
 	if m.base_entity != nil {
 		fields = append(fields, viewdisplaydef.FieldBaseEntity)
 	}
@@ -60081,6 +60118,9 @@ func (m *ViewDisplayDefMutation) Fields() []string {
 	}
 	if m.pagination_ajax != nil {
 		fields = append(fields, viewdisplaydef.FieldPaginationAjax)
+	}
+	if m.show_total != nil {
+		fields = append(fields, viewdisplaydef.FieldShowTotal)
 	}
 	if m.show_glossary != nil {
 		fields = append(fields, viewdisplaydef.FieldShowGlossary)
@@ -60210,6 +60250,8 @@ func (m *ViewDisplayDefMutation) Field(name string) (ent.Value, bool) {
 		return m.ShowPagination()
 	case viewdisplaydef.FieldPaginationAjax:
 		return m.PaginationAjax()
+	case viewdisplaydef.FieldShowTotal:
+		return m.ShowTotal()
 	case viewdisplaydef.FieldShowGlossary:
 		return m.ShowGlossary()
 	case viewdisplaydef.FieldGlossaryFieldStorageID:
@@ -60321,6 +60363,8 @@ func (m *ViewDisplayDefMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldShowPagination(ctx)
 	case viewdisplaydef.FieldPaginationAjax:
 		return m.OldPaginationAjax(ctx)
+	case viewdisplaydef.FieldShowTotal:
+		return m.OldShowTotal(ctx)
 	case viewdisplaydef.FieldShowGlossary:
 		return m.OldShowGlossary(ctx)
 	case viewdisplaydef.FieldGlossaryFieldStorageID:
@@ -60596,6 +60640,13 @@ func (m *ViewDisplayDefMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPaginationAjax(v)
+		return nil
+	case viewdisplaydef.FieldShowTotal:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShowTotal(v)
 		return nil
 	case viewdisplaydef.FieldShowGlossary:
 		v, ok := value.(bool)
@@ -61080,6 +61131,9 @@ func (m *ViewDisplayDefMutation) ResetField(name string) error {
 		return nil
 	case viewdisplaydef.FieldPaginationAjax:
 		m.ResetPaginationAjax()
+		return nil
+	case viewdisplaydef.FieldShowTotal:
+		m.ResetShowTotal()
 		return nil
 	case viewdisplaydef.FieldShowGlossary:
 		m.ResetShowGlossary()
@@ -63245,6 +63299,7 @@ type ViewFilterDefMutation struct {
 	exposed                  *bool
 	exposed_param            *string
 	exposed_label            *string
+	found_only               *bool
 	contextual               *bool
 	sort_order               *int
 	addsort_order            *int
@@ -63804,6 +63859,42 @@ func (m *ViewFilterDefMutation) ResetExposedLabel() {
 	delete(m.clearedFields, viewfilterdef.FieldExposedLabel)
 }
 
+// SetFoundOnly sets the "found_only" field.
+func (m *ViewFilterDefMutation) SetFoundOnly(b bool) {
+	m.found_only = &b
+}
+
+// FoundOnly returns the value of the "found_only" field in the mutation.
+func (m *ViewFilterDefMutation) FoundOnly() (r bool, exists bool) {
+	v := m.found_only
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFoundOnly returns the old "found_only" field's value of the ViewFilterDef entity.
+// If the ViewFilterDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewFilterDefMutation) OldFoundOnly(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFoundOnly is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFoundOnly requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFoundOnly: %w", err)
+	}
+	return oldValue.FoundOnly, nil
+}
+
+// ResetFoundOnly resets all changes to the "found_only" field.
+func (m *ViewFilterDefMutation) ResetFoundOnly() {
+	m.found_only = nil
+}
+
 // SetContextual sets the "contextual" field.
 func (m *ViewFilterDefMutation) SetContextual(b bool) {
 	m.contextual = &b
@@ -64083,7 +64174,7 @@ func (m *ViewFilterDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ViewFilterDefMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.view_display != nil {
 		fields = append(fields, viewfilterdef.FieldViewDisplayID)
 	}
@@ -64113,6 +64204,9 @@ func (m *ViewFilterDefMutation) Fields() []string {
 	}
 	if m.exposed_label != nil {
 		fields = append(fields, viewfilterdef.FieldExposedLabel)
+	}
+	if m.found_only != nil {
+		fields = append(fields, viewfilterdef.FieldFoundOnly)
 	}
 	if m.contextual != nil {
 		fields = append(fields, viewfilterdef.FieldContextual)
@@ -64154,6 +64248,8 @@ func (m *ViewFilterDefMutation) Field(name string) (ent.Value, bool) {
 		return m.ExposedParam()
 	case viewfilterdef.FieldExposedLabel:
 		return m.ExposedLabel()
+	case viewfilterdef.FieldFoundOnly:
+		return m.FoundOnly()
 	case viewfilterdef.FieldContextual:
 		return m.Contextual()
 	case viewfilterdef.FieldSortOrder:
@@ -64191,6 +64287,8 @@ func (m *ViewFilterDefMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldExposedParam(ctx)
 	case viewfilterdef.FieldExposedLabel:
 		return m.OldExposedLabel(ctx)
+	case viewfilterdef.FieldFoundOnly:
+		return m.OldFoundOnly(ctx)
 	case viewfilterdef.FieldContextual:
 		return m.OldContextual(ctx)
 	case viewfilterdef.FieldSortOrder:
@@ -64277,6 +64375,13 @@ func (m *ViewFilterDefMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExposedLabel(v)
+		return nil
+	case viewfilterdef.FieldFoundOnly:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFoundOnly(v)
 		return nil
 	case viewfilterdef.FieldContextual:
 		v, ok := value.(bool)
@@ -64438,6 +64543,9 @@ func (m *ViewFilterDefMutation) ResetField(name string) error {
 		return nil
 	case viewfilterdef.FieldExposedLabel:
 		m.ResetExposedLabel()
+		return nil
+	case viewfilterdef.FieldFoundOnly:
+		m.ResetFoundOnly()
 		return nil
 	case viewfilterdef.FieldContextual:
 		m.ResetContextual()

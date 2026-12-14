@@ -146,6 +146,20 @@ func (_c *ViewFilterDefCreate) SetNillableExposedLabel(v *string) *ViewFilterDef
 	return _c
 }
 
+// SetFoundOnly sets the "found_only" field.
+func (_c *ViewFilterDefCreate) SetFoundOnly(v bool) *ViewFilterDefCreate {
+	_c.mutation.SetFoundOnly(v)
+	return _c
+}
+
+// SetNillableFoundOnly sets the "found_only" field if the given value is not nil.
+func (_c *ViewFilterDefCreate) SetNillableFoundOnly(v *bool) *ViewFilterDefCreate {
+	if v != nil {
+		_c.SetFoundOnly(*v)
+	}
+	return _c
+}
+
 // SetContextual sets the "contextual" field.
 func (_c *ViewFilterDefCreate) SetContextual(v bool) *ViewFilterDefCreate {
 	_c.mutation.SetContextual(v)
@@ -250,6 +264,10 @@ func (_c *ViewFilterDefCreate) defaults() {
 		v := viewfilterdef.DefaultExposed
 		_c.mutation.SetExposed(v)
 	}
+	if _, ok := _c.mutation.FoundOnly(); !ok {
+		v := viewfilterdef.DefaultFoundOnly
+		_c.mutation.SetFoundOnly(v)
+	}
 	if _, ok := _c.mutation.Contextual(); !ok {
 		v := viewfilterdef.DefaultContextual
 		_c.mutation.SetContextual(v)
@@ -293,6 +311,9 @@ func (_c *ViewFilterDefCreate) check() error {
 		if err := viewfilterdef.ExposedLabelValidator(v); err != nil {
 			return &ValidationError{Name: "exposed_label", err: fmt.Errorf(`generated: validator failed for field "ViewFilterDef.exposed_label": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.FoundOnly(); !ok {
+		return &ValidationError{Name: "found_only", err: errors.New(`generated: missing required field "ViewFilterDef.found_only"`)}
 	}
 	if _, ok := _c.mutation.Contextual(); !ok {
 		return &ValidationError{Name: "contextual", err: errors.New(`generated: missing required field "ViewFilterDef.contextual"`)}
@@ -368,6 +389,10 @@ func (_c *ViewFilterDefCreate) createSpec() (*ViewFilterDef, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.ExposedLabel(); ok {
 		_spec.SetField(viewfilterdef.FieldExposedLabel, field.TypeString, value)
 		_node.ExposedLabel = value
+	}
+	if value, ok := _c.mutation.FoundOnly(); ok {
+		_spec.SetField(viewfilterdef.FieldFoundOnly, field.TypeBool, value)
+		_node.FoundOnly = value
 	}
 	if value, ok := _c.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)

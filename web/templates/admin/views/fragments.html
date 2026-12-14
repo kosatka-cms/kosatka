@@ -27,6 +27,9 @@
     <div class="admin-summary-item"><dt>{{t "List display"}}</dt><dd>{{if eq (print .view.DisplayStyle) "table"}}{{t "Table"}}{{else if eq (print .view.DisplayStyle) "list"}}{{t "List"}}{{else}}{{t "Grid (@columns)" "@columns" (plural .view.GridColumns "@count column" "@count columns")}}{{end}}</dd></div>
     <div class="admin-summary-item"><dt>{{t "Pagination"}}</dt><dd>{{if .view.ShowPagination}}{{t "Shown"}}{{if .view.PaginationAjax}} ({{t "AJAX, without reload"}}){{end}}{{else}}{{tc "pagination" "Disabled"}}{{end}}</dd></div>
     <div class="admin-summary-item"><dt>{{t "Items per page"}}</dt><dd>{{.view.PageSize}}</dd></div>
+    {{if .view.ShowTotal}}
+    <div class="admin-summary-item"><dt>{{t "Number of items found"}}</dt><dd>{{t "Shown"}}</dd></div>
+    {{end}}
     {{with .view.EachDateFieldStorageIDValue}}
     <div class="admin-summary-item"><dt>{{t "Show an item at each of its dates"}}</dt><dd>{{index $.fieldLabels .}}</dd></div>
     {{end}}
@@ -64,7 +67,7 @@
             {{range .filters}}
             {{$fsID := .FieldStorageIDValue}}
             {{$target := .Target}}
-            <tr data-filter-id="{{.ID}}" data-target="{{$target}}" data-operator="{{.Operator}}" data-value="{{.Value}}" data-value-relative="{{if .ValueIsRelative}}1{{else}}0{{end}}" data-exposed="{{if .Exposed}}1{{else}}0{{end}}" data-exposed-param="{{.ExposedParam}}" data-exposed-label="{{.ExposedLabel}}" data-contextual="{{if .Contextual}}1{{else}}0{{end}}">
+            <tr data-filter-id="{{.ID}}" data-target="{{$target}}" data-operator="{{.Operator}}" data-value="{{.Value}}" data-value-relative="{{if .ValueIsRelative}}1{{else}}0{{end}}" data-exposed="{{if .Exposed}}1{{else}}0{{end}}" data-exposed-param="{{.ExposedParam}}" data-exposed-label="{{.ExposedLabel}}" data-found-only="{{if .FoundOnly}}1{{else}}0{{end}}" data-contextual="{{if .Contextual}}1{{else}}0{{end}}">
                 {{/* Drag handle/edit/delete are hidden while the section is inherited
                      from Default - override it first via the section's banner. */}}
                 <td class="drag-handle admin-drag-cursor" {{if $.view.CanEditFilters}}draggable="true"{{end}}>{{if $.view.CanEditFilters}}&#9776;{{end}}</td>
@@ -73,7 +76,7 @@
                     {{if $fsID}}{{with .ViaFieldStorageIDValue}}{{index $.fieldLabels .}} › {{end}}{{index $.fieldLabels $fsID}}{{else if $moduleLabel}}{{$moduleLabel}} <code class="small text-muted">{{.BuiltinField}}</code>{{else}}<code>{{.BuiltinField}}</code>{{end}}
                 </td>
                 <td><code>{{.Operator}}</code></td>
-                <td>{{if .Contextual}}<span class="text-muted">{{t "context (value from <code>@field</code>)" "@field" .BuiltinField}}</span>{{else if .Exposed}}<span class="text-muted">{{t "query parameter:"}} <code>{{.ExposedParam}}</code>{{if .ExposedLabel}} - "{{.ExposedLabel}}"{{end}}</span>{{else}}{{index $.filterValueDisplays .ID}}{{end}}</td>
+                <td>{{if .Contextual}}<span class="text-muted">{{t "context (value from <code>@field</code>)" "@field" .BuiltinField}}</span>{{else if .Exposed}}<span class="text-muted">{{t "query parameter:"}} <code>{{.ExposedParam}}</code>{{if .ExposedLabel}} - "{{.ExposedLabel}}"{{end}}{{if .FoundOnly}}, {{t "only options with results"}}{{end}}</span>{{else}}{{index $.filterValueDisplays .ID}}{{end}}</td>
                 <td class="text-center">{{if .Exposed}}{{t "Yes"}}{{else}}{{t "No"}}{{end}}</td>
                 <td class="text-nowrap text-end">
                     {{if $.view.CanEditFilters}}

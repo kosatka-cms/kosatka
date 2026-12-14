@@ -105,3 +105,43 @@ func TestRunLeavesOutGoneFields(t *testing.T) {
 		t.Errorf("page %d, want 1 (none given)", run.Page)
 	}
 }
+
+// TestFoundFilterValuesOfConfig - the values found are asked with the
+// display's filters, the page's values and what the page is of; no filter
+// offering only what is found - not asked at all.
+func TestFoundFilterValuesOfConfig(t *testing.T) {
+	repo := newFakeViewRepo()
+	s := newTestViewService(repo)
+	street, shows := 2, 3
+	s.contentTypeRepo = &fakeListTypes{storages: map[int]entity.FieldStorageDef{
+		street: {ID: street, MachineName: "street", FieldType: entity.FieldTypeTaxonomy},
+		shows:  {ID: shows, MachineName: "shows", FieldType: entity.FieldTypeDate},
+	}}
+	cfg := Config{
+		View:    entity.ViewDisplayDef{ID: 1, PageSize: 10, EachDateFieldStorageID: &shows},
+		Filters: entity.ViewFilterDefs{{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Exposed: true, ExposedParam: "street"}},
+		Sorts: entity.ViewSortDefs{
+			{BuiltinField: entity.ViewSortBuiltinCreatedAt, Direction: "desc", ExposedKey: "new"},
+			{BuiltinField: entity.ViewSortBuiltinViews, Direction: "desc", ExposedKey: "popular"},
+		},
+	}
+	rc := RunContext{QueryParams: map[string]string{"street": "7", entity.ViewSortParam: "popular"}, CreatedByID: 4}
+	if values, err := s.FoundFilterValues(t.Context(), cfg, rc); values != nil || err != nil || len(repo.runs) != 0 {
+		t.Errorf("no such filter: %v, %v, asked %d times", values, err, len(repo.runs))
+	}
+	cfg.Filters[0].FoundOnly = true
+	if _, err := s.FoundFilterValues(t.Context(), cfg, rc); err != nil {
+		t.Fatal(err)
+	}
+	if len(repo.runs) != 1 {
+		t.Fatalf("asked %d times", len(repo.runs))
+	}
+	got := repo.runs[0]
+	if len(got.Filters) != 1 || got.QueryParams["street"] != "7" || got.ContextCreatedByID != 4 || got.EachDate == nil || got.EachDate.ID != shows {
+		t.Errorf("asked %+v", got)
+	}
+	// Sorted by the number of views, a list has only what was viewed.
+	if len(got.Sorts) == 0 || got.Sorts[0].Builtin != entity.ViewSortBuiltinViews {
+		t.Errorf("the sorts: %+v, want the one chosen first", got.Sorts)
+	}
+}

@@ -752,10 +752,11 @@ func (s *CacheService) renderCommentViewBlock(ctx context.Context, cfg views.Con
 	}
 	pager := viewBlockPager(view, part, total)
 	if view.ThemeTemplate != "" && views.ThemeTemplateExists(ctx, view.ThemeTemplate) {
-		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"comments": comments, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
-		return pagedThemeBlock(views.WithViewTexts(view, html), pager, part), err
+		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"comments": comments, "total": total, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
+		return pagedThemeBlock(views.WithViewTexts(ctx, view, total, html), pager, part), err
 	}
 	data := views.CommentListData(ctx, view, cfg.Fields, comments)
+	data["total"] = total
 	data["viewUnpublished"] = false
 	data["showPagination"] = pager != nil
 	data["pagination"] = pager
@@ -800,8 +801,8 @@ func (s *CacheService) renderContentViewBlock(ctx context.Context, cfg views.Con
 			return "", fmt.Errorf("error building teaser items for view block: %w", err)
 		}
 		fields := views.BuildContentListFields(ctx, views.ContentListSources{Types: s.contentTypeRepo, Logger: s.logger}, view.ID, cfg.Fields)
-		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"items": items, "fields": fields, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
-		return pagedThemeBlock(views.WithViewTexts(view, html), pager, part), err
+		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"items": items, "fields": fields, "total": total, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
+		return pagedThemeBlock(views.WithViewTexts(ctx, view, total, html), pager, part), err
 	}
 	viewFields := cfg.Fields
 	listFields, items, err := views.BuildContentList(ctx, views.ContentListSources{Types: s.contentTypeRepo,
@@ -816,6 +817,7 @@ func (s *CacheService) renderContentViewBlock(ctx context.Context, cfg views.Con
 		LogFallback(s.logger, err, "resolving the carousel slides' links for a View block", "viewID", view.ID)
 	}
 	data := views.ContentListData(view, listFields, items, carouselLinkURLs)
+	data["total"] = total
 	// isViewBlock/viewID give each block a container id unique per View,
 	// so a page View's CustomCSS scoped under #view-list-container doesn't
 	// leak into blocks, and blocks on the same page don't collide.

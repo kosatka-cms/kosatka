@@ -137,6 +137,13 @@
                         <input type="text" name="exposed_label" id="filter-exposed-label" class="form-control" placeholder="{{t "for example Title"}}" maxlength="255">
                         <div class="form-text">{{t "Optional - if empty, the field name is used."}}</div>
                     </div>
+                    {{/* found_only (entity.ViewFilterDef.FoundOnly) - shown by admin_views.js
+                         for an exposed filter offering a choice (views.OffersChoice). */}}
+                    <div class="mt-3 form-check d-none" id="filter-found-only-wrap">
+                        <input type="checkbox" name="found_only" id="filter-found-only" value="1" class="form-check-input">
+                        <label for="filter-found-only" class="form-check-label">{{t "Offer only options with results"}}</label>
+                        <div class="form-text">{{t "The choice has only the values of the items the other filters find, and follows them as the visitor sets them: with a district chosen, its streets are offered and not those of the whole city. For the narrower of two filters, not for both."}}</div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{t "Cancel"}}</button>
