@@ -46,8 +46,10 @@
                     {{if eq .Dir $.activeTheme}}<span class="badge text-bg-success align-middle">{{t "active"}}</span>{{end}}
                 </h5>
                 <div class="small text-muted mb-2">
-                    {{if .Version}}{{t "Version @version" "@version" .Version}}{{else}}{{t "Part of the engine"}}{{with $.engineRelease}} ({{.}}){{end}}{{end}}
-                    · {{if .Dir}}<code>themes/{{.Dir}}</code>{{else}}{{t "engine templates"}}{{end}}
+                    {{/* A theme without a release may be the engine's or the
+                         site's own: nothing is told of it. */}}
+                    {{if .Version}}{{t "Version @version" "@version" .Version}} · {{else if not .Dir}}{{t "Part of the engine"}}{{with $.engineRelease}} ({{.}}){{end}} · {{end}}
+                    {{if .Dir}}<code>themes/{{.Dir}}</code>{{else}}{{t "engine templates"}}{{end}}
                     · {{plural .Regions "@count region" "@count regions"}}
                 </div>
                 {{with .Description}}<p class="card-text">{{.}}</p>{{end}}

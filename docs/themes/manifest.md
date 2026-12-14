@@ -45,7 +45,7 @@ settings:
 |---|---|---|
 | `name` | text | the theme's name in the admin, in English (translated by the theme's catalog). Without it the directory's name is shown |
 | `description` | text | one or two sentences for the Appearance page, in English (translated) |
-| `version` | `X.Y.Z` | the theme's release. Empty - the theme comes with the engine or the project. For a theme installed with `app theme add`, the Appearance page shows the installed tag instead |
+| `version` | `X.Y.Z` | the theme's release. Empty - the theme comes with the engine or the project, and the Appearance page shows no release. For a theme installed with `app theme add`, the Appearance page shows the installed tag instead |
 | `author` | text | who made it |
 | `homepage` | URL | its page or repository, `http://` or `https://` |
 | `license` | SPDX expression | `MIT`, `GPL-2.0-or-later`, `MIT OR Apache-2.0` |
