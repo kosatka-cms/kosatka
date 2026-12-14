@@ -28,7 +28,10 @@ chose in the [web installer](./web-installer.md), or the one
   latest comments;
 - the modules' blocks, for example the action log's recent actions.
 
-Each part is shown only to who may open what it lists. The main places:
+Each part is shown only to who may open what it lists. On the site's
+pages **Admin**, in the bar at the top, leads here. The admin's menu has
+the site's logo over it, the one the site shows (**Configuration → Site
+information**), and while collapsed its icon. The main places:
 
 | Where | What's there |
 |---|---|

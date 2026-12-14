@@ -53,6 +53,9 @@
  *   the fields of the type chosen, the content and term searches.
  * - .admin-sidebar-toggle - on a narrow screen opens and closes the menu
  *   (#admin-sidebar) over the page; Escape or a click beside it closes it.
+ * - .admin-brand-logo - the site's own logo in the menu: a dark one (by
+ *   its pixels) gets the class is-dark, a light plate under it; not one
+ *   with a background of its own.
  * - .admin-sidebar-resizer, .admin-sidebar-collapse - on a wide screen the
  *   menu's width: its edge dragged (200..400px; narrower than 140px - the
  *   menu collapsed to its sections' icons, body.admin-sidebar-collapsed),
@@ -491,6 +494,48 @@
                 toggle.focus();
             }
         });
+    })();
+
+    // The site's logo in the menu, whose colour is dark: is it seen there?
+    (function () {
+        var logo = document.querySelector('.admin-brand-logo');
+        if (!logo) return;
+
+        // The mean luminance (WCAG) of the pixels that aren't see-through;
+        // a logo that fills its frame has its own background - as a light
+        // one, it's left as it is.
+        function dark() {
+            var w = 120, h = Math.max(1, Math.round(w * logo.naturalHeight / logo.naturalWidth)) || w;
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(logo, 0, 0, w, h);
+            var px = ctx.getImageData(0, 0, w, h).data, seen = 0, sum = 0;
+            for (var i = 0; i < px.length; i += 4) {
+                if (px[i + 3] < 128) continue;
+                seen++;
+                sum += 0.2126 * linear(px[i]) + 0.7152 * linear(px[i + 1]) + 0.0722 * linear(px[i + 2]);
+            }
+            // 0.2 - between the menu's colour and white the contrast is even.
+            return seen > 0 && seen < 0.9 * w * h && sum / seen < 0.2;
+        }
+        function linear(c) {
+            c /= 255;
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        }
+        function check() {
+            var isDark = true;
+            try {
+                isDark = dark();
+            } catch (e) {
+                // From another address (a file storage's): its pixels can't
+                // be read. Logos are mostly made for a light page.
+            }
+            logo.classList.toggle('is-dark', isDark);
+        }
+        if (logo.complete && logo.naturalWidth) check();
+        else logo.addEventListener('load', check);
     })();
 
     // The admin menu's width on a wide screen.
