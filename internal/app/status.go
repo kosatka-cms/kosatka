@@ -107,15 +107,21 @@ func pendingMigrations(ctx context.Context, r migrations.Runner) (map[string]int
 	return out, nil
 }
 
-// statusModules - every module: label, enabled, installed, the step of
-// its set applied last (version, name, when), where it is from (updates
-// - the modules' update check's last result).
+// statusModules - every module: label, enabled, installed (one with
+// nothing to install - always), the step of its set applied last
+// (version, name, when), where it is from (updates - the modules' update
+// check's last result).
 func statusModules(ctx context.Context, r migrations.Runner, updates service.ModuleUpdateStatus) ([]entity.StatusModule, error) {
 	out := make([]entity.StatusModule, 0, len(entity.Modules))
 	for _, m := range entity.Modules {
 		last, installed, err := r.LastApplied(ctx, m.Name)
 		if err != nil {
 			return nil, fmt.Errorf("reading %s migrations: %w", m.Name, err)
+		}
+		if !installed {
+			if installed, err = r.NothingToInstall(m.Name); err != nil {
+				return nil, fmt.Errorf("reading %s migration files: %w", m.Name, err)
+			}
 		}
 		out = append(out, entity.StatusModule{
 			Name:          m.Name,

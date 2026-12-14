@@ -97,6 +97,9 @@ Uninstalling removes a module's data for good. Back up the database and
 the files first (see [Backups](../guides/production.md#10-backups) in
 Running in production).
 
+A module that keeps nothing of its own in the database (the imports, for
+example) has no **Uninstall**: disabling it is enough.
+
 1. Disable the module and save.
 2. Click **Uninstall** next to it. When a module can't be uninstalled,
    the reason is shown instead: another installed module requires it

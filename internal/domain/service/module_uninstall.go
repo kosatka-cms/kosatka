@@ -70,6 +70,10 @@ type ModuleUninstallStore interface {
 type ModuleUninstall struct {
 	// Installed - whether the module's migration set is recorded.
 	Installed func(ctx context.Context, module string) (bool, error)
+	// NothingToInstall - whether the module has neither tables nor steps:
+	// Installed is never true for it, and there is nothing to uninstall;
+	// nil - every module has some.
+	NothingToInstall func(module string) (bool, error)
 	// DropSchema drops the module's tables and forgets its migrations.
 	DropSchema  func(ctx context.Context, module string) error
 	Modules     entity.ModuleRepository

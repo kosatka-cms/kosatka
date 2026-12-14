@@ -313,6 +313,17 @@ func (r Runner) Installed(ctx context.Context, set string) (bool, error) {
 	return len(applied) > 0, err
 }
 
+// NothingToInstall - whether the set has no schema files, install step or
+// data steps: nothing of it is ever recorded, so Installed stays false. A
+// module with such a set (its pages only) works once it's switched on.
+func (r Runner) NothingToInstall(set string) (bool, error) {
+	files, err := Files(r.Dialect, set)
+	if err != nil {
+		return false, err
+	}
+	return len(files) == 0 && installs[set] == nil && len(updates[set]) == 0, nil
+}
+
 func sortedUpdates(set string) []Update {
 	us := append([]Update(nil), updates[set]...)
 	sort.SliceStable(us, func(i, j int) bool { return us[i].Version < us[j].Version })

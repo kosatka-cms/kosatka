@@ -909,17 +909,18 @@ func (s *wiring) wireModuleLifecycle() {
 	// Uninstalling a disabled module (Modules page): its placements and
 	// permissions, its uninstall step, tables and recorded migrations.
 	s.moduleUninstall = &service.ModuleUninstall{
-		Installed:   moduleRunner.Installed,
-		DropSchema:  moduleRunner.Uninstall,
-		Modules:     s.moduleRepo,
-		Permissions: s.permissionService,
-		Store:       s.uninstallRepo,
-		DeleteNode:  s.nodeDeleteService.Delete,
-		FileColumns: moduleFileColumns,
-		Files:       s.userContentRepo,
-		Storage:     s.fileUploadService,
-		Steps:       s.moduleUninstallSteps,
-		Logger:      s.baseLogger,
+		Installed:        moduleRunner.Installed,
+		NothingToInstall: moduleRunner.NothingToInstall,
+		DropSchema:       moduleRunner.Uninstall,
+		Modules:          s.moduleRepo,
+		Permissions:      s.permissionService,
+		Store:            s.uninstallRepo,
+		DeleteNode:       s.nodeDeleteService.Delete,
+		FileColumns:      moduleFileColumns,
+		Files:            s.userContentRepo,
+		Storage:          s.fileUploadService,
+		Steps:            s.moduleUninstallSteps,
+		Logger:           s.baseLogger,
 	}
 
 	// The background jobs (after the modules are wired: their jobs too):
