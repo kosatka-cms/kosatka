@@ -69,7 +69,7 @@
     {{$logo := .siteLogoURI}}{{$engineLogo := "/static/images/kosatka-logo.svg"}}
     {{$own := and $logo (ne $logo $engineLogo)}}
     <a href="/admin" class="admin-brand{{if $own}} admin-brand--own{{end}}">
-        {{if $own}}{{with (siteIcon).URL}}<img src="{{.}}" alt="" class="admin-brand-icon" width="30" height="30">{{end}}<img src="{{$logo}}" alt="" class="admin-brand-logo">
+        {{if $own}}{{with siteIcon}}<img src="{{.URL}}" alt="" class="admin-brand-icon" width="30" height="30">{{end}}<img src="{{$logo}}" alt="" class="admin-brand-logo">
         {{else}}<img src="{{$engineLogo}}" alt="" width="30" height="30">{{end}}
         <span>{{if .siteName}}{{.siteName}}{{else}}Kosatka{{end}}</span>
     </a>

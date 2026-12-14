@@ -619,9 +619,14 @@ func (c funcScope) pageFuncs() template.FuncMap {
 		// declares in theme.yaml (a subtheme's own; site_styles, editors).
 		"themeStylesheets": func() []string { return themes.Stylesheets(theme.name()) },
 		// siteIcon - the pages' icon in the set's theme (SiteIconFor):
-		// the "site_icon" define's.
-		"siteIcon": func() SiteIcon {
-			return SiteIconFor(theme.name())
+		// the "site_icon" define's; nil - none (a struct is true to
+		// {{with}} even when empty).
+		"siteIcon": func() *SiteIcon {
+			icon := SiteIconFor(theme.name())
+			if icon.URL == "" {
+				return nil
+			}
+			return &icon
 		},
 		// themeSetting - a setting of the set's theme (theme.yaml
 		// "settings"): a bool's as bool, the others as string; nil - none.
