@@ -172,13 +172,14 @@ views:
     grid_columns: 2
     pager: true
     page_size: 12
+    total: true
     fields:
       - {builtin: title, link_to: content}
       - {storage: field_tags, tag_format: plain}
     filters:
       - {builtin: content_type, operator: in, value: item}
       - {builtin: status, operator: eq, value: "1"}
-      - {storage: field_rating, operator: in, exposed: rating, exposed_label: Rating}
+      - {storage: field_rating, operator: in, exposed: rating, exposed_label: Rating, found_only: true}
     sorts:
       - {builtin: created_at, direction: desc}
 

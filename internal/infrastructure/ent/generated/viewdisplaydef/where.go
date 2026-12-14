@@ -215,6 +215,11 @@ func PaginationAjax(v bool) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldPaginationAjax, v))
 }
 
+// ShowTotal applies equality check predicate on the "show_total" field. It's identical to ShowTotalEQ.
+func ShowTotal(v bool) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldShowTotal, v))
+}
+
 // ShowGlossary applies equality check predicate on the "show_glossary" field. It's identical to ShowGlossaryEQ.
 func ShowGlossary(v bool) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldShowGlossary, v))
@@ -1668,6 +1673,16 @@ func PaginationAjaxEQ(v bool) predicate.ViewDisplayDef {
 // PaginationAjaxNEQ applies the NEQ predicate on the "pagination_ajax" field.
 func PaginationAjaxNEQ(v bool) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldNEQ(FieldPaginationAjax, v))
+}
+
+// ShowTotalEQ applies the EQ predicate on the "show_total" field.
+func ShowTotalEQ(v bool) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldShowTotal, v))
+}
+
+// ShowTotalNEQ applies the NEQ predicate on the "show_total" field.
+func ShowTotalNEQ(v bool) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNEQ(FieldShowTotal, v))
 }
 
 // ShowGlossaryEQ applies the EQ predicate on the "show_glossary" field.

@@ -1320,6 +1320,7 @@ package modulekit
 		field CarouselEffect string
 		field ShowPagination bool
 		field PaginationAjax bool
+		field ShowTotal bool
 		field ShowGlossary bool
 		field GlossaryFieldStorageID *int
 		field PageSize int

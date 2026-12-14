@@ -123,7 +123,7 @@ func (w *writer) publishDisplays(ctx context.Context) error {
 func (w *writer) setSettings(d *entity.ViewDisplayDef, s *ViewSettings) {
 	d.DisplayStyle, d.GridColumns, d.PageSize, d.SkipItems = s.Style, s.Columns, s.PageSize, s.Skip
 	d.EachDateFieldStorageID = w.storageID(s.EachDate)
-	d.ShowPagination, d.PaginationAjax = s.Pager, s.PagerAjax
+	d.ShowPagination, d.PaginationAjax, d.ShowTotal = s.Pager, s.PagerAjax, s.Total
 	d.ShowGlossary, d.GlossaryFieldStorageID = s.Glossary, w.storageID(s.GlossaryField)
 	d.GroupByField, d.GroupDateFormat = s.GroupBy, s.GroupDates
 	d.OverflowAfter, d.OverflowHeaderText = s.OverflowAfter, s.OverflowHeader
@@ -153,7 +153,7 @@ func (w *writer) setRows(ctx context.Context, id int, c ViewConfig) error {
 		d := entity.ViewFilterDef{
 			FieldStorageID: w.storageID(f.Field), ViaFieldStorageID: w.storageID(f.In), BuiltinField: entity.ViewFilterBuiltinField(f.Builtin),
 			Operator: f.Operator, Value: f.Value, ValueIsRelative: f.Relative, Contextual: f.Contextual,
-			Exposed: f.Exposed != "", ExposedParam: f.Exposed, ExposedLabel: f.ExposedLabel,
+			Exposed: f.Exposed != "", ExposedParam: f.Exposed, ExposedLabel: f.ExposedLabel, FoundOnly: f.FoundOnly,
 		}
 		var ids []int
 		for _, t := range f.Terms {

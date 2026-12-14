@@ -39,6 +39,8 @@ type ViewFilterDef struct {
 	ExposedParam string `json:"exposed_param,omitempty"`
 	// ExposedLabel holds the value of the "exposed_label" field.
 	ExposedLabel string `json:"exposed_label,omitempty"`
+	// FoundOnly holds the value of the "found_only" field.
+	FoundOnly bool `json:"found_only,omitempty"`
 	// Contextual holds the value of the "contextual" field.
 	Contextual bool `json:"contextual,omitempty"`
 	// SortOrder holds the value of the "sort_order" field.
@@ -104,7 +106,7 @@ func (*ViewFilterDef) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case viewfilterdef.FieldValueIsRelative, viewfilterdef.FieldExposed, viewfilterdef.FieldContextual:
+		case viewfilterdef.FieldValueIsRelative, viewfilterdef.FieldExposed, viewfilterdef.FieldFoundOnly, viewfilterdef.FieldContextual:
 			values[i] = new(sql.NullBool)
 		case viewfilterdef.FieldID, viewfilterdef.FieldViewDisplayID, viewfilterdef.FieldFieldStorageID, viewfilterdef.FieldViaFieldStorageID, viewfilterdef.FieldSortOrder:
 			values[i] = new(sql.NullInt64)
@@ -194,6 +196,12 @@ func (_m *ViewFilterDef) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field exposed_label", values[i])
 			} else if value.Valid {
 				_m.ExposedLabel = value.String
+			}
+		case viewfilterdef.FieldFoundOnly:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field found_only", values[i])
+			} else if value.Valid {
+				_m.FoundOnly = value.Bool
 			}
 		case viewfilterdef.FieldContextual:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -303,6 +311,9 @@ func (_m *ViewFilterDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("exposed_label=")
 	builder.WriteString(_m.ExposedLabel)
+	builder.WriteString(", ")
+	builder.WriteString("found_only=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FoundOnly))
 	builder.WriteString(", ")
 	builder.WriteString("contextual=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Contextual))

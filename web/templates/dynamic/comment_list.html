@@ -46,6 +46,7 @@
      container's content, re-rendered alone for a block's page
      (CacheService.ViewBlockPage). */}}
 {{define "comment_list_body"}}
+    {{if .showTotal}}<p class="view-total">{{t "Found: @total" "@total" .total}}</p>{{end}}
     {{if .themeListHTML}}
     {{/* The View's theme template (ViewDisplayDef.ThemeTemplate), with
          its own pager - see showPagination below. */}}

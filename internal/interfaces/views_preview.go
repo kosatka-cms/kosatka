@@ -33,7 +33,9 @@ type viewPreviewRequest struct {
 	CarouselLinkFieldStorageID int    `json:"carousel_link_field_storage_id"`
 	CarouselEffect             string `json:"carousel_effect"`
 	ShowPagination             bool   `json:"show_pagination"`
-	PageSize                   int    `json:"page_size"`
+	// ShowTotal - draft value, like GridColumns.
+	ShowTotal bool `json:"show_total"`
+	PageSize  int  `json:"page_size"`
 	// SkipItems - the draft value; nil - the saved one (0 is a value).
 	SkipItems *int `json:"skip_items"`
 	// EachDateFieldStorageID - the draft value, 0 - an item once; nil - the
@@ -195,7 +197,7 @@ func (c *DynamicContentController) ViewPreview(w http.ResponseWriter, r *http.Re
 		httputil.InternalServerError(w)
 		return
 	}
-	exposedFields := c.buildViewExposedFilterFields(ctx, view.ID, filters, req.ExposedFilters)
+	exposedFields := c.buildViewExposedFilterFields(ctx, views.Config{View: *view, Filters: filters}, views.RunContext{QueryParams: req.ExposedFilters})
 
 	// pagination - no base URL: admin_views.js loads a page link's data-page
 	// in place (pagination.html).
@@ -216,6 +218,7 @@ func (c *DynamicContentController) ViewPreview(w http.ResponseWriter, r *http.Re
 		"carouselLinkURLs":           c.resolveCarouselLinkURLs(ctx, req.CarouselLinkFieldStorageID, nodes),
 		"carouselEffect":             req.CarouselEffect,
 		"total":                      total,
+		"showTotal":                  req.ShowTotal,
 		"showPagination":             req.ShowPagination,
 		"pagination":                 pg,
 		"showGlossary":               view.ShowGlossary,
@@ -285,6 +288,7 @@ func (c *DynamicContentController) renderCommentViewPreview(w http.ResponseWrite
 	if draft.DisplayStyle != entity.ViewDisplayStyleTable && draft.DisplayStyle != entity.ViewDisplayStyleList {
 		draft.DisplayStyle = entity.ViewDisplayStyleGrid
 	}
+	draft.ShowTotal = req.ShowTotal
 	draft.HeaderText, draft.FooterText, draft.CustomCSS = req.HeaderText, req.FooterText, req.CustomCSS
 	draft.RowTemplate = htmlsanitize.SanitizeAdminRowTemplate(req.RowTemplate)
 	draft.GroupByField, draft.GroupDateFormat = req.GroupByField, req.GroupDateFormat
@@ -293,6 +297,7 @@ func (c *DynamicContentController) renderCommentViewPreview(w http.ResponseWrite
 		pageSize = view.PageSize
 	}
 	data := views.CommentListData(ctx, draft, viewFields, comments)
+	data["total"] = total
 	data["showPagination"] = req.ShowPagination
 	data["pagination"] = pagination.New(page, total, pageSize, "", nil)
 	var buf bytes.Buffer

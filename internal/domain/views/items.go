@@ -219,10 +219,32 @@ func validateModuleFilter(f entity.ViewFilterDef) error {
 	return nil
 }
 
-// CreateFilter creates a display's filter once its target, operator,
-// exposed parameter and contextual mode are valid (validateFilter).
-func (s *DefaultService) CreateFilter(ctx context.Context, f entity.ViewFilterDef) (*entity.ViewFilterDef, error) {
+// fitFilter - f validated (validateFilter), offering only the values that
+// find something where it offers a choice (OffersChoice).
+func (s *DefaultService) fitFilter(ctx context.Context, f entity.ViewFilterDef) (entity.ViewFilterDef, error) {
 	if err := s.validateFilter(ctx, f); err != nil {
+		return f, err
+	}
+	if !f.FoundOnly {
+		return f, nil
+	}
+	var fieldType entity.ContentTypeFieldType
+	if f.FieldStorageID != nil {
+		fs, err := s.contentTypeRepo.FieldStorageByID(ctx, *f.FieldStorageID)
+		if err != nil {
+			return f, err
+		}
+		fieldType = fs.FieldType
+	}
+	f.FoundOnly = OffersChoice(f, fieldType)
+	return f, nil
+}
+
+// CreateFilter creates a display's filter once its target, operator,
+// exposed parameter and contextual mode are valid (fitFilter).
+func (s *DefaultService) CreateFilter(ctx context.Context, f entity.ViewFilterDef) (*entity.ViewFilterDef, error) {
+	f, err := s.fitFilter(ctx, f)
+	if err != nil {
 		return nil, err
 	}
 
@@ -234,7 +256,8 @@ func (s *DefaultService) CreateFilter(ctx context.Context, f entity.ViewFilterDe
 // place in the list), not validated.
 func (s *DefaultService) UpdateFilter(ctx context.Context, f entity.ViewFilterDef) (*entity.ViewFilterDef, error) {
 	if _, on := ModuleFilter(string(f.BuiltinField)); on || !IsModuleKey(string(f.BuiltinField)) {
-		if err := s.validateFilter(ctx, f); err != nil {
+		var err error
+		if f, err = s.fitFilter(ctx, f); err != nil {
 			return nil, err
 		}
 	}

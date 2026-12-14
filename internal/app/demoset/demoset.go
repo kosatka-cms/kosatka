@@ -241,6 +241,9 @@ type View struct {
 	GridColumns int                     `yaml:"grid_columns"`
 	Pager       bool                    `yaml:"pager"`
 	PageSize    int                     `yaml:"page_size"`
+	// Total - the number of items found above the list
+	// (entity.ViewDisplayDef.ShowTotal).
+	Total bool `yaml:"total"`
 	// Skip - the first Skip items left out (entity.ViewDisplayDef.SkipItems).
 	Skip int `yaml:"skip"`
 	// EachDate - the set's storage of a date field at each of whose dates an
@@ -285,7 +288,8 @@ type ViewField struct {
 
 // ViewFilter - a View's filter on a field storage or a built-in field:
 // fixed (Value; Relative - a relative date), exposed to visitors
-// (Exposed - the query parameter, ExposedLabel) or contextual.
+// (Exposed - the query parameter, ExposedLabel; FoundOnly - offering only
+// the values that find something) or contextual.
 type ViewFilter struct {
 	Storage      string `yaml:"storage"`
 	Builtin      string `yaml:"builtin"`
@@ -294,6 +298,7 @@ type ViewFilter struct {
 	Relative     bool   `yaml:"relative"`
 	Exposed      string `yaml:"exposed"`
 	ExposedLabel string `yaml:"exposed_label"`
+	FoundOnly    bool   `yaml:"found_only"`
 	Contextual   bool   `yaml:"contextual"`
 }
 
@@ -640,6 +645,10 @@ func (s *Set) check() error {
 			}
 			if f.Builtin != "" && !views.IsModuleKey(f.Builtin) && !views.FilterBuiltinAllowed(entity.ViewFilterBuiltinField(f.Builtin)) {
 				errs = append(errs, fmt.Errorf("view %q: no built-in filter %q", v.Name, f.Builtin))
+			}
+			def := entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinField(f.Builtin), Operator: entity.ViewFilterOperator(f.Operator), Exposed: f.Exposed != ""}
+			if f.FoundOnly && !views.IsModuleKey(f.Builtin) && !views.OffersChoice(def, s.storageType(f.Storage)) {
+				errs = append(errs, fmt.Errorf("view %q: found_only: the filter on %s%s offers visitors no choice", v.Name, f.Storage, f.Builtin))
 			}
 		}
 		exposedSorts := map[string]bool{}

@@ -85,6 +85,8 @@ type ViewDisplayDef struct {
 	ShowPagination bool `json:"show_pagination,omitempty"`
 	// PaginationAjax holds the value of the "pagination_ajax" field.
 	PaginationAjax bool `json:"pagination_ajax,omitempty"`
+	// ShowTotal holds the value of the "show_total" field.
+	ShowTotal bool `json:"show_total,omitempty"`
 	// ShowGlossary holds the value of the "show_glossary" field.
 	ShowGlossary bool `json:"show_glossary,omitempty"`
 	// GlossaryFieldStorageID holds the value of the "glossary_field_storage_id" field.
@@ -224,7 +226,7 @@ func (*ViewDisplayDef) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case viewdisplaydef.FieldIsDefault, viewdisplaydef.FieldOverrideSettings, viewdisplaydef.FieldOverrideFilters, viewdisplaydef.FieldOverrideSort, viewdisplaydef.FieldOverrideFields, viewdisplaydef.FieldAttachShowTitle, viewdisplaydef.FieldCarouselAutoplay, viewdisplaydef.FieldCarouselLoop, viewdisplaydef.FieldCarouselShowNavigation, viewdisplaydef.FieldCarouselShowPagination, viewdisplaydef.FieldShowPagination, viewdisplaydef.FieldPaginationAjax, viewdisplaydef.FieldShowGlossary:
+		case viewdisplaydef.FieldIsDefault, viewdisplaydef.FieldOverrideSettings, viewdisplaydef.FieldOverrideFilters, viewdisplaydef.FieldOverrideSort, viewdisplaydef.FieldOverrideFields, viewdisplaydef.FieldAttachShowTitle, viewdisplaydef.FieldCarouselAutoplay, viewdisplaydef.FieldCarouselLoop, viewdisplaydef.FieldCarouselShowNavigation, viewdisplaydef.FieldCarouselShowPagination, viewdisplaydef.FieldShowPagination, viewdisplaydef.FieldPaginationAjax, viewdisplaydef.FieldShowTotal, viewdisplaydef.FieldShowGlossary:
 			values[i] = new(sql.NullBool)
 		case viewdisplaydef.FieldID, viewdisplaydef.FieldViewID, viewdisplaydef.FieldAttachWeight, viewdisplaydef.FieldGridColumns, viewdisplaydef.FieldOverflowAfter, viewdisplaydef.FieldCarouselSlidesPerView, viewdisplaydef.FieldCarouselLinkFieldStorageID, viewdisplaydef.FieldGlossaryFieldStorageID, viewdisplaydef.FieldPageSize, viewdisplaydef.FieldSkipItems, viewdisplaydef.FieldEachDateFieldStorageID, viewdisplaydef.FieldStatus, viewdisplaydef.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
@@ -452,6 +454,12 @@ func (_m *ViewDisplayDef) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field pagination_ajax", values[i])
 			} else if value.Valid {
 				_m.PaginationAjax = value.Bool
+			}
+		case viewdisplaydef.FieldShowTotal:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field show_total", values[i])
+			} else if value.Valid {
+				_m.ShowTotal = value.Bool
 			}
 		case viewdisplaydef.FieldShowGlossary:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -737,6 +745,9 @@ func (_m *ViewDisplayDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("pagination_ajax=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PaginationAjax))
+	builder.WriteString(", ")
+	builder.WriteString("show_total=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShowTotal))
 	builder.WriteString(", ")
 	builder.WriteString("show_glossary=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ShowGlossary))

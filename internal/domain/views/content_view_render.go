@@ -244,8 +244,9 @@ func addModuleFieldValues(ctx context.Context, logger *slog.Logger, viewID int, 
 // ContentListData - what dynamic/list.html reads of a content View's
 // list and its look (display style, carousel, header and footer, custom
 // CSS, row template, grouping), the same for its page, its block and a
-// contextual fragment; the caller adds what only it has (pagination,
-// glossary, exposed filters, isViewBlock). carouselLinkURLs - node ID →
+// contextual fragment; the caller adds what only it has (total - the
+// number of items found, pagination, glossary, exposed filters,
+// isViewBlock). carouselLinkURLs - node ID →
 // the slide's link (the display's CarouselLinkFieldStorageID).
 func ContentListData(view entity.ViewDisplayDef, listFields entity.FieldInstanceDefs, items []ContentListItem, carouselLinkURLs map[int]string) map[string]any {
 	return map[string]any{
@@ -267,6 +268,8 @@ func ContentListData(view entity.ViewDisplayDef, listFields entity.FieldInstance
 		// sanitized on save, rendered unescaped.
 		"headerText": view.HeaderText,
 		"footerText": view.FooterText,
+		// showTotal - the total above the list.
+		"showTotal": view.ShowTotal,
 		// customCSS - rendered outside the AJAX-replaced list body so
 		// pagination doesn't duplicate or drop it.
 		"customCSS":       view.CustomCSS,

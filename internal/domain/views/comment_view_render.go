@@ -128,7 +128,7 @@ func BuildCommentListItems(ctx context.Context, comments entity.Comments, listFi
 // View's list and its look (display style, header and footer, custom
 // CSS, row template, grouping), the same for its page, its block, a
 // profile tab and the admin's preview (a view with the draft settings);
-// the caller adds what only it has (pagination, isViewBlock). The list's
+// the caller adds what only it has (total, pagination, isViewBlock). The list's
 // fields are the display's viewFields, in their order.
 func CommentListData(ctx context.Context, view entity.ViewDisplayDef, viewFields entity.ViewFieldDefs, comments entity.Comments) map[string]any {
 	listFields := BuildCommentFieldInstances(ctx, viewFields.SortBySortOrder())
@@ -138,6 +138,7 @@ func CommentListData(ctx context.Context, view entity.ViewDisplayDef, viewFields
 		"displayStyle":    string(view.DisplayStyle),
 		"headerText":      view.HeaderText,
 		"footerText":      view.FooterText,
+		"showTotal":       view.ShowTotal,
 		"customCSS":       view.CustomCSS,
 		"rowTemplate":     view.RowTemplate,
 		"groupByField":    view.GroupByField,

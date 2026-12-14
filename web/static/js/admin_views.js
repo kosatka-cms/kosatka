@@ -341,6 +341,19 @@
         var filterContextualWrap = document.getElementById('filter-contextual-wrap');
         var filterContextualCheckbox = document.getElementById('filter-contextual');
         var filterExposedCheckbox = document.getElementById('filter-exposed');
+        var filterFoundOnlyWrap = document.getElementById('filter-found-only-wrap');
+        var filterFoundOnlyCheckbox = document.getElementById('filter-found-only');
+
+        // "Offer only options with results" - for an exposed filter with a
+        // choice of options (views.OffersChoice; the service drops it from any
+        // other).
+        function updateFilterFoundOnly() {
+            var opt = filterTargetSelect.selectedOptions[0];
+            var fieldType = opt ? opt.getAttribute('data-field-type') : '';
+            var choice = ['taxonomy', 'list', 'bool'].indexOf(fieldType) !== -1 || !!(opt && opt.getAttribute('data-options'));
+            var offered = filterExposedCheckbox.checked && choice && ['eq', 'in', 'not_in'].indexOf(filterOperatorSelect.value) !== -1;
+            filterFoundOnlyWrap.classList.toggle('d-none', !offered);
+        }
 
         // Narrow the operator list to what the chosen target supports (e.g. image
         // fields only get empty/not_empty); data-operators mirrors the server's
@@ -485,16 +498,20 @@
             updateFilterOperatorOptions();
             updateFilterValueWidget('');
             filterValueInput.value = '';
+            updateFilterFoundOnly();
         });
+        filterOperatorSelect.addEventListener('change', updateFilterFoundOnly);
 
         // Contextual and Exposed are mutually exclusive (see
         // entity.ViewFilterDef.Contextual); validateFilter enforces it server-side,
         // this just prevents submitting the conflict.
         filterContextualCheckbox.addEventListener('change', function () {
             if (filterContextualCheckbox.checked) filterExposedCheckbox.checked = false;
+            updateFilterFoundOnly();
         });
         filterExposedCheckbox.addEventListener('change', function () {
             if (filterExposedCheckbox.checked) filterContextualCheckbox.checked = false;
+            updateFilterFoundOnly();
         });
 
         function openFilterModal(row) {
@@ -515,6 +532,7 @@
                 // Must run after updateFilterValueWidget, which resets
                 // filterContextualCheckbox for non-contextual targets.
                 filterContextualCheckbox.checked = row.getAttribute('data-contextual') === '1';
+                filterFoundOnlyCheckbox.checked = row.getAttribute('data-found-only') === '1';
             } else {
                 filterEditId = null;
                 document.getElementById('filterModalTitle').textContent = Kosatka.t('Add filter');
@@ -523,6 +541,7 @@
                 updateFilterOperatorOptions();
                 updateFilterValueWidget('');
             }
+            updateFilterFoundOnly();
             new bootstrap.Modal(filterModalEl).show();
         }
 
@@ -908,6 +927,7 @@
                 carousel_link_field_storage_id: carouselLinkFieldEl ? (parseInt(carouselLinkFieldEl.value, 10) || 0) : 0,
                 carousel_effect: carouselEffectInput ? carouselEffectInput.value : 'slide',
                 show_pagination: document.getElementById('settings-show-pagination').checked,
+                show_total: document.getElementById('settings-show-total') ? document.getElementById('settings-show-total').checked : false,
                 page_size: parseInt(document.getElementById('settings-page-size').value, 10) || 0,
                 skip_items: document.getElementById('settings-skip-items') ? (parseInt(document.getElementById('settings-skip-items').value, 10) || 0) : null,
                 each_date_field_storage_id: document.getElementById('settings-each-date-field') ? (parseInt(document.getElementById('settings-each-date-field').value, 10) || 0) : null,

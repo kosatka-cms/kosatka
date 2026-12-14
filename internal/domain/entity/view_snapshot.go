@@ -30,6 +30,7 @@ type ViewSnapshotSettings struct {
 	CarouselEffect             string           `json:"carousel_effect"`
 	ShowPagination             bool             `json:"show_pagination"`
 	PaginationAjax             bool             `json:"pagination_ajax"`
+	ShowTotal                  bool             `json:"show_total"`
 	ShowGlossary               bool             `json:"show_glossary"`
 	GlossaryFieldStorageID     *int             `json:"glossary_field_storage_id"`
 	PageSize                   int              `json:"page_size"`
@@ -63,6 +64,7 @@ func (s ViewSnapshotSettings) ApplyTo(display ViewDisplayDef) ViewDisplayDef {
 	display.CarouselEffect = s.CarouselEffect
 	display.ShowPagination = s.ShowPagination
 	display.PaginationAjax = s.PaginationAjax
+	display.ShowTotal = s.ShowTotal
 	display.ShowGlossary = s.ShowGlossary
 	display.GlossaryFieldStorageID = s.GlossaryFieldStorageID
 	display.PageSize = s.PageSize
@@ -97,6 +99,7 @@ func SnapshotSettingsOf(display ViewDisplayDef) ViewSnapshotSettings {
 		CarouselEffect:             display.CarouselEffect,
 		ShowPagination:             display.ShowPagination,
 		PaginationAjax:             display.PaginationAjax,
+		ShowTotal:                  display.ShowTotal,
 		ShowGlossary:               display.ShowGlossary,
 		GlossaryFieldStorageID:     display.GlossaryFieldStorageID,
 		PageSize:                   display.PageSize,

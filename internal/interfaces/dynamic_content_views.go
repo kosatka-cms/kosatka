@@ -131,11 +131,11 @@ func markCarousel(data map[string]any, view entity.ViewDisplayDef) {
 // how many nodes it returned - an attachment with no results is skipped
 // entirely (attachViewAttachments), not shown as a bare heading.
 func (c *DynamicContentController) renderContextualView(ctx context.Context, cfg views.Config, n entity.Node) (template.HTML, int, error) {
-	nodes, _, err := c.viewService.RunConfig(ctx, cfg, views.RunContext{Page: 1, CreatedByID: n.CreatedBy.ID, NodeID: n.ID})
+	nodes, total, err := c.viewService.RunConfig(ctx, cfg, views.RunContext{Page: 1, CreatedByID: n.CreatedBy.ID, NodeID: n.ID})
 	if err != nil {
 		return "", 0, fmt.Errorf("error running contextual content view for block: %w", err)
 	}
-	html, err := c.renderContentViewFragment(ctx, cfg, nodes, nil)
+	html, err := c.renderContentViewFragment(ctx, cfg, nodes, total, nil)
 	return html, len(nodes), err
 }
 
@@ -254,7 +254,7 @@ func (c *DynamicContentController) renderEmbeddedView(ctx context.Context, view 
 	if cfg.View.ShowPagination {
 		pager = pagination.New(page, total, cfg.View.PageSize, basePath, query)
 	}
-	html, err := c.renderContentViewFragment(ctx, cfg, nodes, pager)
+	html, err := c.renderContentViewFragment(ctx, cfg, nodes, total, pager)
 	return html, total, err
 }
 
@@ -283,11 +283,12 @@ func (c *DynamicContentController) renderProfileCommentTab(ctx context.Context, 
 		if view.ShowPagination {
 			themePager = pager
 		}
-		if html, ok, err := c.renderThemeCommentViewList(ctx, view.ThemeTemplate, comments, themePager); ok {
-			return views.WithViewTexts(view, html), total, err
+		if html, ok, err := c.renderThemeCommentViewList(ctx, view.ThemeTemplate, comments, total, themePager); ok {
+			return views.WithViewTexts(ctx, view, total, html), total, err
 		}
 	}
 	data := views.CommentListData(ctx, view, viewFields, comments)
+	data["total"] = total
 	data["showPagination"] = view.ShowPagination
 	data["pagination"] = pager
 	var buf bytes.Buffer
@@ -300,9 +301,10 @@ func (c *DynamicContentController) renderProfileCommentTab(ctx context.Context, 
 
 // renderThemeViewList renders nodes as teaser items through the theme's
 // views/<name>.html, with the fields the View shows (fields,
-// views.BuildContentListFields); ok is false when the
-// theme has no such file (the caller falls back to the field grid).
-func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name string, fields entity.FieldInstanceDefs, nodes entity.Nodes, pager *pagination.Pagination) (template.HTML, bool, error) {
+// views.BuildContentListFields) and the number of items found (total); ok
+// is false when the theme has no such file (the caller falls back to the
+// field grid).
+func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name string, fields entity.FieldInstanceDefs, nodes entity.Nodes, total int, pager *pagination.Pagination) (template.HTML, bool, error) {
 	if c.teasers == nil || !views.ThemeTemplateExists(ctx, name) {
 		return "", false, nil
 	}
@@ -310,17 +312,17 @@ func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name
 	if err != nil {
 		return "", true, fmt.Errorf("error building teaser items for theme view template %q: %w", name, err)
 	}
-	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"items": items, "fields": fields}), pager)
+	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"items": items, "fields": fields, "total": total}), pager)
 }
 
 // renderThemeCommentViewList - renderThemeViewList for a comment View:
 // the template gets the comments themselves (with their node and
 // author) as "comments".
-func (c *DynamicContentController) renderThemeCommentViewList(ctx context.Context, name string, comments entity.Comments, pager *pagination.Pagination) (template.HTML, bool, error) {
+func (c *DynamicContentController) renderThemeCommentViewList(ctx context.Context, name string, comments entity.Comments, total int, pager *pagination.Pagination) (template.HTML, bool, error) {
 	if !views.ThemeTemplateExists(ctx, name) {
 		return "", false, nil
 	}
-	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"comments": comments}), pager)
+	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"comments": comments, "total": total}), pager)
 }
 
 // renderThemeView - views.RenderThemeTemplate (ok is always true: the
@@ -331,14 +333,14 @@ func (c *DynamicContentController) renderThemeView(ctx context.Context, name str
 }
 
 // renderContentViewFragment - a content View's list markup for nodes
-// (dynamic/list.html's "content") by cfg, with page links when pager is
-// set.
-func (c *DynamicContentController) renderContentViewFragment(ctx context.Context, cfg views.Config, nodes entity.Nodes, pager *pagination.Pagination) (template.HTML, error) {
+// (dynamic/list.html's "content") by cfg, of the total found, with page
+// links when pager is set.
+func (c *DynamicContentController) renderContentViewFragment(ctx context.Context, cfg views.Config, nodes entity.Nodes, total int, pager *pagination.Pagination) (template.HTML, error) {
 	view := cfg.View
 	if view.ThemeTemplate != "" {
 		fields := views.BuildContentListFields(ctx, c.contentListSources(), view.ID, cfg.Fields)
-		if html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, fields, nodes, pager); ok {
-			return views.WithViewTexts(view, html), err
+		if html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, fields, nodes, total, pager); ok {
+			return views.WithViewTexts(ctx, view, total, html), err
 		}
 	}
 	listFields, items, err := views.BuildContentList(ctx, c.contentListSources(), view.ID, cfg.Fields, nodes)
@@ -347,6 +349,7 @@ func (c *DynamicContentController) renderContentViewFragment(ctx context.Context
 	}
 
 	data := views.ContentListData(view, listFields, items, c.resolveCarouselLinkURLs(ctx, view.CarouselLinkFieldStorageIDValue(), nodes))
+	data["total"] = total
 	data["showPagination"] = pager != nil
 	data["isViewBlock"] = true
 	data["viewID"] = view.ID

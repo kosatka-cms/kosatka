@@ -52,6 +52,10 @@ type exposedFilterFormField struct {
 	Options   []exposedFilterOption
 	// Checked - the ticked options of a checkboxes field (Value split).
 	Checked map[string]bool
+	// FoundOnly - Options are only those that find something
+	// (entity.ViewFilterDef.FoundOnly) and the chosen ones; they follow the
+	// other filters as they are chosen (app/90-views.js).
+	FoundOnly bool
 }
 
 // choiceFilterField - an exposed filter on options: a select for eq (one
@@ -73,6 +77,50 @@ func choiceFilterField(label, param string, op entity.ViewFilterOperator, value 
 type exposedFilterOption struct {
 	Value string
 	Label string
+	// NotFound - of a FoundOnly field: chosen, though it finds nothing with
+	// the other filters.
+	NotFound bool
+}
+
+// viewFiltersParam - the query parameter asking a View page for its
+// filters' form alone, as JSON (renderViewFilters): no exposed parameter
+// begins with "_" (views.ValidExposedParam), and the address isn't the
+// page's, so no cache takes one for the other.
+const viewFiltersParam = "_filters"
+
+// limitToFound leaves a choice field the options that find something
+// (values) and the chosen ones, marked when they don't. terms - the
+// vocabulary of a field by terms: a term whose parent is left out is
+// labelled as one of the top.
+func limitToFound(field *exposedFilterFormField, values []string, terms entity.TaxonomyTerms) {
+	found := make(map[string]bool, len(values))
+	for _, v := range values {
+		found[v] = true
+	}
+	kept := make([]exposedFilterOption, 0, len(values))
+	for _, o := range field.Options {
+		if !found[o.Value] && o.Value != field.Value && !field.Checked[o.Value] {
+			continue
+		}
+		o.NotFound = !found[o.Value]
+		kept = append(kept, o)
+	}
+	field.Options, field.FoundOnly = kept, true
+	if len(terms) == 0 {
+		return
+	}
+	var left entity.TaxonomyTerms
+	for _, t := range terms {
+		if id := strconv.Itoa(t.ID); slices.ContainsFunc(kept, func(o exposedFilterOption) bool { return o.Value == id }) {
+			left = append(left, t)
+		}
+	}
+	labels := left.BuildHierarchy()
+	for i, o := range kept {
+		if id, err := strconv.Atoi(o.Value); err == nil && labels[id] != "" {
+			kept[i].Label = labels[id]
+		}
+	}
 }
 
 // exposedSortField - the visitors' choice of the display's exposed sort
@@ -234,9 +282,12 @@ func moduleChoiceFilter(f entity.ViewFilterDef) *entity.ViewModuleFilter {
 }
 
 // buildViewExposedFilterFields loads the field storages and taxonomy options
-// the exposed filters need and builds their public form controls. Shared by
-// ViewPageFallback (query string) and ViewPreview (posted draft values).
-func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Context, viewID int, filters entity.ViewFilterDefs, queryParams map[string]string) []exposedFilterFormField {
+// the exposed filters of cfg need and builds their public form controls, the
+// options of a filter offering only what is found limited to it (limitToFound).
+// Shared by ViewPageFallback (query string) and ViewPreview (posted draft
+// values): the values are rc's.
+func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Context, cfg views.Config, rc views.RunContext) []exposedFilterFormField {
+	viewID, filters := cfg.View.ID, cfg.Filters
 	exposedFieldStorages := make(map[int]entity.FieldStorageDef)
 	for _, f := range filters {
 		if !f.Exposed || f.FieldStorageID == nil {
@@ -254,6 +305,7 @@ func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Cont
 		c.LogFailure(err, "error loading exposed filter field labels", "viewID", viewID)
 	}
 	taxonomyOptions := make(map[int][]exposedFilterOption)
+	taxonomyTerms := make(map[int]entity.TaxonomyTerms)
 	for _, fs := range exposedFieldStorages {
 		if fs.FieldType != entity.FieldTypeTaxonomy {
 			continue
@@ -270,9 +322,55 @@ func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Cont
 		for _, t := range terms.SortByHierarchy() {
 			opts = append(opts, exposedFilterOption{Value: strconv.Itoa(t.ID), Label: hierarchyLabels[t.ID]})
 		}
-		taxonomyOptions[fs.ID] = opts
+		taxonomyOptions[fs.ID], taxonomyTerms[fs.ID] = opts, terms
 	}
-	return buildExposedFilterFields(ctx, filters.SortBySortOrder(), exposedFieldStorages, exposedFieldStorageLabels, taxonomyOptions, queryParams)
+	fields := buildExposedFilterFields(ctx, filters.SortBySortOrder(), exposedFieldStorages, exposedFieldStorageLabels, taxonomyOptions, rc.QueryParams)
+	found, err := c.viewService.FoundFilterValues(ctx, cfg, rc)
+	if err != nil {
+		// Every option stays.
+		c.LogFailure(err, "error finding the values to offer in the exposed filters", "viewID", viewID)
+		return fields
+	}
+	for i, field := range fields {
+		values, ok := found[field.Param]
+		if !ok {
+			continue
+		}
+		var terms entity.TaxonomyTerms
+		for _, f := range filters {
+			if f.Exposed && f.ExposedParam == field.Param {
+				terms = taxonomyTerms[f.FieldStorageIDValue()]
+			}
+		}
+		limitToFound(&fields[i], values, terms)
+	}
+	return fields
+}
+
+// viewFilterForm - the filters' form of a View page: its exposed filters,
+// then the visitors' choice of sort.
+func (c *DynamicContentController) viewFilterForm(ctx context.Context, cfg views.Config, rc views.RunContext) []exposedFilterFormField {
+	fields := c.buildViewExposedFilterFields(ctx, cfg, rc)
+	if sort, ok := exposedSortField(ctx, cfg.Sorts.SortBySortOrder(), rc.QueryParams[entity.ViewSortParam]); ok {
+		fields = append(fields, sort)
+	}
+	return fields
+}
+
+// renderViewFilters answers a View page asked for its filters' form alone
+// (viewFiltersParam) with {"html": the form}, its values those of the
+// query: a choice offering only what is found follows the others while the
+// visitor fills the form in. The list isn't run.
+func (c *DynamicContentController) renderViewFilters(w http.ResponseWriter, r *http.Request, cfg views.Config, rc views.RunContext, path string) {
+	data := withRequestContext(r.Context(), map[string]any{"exposedFilters": c.viewFilterForm(r.Context(), cfg, rc), "viewURLPath": path})
+	var buf bytes.Buffer
+	if err := c.templateService.RenderNamed(&buf, "view_exposed_filters", data, "dynamic/list.html", "pagination.html"); err != nil {
+		c.LogFailure(err, "error rendering a view's filters", "viewID", cfg.View.ID)
+		httputil.InternalServerError(w)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.JSON(w, map[string]any{"html": buf.String()}, http.StatusOK)
 }
 
 // glossaryLetterURL builds a glossary bar link: the current query minus "page"
@@ -339,7 +437,13 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 	isAjax := r.Header.Get("X-Requested-With") == "XMLHttpRequest"
 	queryParams := queryFilterValues(r.URL.Query())
 
-	nodes, total, err := c.viewService.RunConfig(ctx, state, views.RunContext{QueryParams: queryParams, Page: page, CreatedByID: contextUserID})
+	rc := views.RunContext{QueryParams: queryParams, Page: page, CreatedByID: contextUserID}
+	if queryParams[viewFiltersParam] != "" {
+		c.renderViewFilters(w, r, state, rc, path)
+		return true
+	}
+
+	nodes, total, err := c.viewService.RunConfig(ctx, state, rc)
 	if err != nil {
 		c.LogFailure(err, "error running view", "viewID", view.ID)
 		httputil.InternalServerError(w)
@@ -355,29 +459,21 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 		httputil.InternalServerError(w)
 		return true
 	}
-	// filters and sorts: needed only to build the exposed-filters form;
-	// the run applies them.
-	filters, sorts := state.Filters, state.Sorts
-
 	// Exposed-filters form (and the visitors' choice of sort, last);
 	// skipped for AJAX requests since the form is outside the re-rendered
-	// list body.
+	// list body. The run applies the filters and sorts.
 	var exposedParams []string
 	var exposedFields []exposedFilterFormField
-	for _, f := range filters {
+	for _, f := range state.Filters {
 		if f.Exposed && f.ExposedParam != "" {
 			exposedParams = append(exposedParams, f.ExposedParam)
 		}
 	}
-	sortField, sortExposed := exposedSortField(ctx, sorts.SortBySortOrder(), queryParams[entity.ViewSortParam])
-	if sortExposed {
+	if len(state.Sorts.Exposed()) > 0 {
 		exposedParams = append(exposedParams, entity.ViewSortParam)
 	}
 	if !isAjax {
-		exposedFields = c.buildViewExposedFilterFields(ctx, view.ID, filters, queryParams)
-		if sortExposed {
-			exposedFields = append(exposedFields, sortField)
-		}
+		exposedFields = c.viewFilterForm(ctx, state, rc)
 	}
 
 	label, pageSEO := viewPageSEO(view, argUser, exposedParams, r.URL.Query())
@@ -389,6 +485,7 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 	data["exposedFilters"] = exposedFields
 	data["viewURLPath"] = path
 	maps.Copy(data, views.ContentListData(*view, listFields, items, c.resolveCarouselLinkURLs(ctx, view.CarouselLinkFieldStorageIDValue(), nodes)))
+	data["total"] = total
 	data["showPagination"] = view.ShowPagination
 	pager := pagination.New(page, total, view.PageSize, "/"+path, r.URL.Query())
 	data["pagination"] = pager
@@ -413,7 +510,7 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 		if view.ShowPagination {
 			themePager = pager
 		}
-		html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, listFields, nodes, themePager)
+		html, ok, err := c.renderThemeViewList(ctx, view.ThemeTemplate, listFields, nodes, total, themePager)
 		if err != nil {
 			c.LogFailure(err, "error rendering view page theme template", "viewID", view.ID)
 		} else if ok {
@@ -546,6 +643,7 @@ func (c *DynamicContentController) renderCommentViewPage(w http.ResponseWriter, 
 
 	data := c.GetCommonData(r)
 	maps.Copy(data, views.CommentListData(ctx, *view, viewFields, comments))
+	data["total"] = total
 	data["title"] = view.Label
 	c.setPathTrail(data, "/"+view.URLPath, view.Label)
 	data["pageSEO"] = pageSEO
@@ -559,7 +657,7 @@ func (c *DynamicContentController) renderCommentViewPage(w http.ResponseWriter, 
 		if view.ShowPagination {
 			themePager = pager
 		}
-		html, ok, err := c.renderThemeCommentViewList(r.Context(), view.ThemeTemplate, comments, themePager)
+		html, ok, err := c.renderThemeCommentViewList(r.Context(), view.ThemeTemplate, comments, total, themePager)
 		if err != nil {
 			c.LogFailure(err, "error rendering comment view theme template", "viewID", view.ID)
 		} else if ok {

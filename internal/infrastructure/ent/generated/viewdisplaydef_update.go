@@ -565,6 +565,20 @@ func (_u *ViewDisplayDefUpdate) SetNillablePaginationAjax(v *bool) *ViewDisplayD
 	return _u
 }
 
+// SetShowTotal sets the "show_total" field.
+func (_u *ViewDisplayDefUpdate) SetShowTotal(v bool) *ViewDisplayDefUpdate {
+	_u.mutation.SetShowTotal(v)
+	return _u
+}
+
+// SetNillableShowTotal sets the "show_total" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdate) SetNillableShowTotal(v *bool) *ViewDisplayDefUpdate {
+	if v != nil {
+		_u.SetShowTotal(*v)
+	}
+	return _u
+}
+
 // SetShowGlossary sets the "show_glossary" field.
 func (_u *ViewDisplayDefUpdate) SetShowGlossary(v bool) *ViewDisplayDefUpdate {
 	_u.mutation.SetShowGlossary(v)
@@ -1316,6 +1330,9 @@ func (_u *ViewDisplayDefUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.PaginationAjax(); ok {
 		_spec.SetField(viewdisplaydef.FieldPaginationAjax, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShowTotal(); ok {
+		_spec.SetField(viewdisplaydef.FieldShowTotal, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ShowGlossary(); ok {
 		_spec.SetField(viewdisplaydef.FieldShowGlossary, field.TypeBool, value)
@@ -2207,6 +2224,20 @@ func (_u *ViewDisplayDefUpdateOne) SetNillablePaginationAjax(v *bool) *ViewDispl
 	return _u
 }
 
+// SetShowTotal sets the "show_total" field.
+func (_u *ViewDisplayDefUpdateOne) SetShowTotal(v bool) *ViewDisplayDefUpdateOne {
+	_u.mutation.SetShowTotal(v)
+	return _u
+}
+
+// SetNillableShowTotal sets the "show_total" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdateOne) SetNillableShowTotal(v *bool) *ViewDisplayDefUpdateOne {
+	if v != nil {
+		_u.SetShowTotal(*v)
+	}
+	return _u
+}
+
 // SetShowGlossary sets the "show_glossary" field.
 func (_u *ViewDisplayDefUpdateOne) SetShowGlossary(v bool) *ViewDisplayDefUpdateOne {
 	_u.mutation.SetShowGlossary(v)
@@ -2988,6 +3019,9 @@ func (_u *ViewDisplayDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewDisp
 	}
 	if value, ok := _u.mutation.PaginationAjax(); ok {
 		_spec.SetField(viewdisplaydef.FieldPaginationAjax, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShowTotal(); ok {
+		_spec.SetField(viewdisplaydef.FieldShowTotal, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ShowGlossary(); ok {
 		_spec.SetField(viewdisplaydef.FieldShowGlossary, field.TypeBool, value)

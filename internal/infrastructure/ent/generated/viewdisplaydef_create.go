@@ -471,6 +471,20 @@ func (_c *ViewDisplayDefCreate) SetNillablePaginationAjax(v *bool) *ViewDisplayD
 	return _c
 }
 
+// SetShowTotal sets the "show_total" field.
+func (_c *ViewDisplayDefCreate) SetShowTotal(v bool) *ViewDisplayDefCreate {
+	_c.mutation.SetShowTotal(v)
+	return _c
+}
+
+// SetNillableShowTotal sets the "show_total" field if the given value is not nil.
+func (_c *ViewDisplayDefCreate) SetNillableShowTotal(v *bool) *ViewDisplayDefCreate {
+	if v != nil {
+		_c.SetShowTotal(*v)
+	}
+	return _c
+}
+
 // SetShowGlossary sets the "show_glossary" field.
 func (_c *ViewDisplayDefCreate) SetShowGlossary(v bool) *ViewDisplayDefCreate {
 	_c.mutation.SetShowGlossary(v)
@@ -901,6 +915,10 @@ func (_c *ViewDisplayDefCreate) defaults() {
 		v := viewdisplaydef.DefaultPaginationAjax
 		_c.mutation.SetPaginationAjax(v)
 	}
+	if _, ok := _c.mutation.ShowTotal(); !ok {
+		v := viewdisplaydef.DefaultShowTotal
+		_c.mutation.SetShowTotal(v)
+	}
 	if _, ok := _c.mutation.ShowGlossary(); !ok {
 		v := viewdisplaydef.DefaultShowGlossary
 		_c.mutation.SetShowGlossary(v)
@@ -1068,6 +1086,9 @@ func (_c *ViewDisplayDefCreate) check() error {
 	}
 	if _, ok := _c.mutation.PaginationAjax(); !ok {
 		return &ValidationError{Name: "pagination_ajax", err: errors.New(`generated: missing required field "ViewDisplayDef.pagination_ajax"`)}
+	}
+	if _, ok := _c.mutation.ShowTotal(); !ok {
+		return &ValidationError{Name: "show_total", err: errors.New(`generated: missing required field "ViewDisplayDef.show_total"`)}
 	}
 	if _, ok := _c.mutation.ShowGlossary(); !ok {
 		return &ValidationError{Name: "show_glossary", err: errors.New(`generated: missing required field "ViewDisplayDef.show_glossary"`)}
@@ -1260,6 +1281,10 @@ func (_c *ViewDisplayDefCreate) createSpec() (*ViewDisplayDef, *sqlgraph.CreateS
 	if value, ok := _c.mutation.PaginationAjax(); ok {
 		_spec.SetField(viewdisplaydef.FieldPaginationAjax, field.TypeBool, value)
 		_node.PaginationAjax = value
+	}
+	if value, ok := _c.mutation.ShowTotal(); ok {
+		_spec.SetField(viewdisplaydef.FieldShowTotal, field.TypeBool, value)
+		_node.ShowTotal = value
 	}
 	if value, ok := _c.mutation.ShowGlossary(); ok {
 		_spec.SetField(viewdisplaydef.FieldShowGlossary, field.TypeBool, value)

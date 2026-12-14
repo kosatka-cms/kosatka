@@ -80,6 +80,7 @@ type ViewSettings struct {
 	EachDate       string                  `yaml:"each_date,omitempty"`
 	Pager          bool                    `yaml:"pager,omitempty"`
 	PagerAjax      bool                    `yaml:"pager_ajax,omitempty"`
+	Total          bool                    `yaml:"total,omitempty"`
 	Glossary       bool                    `yaml:"glossary,omitempty"`
 	GlossaryField  string                  `yaml:"glossary_field,omitempty"`
 	GroupBy        string                  `yaml:"group_by,omitempty"`
@@ -108,7 +109,8 @@ type ViewCarousel struct {
 // ViewFilter - a filter (entity.ViewFilterDef) by a field, one of a blocks
 // field's (In), or a builtin (a module's - "<module>.<name>"). Its value -
 // Value, or what it names: Terms, Users, Vocabulary. Exposed - the query
-// parameter visitors filter by.
+// parameter visitors filter by; FoundOnly - offering them only the values
+// that find something.
 type ViewFilter struct {
 	Field        string                    `yaml:"field,omitempty"`
 	In           string                    `yaml:"in,omitempty"`
@@ -122,6 +124,7 @@ type ViewFilter struct {
 	Contextual   bool                      `yaml:"contextual,omitempty"`
 	Exposed      string                    `yaml:"exposed,omitempty"`
 	ExposedLabel string                    `yaml:"exposed_label,omitempty"`
+	FoundOnly    bool                      `yaml:"found_only,omitempty"`
 }
 
 // ViewSort - a sort criterion (entity.ViewSortDef). Exposed - its value of
@@ -325,7 +328,7 @@ func (s *Site) readViewConfig(ctx context.Context, h *snapshot, d entity.ViewDis
 		c.Settings = &ViewSettings{
 			Style: d.DisplayStyle, Columns: d.GridColumns, PageSize: d.PageSize, Skip: d.SkipItems,
 			EachDate: h.storageName(d.EachDateFieldStorageIDValue()),
-			Pager:    d.ShowPagination, PagerAjax: d.PaginationAjax,
+			Pager:    d.ShowPagination, PagerAjax: d.PaginationAjax, Total: d.ShowTotal,
 			Glossary: d.ShowGlossary, GlossaryField: h.storageName(d.GlossaryFieldStorageIDValue()),
 			GroupBy: d.GroupByField, GroupDates: d.GroupDateFormat,
 			OverflowAfter: d.OverflowAfter, OverflowHeader: d.OverflowHeaderText,
@@ -422,7 +425,7 @@ func (s *Site) viewFilter(ctx context.Context, h *snapshot, r entity.ViewFilterD
 		Builtin: builtinOf(r.FieldStorageID, string(r.BuiltinField)), Operator: r.Operator, Contextual: r.Contextual,
 	}}
 	if r.Exposed {
-		f.Exposed, f.ExposedLabel = r.ExposedParam, r.ExposedLabel
+		f.Exposed, f.ExposedLabel, f.FoundOnly = r.ExposedParam, r.ExposedLabel, r.FoundOnly
 	}
 	switch {
 	case vocabularyBuiltin(f.Builtin):

@@ -261,6 +261,13 @@
                         <label for="settings-page-size" class="form-label">{{t "Items per page"}}</label>
                         <input type="number" id="settings-page-size" name="page_size" class="form-control admin-max-xs" value="{{.view.PageSize}}" min="1">
                     </div>
+                    {{/* show_total (entity.ViewDisplayDef.ShowTotal) - the number of items found,
+                         above the list. */}}
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" id="settings-show-total" name="show_total" value="1" class="form-check-input" {{if .view.ShowTotal}}checked{{end}}>
+                        <label for="settings-show-total" class="form-check-label">{{t "Show the number of items found"}}</label>
+                        <div class="form-text">{{t "Above the list: how many items it has on all its pages, with the filters the visitor has set."}}</div>
+                    </div>
                     {{/* skip_items (entity.ViewDisplayDef.SkipItems) - the first N of the result
                          left out on every page; 0 = none. */}}
                     <div class="mb-3">

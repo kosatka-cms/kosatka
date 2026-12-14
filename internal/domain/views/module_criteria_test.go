@@ -194,4 +194,15 @@ func TestModuleChoiceFilterValidation(t *testing.T) {
 			t.Errorf("%s: %v", op, err)
 		}
 	}
+	// Exposed, it may offer only the values that find something.
+	for op, offers := range map[entity.ViewFilterOperator]bool{
+		entity.ViewFilterOperatorEq: true, entity.ViewFilterOperatorIn: true, entity.ViewFilterOperatorEmpty: false,
+	} {
+		if got := OffersChoice(entity.ViewFilterDef{BuiltinField: "flow.state", Operator: op, Exposed: true}, ""); got != offers {
+			t.Errorf("%s offers a choice: %v, want %v", op, got, offers)
+		}
+	}
+	if OffersChoice(entity.ViewFilterDef{BuiltinField: "stars.count", Operator: entity.ViewFilterOperatorGte, Exposed: true}, "") {
+		t.Error("a number filter offers a choice")
+	}
 }

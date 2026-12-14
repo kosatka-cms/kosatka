@@ -206,6 +206,20 @@ func (_u *ViewFilterDefUpdate) ClearExposedLabel() *ViewFilterDefUpdate {
 	return _u
 }
 
+// SetFoundOnly sets the "found_only" field.
+func (_u *ViewFilterDefUpdate) SetFoundOnly(v bool) *ViewFilterDefUpdate {
+	_u.mutation.SetFoundOnly(v)
+	return _u
+}
+
+// SetNillableFoundOnly sets the "found_only" field if the given value is not nil.
+func (_u *ViewFilterDefUpdate) SetNillableFoundOnly(v *bool) *ViewFilterDefUpdate {
+	if v != nil {
+		_u.SetFoundOnly(*v)
+	}
+	return _u
+}
+
 // SetContextual sets the "contextual" field.
 func (_u *ViewFilterDefUpdate) SetContextual(v bool) *ViewFilterDefUpdate {
 	_u.mutation.SetContextual(v)
@@ -406,6 +420,9 @@ func (_u *ViewFilterDefUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.ExposedLabelCleared() {
 		_spec.ClearField(viewfilterdef.FieldExposedLabel, field.TypeString)
+	}
+	if value, ok := _u.mutation.FoundOnly(); ok {
+		_spec.SetField(viewfilterdef.FieldFoundOnly, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)
@@ -705,6 +722,20 @@ func (_u *ViewFilterDefUpdateOne) ClearExposedLabel() *ViewFilterDefUpdateOne {
 	return _u
 }
 
+// SetFoundOnly sets the "found_only" field.
+func (_u *ViewFilterDefUpdateOne) SetFoundOnly(v bool) *ViewFilterDefUpdateOne {
+	_u.mutation.SetFoundOnly(v)
+	return _u
+}
+
+// SetNillableFoundOnly sets the "found_only" field if the given value is not nil.
+func (_u *ViewFilterDefUpdateOne) SetNillableFoundOnly(v *bool) *ViewFilterDefUpdateOne {
+	if v != nil {
+		_u.SetFoundOnly(*v)
+	}
+	return _u
+}
+
 // SetContextual sets the "contextual" field.
 func (_u *ViewFilterDefUpdateOne) SetContextual(v bool) *ViewFilterDefUpdateOne {
 	_u.mutation.SetContextual(v)
@@ -935,6 +966,9 @@ func (_u *ViewFilterDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewFilte
 	}
 	if _u.mutation.ExposedLabelCleared() {
 		_spec.ClearField(viewfilterdef.FieldExposedLabel, field.TypeString)
+	}
+	if value, ok := _u.mutation.FoundOnly(); ok {
+		_spec.SetField(viewfilterdef.FieldFoundOnly, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)

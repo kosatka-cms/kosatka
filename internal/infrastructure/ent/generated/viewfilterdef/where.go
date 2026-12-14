@@ -105,6 +105,11 @@ func ExposedLabel(v string) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldExposedLabel, v))
 }
 
+// FoundOnly applies equality check predicate on the "found_only" field. It's identical to FoundOnlyEQ.
+func FoundOnly(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldFoundOnly, v))
+}
+
 // Contextual applies equality check predicate on the "contextual" field. It's identical to ContextualEQ.
 func Contextual(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldContextual, v))
@@ -588,6 +593,16 @@ func ExposedLabelEqualFold(v string) predicate.ViewFilterDef {
 // ExposedLabelContainsFold applies the ContainsFold predicate on the "exposed_label" field.
 func ExposedLabelContainsFold(v string) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldContainsFold(FieldExposedLabel, v))
+}
+
+// FoundOnlyEQ applies the EQ predicate on the "found_only" field.
+func FoundOnlyEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldFoundOnly, v))
+}
+
+// FoundOnlyNEQ applies the NEQ predicate on the "found_only" field.
+func FoundOnlyNEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNEQ(FieldFoundOnly, v))
 }
 
 // ContextualEQ applies the EQ predicate on the "contextual" field.

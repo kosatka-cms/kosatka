@@ -675,6 +675,7 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 		SetDisplayStyle(string(style)).
 		SetGridColumns(v.GridColumns).
 		SetShowPagination(v.Pager).
+		SetShowTotal(v.Total).
 		SetPageSize(v.PageSize).
 		SetSkipItems(v.Skip).
 		SetThemeTemplate(v.ThemeTemplate).
@@ -750,7 +751,7 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 		}
 		c := a.Client.ViewFilterDef.Create().SetViewDisplayID(display.ID).SetOperator(f.Operator).SetValue(value).
 			SetValueIsRelative(f.Relative).SetExposed(f.Exposed != "").SetExposedParam(f.Exposed).SetExposedLabel(f.ExposedLabel).
-			SetContextual(f.Contextual).SetSortOrder(i * 10).SetCreatedAt(a.Now).SetUpdatedAt(a.Now)
+			SetFoundOnly(f.FoundOnly).SetContextual(f.Contextual).SetSortOrder(i * 10).SetCreatedAt(a.Now).SetUpdatedAt(a.Now)
 		if f.Storage != "" {
 			c = c.SetFieldStorageID(a.storages[f.Storage].ID)
 		} else {

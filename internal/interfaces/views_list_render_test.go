@@ -535,7 +535,8 @@ func TestContentViewFragment(t *testing.T) {
 	}
 	nodes := entity.Nodes{{ID: 1, Type: "article", Title: "Moby", Slug: "article/moby"}, {ID: 2, Type: "article", Title: "Pequod", Slug: "article/pequod"}}
 	cfg := views.Config{View: entity.ViewDisplayDef{ID: 9, DisplayStyle: entity.ViewDisplayStyleList}, Fields: c.viewService.(fakeFragmentViews).fields}
-	html, err := c.renderContentViewFragment(t.Context(), cfg, nodes,
+	cfg.View.ShowTotal = true
+	html, err := c.renderContentViewFragment(t.Context(), cfg, nodes, 4,
 		pagination.New(1, 4, 2, "/article/moby", nil))
 	if err != nil {
 		t.Fatal(err)
@@ -547,6 +548,7 @@ func TestContentViewFragment(t *testing.T) {
 		`<span class="item-field-value">Pequod</span>`,
 		`<span class="item-field-label">Kind:</span> <span class="item-field-value"><span class="list-values"><span class="list-value list-value-0" data-list-value="Sloop">Sloop</span></span></span>`,
 		`page=2`,
+		`<p class="view-total">Found: 4</p>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the fragment has no %s:\n%s", want, out)
@@ -577,11 +579,14 @@ func TestContentViewFragmentStatus(t *testing.T) {
 		{ID: 3, Type: "article", Title: "Waiting", Slug: "article/waiting", Status: 1, OnModeration: 1, UpdatedAt: updated},
 	}
 	cfg := views.Config{View: entity.ViewDisplayDef{ID: 9, DisplayStyle: entity.ViewDisplayStyleList}, Fields: fields}
-	html, err := c.renderContentViewFragment(t.Context(), cfg, nodes, nil)
+	html, err := c.renderContentViewFragment(t.Context(), cfg, nodes, 3, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := strings.Join(strings.Fields(string(html)), " ")
+	if strings.Contains(out, "view-total") {
+		t.Errorf("the number found, which the display doesn't show:\n%s", out)
+	}
 	for _, want := range []string{
 		`<span class="item-field-value">Published</span>`,
 		`<span class="item-field-value">Unpublished</span>`,
@@ -675,6 +680,50 @@ func TestExposedCheckboxesRender(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in:\n%s", want, out)
 		}
+	}
+}
+
+// TestFoundFiltersRender - the form of a View page with a filter offering
+// only what finds something names the page to ask for the options anew, and
+// marks such a filter; a choice that finds nothing is marked too, a group
+// without options is hidden. A form without one has none of that.
+func TestFoundFiltersRender(t *testing.T) {
+	ts := service.NewTemplateService(false)
+	render := func(fields ...exposedFilterFormField) string {
+		t.Helper()
+		var buf bytes.Buffer
+		if err := ts.RenderNamed(&buf, "view_exposed_filters", map[string]any{"viewURLPath": "flats", "exposedFilters": fields}, "dynamic/list.html"); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Fields(buf.String()), " ")
+	}
+	district := choiceFilterField("District", "district", entity.ViewFilterOperatorEq, "1", []exposedFilterOption{{Value: "1", Label: "Center"}})
+	street := choiceFilterField("Street", "street", entity.ViewFilterOperatorEq, "8", []exposedFilterOption{{Value: "7", Label: "Lake"}, {Value: "8", Label: "Mill"}, {Value: "9", Label: "Pine"}})
+	limitToFound(&street, []string{"7"}, nil)
+	near := choiceFilterField("Near", "near", entity.ViewFilterOperatorIn, "5", []exposedFilterOption{{Value: "4", Label: "Park"}, {Value: "5", Label: "Metro"}})
+	limitToFound(&near, nil, nil)
+	none := choiceFilterField("Rooms", "rooms", entity.ViewFilterOperatorIn, "", []exposedFilterOption{{Value: "1", Label: "One"}})
+	limitToFound(&none, nil, nil)
+
+	out := render(district, street, near, none)
+	for _, want := range []string{
+		`data-found-filters="/flats"`,
+		`data-found-only="street"`, `data-found-only="near"`, `data-found-only="rooms" hidden`,
+		`<option value="7" >Lake</option>`,
+		`<option value="8" selected data-not-found>Mill</option>`,
+		`id="ef-near-0" value="5" checked data-not-found>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in:\n%s", want, out)
+		}
+	}
+	for _, not := range []string{`data-found-only="district"`, "Pine", "Park", "One"} {
+		if strings.Contains(out, not) {
+			t.Errorf("%s in:\n%s", not, out)
+		}
+	}
+	if out := render(district); strings.Contains(out, "data-found") {
+		t.Errorf("a form of plain filters:\n%s", out)
 	}
 }
 

@@ -365,16 +365,20 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 			p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))
 		}
 	}
+	def := entity.ViewFilterDef{
+		BuiltinField: entity.ViewFilterBuiltinField(f.Builtin), Operator: f.Operator, Value: f.Value,
+		ValueIsRelative: f.Relative, Contextual: f.Contextual, Exposed: f.Exposed != "", ExposedParam: f.Exposed,
+	}
+	_, moduleOn := views.ModuleFilter(f.Builtin)
+	if f.FoundOnly && (moduleOn || !views.IsModuleKey(f.Builtin)) && !views.OffersChoice(def, typ) {
+		p.add(i18n.Errorf("@row: found_only: it offers visitors no choice", "@row", what))
+	}
 	// A module's criterion: the module checks it, when it is on.
 	if views.IsModuleKey(f.Builtin) {
 		return nil
 	}
 	if f.In != "" && !c.inBlocks(f.In, f.Field) {
 		p.add(i18n.Errorf("@row: the blocks of \"@blocks\" have no field \"@name\"", "@row", what, "@blocks", f.In, "@name", f.Field))
-	}
-	def := entity.ViewFilterDef{
-		BuiltinField: entity.ViewFilterBuiltinField(f.Builtin), Operator: f.Operator, Value: f.Value,
-		ValueIsRelative: f.Relative, Contextual: f.Contextual, Exposed: f.Exposed != "", ExposedParam: f.Exposed,
 	}
 	if err := views.CheckFilter(def, typ); err != nil {
 		p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))

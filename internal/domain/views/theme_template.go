@@ -10,6 +10,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/paths"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/pagination"
 )
 
@@ -47,17 +48,21 @@ func RenderThemeTemplate(ctx context.Context, ts NamedRenderer, name string, dat
 }
 
 // WithViewTexts - list (a View's list as its theme template renders it)
-// with the display's header and footer texts around it, as
+// with the display's header and footer texts around it, and the number of
+// items found (total) above it if the display shows it (ShowTotal), as
 // dynamic/list.html puts them around the list on the View's page: in a
 // block, an embedded View, the front page's feed and a profile tab too.
 // The texts are the admin's sanitized HTML (SanitizeAdmin).
-func WithViewTexts(view entity.ViewDisplayDef, list template.HTML) template.HTML {
-	if view.HeaderText == "" && view.FooterText == "" {
+func WithViewTexts(ctx context.Context, view entity.ViewDisplayDef, total int, list template.HTML) template.HTML {
+	if view.HeaderText == "" && view.FooterText == "" && !view.ShowTotal {
 		return list
 	}
 	var b bytes.Buffer
 	if view.HeaderText != "" {
 		b.WriteString(`<div class="view-text view-header-text">` + view.HeaderText + `</div>`)
+	}
+	if view.ShowTotal {
+		b.WriteString(`<p class="view-total">` + template.HTMLEscapeString(i18n.T(ctx, "Found: @total", "@total", total)) + `</p>`)
 	}
 	b.WriteString(string(list))
 	if view.FooterText != "" {

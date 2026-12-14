@@ -287,6 +287,10 @@ func (r *fakeViewRepo) RunCommentView(_ context.Context, params entity.ViewRunPa
 func (r *fakeViewRepo) GlossaryForView(context.Context, entity.ViewRunParams, *int) (entity.GlossaryData, error) {
 	return nil, errors.New("not implemented")
 }
+func (r *fakeViewRepo) FoundFilterValues(_ context.Context, params entity.ViewRunParams) (map[string][]string, error) {
+	r.runs = append(r.runs, params)
+	return map[string][]string{}, nil
+}
 
 // fakeUnitOfWork simulates rollback on error, to prove all of
 // DiscardDisplayChanges' writes happen inside s.uow.Do - a mid-way
@@ -318,6 +322,7 @@ func TestViewSnapshotSettingsApplyTo(t *testing.T) {
 		GridColumns:            3,
 		ShowPagination:         true,
 		PaginationAjax:         true,
+		ShowTotal:              true,
 		ShowGlossary:           true,
 		GlossaryFieldStorageID: &fieldStorageID,
 		EachDateFieldStorageID: &eachDateID,
@@ -344,7 +349,7 @@ func TestViewSnapshotSettingsApplyTo(t *testing.T) {
 		t.Fatalf("ApplyTo must overwrite Label/MetaTitle/MetaDescription too, got %+v", got)
 	}
 	if got.DisplayStyle != entity.ViewDisplayStyleTable || got.GridColumns != 3 || !got.ShowPagination ||
-		!got.PaginationAjax || !got.ShowGlossary || got.GlossaryFieldStorageID != &fieldStorageID || got.EachDateFieldStorageID != &eachDateID ||
+		!got.PaginationAjax || !got.ShowTotal || !got.ShowGlossary || got.GlossaryFieldStorageID != &fieldStorageID || got.EachDateFieldStorageID != &eachDateID ||
 		got.PageSize != 20 || got.HeaderText != "header" || got.FooterText != "footer" || got.CustomCSS != ".x{}" ||
 		got.RowTemplate != `<a href="{{url}}">{{field:title}}</a>` ||
 		got.GroupByField != "premiere_us" || got.GroupDateFormat != "month" {

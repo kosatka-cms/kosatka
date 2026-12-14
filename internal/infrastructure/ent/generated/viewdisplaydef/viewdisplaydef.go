@@ -78,6 +78,8 @@ const (
 	FieldShowPagination = "show_pagination"
 	// FieldPaginationAjax holds the string denoting the pagination_ajax field in the database.
 	FieldPaginationAjax = "pagination_ajax"
+	// FieldShowTotal holds the string denoting the show_total field in the database.
+	FieldShowTotal = "show_total"
 	// FieldShowGlossary holds the string denoting the show_glossary field in the database.
 	FieldShowGlossary = "show_glossary"
 	// FieldGlossaryFieldStorageID holds the string denoting the glossary_field_storage_id field in the database.
@@ -217,6 +219,7 @@ var Columns = []string{
 	FieldCarouselEffect,
 	FieldShowPagination,
 	FieldPaginationAjax,
+	FieldShowTotal,
 	FieldShowGlossary,
 	FieldGlossaryFieldStorageID,
 	FieldPageSize,
@@ -324,6 +327,8 @@ var (
 	DefaultShowPagination bool
 	// DefaultPaginationAjax holds the default value on creation for the "pagination_ajax" field.
 	DefaultPaginationAjax bool
+	// DefaultShowTotal holds the default value on creation for the "show_total" field.
+	DefaultShowTotal bool
 	// DefaultShowGlossary holds the default value on creation for the "show_glossary" field.
 	DefaultShowGlossary bool
 	// DefaultPageSize holds the default value on creation for the "page_size" field.
@@ -511,6 +516,11 @@ func ByShowPagination(opts ...sql.OrderTermOption) OrderOption {
 // ByPaginationAjax orders the results by the pagination_ajax field.
 func ByPaginationAjax(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPaginationAjax, opts...).ToFunc()
+}
+
+// ByShowTotal orders the results by the show_total field.
+func ByShowTotal(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShowTotal, opts...).ToFunc()
 }
 
 // ByShowGlossary orders the results by the show_glossary field.

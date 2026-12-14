@@ -294,6 +294,28 @@ func FilterBuiltinOperators(b entity.ViewFilterBuiltinField) []entity.ViewFilter
 	return validOperatorsForBuiltin(b)
 }
 
+// OffersChoice - f, a filter by a field of type ft ("" - by a builtin),
+// offers visitors a choice among options, so it can offer only those that
+// find something (entity.ViewFilterDef.FoundOnly): exposed, by a
+// vocabulary's terms, a list's options, yes or no, or a module's choice.
+func OffersChoice(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
+	if !f.Exposed {
+		return false
+	}
+	one := f.Operator == entity.ViewFilterOperatorEq
+	several := f.Operator == entity.ViewFilterOperatorIn
+	switch ft {
+	case entity.FieldTypeTaxonomy, entity.FieldTypeList:
+		return one || several || f.Operator == entity.ViewFilterOperatorNotIn
+	case entity.FieldTypeBool:
+		return one
+	case "":
+		mf, ok := ModuleFilter(string(f.BuiltinField))
+		return ok && mf.Choice() && (one || several)
+	}
+	return false
+}
+
 // FieldBuiltinAllowed - a ViewFieldDef may show the builtin (the
 // admin offers only those).
 func FieldBuiltinAllowed(b entity.ViewFieldBuiltinField) bool {

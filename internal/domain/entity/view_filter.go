@@ -143,6 +143,13 @@ type ViewFilterDef struct {
 	// form. Empty falls back at render time (buildExposedFilterFields) to
 	// the target field's label; never stored as a default.
 	ExposedLabel string
+	// FoundOnly - the choice visitors are offered (an exposed filter with
+	// options: a vocabulary's terms, a list's, yes and no, a module's) has
+	// only the values that find something with the display's other filters
+	// as they are set: with a district chosen, its streets. The value
+	// chosen stays in it. Kept only on such a filter
+	// (views.OffersChoice).
+	FoundOnly bool
 	// Contextual - the value comes from the current page instead of
 	// Value/ExposedParam. Valid only for the created_by builtin, the
 	// *_current builtins and reference fields with the *Current

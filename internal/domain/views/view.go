@@ -153,6 +153,12 @@ type Service interface {
 	// GlossaryOf - the glossary letters of cfg (none when it shows no
 	// glossary).
 	GlossaryOf(ctx context.Context, cfg Config, queryParams map[string]string) (entity.GlossaryData, error)
+	// FoundFilterValues - the values that find something, of each of cfg's
+	// exposed filters offering only those (entity.ViewFilterDef.FoundOnly),
+	// by its parameter (entity.ViewQuery.FoundFilterValues). The glossary's
+	// letter isn't counted: the filters' form leaves it. nil - cfg has no
+	// such filter.
+	FoundFilterValues(ctx context.Context, cfg Config, rc RunContext) (map[string][]string, error)
 
 	// RunView - the display's results as visitors see them
 	// (PublishedConfig, RunConfig).

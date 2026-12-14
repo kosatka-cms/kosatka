@@ -299,6 +299,64 @@ func TestCheckFilter(t *testing.T) {
 	}
 }
 
+// TestOffersChoice - the filters that may offer only what finds something:
+// exposed and with options to choose from.
+func TestOffersChoice(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		f    entity.ViewFilterDef
+		typ  entity.ContentTypeFieldType
+		want bool
+	}{
+		{"a term", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorEq, Exposed: true}, entity.FieldTypeTaxonomy, true},
+		{"several terms", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorIn, Exposed: true}, entity.FieldTypeTaxonomy, true},
+		{"all but a term", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorNotIn, Exposed: true}, entity.FieldTypeTaxonomy, true},
+		{"a term, fixed", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorEq, Value: "3"}, entity.FieldTypeTaxonomy, false},
+		{"no terms", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorEmpty, Exposed: true}, entity.FieldTypeTaxonomy, false},
+		{"a list option", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorIn, Exposed: true}, entity.FieldTypeList, true},
+		{"yes or no", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorEq, Exposed: true}, entity.FieldTypeBool, true},
+		{"a text", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorContains, Exposed: true}, entity.FieldTypeText, false},
+		{"a number", entity.ViewFilterDef{Operator: entity.ViewFilterOperatorEq, Exposed: true}, entity.FieldTypeNumber, false},
+		{"a builtin", entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Exposed: true}, "", false},
+	} {
+		if got := OffersChoice(c.f, c.typ); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// TestFitFilterFoundOnly - offering only what finds something is kept by a
+// filter with a choice and dropped by any other, whatever the form sent.
+func TestFitFilterFoundOnly(t *testing.T) {
+	street, note := 1, 2
+	repo := newFakeViewRepo()
+	s := newTestViewService(repo)
+	s.contentTypeRepo = &fakeListTypes{storages: map[int]entity.FieldStorageDef{
+		street: {ID: street, MachineName: "street", FieldType: entity.FieldTypeTaxonomy},
+		note:   {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+	}}
+	for _, c := range []struct {
+		name string
+		f    entity.ViewFilterDef
+		want bool
+	}{
+		{"a street offered", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Exposed: true, ExposedParam: "street"}, true},
+		{"a street fixed", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Value: "3"}, false},
+		{"a text", entity.ViewFilterDef{FieldStorageID: &note, Operator: entity.ViewFilterOperatorContains, Exposed: true, ExposedParam: "q"}, false},
+		{"a builtin", entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Value: "1"}, false},
+	} {
+		c.f.FoundOnly = true
+		got, err := s.CreateFilter(t.Context(), c.f)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if got.FoundOnly != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got.FoundOnly, c.want)
+		}
+	}
+}
+
 // TestFitField - a field's options its type doesn't have are cleared, the
 // others stay; one views don't show is told.
 func TestFitField(t *testing.T) {
