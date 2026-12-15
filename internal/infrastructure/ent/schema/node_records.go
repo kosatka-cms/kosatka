@@ -15,30 +15,30 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
-// Some nodes only hold fields' values and are no content of their own:
-// a components field's items (parent_id) and the terms' records
-// (term_id, a vocabulary's fields). No page, list, search, count or feed
+// A components field's items (parent_id) are nodes holding fields'
+// values, no content of their own. No page, list, search, count or feed
 // has them. Every node query leaves them out - with no condition of its
 // own to forget - save one run with WithFieldRecords (the code reading
-// and saving their values, or handling all the nodes of a type).
+// and saving their values, or handling all the nodes of a type). A
+// term's values are no node's: its record is a FieldRecord's alone.
 
 // withFieldRecordsKey - the context value of WithFieldRecords.
 type withFieldRecordsKey struct{}
 
 // WithFieldRecords - ctx whose node queries keep the nodes that only hold
-// fields' values: the components fields' items and the terms' records.
+// fields' values: the components fields' items.
 func WithFieldRecords(ctx context.Context) context.Context {
 	return context.WithValue(ctx, withFieldRecordsKey{}, true)
 }
 
-// Interceptors of the Node: the field records left out (WithFieldRecords
-// - kept), and the content in the trash or ctx's visitor may not view
+// Interceptors of the Node: the components left out (WithFieldRecords -
+// kept), and the content in the trash or ctx's visitor may not view
 // (LiveNodes).
 func (Node) Interceptors() []ent.Interceptor {
 	return []ent.Interceptor{
 		intercept.TraverseNode(func(ctx context.Context, q *gen.NodeQuery) error {
 			if keep, _ := ctx.Value(withFieldRecordsKey{}).(bool); !keep {
-				q.Where(node.ParentIDIsNil(), node.TermIDIsNil())
+				q.Where(node.ParentIDIsNil())
 			}
 			q.Where(LiveNodes(ctx)...)
 			return nil

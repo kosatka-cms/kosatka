@@ -24,6 +24,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
@@ -114,6 +115,7 @@ const (
 	TypeContentTypeDef           = "ContentTypeDef"
 	TypeDateFormat               = "DateFormat"
 	TypeFieldInstanceDef         = "FieldInstanceDef"
+	TypeFieldRecord              = "FieldRecord"
 	TypeFieldStorageDef          = "FieldStorageDef"
 	TypeFieldValueBlock          = "FieldValueBlock"
 	TypeFieldValueBool           = "FieldValueBool"
@@ -13464,6 +13466,859 @@ func (m *FieldInstanceDefMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown FieldInstanceDef edge %s", name)
 }
 
+// FieldRecordMutation represents an operation that mutates the FieldRecord nodes in the graph.
+type FieldRecordMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *int
+	clearedFields           map[string]struct{}
+	content_type            *int
+	clearedcontent_type     bool
+	node                    *int
+	clearednode             bool
+	component_parent        *int
+	clearedcomponent_parent bool
+	components              map[int]struct{}
+	removedcomponents       map[int]struct{}
+	clearedcomponents       bool
+	term                    *int
+	clearedterm             bool
+	done                    bool
+	oldValue                func(context.Context) (*FieldRecord, error)
+	predicates              []predicate.FieldRecord
+}
+
+var _ ent.Mutation = (*FieldRecordMutation)(nil)
+
+// fieldrecordOption allows management of the mutation configuration using functional options.
+type fieldrecordOption func(*FieldRecordMutation)
+
+// newFieldRecordMutation creates new mutation for the FieldRecord entity.
+func newFieldRecordMutation(c config, op Op, opts ...fieldrecordOption) *FieldRecordMutation {
+	m := &FieldRecordMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeFieldRecord,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withFieldRecordID sets the ID field of the mutation.
+func withFieldRecordID(id int) fieldrecordOption {
+	return func(m *FieldRecordMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *FieldRecord
+		)
+		m.oldValue = func(ctx context.Context) (*FieldRecord, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().FieldRecord.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withFieldRecord sets the old FieldRecord of the mutation.
+func withFieldRecord(node *FieldRecord) fieldrecordOption {
+	return func(m *FieldRecordMutation) {
+		m.oldValue = func(context.Context) (*FieldRecord, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m FieldRecordMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m FieldRecordMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("generated: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of FieldRecord entities.
+func (m *FieldRecordMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *FieldRecordMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *FieldRecordMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().FieldRecord.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetContentTypeID sets the "content_type_id" field.
+func (m *FieldRecordMutation) SetContentTypeID(i int) {
+	m.content_type = &i
+}
+
+// ContentTypeID returns the value of the "content_type_id" field in the mutation.
+func (m *FieldRecordMutation) ContentTypeID() (r int, exists bool) {
+	v := m.content_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentTypeID returns the old "content_type_id" field's value of the FieldRecord entity.
+// If the FieldRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldRecordMutation) OldContentTypeID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentTypeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentTypeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentTypeID: %w", err)
+	}
+	return oldValue.ContentTypeID, nil
+}
+
+// ClearContentTypeID clears the value of the "content_type_id" field.
+func (m *FieldRecordMutation) ClearContentTypeID() {
+	m.content_type = nil
+	m.clearedFields[fieldrecord.FieldContentTypeID] = struct{}{}
+}
+
+// ContentTypeIDCleared returns if the "content_type_id" field was cleared in this mutation.
+func (m *FieldRecordMutation) ContentTypeIDCleared() bool {
+	_, ok := m.clearedFields[fieldrecord.FieldContentTypeID]
+	return ok
+}
+
+// ResetContentTypeID resets all changes to the "content_type_id" field.
+func (m *FieldRecordMutation) ResetContentTypeID() {
+	m.content_type = nil
+	delete(m.clearedFields, fieldrecord.FieldContentTypeID)
+}
+
+// SetNodeID sets the "node_id" field.
+func (m *FieldRecordMutation) SetNodeID(i int) {
+	m.node = &i
+}
+
+// NodeID returns the value of the "node_id" field in the mutation.
+func (m *FieldRecordMutation) NodeID() (r int, exists bool) {
+	v := m.node
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNodeID returns the old "node_id" field's value of the FieldRecord entity.
+// If the FieldRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldRecordMutation) OldNodeID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+	}
+	return oldValue.NodeID, nil
+}
+
+// ClearNodeID clears the value of the "node_id" field.
+func (m *FieldRecordMutation) ClearNodeID() {
+	m.node = nil
+	m.clearedFields[fieldrecord.FieldNodeID] = struct{}{}
+}
+
+// NodeIDCleared returns if the "node_id" field was cleared in this mutation.
+func (m *FieldRecordMutation) NodeIDCleared() bool {
+	_, ok := m.clearedFields[fieldrecord.FieldNodeID]
+	return ok
+}
+
+// ResetNodeID resets all changes to the "node_id" field.
+func (m *FieldRecordMutation) ResetNodeID() {
+	m.node = nil
+	delete(m.clearedFields, fieldrecord.FieldNodeID)
+}
+
+// SetComponentParentID sets the "component_parent_id" field.
+func (m *FieldRecordMutation) SetComponentParentID(i int) {
+	m.component_parent = &i
+}
+
+// ComponentParentID returns the value of the "component_parent_id" field in the mutation.
+func (m *FieldRecordMutation) ComponentParentID() (r int, exists bool) {
+	v := m.component_parent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldComponentParentID returns the old "component_parent_id" field's value of the FieldRecord entity.
+// If the FieldRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldRecordMutation) OldComponentParentID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldComponentParentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldComponentParentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldComponentParentID: %w", err)
+	}
+	return oldValue.ComponentParentID, nil
+}
+
+// ClearComponentParentID clears the value of the "component_parent_id" field.
+func (m *FieldRecordMutation) ClearComponentParentID() {
+	m.component_parent = nil
+	m.clearedFields[fieldrecord.FieldComponentParentID] = struct{}{}
+}
+
+// ComponentParentIDCleared returns if the "component_parent_id" field was cleared in this mutation.
+func (m *FieldRecordMutation) ComponentParentIDCleared() bool {
+	_, ok := m.clearedFields[fieldrecord.FieldComponentParentID]
+	return ok
+}
+
+// ResetComponentParentID resets all changes to the "component_parent_id" field.
+func (m *FieldRecordMutation) ResetComponentParentID() {
+	m.component_parent = nil
+	delete(m.clearedFields, fieldrecord.FieldComponentParentID)
+}
+
+// SetTermID sets the "term_id" field.
+func (m *FieldRecordMutation) SetTermID(i int) {
+	m.term = &i
+}
+
+// TermID returns the value of the "term_id" field in the mutation.
+func (m *FieldRecordMutation) TermID() (r int, exists bool) {
+	v := m.term
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTermID returns the old "term_id" field's value of the FieldRecord entity.
+// If the FieldRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldRecordMutation) OldTermID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTermID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTermID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTermID: %w", err)
+	}
+	return oldValue.TermID, nil
+}
+
+// ClearTermID clears the value of the "term_id" field.
+func (m *FieldRecordMutation) ClearTermID() {
+	m.term = nil
+	m.clearedFields[fieldrecord.FieldTermID] = struct{}{}
+}
+
+// TermIDCleared returns if the "term_id" field was cleared in this mutation.
+func (m *FieldRecordMutation) TermIDCleared() bool {
+	_, ok := m.clearedFields[fieldrecord.FieldTermID]
+	return ok
+}
+
+// ResetTermID resets all changes to the "term_id" field.
+func (m *FieldRecordMutation) ResetTermID() {
+	m.term = nil
+	delete(m.clearedFields, fieldrecord.FieldTermID)
+}
+
+// ClearContentType clears the "content_type" edge to the ContentTypeDef entity.
+func (m *FieldRecordMutation) ClearContentType() {
+	m.clearedcontent_type = true
+	m.clearedFields[fieldrecord.FieldContentTypeID] = struct{}{}
+}
+
+// ContentTypeCleared reports if the "content_type" edge to the ContentTypeDef entity was cleared.
+func (m *FieldRecordMutation) ContentTypeCleared() bool {
+	return m.ContentTypeIDCleared() || m.clearedcontent_type
+}
+
+// ContentTypeIDs returns the "content_type" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ContentTypeID instead. It exists only for internal usage by the builders.
+func (m *FieldRecordMutation) ContentTypeIDs() (ids []int) {
+	if id := m.content_type; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetContentType resets all changes to the "content_type" edge.
+func (m *FieldRecordMutation) ResetContentType() {
+	m.content_type = nil
+	m.clearedcontent_type = false
+}
+
+// ClearNode clears the "node" edge to the Node entity.
+func (m *FieldRecordMutation) ClearNode() {
+	m.clearednode = true
+	m.clearedFields[fieldrecord.FieldNodeID] = struct{}{}
+}
+
+// NodeCleared reports if the "node" edge to the Node entity was cleared.
+func (m *FieldRecordMutation) NodeCleared() bool {
+	return m.NodeIDCleared() || m.clearednode
+}
+
+// NodeIDs returns the "node" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// NodeID instead. It exists only for internal usage by the builders.
+func (m *FieldRecordMutation) NodeIDs() (ids []int) {
+	if id := m.node; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetNode resets all changes to the "node" edge.
+func (m *FieldRecordMutation) ResetNode() {
+	m.node = nil
+	m.clearednode = false
+}
+
+// ClearComponentParent clears the "component_parent" edge to the FieldRecord entity.
+func (m *FieldRecordMutation) ClearComponentParent() {
+	m.clearedcomponent_parent = true
+	m.clearedFields[fieldrecord.FieldComponentParentID] = struct{}{}
+}
+
+// ComponentParentCleared reports if the "component_parent" edge to the FieldRecord entity was cleared.
+func (m *FieldRecordMutation) ComponentParentCleared() bool {
+	return m.ComponentParentIDCleared() || m.clearedcomponent_parent
+}
+
+// ComponentParentIDs returns the "component_parent" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ComponentParentID instead. It exists only for internal usage by the builders.
+func (m *FieldRecordMutation) ComponentParentIDs() (ids []int) {
+	if id := m.component_parent; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetComponentParent resets all changes to the "component_parent" edge.
+func (m *FieldRecordMutation) ResetComponentParent() {
+	m.component_parent = nil
+	m.clearedcomponent_parent = false
+}
+
+// AddComponentIDs adds the "components" edge to the FieldRecord entity by ids.
+func (m *FieldRecordMutation) AddComponentIDs(ids ...int) {
+	if m.components == nil {
+		m.components = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.components[ids[i]] = struct{}{}
+	}
+}
+
+// ClearComponents clears the "components" edge to the FieldRecord entity.
+func (m *FieldRecordMutation) ClearComponents() {
+	m.clearedcomponents = true
+}
+
+// ComponentsCleared reports if the "components" edge to the FieldRecord entity was cleared.
+func (m *FieldRecordMutation) ComponentsCleared() bool {
+	return m.clearedcomponents
+}
+
+// RemoveComponentIDs removes the "components" edge to the FieldRecord entity by IDs.
+func (m *FieldRecordMutation) RemoveComponentIDs(ids ...int) {
+	if m.removedcomponents == nil {
+		m.removedcomponents = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.components, ids[i])
+		m.removedcomponents[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedComponents returns the removed IDs of the "components" edge to the FieldRecord entity.
+func (m *FieldRecordMutation) RemovedComponentsIDs() (ids []int) {
+	for id := range m.removedcomponents {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ComponentsIDs returns the "components" edge IDs in the mutation.
+func (m *FieldRecordMutation) ComponentsIDs() (ids []int) {
+	for id := range m.components {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetComponents resets all changes to the "components" edge.
+func (m *FieldRecordMutation) ResetComponents() {
+	m.components = nil
+	m.clearedcomponents = false
+	m.removedcomponents = nil
+}
+
+// ClearTerm clears the "term" edge to the TaxonomyTermData entity.
+func (m *FieldRecordMutation) ClearTerm() {
+	m.clearedterm = true
+	m.clearedFields[fieldrecord.FieldTermID] = struct{}{}
+}
+
+// TermCleared reports if the "term" edge to the TaxonomyTermData entity was cleared.
+func (m *FieldRecordMutation) TermCleared() bool {
+	return m.TermIDCleared() || m.clearedterm
+}
+
+// TermIDs returns the "term" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TermID instead. It exists only for internal usage by the builders.
+func (m *FieldRecordMutation) TermIDs() (ids []int) {
+	if id := m.term; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTerm resets all changes to the "term" edge.
+func (m *FieldRecordMutation) ResetTerm() {
+	m.term = nil
+	m.clearedterm = false
+}
+
+// Where appends a list predicates to the FieldRecordMutation builder.
+func (m *FieldRecordMutation) Where(ps ...predicate.FieldRecord) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the FieldRecordMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *FieldRecordMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.FieldRecord, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *FieldRecordMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *FieldRecordMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (FieldRecord).
+func (m *FieldRecordMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *FieldRecordMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.content_type != nil {
+		fields = append(fields, fieldrecord.FieldContentTypeID)
+	}
+	if m.node != nil {
+		fields = append(fields, fieldrecord.FieldNodeID)
+	}
+	if m.component_parent != nil {
+		fields = append(fields, fieldrecord.FieldComponentParentID)
+	}
+	if m.term != nil {
+		fields = append(fields, fieldrecord.FieldTermID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *FieldRecordMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case fieldrecord.FieldContentTypeID:
+		return m.ContentTypeID()
+	case fieldrecord.FieldNodeID:
+		return m.NodeID()
+	case fieldrecord.FieldComponentParentID:
+		return m.ComponentParentID()
+	case fieldrecord.FieldTermID:
+		return m.TermID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *FieldRecordMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case fieldrecord.FieldContentTypeID:
+		return m.OldContentTypeID(ctx)
+	case fieldrecord.FieldNodeID:
+		return m.OldNodeID(ctx)
+	case fieldrecord.FieldComponentParentID:
+		return m.OldComponentParentID(ctx)
+	case fieldrecord.FieldTermID:
+		return m.OldTermID(ctx)
+	}
+	return nil, fmt.Errorf("unknown FieldRecord field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FieldRecordMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case fieldrecord.FieldContentTypeID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentTypeID(v)
+		return nil
+	case fieldrecord.FieldNodeID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNodeID(v)
+		return nil
+	case fieldrecord.FieldComponentParentID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetComponentParentID(v)
+		return nil
+	case fieldrecord.FieldTermID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTermID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FieldRecord field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *FieldRecordMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *FieldRecordMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FieldRecordMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown FieldRecord numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *FieldRecordMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(fieldrecord.FieldContentTypeID) {
+		fields = append(fields, fieldrecord.FieldContentTypeID)
+	}
+	if m.FieldCleared(fieldrecord.FieldNodeID) {
+		fields = append(fields, fieldrecord.FieldNodeID)
+	}
+	if m.FieldCleared(fieldrecord.FieldComponentParentID) {
+		fields = append(fields, fieldrecord.FieldComponentParentID)
+	}
+	if m.FieldCleared(fieldrecord.FieldTermID) {
+		fields = append(fields, fieldrecord.FieldTermID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *FieldRecordMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *FieldRecordMutation) ClearField(name string) error {
+	switch name {
+	case fieldrecord.FieldContentTypeID:
+		m.ClearContentTypeID()
+		return nil
+	case fieldrecord.FieldNodeID:
+		m.ClearNodeID()
+		return nil
+	case fieldrecord.FieldComponentParentID:
+		m.ClearComponentParentID()
+		return nil
+	case fieldrecord.FieldTermID:
+		m.ClearTermID()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldRecord nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *FieldRecordMutation) ResetField(name string) error {
+	switch name {
+	case fieldrecord.FieldContentTypeID:
+		m.ResetContentTypeID()
+		return nil
+	case fieldrecord.FieldNodeID:
+		m.ResetNodeID()
+		return nil
+	case fieldrecord.FieldComponentParentID:
+		m.ResetComponentParentID()
+		return nil
+	case fieldrecord.FieldTermID:
+		m.ResetTermID()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldRecord field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *FieldRecordMutation) AddedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.content_type != nil {
+		edges = append(edges, fieldrecord.EdgeContentType)
+	}
+	if m.node != nil {
+		edges = append(edges, fieldrecord.EdgeNode)
+	}
+	if m.component_parent != nil {
+		edges = append(edges, fieldrecord.EdgeComponentParent)
+	}
+	if m.components != nil {
+		edges = append(edges, fieldrecord.EdgeComponents)
+	}
+	if m.term != nil {
+		edges = append(edges, fieldrecord.EdgeTerm)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *FieldRecordMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case fieldrecord.EdgeContentType:
+		if id := m.content_type; id != nil {
+			return []ent.Value{*id}
+		}
+	case fieldrecord.EdgeNode:
+		if id := m.node; id != nil {
+			return []ent.Value{*id}
+		}
+	case fieldrecord.EdgeComponentParent:
+		if id := m.component_parent; id != nil {
+			return []ent.Value{*id}
+		}
+	case fieldrecord.EdgeComponents:
+		ids := make([]ent.Value, 0, len(m.components))
+		for id := range m.components {
+			ids = append(ids, id)
+		}
+		return ids
+	case fieldrecord.EdgeTerm:
+		if id := m.term; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *FieldRecordMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.removedcomponents != nil {
+		edges = append(edges, fieldrecord.EdgeComponents)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *FieldRecordMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case fieldrecord.EdgeComponents:
+		ids := make([]ent.Value, 0, len(m.removedcomponents))
+		for id := range m.removedcomponents {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *FieldRecordMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.clearedcontent_type {
+		edges = append(edges, fieldrecord.EdgeContentType)
+	}
+	if m.clearednode {
+		edges = append(edges, fieldrecord.EdgeNode)
+	}
+	if m.clearedcomponent_parent {
+		edges = append(edges, fieldrecord.EdgeComponentParent)
+	}
+	if m.clearedcomponents {
+		edges = append(edges, fieldrecord.EdgeComponents)
+	}
+	if m.clearedterm {
+		edges = append(edges, fieldrecord.EdgeTerm)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *FieldRecordMutation) EdgeCleared(name string) bool {
+	switch name {
+	case fieldrecord.EdgeContentType:
+		return m.clearedcontent_type
+	case fieldrecord.EdgeNode:
+		return m.clearednode
+	case fieldrecord.EdgeComponentParent:
+		return m.clearedcomponent_parent
+	case fieldrecord.EdgeComponents:
+		return m.clearedcomponents
+	case fieldrecord.EdgeTerm:
+		return m.clearedterm
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *FieldRecordMutation) ClearEdge(name string) error {
+	switch name {
+	case fieldrecord.EdgeContentType:
+		m.ClearContentType()
+		return nil
+	case fieldrecord.EdgeNode:
+		m.ClearNode()
+		return nil
+	case fieldrecord.EdgeComponentParent:
+		m.ClearComponentParent()
+		return nil
+	case fieldrecord.EdgeTerm:
+		m.ClearTerm()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldRecord unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *FieldRecordMutation) ResetEdge(name string) error {
+	switch name {
+	case fieldrecord.EdgeContentType:
+		m.ResetContentType()
+		return nil
+	case fieldrecord.EdgeNode:
+		m.ResetNode()
+		return nil
+	case fieldrecord.EdgeComponentParent:
+		m.ResetComponentParent()
+		return nil
+	case fieldrecord.EdgeComponents:
+		m.ResetComponents()
+		return nil
+	case fieldrecord.EdgeTerm:
+		m.ResetTerm()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldRecord edge %s", name)
+}
+
 // FieldStorageDefMutation represents an operation that mutates the FieldStorageDef nodes in the graph.
 type FieldStorageDefMutation struct {
 	config
@@ -14731,8 +15586,8 @@ type FieldValueBoolMutation struct {
 	id                   *int
 	value                *bool
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -14844,40 +15699,40 @@ func (m *FieldValueBoolMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueBoolMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueBoolMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueBoolMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueBoolMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueBool entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueBool entity.
 // If the FieldValueBool object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueBoolMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueBoolMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueBoolMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueBoolMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -14952,31 +15807,31 @@ func (m *FieldValueBoolMutation) ResetValue() {
 	m.value = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueBoolMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluebool.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueBoolMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluebool.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueBoolMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueBoolMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueBoolMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueBoolMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueBoolMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueBoolMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -15054,8 +15909,8 @@ func (m *FieldValueBoolMutation) Type() string {
 // AddedFields().
 func (m *FieldValueBoolMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluebool.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluebool.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluebool.FieldFieldID)
@@ -15071,8 +15926,8 @@ func (m *FieldValueBoolMutation) Fields() []string {
 // schema.
 func (m *FieldValueBoolMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluebool.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluebool.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluebool.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluebool.FieldValue:
@@ -15086,8 +15941,8 @@ func (m *FieldValueBoolMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueBoolMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluebool.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluebool.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluebool.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluebool.FieldValue:
@@ -15101,12 +15956,12 @@ func (m *FieldValueBoolMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueBoolMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluebool.FieldNodeID:
+	case fieldvaluebool.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluebool.FieldFieldID:
 		v, ok := value.(int)
@@ -15174,8 +16029,8 @@ func (m *FieldValueBoolMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueBoolMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluebool.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluebool.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluebool.FieldFieldID:
 		m.ResetFieldID()
@@ -15190,8 +16045,8 @@ func (m *FieldValueBoolMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueBoolMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluebool.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluebool.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluebool.EdgeFieldStorage)
@@ -15203,8 +16058,8 @@ func (m *FieldValueBoolMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueBoolMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluebool.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluebool.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluebool.EdgeFieldStorage:
@@ -15230,8 +16085,8 @@ func (m *FieldValueBoolMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueBoolMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluebool.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluebool.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluebool.EdgeFieldStorage)
@@ -15243,8 +16098,8 @@ func (m *FieldValueBoolMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueBoolMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluebool.EdgeNode:
-		return m.clearednode
+	case fieldvaluebool.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluebool.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -15255,8 +16110,8 @@ func (m *FieldValueBoolMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueBoolMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluebool.EdgeNode:
-		m.ClearNode()
+	case fieldvaluebool.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluebool.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -15269,8 +16124,8 @@ func (m *FieldValueBoolMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueBoolMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluebool.EdgeNode:
-		m.ResetNode()
+	case fieldvaluebool.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluebool.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -15288,8 +16143,8 @@ type FieldValueComponentMutation struct {
 	delta                *int
 	adddelta             *int
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	item                 *int
@@ -15403,40 +16258,40 @@ func (m *FieldValueComponentMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueComponentMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueComponentMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueComponentMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueComponentMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueComponent entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueComponent entity.
 // If the FieldValueComponent object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueComponentMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueComponentMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueComponentMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueComponentMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -15567,31 +16422,31 @@ func (m *FieldValueComponentMutation) ResetDelta() {
 	m.adddelta = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueComponentMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluecomponent.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueComponentMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluecomponent.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueComponentMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueComponentMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueComponentMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueComponentMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueComponentMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueComponentMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -15634,13 +16489,13 @@ func (m *FieldValueComponentMutation) ResetFieldStorage() {
 	m.clearedfield_storage = false
 }
 
-// ClearItem clears the "item" edge to the Node entity.
+// ClearItem clears the "item" edge to the FieldRecord entity.
 func (m *FieldValueComponentMutation) ClearItem() {
 	m.cleareditem = true
 	m.clearedFields[fieldvaluecomponent.FieldItemID] = struct{}{}
 }
 
-// ItemCleared reports if the "item" edge to the Node entity was cleared.
+// ItemCleared reports if the "item" edge to the FieldRecord entity was cleared.
 func (m *FieldValueComponentMutation) ItemCleared() bool {
 	return m.cleareditem
 }
@@ -15696,8 +16551,8 @@ func (m *FieldValueComponentMutation) Type() string {
 // AddedFields().
 func (m *FieldValueComponentMutation) Fields() []string {
 	fields := make([]string, 0, 4)
-	if m.node != nil {
-		fields = append(fields, fieldvaluecomponent.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluecomponent.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluecomponent.FieldFieldID)
@@ -15716,8 +16571,8 @@ func (m *FieldValueComponentMutation) Fields() []string {
 // schema.
 func (m *FieldValueComponentMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluecomponent.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluecomponent.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluecomponent.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluecomponent.FieldItemID:
@@ -15733,8 +16588,8 @@ func (m *FieldValueComponentMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueComponentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluecomponent.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluecomponent.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluecomponent.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluecomponent.FieldItemID:
@@ -15750,12 +16605,12 @@ func (m *FieldValueComponentMutation) OldField(ctx context.Context, name string)
 // type.
 func (m *FieldValueComponentMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluecomponent.FieldNodeID:
+	case fieldvaluecomponent.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluecomponent.FieldFieldID:
 		v, ok := value.(int)
@@ -15842,8 +16697,8 @@ func (m *FieldValueComponentMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueComponentMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluecomponent.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluecomponent.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluecomponent.FieldFieldID:
 		m.ResetFieldID()
@@ -15861,8 +16716,8 @@ func (m *FieldValueComponentMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueComponentMutation) AddedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.node != nil {
-		edges = append(edges, fieldvaluecomponent.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluecomponent.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluecomponent.EdgeFieldStorage)
@@ -15877,8 +16732,8 @@ func (m *FieldValueComponentMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueComponentMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluecomponent.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluecomponent.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluecomponent.EdgeFieldStorage:
@@ -15908,8 +16763,8 @@ func (m *FieldValueComponentMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueComponentMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.clearednode {
-		edges = append(edges, fieldvaluecomponent.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluecomponent.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluecomponent.EdgeFieldStorage)
@@ -15924,8 +16779,8 @@ func (m *FieldValueComponentMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueComponentMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluecomponent.EdgeNode:
-		return m.clearednode
+	case fieldvaluecomponent.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluecomponent.EdgeFieldStorage:
 		return m.clearedfield_storage
 	case fieldvaluecomponent.EdgeItem:
@@ -15938,8 +16793,8 @@ func (m *FieldValueComponentMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueComponentMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluecomponent.EdgeNode:
-		m.ClearNode()
+	case fieldvaluecomponent.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluecomponent.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -15955,8 +16810,8 @@ func (m *FieldValueComponentMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueComponentMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluecomponent.EdgeNode:
-		m.ResetNode()
+	case fieldvaluecomponent.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluecomponent.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -15980,8 +16835,8 @@ type FieldValueDateMutation struct {
 	delta                *int
 	adddelta             *int
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -16093,40 +16948,40 @@ func (m *FieldValueDateMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueDateMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueDateMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueDateMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueDateMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueDate entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueDate entity.
 // If the FieldValueDate object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueDateMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueDateMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueDateMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueDateMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -16355,31 +17210,31 @@ func (m *FieldValueDateMutation) ResetDelta() {
 	m.adddelta = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueDateMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluedate.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueDateMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluedate.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueDateMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueDateMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueDateMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueDateMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueDateMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueDateMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -16457,8 +17312,8 @@ func (m *FieldValueDateMutation) Type() string {
 // AddedFields().
 func (m *FieldValueDateMutation) Fields() []string {
 	fields := make([]string, 0, 6)
-	if m.node != nil {
-		fields = append(fields, fieldvaluedate.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluedate.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluedate.FieldFieldID)
@@ -16483,8 +17338,8 @@ func (m *FieldValueDateMutation) Fields() []string {
 // schema.
 func (m *FieldValueDateMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluedate.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluedate.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluedate.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluedate.FieldValue:
@@ -16504,8 +17359,8 @@ func (m *FieldValueDateMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueDateMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluedate.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluedate.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluedate.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluedate.FieldValue:
@@ -16525,12 +17380,12 @@ func (m *FieldValueDateMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueDateMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluedate.FieldNodeID:
+	case fieldvaluedate.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluedate.FieldFieldID:
 		v, ok := value.(int)
@@ -16646,8 +17501,8 @@ func (m *FieldValueDateMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueDateMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluedate.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluedate.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluedate.FieldFieldID:
 		m.ResetFieldID()
@@ -16671,8 +17526,8 @@ func (m *FieldValueDateMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueDateMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluedate.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluedate.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluedate.EdgeFieldStorage)
@@ -16684,8 +17539,8 @@ func (m *FieldValueDateMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueDateMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluedate.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluedate.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluedate.EdgeFieldStorage:
@@ -16711,8 +17566,8 @@ func (m *FieldValueDateMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueDateMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluedate.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluedate.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluedate.EdgeFieldStorage)
@@ -16724,8 +17579,8 @@ func (m *FieldValueDateMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueDateMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluedate.EdgeNode:
-		return m.clearednode
+	case fieldvaluedate.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluedate.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -16736,8 +17591,8 @@ func (m *FieldValueDateMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueDateMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluedate.EdgeNode:
-		m.ClearNode()
+	case fieldvaluedate.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluedate.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -16750,8 +17605,8 @@ func (m *FieldValueDateMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueDateMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluedate.EdgeNode:
-		m.ResetNode()
+	case fieldvaluedate.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluedate.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -16767,8 +17622,8 @@ type FieldValueFileMutation struct {
 	typ                  string
 	id                   *int
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	file                 *int
 	clearedfile          bool
 	field_storage        *int
@@ -16882,40 +17737,40 @@ func (m *FieldValueFileMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueFileMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueFileMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueFileMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueFileMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueFile entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueFile entity.
 // If the FieldValueFile object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueFileMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueFileMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueFileMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueFileMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -16990,31 +17845,31 @@ func (m *FieldValueFileMutation) ResetFileID() {
 	m.file = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueFileMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluefile.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueFileMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluefile.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueFileMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueFileMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueFileMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueFileMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueFileMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueFileMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // ClearFile clears the "file" edge to the File entity.
@@ -17119,8 +17974,8 @@ func (m *FieldValueFileMutation) Type() string {
 // AddedFields().
 func (m *FieldValueFileMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluefile.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluefile.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluefile.FieldFieldID)
@@ -17136,8 +17991,8 @@ func (m *FieldValueFileMutation) Fields() []string {
 // schema.
 func (m *FieldValueFileMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluefile.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluefile.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluefile.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluefile.FieldFileID:
@@ -17151,8 +18006,8 @@ func (m *FieldValueFileMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueFileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluefile.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluefile.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluefile.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluefile.FieldFileID:
@@ -17166,12 +18021,12 @@ func (m *FieldValueFileMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueFileMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluefile.FieldNodeID:
+	case fieldvaluefile.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluefile.FieldFieldID:
 		v, ok := value.(int)
@@ -17239,8 +18094,8 @@ func (m *FieldValueFileMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueFileMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluefile.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluefile.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluefile.FieldFieldID:
 		m.ResetFieldID()
@@ -17255,8 +18110,8 @@ func (m *FieldValueFileMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueFileMutation) AddedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.node != nil {
-		edges = append(edges, fieldvaluefile.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluefile.EdgeRecord)
 	}
 	if m.file != nil {
 		edges = append(edges, fieldvaluefile.EdgeFile)
@@ -17271,8 +18126,8 @@ func (m *FieldValueFileMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueFileMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluefile.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluefile.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluefile.EdgeFile:
@@ -17302,8 +18157,8 @@ func (m *FieldValueFileMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueFileMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.clearednode {
-		edges = append(edges, fieldvaluefile.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluefile.EdgeRecord)
 	}
 	if m.clearedfile {
 		edges = append(edges, fieldvaluefile.EdgeFile)
@@ -17318,8 +18173,8 @@ func (m *FieldValueFileMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueFileMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluefile.EdgeNode:
-		return m.clearednode
+	case fieldvaluefile.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluefile.EdgeFile:
 		return m.clearedfile
 	case fieldvaluefile.EdgeFieldStorage:
@@ -17332,8 +18187,8 @@ func (m *FieldValueFileMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueFileMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluefile.EdgeNode:
-		m.ClearNode()
+	case fieldvaluefile.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluefile.EdgeFile:
 		m.ClearFile()
@@ -17349,8 +18204,8 @@ func (m *FieldValueFileMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueFileMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluefile.EdgeNode:
-		m.ResetNode()
+	case fieldvaluefile.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluefile.EdgeFile:
 		m.ResetFile()
@@ -17371,8 +18226,8 @@ type FieldValueFileMultiMutation struct {
 	delta                *int
 	adddelta             *int
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	file                 *int
 	clearedfile          bool
 	field_storage        *int
@@ -17486,40 +18341,40 @@ func (m *FieldValueFileMultiMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueFileMultiMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueFileMultiMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueFileMultiMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueFileMultiMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueFileMulti entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueFileMulti entity.
 // If the FieldValueFileMulti object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueFileMultiMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueFileMultiMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueFileMultiMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueFileMultiMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -17650,31 +18505,31 @@ func (m *FieldValueFileMultiMutation) ResetDelta() {
 	m.adddelta = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueFileMultiMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluefilemulti.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueFileMultiMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluefilemulti.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueFileMultiMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueFileMultiMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueFileMultiMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueFileMultiMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueFileMultiMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueFileMultiMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // ClearFile clears the "file" edge to the File entity.
@@ -17779,8 +18634,8 @@ func (m *FieldValueFileMultiMutation) Type() string {
 // AddedFields().
 func (m *FieldValueFileMultiMutation) Fields() []string {
 	fields := make([]string, 0, 4)
-	if m.node != nil {
-		fields = append(fields, fieldvaluefilemulti.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluefilemulti.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluefilemulti.FieldFieldID)
@@ -17799,8 +18654,8 @@ func (m *FieldValueFileMultiMutation) Fields() []string {
 // schema.
 func (m *FieldValueFileMultiMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluefilemulti.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluefilemulti.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluefilemulti.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluefilemulti.FieldFileID:
@@ -17816,8 +18671,8 @@ func (m *FieldValueFileMultiMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueFileMultiMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluefilemulti.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluefilemulti.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluefilemulti.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluefilemulti.FieldFileID:
@@ -17833,12 +18688,12 @@ func (m *FieldValueFileMultiMutation) OldField(ctx context.Context, name string)
 // type.
 func (m *FieldValueFileMultiMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluefilemulti.FieldNodeID:
+	case fieldvaluefilemulti.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluefilemulti.FieldFieldID:
 		v, ok := value.(int)
@@ -17925,8 +18780,8 @@ func (m *FieldValueFileMultiMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueFileMultiMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluefilemulti.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluefilemulti.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluefilemulti.FieldFieldID:
 		m.ResetFieldID()
@@ -17944,8 +18799,8 @@ func (m *FieldValueFileMultiMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueFileMultiMutation) AddedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.node != nil {
-		edges = append(edges, fieldvaluefilemulti.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluefilemulti.EdgeRecord)
 	}
 	if m.file != nil {
 		edges = append(edges, fieldvaluefilemulti.EdgeFile)
@@ -17960,8 +18815,8 @@ func (m *FieldValueFileMultiMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueFileMultiMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluefilemulti.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluefilemulti.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluefilemulti.EdgeFile:
@@ -17991,8 +18846,8 @@ func (m *FieldValueFileMultiMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueFileMultiMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.clearednode {
-		edges = append(edges, fieldvaluefilemulti.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluefilemulti.EdgeRecord)
 	}
 	if m.clearedfile {
 		edges = append(edges, fieldvaluefilemulti.EdgeFile)
@@ -18007,8 +18862,8 @@ func (m *FieldValueFileMultiMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueFileMultiMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluefilemulti.EdgeNode:
-		return m.clearednode
+	case fieldvaluefilemulti.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluefilemulti.EdgeFile:
 		return m.clearedfile
 	case fieldvaluefilemulti.EdgeFieldStorage:
@@ -18021,8 +18876,8 @@ func (m *FieldValueFileMultiMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueFileMultiMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluefilemulti.EdgeNode:
-		m.ClearNode()
+	case fieldvaluefilemulti.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluefilemulti.EdgeFile:
 		m.ClearFile()
@@ -18038,8 +18893,8 @@ func (m *FieldValueFileMultiMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueFileMultiMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluefilemulti.EdgeNode:
-		m.ResetNode()
+	case fieldvaluefilemulti.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluefilemulti.EdgeFile:
 		m.ResetFile()
@@ -18062,8 +18917,8 @@ type FieldValueLinkMutation struct {
 	url                  *string
 	title                *string
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -18175,40 +19030,40 @@ func (m *FieldValueLinkMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueLinkMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueLinkMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueLinkMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueLinkMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueLink entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueLink entity.
 // If the FieldValueLink object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueLinkMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueLinkMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueLinkMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueLinkMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -18375,31 +19230,31 @@ func (m *FieldValueLinkMutation) ResetTitle() {
 	m.title = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueLinkMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluelink.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueLinkMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluelink.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueLinkMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueLinkMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueLinkMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueLinkMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueLinkMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueLinkMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -18477,8 +19332,8 @@ func (m *FieldValueLinkMutation) Type() string {
 // AddedFields().
 func (m *FieldValueLinkMutation) Fields() []string {
 	fields := make([]string, 0, 5)
-	if m.node != nil {
-		fields = append(fields, fieldvaluelink.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluelink.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluelink.FieldFieldID)
@@ -18500,8 +19355,8 @@ func (m *FieldValueLinkMutation) Fields() []string {
 // schema.
 func (m *FieldValueLinkMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluelink.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluelink.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluelink.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluelink.FieldDelta:
@@ -18519,8 +19374,8 @@ func (m *FieldValueLinkMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueLinkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluelink.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluelink.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluelink.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluelink.FieldDelta:
@@ -18538,12 +19393,12 @@ func (m *FieldValueLinkMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueLinkMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluelink.FieldNodeID:
+	case fieldvaluelink.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluelink.FieldFieldID:
 		v, ok := value.(int)
@@ -18637,8 +19492,8 @@ func (m *FieldValueLinkMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueLinkMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluelink.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluelink.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluelink.FieldFieldID:
 		m.ResetFieldID()
@@ -18659,8 +19514,8 @@ func (m *FieldValueLinkMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueLinkMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluelink.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluelink.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluelink.EdgeFieldStorage)
@@ -18672,8 +19527,8 @@ func (m *FieldValueLinkMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueLinkMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluelink.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluelink.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluelink.EdgeFieldStorage:
@@ -18699,8 +19554,8 @@ func (m *FieldValueLinkMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueLinkMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluelink.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluelink.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluelink.EdgeFieldStorage)
@@ -18712,8 +19567,8 @@ func (m *FieldValueLinkMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueLinkMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluelink.EdgeNode:
-		return m.clearednode
+	case fieldvaluelink.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluelink.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -18724,8 +19579,8 @@ func (m *FieldValueLinkMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueLinkMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluelink.EdgeNode:
-		m.ClearNode()
+	case fieldvaluelink.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluelink.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -18738,8 +19593,8 @@ func (m *FieldValueLinkMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueLinkMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluelink.EdgeNode:
-		m.ResetNode()
+	case fieldvaluelink.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluelink.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -18756,8 +19611,8 @@ type FieldValueListMutation struct {
 	id                   *int
 	value                *string
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -18869,40 +19724,40 @@ func (m *FieldValueListMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueListMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueListMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueListMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueListMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueList entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueList entity.
 // If the FieldValueList object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueListMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueListMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueListMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueListMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -18977,31 +19832,31 @@ func (m *FieldValueListMutation) ResetValue() {
 	m.value = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueListMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluelist.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueListMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluelist.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueListMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueListMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueListMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueListMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueListMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueListMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -19079,8 +19934,8 @@ func (m *FieldValueListMutation) Type() string {
 // AddedFields().
 func (m *FieldValueListMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluelist.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluelist.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluelist.FieldFieldID)
@@ -19096,8 +19951,8 @@ func (m *FieldValueListMutation) Fields() []string {
 // schema.
 func (m *FieldValueListMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluelist.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluelist.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluelist.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluelist.FieldValue:
@@ -19111,8 +19966,8 @@ func (m *FieldValueListMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueListMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluelist.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluelist.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluelist.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluelist.FieldValue:
@@ -19126,12 +19981,12 @@ func (m *FieldValueListMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueListMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluelist.FieldNodeID:
+	case fieldvaluelist.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluelist.FieldFieldID:
 		v, ok := value.(int)
@@ -19199,8 +20054,8 @@ func (m *FieldValueListMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueListMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluelist.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluelist.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluelist.FieldFieldID:
 		m.ResetFieldID()
@@ -19215,8 +20070,8 @@ func (m *FieldValueListMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueListMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluelist.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluelist.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluelist.EdgeFieldStorage)
@@ -19228,8 +20083,8 @@ func (m *FieldValueListMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueListMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluelist.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluelist.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluelist.EdgeFieldStorage:
@@ -19255,8 +20110,8 @@ func (m *FieldValueListMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueListMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluelist.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluelist.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluelist.EdgeFieldStorage)
@@ -19268,8 +20123,8 @@ func (m *FieldValueListMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueListMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluelist.EdgeNode:
-		return m.clearednode
+	case fieldvaluelist.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluelist.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -19280,8 +20135,8 @@ func (m *FieldValueListMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueListMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluelist.EdgeNode:
-		m.ClearNode()
+	case fieldvaluelist.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluelist.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -19294,8 +20149,8 @@ func (m *FieldValueListMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueListMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluelist.EdgeNode:
-		m.ResetNode()
+	case fieldvaluelist.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluelist.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -19312,8 +20167,8 @@ type FieldValueListMultiMutation struct {
 	id                   *int
 	value                *string
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -19425,40 +20280,40 @@ func (m *FieldValueListMultiMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueListMultiMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueListMultiMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueListMultiMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueListMultiMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueListMulti entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueListMulti entity.
 // If the FieldValueListMulti object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueListMultiMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueListMultiMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueListMultiMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueListMultiMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -19533,31 +20388,31 @@ func (m *FieldValueListMultiMutation) ResetValue() {
 	m.value = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueListMultiMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluelistmulti.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueListMultiMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluelistmulti.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueListMultiMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueListMultiMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueListMultiMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueListMultiMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueListMultiMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueListMultiMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -19635,8 +20490,8 @@ func (m *FieldValueListMultiMutation) Type() string {
 // AddedFields().
 func (m *FieldValueListMultiMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluelistmulti.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluelistmulti.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluelistmulti.FieldFieldID)
@@ -19652,8 +20507,8 @@ func (m *FieldValueListMultiMutation) Fields() []string {
 // schema.
 func (m *FieldValueListMultiMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluelistmulti.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluelistmulti.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluelistmulti.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluelistmulti.FieldValue:
@@ -19667,8 +20522,8 @@ func (m *FieldValueListMultiMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueListMultiMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluelistmulti.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluelistmulti.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluelistmulti.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluelistmulti.FieldValue:
@@ -19682,12 +20537,12 @@ func (m *FieldValueListMultiMutation) OldField(ctx context.Context, name string)
 // type.
 func (m *FieldValueListMultiMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluelistmulti.FieldNodeID:
+	case fieldvaluelistmulti.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluelistmulti.FieldFieldID:
 		v, ok := value.(int)
@@ -19755,8 +20610,8 @@ func (m *FieldValueListMultiMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueListMultiMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluelistmulti.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluelistmulti.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluelistmulti.FieldFieldID:
 		m.ResetFieldID()
@@ -19771,8 +20626,8 @@ func (m *FieldValueListMultiMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueListMultiMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluelistmulti.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluelistmulti.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluelistmulti.EdgeFieldStorage)
@@ -19784,8 +20639,8 @@ func (m *FieldValueListMultiMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueListMultiMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluelistmulti.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluelistmulti.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluelistmulti.EdgeFieldStorage:
@@ -19811,8 +20666,8 @@ func (m *FieldValueListMultiMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueListMultiMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluelistmulti.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluelistmulti.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluelistmulti.EdgeFieldStorage)
@@ -19824,8 +20679,8 @@ func (m *FieldValueListMultiMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueListMultiMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluelistmulti.EdgeNode:
-		return m.clearednode
+	case fieldvaluelistmulti.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluelistmulti.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -19836,8 +20691,8 @@ func (m *FieldValueListMultiMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueListMultiMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluelistmulti.EdgeNode:
-		m.ClearNode()
+	case fieldvaluelistmulti.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluelistmulti.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -19850,8 +20705,8 @@ func (m *FieldValueListMultiMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueListMultiMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluelistmulti.EdgeNode:
-		m.ResetNode()
+	case fieldvaluelistmulti.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluelistmulti.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -19874,8 +20729,8 @@ type FieldValueLocationMutation struct {
 	addlng               *float64
 	address              *string
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -19987,40 +20842,40 @@ func (m *FieldValueLocationMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueLocationMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueLocationMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueLocationMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueLocationMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueLocation entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueLocation entity.
 // If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueLocationMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueLocationMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueLocationMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueLocationMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -20263,31 +21118,31 @@ func (m *FieldValueLocationMutation) ResetAddress() {
 	m.address = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueLocationMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluelocation.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueLocationMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluelocation.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueLocationMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueLocationMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueLocationMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueLocationMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueLocationMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueLocationMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -20365,8 +21220,8 @@ func (m *FieldValueLocationMutation) Type() string {
 // AddedFields().
 func (m *FieldValueLocationMutation) Fields() []string {
 	fields := make([]string, 0, 6)
-	if m.node != nil {
-		fields = append(fields, fieldvaluelocation.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluelocation.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluelocation.FieldFieldID)
@@ -20391,8 +21246,8 @@ func (m *FieldValueLocationMutation) Fields() []string {
 // schema.
 func (m *FieldValueLocationMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluelocation.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluelocation.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluelocation.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluelocation.FieldDelta:
@@ -20412,8 +21267,8 @@ func (m *FieldValueLocationMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueLocationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluelocation.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluelocation.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluelocation.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluelocation.FieldDelta:
@@ -20433,12 +21288,12 @@ func (m *FieldValueLocationMutation) OldField(ctx context.Context, name string) 
 // type.
 func (m *FieldValueLocationMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluelocation.FieldNodeID:
+	case fieldvaluelocation.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluelocation.FieldFieldID:
 		v, ok := value.(int)
@@ -20563,8 +21418,8 @@ func (m *FieldValueLocationMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueLocationMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluelocation.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluelocation.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluelocation.FieldFieldID:
 		m.ResetFieldID()
@@ -20588,8 +21443,8 @@ func (m *FieldValueLocationMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueLocationMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluelocation.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluelocation.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluelocation.EdgeFieldStorage)
@@ -20601,8 +21456,8 @@ func (m *FieldValueLocationMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueLocationMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluelocation.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluelocation.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluelocation.EdgeFieldStorage:
@@ -20628,8 +21483,8 @@ func (m *FieldValueLocationMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueLocationMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluelocation.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluelocation.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluelocation.EdgeFieldStorage)
@@ -20641,8 +21496,8 @@ func (m *FieldValueLocationMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueLocationMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluelocation.EdgeNode:
-		return m.clearednode
+	case fieldvaluelocation.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluelocation.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -20653,8 +21508,8 @@ func (m *FieldValueLocationMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueLocationMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluelocation.EdgeNode:
-		m.ClearNode()
+	case fieldvaluelocation.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluelocation.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -20667,8 +21522,8 @@ func (m *FieldValueLocationMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueLocationMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluelocation.EdgeNode:
-		m.ResetNode()
+	case fieldvaluelocation.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluelocation.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -20686,8 +21541,8 @@ type FieldValueNumberMutation struct {
 	value                *float64
 	addvalue             *float64
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -20799,40 +21654,40 @@ func (m *FieldValueNumberMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueNumberMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueNumberMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueNumberMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueNumberMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueNumber entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueNumber entity.
 // If the FieldValueNumber object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueNumberMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueNumberMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueNumberMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueNumberMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -20941,31 +21796,31 @@ func (m *FieldValueNumberMutation) ResetValue() {
 	delete(m.clearedFields, fieldvaluenumber.FieldValue)
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueNumberMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluenumber.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueNumberMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluenumber.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueNumberMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueNumberMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueNumberMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueNumberMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueNumberMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueNumberMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -21043,8 +21898,8 @@ func (m *FieldValueNumberMutation) Type() string {
 // AddedFields().
 func (m *FieldValueNumberMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluenumber.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluenumber.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluenumber.FieldFieldID)
@@ -21060,8 +21915,8 @@ func (m *FieldValueNumberMutation) Fields() []string {
 // schema.
 func (m *FieldValueNumberMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluenumber.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluenumber.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluenumber.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluenumber.FieldValue:
@@ -21075,8 +21930,8 @@ func (m *FieldValueNumberMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueNumberMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluenumber.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluenumber.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluenumber.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluenumber.FieldValue:
@@ -21090,12 +21945,12 @@ func (m *FieldValueNumberMutation) OldField(ctx context.Context, name string) (e
 // type.
 func (m *FieldValueNumberMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluenumber.FieldNodeID:
+	case fieldvaluenumber.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluenumber.FieldFieldID:
 		v, ok := value.(int)
@@ -21184,8 +22039,8 @@ func (m *FieldValueNumberMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueNumberMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluenumber.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluenumber.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluenumber.FieldFieldID:
 		m.ResetFieldID()
@@ -21200,8 +22055,8 @@ func (m *FieldValueNumberMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueNumberMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluenumber.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluenumber.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluenumber.EdgeFieldStorage)
@@ -21213,8 +22068,8 @@ func (m *FieldValueNumberMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueNumberMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluenumber.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluenumber.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluenumber.EdgeFieldStorage:
@@ -21240,8 +22095,8 @@ func (m *FieldValueNumberMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueNumberMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluenumber.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluenumber.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluenumber.EdgeFieldStorage)
@@ -21253,8 +22108,8 @@ func (m *FieldValueNumberMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueNumberMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluenumber.EdgeNode:
-		return m.clearednode
+	case fieldvaluenumber.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluenumber.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -21265,8 +22120,8 @@ func (m *FieldValueNumberMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueNumberMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluenumber.EdgeNode:
-		m.ClearNode()
+	case fieldvaluenumber.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluenumber.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -21279,8 +22134,8 @@ func (m *FieldValueNumberMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueNumberMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluenumber.EdgeNode:
-		m.ResetNode()
+	case fieldvaluenumber.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluenumber.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -21298,8 +22153,8 @@ type FieldValueReferenceMutation struct {
 	clearedFields        map[string]struct{}
 	target_node          *int
 	clearedtarget_node   bool
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -21411,40 +22266,40 @@ func (m *FieldValueReferenceMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueReferenceMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueReferenceMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueReferenceMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueReferenceMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueReference entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueReference entity.
 // If the FieldValueReference object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueReferenceMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueReferenceMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueReferenceMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueReferenceMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -21546,31 +22401,31 @@ func (m *FieldValueReferenceMutation) ResetTargetNode() {
 	m.clearedtarget_node = false
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueReferenceMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluereference.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueReferenceMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluereference.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueReferenceMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueReferenceMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueReferenceMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueReferenceMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueReferenceMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueReferenceMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -21648,8 +22503,8 @@ func (m *FieldValueReferenceMutation) Type() string {
 // AddedFields().
 func (m *FieldValueReferenceMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluereference.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluereference.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluereference.FieldFieldID)
@@ -21665,8 +22520,8 @@ func (m *FieldValueReferenceMutation) Fields() []string {
 // schema.
 func (m *FieldValueReferenceMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluereference.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluereference.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluereference.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluereference.FieldTargetNodeID:
@@ -21680,8 +22535,8 @@ func (m *FieldValueReferenceMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueReferenceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluereference.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluereference.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluereference.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluereference.FieldTargetNodeID:
@@ -21695,12 +22550,12 @@ func (m *FieldValueReferenceMutation) OldField(ctx context.Context, name string)
 // type.
 func (m *FieldValueReferenceMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluereference.FieldNodeID:
+	case fieldvaluereference.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluereference.FieldFieldID:
 		v, ok := value.(int)
@@ -21768,8 +22623,8 @@ func (m *FieldValueReferenceMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueReferenceMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluereference.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluereference.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluereference.FieldFieldID:
 		m.ResetFieldID()
@@ -21787,8 +22642,8 @@ func (m *FieldValueReferenceMutation) AddedEdges() []string {
 	if m.target_node != nil {
 		edges = append(edges, fieldvaluereference.EdgeTargetNode)
 	}
-	if m.node != nil {
-		edges = append(edges, fieldvaluereference.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluereference.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluereference.EdgeFieldStorage)
@@ -21804,8 +22659,8 @@ func (m *FieldValueReferenceMutation) AddedIDs(name string) []ent.Value {
 		if id := m.target_node; id != nil {
 			return []ent.Value{*id}
 		}
-	case fieldvaluereference.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluereference.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluereference.EdgeFieldStorage:
@@ -21834,8 +22689,8 @@ func (m *FieldValueReferenceMutation) ClearedEdges() []string {
 	if m.clearedtarget_node {
 		edges = append(edges, fieldvaluereference.EdgeTargetNode)
 	}
-	if m.clearednode {
-		edges = append(edges, fieldvaluereference.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluereference.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluereference.EdgeFieldStorage)
@@ -21849,8 +22704,8 @@ func (m *FieldValueReferenceMutation) EdgeCleared(name string) bool {
 	switch name {
 	case fieldvaluereference.EdgeTargetNode:
 		return m.clearedtarget_node
-	case fieldvaluereference.EdgeNode:
-		return m.clearednode
+	case fieldvaluereference.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluereference.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -21864,8 +22719,8 @@ func (m *FieldValueReferenceMutation) ClearEdge(name string) error {
 	case fieldvaluereference.EdgeTargetNode:
 		m.ClearTargetNode()
 		return nil
-	case fieldvaluereference.EdgeNode:
-		m.ClearNode()
+	case fieldvaluereference.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluereference.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -21881,8 +22736,8 @@ func (m *FieldValueReferenceMutation) ResetEdge(name string) error {
 	case fieldvaluereference.EdgeTargetNode:
 		m.ResetTargetNode()
 		return nil
-	case fieldvaluereference.EdgeNode:
-		m.ResetNode()
+	case fieldvaluereference.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluereference.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -21902,8 +22757,8 @@ type FieldValueReferenceMultiMutation struct {
 	clearedFields        map[string]struct{}
 	target_node          *int
 	clearedtarget_node   bool
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -22015,40 +22870,40 @@ func (m *FieldValueReferenceMultiMutation) IDs(ctx context.Context) ([]int, erro
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueReferenceMultiMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueReferenceMultiMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueReferenceMultiMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueReferenceMultiMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueReferenceMulti entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueReferenceMulti entity.
 // If the FieldValueReferenceMulti object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueReferenceMultiMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueReferenceMultiMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueReferenceMultiMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueReferenceMultiMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -22206,31 +23061,31 @@ func (m *FieldValueReferenceMultiMutation) ResetTargetNode() {
 	m.clearedtarget_node = false
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueReferenceMultiMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluereferencemulti.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueReferenceMultiMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluereferencemulti.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueReferenceMultiMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueReferenceMultiMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueReferenceMultiMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueReferenceMultiMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueReferenceMultiMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueReferenceMultiMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -22308,8 +23163,8 @@ func (m *FieldValueReferenceMultiMutation) Type() string {
 // AddedFields().
 func (m *FieldValueReferenceMultiMutation) Fields() []string {
 	fields := make([]string, 0, 4)
-	if m.node != nil {
-		fields = append(fields, fieldvaluereferencemulti.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluereferencemulti.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluereferencemulti.FieldFieldID)
@@ -22328,8 +23183,8 @@ func (m *FieldValueReferenceMultiMutation) Fields() []string {
 // schema.
 func (m *FieldValueReferenceMultiMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluereferencemulti.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluereferencemulti.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluereferencemulti.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluereferencemulti.FieldTargetNodeID:
@@ -22345,8 +23200,8 @@ func (m *FieldValueReferenceMultiMutation) Field(name string) (ent.Value, bool) 
 // database failed.
 func (m *FieldValueReferenceMultiMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluereferencemulti.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluereferencemulti.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluereferencemulti.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluereferencemulti.FieldTargetNodeID:
@@ -22362,12 +23217,12 @@ func (m *FieldValueReferenceMultiMutation) OldField(ctx context.Context, name st
 // type.
 func (m *FieldValueReferenceMultiMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluereferencemulti.FieldNodeID:
+	case fieldvaluereferencemulti.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluereferencemulti.FieldFieldID:
 		v, ok := value.(int)
@@ -22454,8 +23309,8 @@ func (m *FieldValueReferenceMultiMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueReferenceMultiMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluereferencemulti.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluereferencemulti.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluereferencemulti.FieldFieldID:
 		m.ResetFieldID()
@@ -22476,8 +23331,8 @@ func (m *FieldValueReferenceMultiMutation) AddedEdges() []string {
 	if m.target_node != nil {
 		edges = append(edges, fieldvaluereferencemulti.EdgeTargetNode)
 	}
-	if m.node != nil {
-		edges = append(edges, fieldvaluereferencemulti.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluereferencemulti.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluereferencemulti.EdgeFieldStorage)
@@ -22493,8 +23348,8 @@ func (m *FieldValueReferenceMultiMutation) AddedIDs(name string) []ent.Value {
 		if id := m.target_node; id != nil {
 			return []ent.Value{*id}
 		}
-	case fieldvaluereferencemulti.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluereferencemulti.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluereferencemulti.EdgeFieldStorage:
@@ -22523,8 +23378,8 @@ func (m *FieldValueReferenceMultiMutation) ClearedEdges() []string {
 	if m.clearedtarget_node {
 		edges = append(edges, fieldvaluereferencemulti.EdgeTargetNode)
 	}
-	if m.clearednode {
-		edges = append(edges, fieldvaluereferencemulti.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluereferencemulti.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluereferencemulti.EdgeFieldStorage)
@@ -22538,8 +23393,8 @@ func (m *FieldValueReferenceMultiMutation) EdgeCleared(name string) bool {
 	switch name {
 	case fieldvaluereferencemulti.EdgeTargetNode:
 		return m.clearedtarget_node
-	case fieldvaluereferencemulti.EdgeNode:
-		return m.clearednode
+	case fieldvaluereferencemulti.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluereferencemulti.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -22553,8 +23408,8 @@ func (m *FieldValueReferenceMultiMutation) ClearEdge(name string) error {
 	case fieldvaluereferencemulti.EdgeTargetNode:
 		m.ClearTargetNode()
 		return nil
-	case fieldvaluereferencemulti.EdgeNode:
-		m.ClearNode()
+	case fieldvaluereferencemulti.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluereferencemulti.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -22570,8 +23425,8 @@ func (m *FieldValueReferenceMultiMutation) ResetEdge(name string) error {
 	case fieldvaluereferencemulti.EdgeTargetNode:
 		m.ResetTargetNode()
 		return nil
-	case fieldvaluereferencemulti.EdgeNode:
-		m.ResetNode()
+	case fieldvaluereferencemulti.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluereferencemulti.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -22589,8 +23444,8 @@ type FieldValueTaxonomyMutation struct {
 	clearedFields        map[string]struct{}
 	term                 *int
 	clearedterm          bool
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -22702,40 +23557,40 @@ func (m *FieldValueTaxonomyMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueTaxonomyMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueTaxonomyMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueTaxonomyMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueTaxonomyMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueTaxonomy entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueTaxonomy entity.
 // If the FieldValueTaxonomy object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueTaxonomyMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueTaxonomyMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueTaxonomyMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueTaxonomyMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -22837,31 +23692,31 @@ func (m *FieldValueTaxonomyMutation) ResetTerm() {
 	m.clearedterm = false
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueTaxonomyMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluetaxonomy.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueTaxonomyMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluetaxonomy.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueTaxonomyMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueTaxonomyMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueTaxonomyMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueTaxonomyMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueTaxonomyMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueTaxonomyMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -22939,8 +23794,8 @@ func (m *FieldValueTaxonomyMutation) Type() string {
 // AddedFields().
 func (m *FieldValueTaxonomyMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluetaxonomy.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluetaxonomy.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluetaxonomy.FieldFieldID)
@@ -22956,8 +23811,8 @@ func (m *FieldValueTaxonomyMutation) Fields() []string {
 // schema.
 func (m *FieldValueTaxonomyMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluetaxonomy.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluetaxonomy.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluetaxonomy.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluetaxonomy.FieldTermID:
@@ -22971,8 +23826,8 @@ func (m *FieldValueTaxonomyMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueTaxonomyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluetaxonomy.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluetaxonomy.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluetaxonomy.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluetaxonomy.FieldTermID:
@@ -22986,12 +23841,12 @@ func (m *FieldValueTaxonomyMutation) OldField(ctx context.Context, name string) 
 // type.
 func (m *FieldValueTaxonomyMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluetaxonomy.FieldNodeID:
+	case fieldvaluetaxonomy.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluetaxonomy.FieldFieldID:
 		v, ok := value.(int)
@@ -23059,8 +23914,8 @@ func (m *FieldValueTaxonomyMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueTaxonomyMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluetaxonomy.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluetaxonomy.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluetaxonomy.FieldFieldID:
 		m.ResetFieldID()
@@ -23078,8 +23933,8 @@ func (m *FieldValueTaxonomyMutation) AddedEdges() []string {
 	if m.term != nil {
 		edges = append(edges, fieldvaluetaxonomy.EdgeTerm)
 	}
-	if m.node != nil {
-		edges = append(edges, fieldvaluetaxonomy.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluetaxonomy.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluetaxonomy.EdgeFieldStorage)
@@ -23095,8 +23950,8 @@ func (m *FieldValueTaxonomyMutation) AddedIDs(name string) []ent.Value {
 		if id := m.term; id != nil {
 			return []ent.Value{*id}
 		}
-	case fieldvaluetaxonomy.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluetaxonomy.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluetaxonomy.EdgeFieldStorage:
@@ -23125,8 +23980,8 @@ func (m *FieldValueTaxonomyMutation) ClearedEdges() []string {
 	if m.clearedterm {
 		edges = append(edges, fieldvaluetaxonomy.EdgeTerm)
 	}
-	if m.clearednode {
-		edges = append(edges, fieldvaluetaxonomy.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluetaxonomy.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluetaxonomy.EdgeFieldStorage)
@@ -23140,8 +23995,8 @@ func (m *FieldValueTaxonomyMutation) EdgeCleared(name string) bool {
 	switch name {
 	case fieldvaluetaxonomy.EdgeTerm:
 		return m.clearedterm
-	case fieldvaluetaxonomy.EdgeNode:
-		return m.clearednode
+	case fieldvaluetaxonomy.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluetaxonomy.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -23155,8 +24010,8 @@ func (m *FieldValueTaxonomyMutation) ClearEdge(name string) error {
 	case fieldvaluetaxonomy.EdgeTerm:
 		m.ClearTerm()
 		return nil
-	case fieldvaluetaxonomy.EdgeNode:
-		m.ClearNode()
+	case fieldvaluetaxonomy.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluetaxonomy.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -23172,8 +24027,8 @@ func (m *FieldValueTaxonomyMutation) ResetEdge(name string) error {
 	case fieldvaluetaxonomy.EdgeTerm:
 		m.ResetTerm()
 		return nil
-	case fieldvaluetaxonomy.EdgeNode:
-		m.ResetNode()
+	case fieldvaluetaxonomy.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluetaxonomy.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -23191,8 +24046,8 @@ type FieldValueTaxonomyMultiMutation struct {
 	clearedFields        map[string]struct{}
 	term                 *int
 	clearedterm          bool
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -23304,40 +24159,40 @@ func (m *FieldValueTaxonomyMultiMutation) IDs(ctx context.Context) ([]int, error
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueTaxonomyMultiMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueTaxonomyMultiMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueTaxonomyMultiMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueTaxonomyMultiMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueTaxonomyMulti entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueTaxonomyMulti entity.
 // If the FieldValueTaxonomyMulti object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueTaxonomyMultiMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueTaxonomyMultiMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueTaxonomyMultiMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueTaxonomyMultiMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -23439,31 +24294,31 @@ func (m *FieldValueTaxonomyMultiMutation) ResetTerm() {
 	m.clearedterm = false
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueTaxonomyMultiMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluetaxonomymulti.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueTaxonomyMultiMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluetaxonomymulti.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueTaxonomyMultiMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueTaxonomyMultiMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueTaxonomyMultiMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueTaxonomyMultiMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueTaxonomyMultiMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueTaxonomyMultiMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -23541,8 +24396,8 @@ func (m *FieldValueTaxonomyMultiMutation) Type() string {
 // AddedFields().
 func (m *FieldValueTaxonomyMultiMutation) Fields() []string {
 	fields := make([]string, 0, 3)
-	if m.node != nil {
-		fields = append(fields, fieldvaluetaxonomymulti.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluetaxonomymulti.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluetaxonomymulti.FieldFieldID)
@@ -23558,8 +24413,8 @@ func (m *FieldValueTaxonomyMultiMutation) Fields() []string {
 // schema.
 func (m *FieldValueTaxonomyMultiMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluetaxonomymulti.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluetaxonomymulti.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluetaxonomymulti.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluetaxonomymulti.FieldTermID:
@@ -23573,8 +24428,8 @@ func (m *FieldValueTaxonomyMultiMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueTaxonomyMultiMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluetaxonomymulti.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluetaxonomymulti.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluetaxonomymulti.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluetaxonomymulti.FieldTermID:
@@ -23588,12 +24443,12 @@ func (m *FieldValueTaxonomyMultiMutation) OldField(ctx context.Context, name str
 // type.
 func (m *FieldValueTaxonomyMultiMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluetaxonomymulti.FieldNodeID:
+	case fieldvaluetaxonomymulti.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluetaxonomymulti.FieldFieldID:
 		v, ok := value.(int)
@@ -23661,8 +24516,8 @@ func (m *FieldValueTaxonomyMultiMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueTaxonomyMultiMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluetaxonomymulti.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluetaxonomymulti.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluetaxonomymulti.FieldFieldID:
 		m.ResetFieldID()
@@ -23680,8 +24535,8 @@ func (m *FieldValueTaxonomyMultiMutation) AddedEdges() []string {
 	if m.term != nil {
 		edges = append(edges, fieldvaluetaxonomymulti.EdgeTerm)
 	}
-	if m.node != nil {
-		edges = append(edges, fieldvaluetaxonomymulti.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluetaxonomymulti.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluetaxonomymulti.EdgeFieldStorage)
@@ -23697,8 +24552,8 @@ func (m *FieldValueTaxonomyMultiMutation) AddedIDs(name string) []ent.Value {
 		if id := m.term; id != nil {
 			return []ent.Value{*id}
 		}
-	case fieldvaluetaxonomymulti.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluetaxonomymulti.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluetaxonomymulti.EdgeFieldStorage:
@@ -23727,8 +24582,8 @@ func (m *FieldValueTaxonomyMultiMutation) ClearedEdges() []string {
 	if m.clearedterm {
 		edges = append(edges, fieldvaluetaxonomymulti.EdgeTerm)
 	}
-	if m.clearednode {
-		edges = append(edges, fieldvaluetaxonomymulti.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluetaxonomymulti.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluetaxonomymulti.EdgeFieldStorage)
@@ -23742,8 +24597,8 @@ func (m *FieldValueTaxonomyMultiMutation) EdgeCleared(name string) bool {
 	switch name {
 	case fieldvaluetaxonomymulti.EdgeTerm:
 		return m.clearedterm
-	case fieldvaluetaxonomymulti.EdgeNode:
-		return m.clearednode
+	case fieldvaluetaxonomymulti.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluetaxonomymulti.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -23757,8 +24612,8 @@ func (m *FieldValueTaxonomyMultiMutation) ClearEdge(name string) error {
 	case fieldvaluetaxonomymulti.EdgeTerm:
 		m.ClearTerm()
 		return nil
-	case fieldvaluetaxonomymulti.EdgeNode:
-		m.ClearNode()
+	case fieldvaluetaxonomymulti.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluetaxonomymulti.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -23774,8 +24629,8 @@ func (m *FieldValueTaxonomyMultiMutation) ResetEdge(name string) error {
 	case fieldvaluetaxonomymulti.EdgeTerm:
 		m.ResetTerm()
 		return nil
-	case fieldvaluetaxonomymulti.EdgeNode:
-		m.ResetNode()
+	case fieldvaluetaxonomymulti.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluetaxonomymulti.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -23794,8 +24649,8 @@ type FieldValueTextMutation struct {
 	text_format_id       *int
 	addtext_format_id    *int
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	done                 bool
@@ -23907,40 +24762,40 @@ func (m *FieldValueTextMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueTextMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueTextMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueTextMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueTextMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueText entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueText entity.
 // If the FieldValueText object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueTextMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueTextMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueTextMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueTextMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -24098,31 +24953,31 @@ func (m *FieldValueTextMutation) ResetTextFormatID() {
 	delete(m.clearedFields, fieldvaluetext.FieldTextFormatID)
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueTextMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvaluetext.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueTextMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvaluetext.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueTextMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueTextMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueTextMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueTextMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueTextMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueTextMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -24200,8 +25055,8 @@ func (m *FieldValueTextMutation) Type() string {
 // AddedFields().
 func (m *FieldValueTextMutation) Fields() []string {
 	fields := make([]string, 0, 4)
-	if m.node != nil {
-		fields = append(fields, fieldvaluetext.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvaluetext.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvaluetext.FieldFieldID)
@@ -24220,8 +25075,8 @@ func (m *FieldValueTextMutation) Fields() []string {
 // schema.
 func (m *FieldValueTextMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvaluetext.FieldNodeID:
-		return m.NodeID()
+	case fieldvaluetext.FieldRecordID:
+		return m.RecordID()
 	case fieldvaluetext.FieldFieldID:
 		return m.FieldID()
 	case fieldvaluetext.FieldValue:
@@ -24237,8 +25092,8 @@ func (m *FieldValueTextMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueTextMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvaluetext.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvaluetext.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvaluetext.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvaluetext.FieldValue:
@@ -24254,12 +25109,12 @@ func (m *FieldValueTextMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueTextMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvaluetext.FieldNodeID:
+	case fieldvaluetext.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvaluetext.FieldFieldID:
 		v, ok := value.(int)
@@ -24361,8 +25216,8 @@ func (m *FieldValueTextMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueTextMutation) ResetField(name string) error {
 	switch name {
-	case fieldvaluetext.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvaluetext.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvaluetext.FieldFieldID:
 		m.ResetFieldID()
@@ -24380,8 +25235,8 @@ func (m *FieldValueTextMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueTextMutation) AddedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.node != nil {
-		edges = append(edges, fieldvaluetext.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvaluetext.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvaluetext.EdgeFieldStorage)
@@ -24393,8 +25248,8 @@ func (m *FieldValueTextMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueTextMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvaluetext.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvaluetext.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvaluetext.EdgeFieldStorage:
@@ -24420,8 +25275,8 @@ func (m *FieldValueTextMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueTextMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 2)
-	if m.clearednode {
-		edges = append(edges, fieldvaluetext.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvaluetext.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvaluetext.EdgeFieldStorage)
@@ -24433,8 +25288,8 @@ func (m *FieldValueTextMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueTextMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvaluetext.EdgeNode:
-		return m.clearednode
+	case fieldvaluetext.EdgeRecord:
+		return m.clearedrecord
 	case fieldvaluetext.EdgeFieldStorage:
 		return m.clearedfield_storage
 	}
@@ -24445,8 +25300,8 @@ func (m *FieldValueTextMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueTextMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvaluetext.EdgeNode:
-		m.ClearNode()
+	case fieldvaluetext.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvaluetext.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -24459,8 +25314,8 @@ func (m *FieldValueTextMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueTextMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvaluetext.EdgeNode:
-		m.ResetNode()
+	case fieldvaluetext.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvaluetext.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -24478,8 +25333,8 @@ type FieldValueUserMutation struct {
 	delta                *int
 	adddelta             *int
 	clearedFields        map[string]struct{}
-	node                 *int
-	clearednode          bool
+	record               *int
+	clearedrecord        bool
 	field_storage        *int
 	clearedfield_storage bool
 	user                 *int
@@ -24593,40 +25448,40 @@ func (m *FieldValueUserMutation) IDs(ctx context.Context) ([]int, error) {
 	}
 }
 
-// SetNodeID sets the "node_id" field.
-func (m *FieldValueUserMutation) SetNodeID(i int) {
-	m.node = &i
+// SetRecordID sets the "record_id" field.
+func (m *FieldValueUserMutation) SetRecordID(i int) {
+	m.record = &i
 }
 
-// NodeID returns the value of the "node_id" field in the mutation.
-func (m *FieldValueUserMutation) NodeID() (r int, exists bool) {
-	v := m.node
+// RecordID returns the value of the "record_id" field in the mutation.
+func (m *FieldValueUserMutation) RecordID() (r int, exists bool) {
+	v := m.record
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldNodeID returns the old "node_id" field's value of the FieldValueUser entity.
+// OldRecordID returns the old "record_id" field's value of the FieldValueUser entity.
 // If the FieldValueUser object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FieldValueUserMutation) OldNodeID(ctx context.Context) (v int, err error) {
+func (m *FieldValueUserMutation) OldRecordID(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+		return v, errors.New("OldRecordID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNodeID requires an ID field in the mutation")
+		return v, errors.New("OldRecordID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+		return v, fmt.Errorf("querying old value for OldRecordID: %w", err)
 	}
-	return oldValue.NodeID, nil
+	return oldValue.RecordID, nil
 }
 
-// ResetNodeID resets all changes to the "node_id" field.
-func (m *FieldValueUserMutation) ResetNodeID() {
-	m.node = nil
+// ResetRecordID resets all changes to the "record_id" field.
+func (m *FieldValueUserMutation) ResetRecordID() {
+	m.record = nil
 }
 
 // SetFieldID sets the "field_id" field.
@@ -24757,31 +25612,31 @@ func (m *FieldValueUserMutation) ResetDelta() {
 	m.adddelta = nil
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (m *FieldValueUserMutation) ClearNode() {
-	m.clearednode = true
-	m.clearedFields[fieldvalueuser.FieldNodeID] = struct{}{}
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (m *FieldValueUserMutation) ClearRecord() {
+	m.clearedrecord = true
+	m.clearedFields[fieldvalueuser.FieldRecordID] = struct{}{}
 }
 
-// NodeCleared reports if the "node" edge to the Node entity was cleared.
-func (m *FieldValueUserMutation) NodeCleared() bool {
-	return m.clearednode
+// RecordCleared reports if the "record" edge to the FieldRecord entity was cleared.
+func (m *FieldValueUserMutation) RecordCleared() bool {
+	return m.clearedrecord
 }
 
-// NodeIDs returns the "node" edge IDs in the mutation.
+// RecordIDs returns the "record" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// NodeID instead. It exists only for internal usage by the builders.
-func (m *FieldValueUserMutation) NodeIDs() (ids []int) {
-	if id := m.node; id != nil {
+// RecordID instead. It exists only for internal usage by the builders.
+func (m *FieldValueUserMutation) RecordIDs() (ids []int) {
+	if id := m.record; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetNode resets all changes to the "node" edge.
-func (m *FieldValueUserMutation) ResetNode() {
-	m.node = nil
-	m.clearednode = false
+// ResetRecord resets all changes to the "record" edge.
+func (m *FieldValueUserMutation) ResetRecord() {
+	m.record = nil
+	m.clearedrecord = false
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
@@ -24886,8 +25741,8 @@ func (m *FieldValueUserMutation) Type() string {
 // AddedFields().
 func (m *FieldValueUserMutation) Fields() []string {
 	fields := make([]string, 0, 4)
-	if m.node != nil {
-		fields = append(fields, fieldvalueuser.FieldNodeID)
+	if m.record != nil {
+		fields = append(fields, fieldvalueuser.FieldRecordID)
 	}
 	if m.field_storage != nil {
 		fields = append(fields, fieldvalueuser.FieldFieldID)
@@ -24906,8 +25761,8 @@ func (m *FieldValueUserMutation) Fields() []string {
 // schema.
 func (m *FieldValueUserMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case fieldvalueuser.FieldNodeID:
-		return m.NodeID()
+	case fieldvalueuser.FieldRecordID:
+		return m.RecordID()
 	case fieldvalueuser.FieldFieldID:
 		return m.FieldID()
 	case fieldvalueuser.FieldUserID:
@@ -24923,8 +25778,8 @@ func (m *FieldValueUserMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *FieldValueUserMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case fieldvalueuser.FieldNodeID:
-		return m.OldNodeID(ctx)
+	case fieldvalueuser.FieldRecordID:
+		return m.OldRecordID(ctx)
 	case fieldvalueuser.FieldFieldID:
 		return m.OldFieldID(ctx)
 	case fieldvalueuser.FieldUserID:
@@ -24940,12 +25795,12 @@ func (m *FieldValueUserMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *FieldValueUserMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case fieldvalueuser.FieldNodeID:
+	case fieldvalueuser.FieldRecordID:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetNodeID(v)
+		m.SetRecordID(v)
 		return nil
 	case fieldvalueuser.FieldFieldID:
 		v, ok := value.(int)
@@ -25032,8 +25887,8 @@ func (m *FieldValueUserMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *FieldValueUserMutation) ResetField(name string) error {
 	switch name {
-	case fieldvalueuser.FieldNodeID:
-		m.ResetNodeID()
+	case fieldvalueuser.FieldRecordID:
+		m.ResetRecordID()
 		return nil
 	case fieldvalueuser.FieldFieldID:
 		m.ResetFieldID()
@@ -25051,8 +25906,8 @@ func (m *FieldValueUserMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FieldValueUserMutation) AddedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.node != nil {
-		edges = append(edges, fieldvalueuser.EdgeNode)
+	if m.record != nil {
+		edges = append(edges, fieldvalueuser.EdgeRecord)
 	}
 	if m.field_storage != nil {
 		edges = append(edges, fieldvalueuser.EdgeFieldStorage)
@@ -25067,8 +25922,8 @@ func (m *FieldValueUserMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *FieldValueUserMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case fieldvalueuser.EdgeNode:
-		if id := m.node; id != nil {
+	case fieldvalueuser.EdgeRecord:
+		if id := m.record; id != nil {
 			return []ent.Value{*id}
 		}
 	case fieldvalueuser.EdgeFieldStorage:
@@ -25098,8 +25953,8 @@ func (m *FieldValueUserMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FieldValueUserMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.clearednode {
-		edges = append(edges, fieldvalueuser.EdgeNode)
+	if m.clearedrecord {
+		edges = append(edges, fieldvalueuser.EdgeRecord)
 	}
 	if m.clearedfield_storage {
 		edges = append(edges, fieldvalueuser.EdgeFieldStorage)
@@ -25114,8 +25969,8 @@ func (m *FieldValueUserMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *FieldValueUserMutation) EdgeCleared(name string) bool {
 	switch name {
-	case fieldvalueuser.EdgeNode:
-		return m.clearednode
+	case fieldvalueuser.EdgeRecord:
+		return m.clearedrecord
 	case fieldvalueuser.EdgeFieldStorage:
 		return m.clearedfield_storage
 	case fieldvalueuser.EdgeUser:
@@ -25128,8 +25983,8 @@ func (m *FieldValueUserMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *FieldValueUserMutation) ClearEdge(name string) error {
 	switch name {
-	case fieldvalueuser.EdgeNode:
-		m.ClearNode()
+	case fieldvalueuser.EdgeRecord:
+		m.ClearRecord()
 		return nil
 	case fieldvalueuser.EdgeFieldStorage:
 		m.ClearFieldStorage()
@@ -25145,8 +26000,8 @@ func (m *FieldValueUserMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *FieldValueUserMutation) ResetEdge(name string) error {
 	switch name {
-	case fieldvalueuser.EdgeNode:
-		m.ResetNode()
+	case fieldvalueuser.EdgeRecord:
+		m.ResetRecord()
 		return nil
 	case fieldvalueuser.EdgeFieldStorage:
 		m.ResetFieldStorage()
@@ -36101,8 +36956,6 @@ type NodeMutation struct {
 	block_items             map[int]struct{}
 	removedblock_items      map[int]struct{}
 	clearedblock_items      bool
-	term                    *int
-	clearedterm             bool
 	done                    bool
 	oldValue                func(context.Context) (*Node, error)
 	predicates              []predicate.Node
@@ -36770,55 +37623,6 @@ func (m *NodeMutation) ParentIDCleared() bool {
 func (m *NodeMutation) ResetParentID() {
 	m.parent = nil
 	delete(m.clearedFields, node.FieldParentID)
-}
-
-// SetTermID sets the "term_id" field.
-func (m *NodeMutation) SetTermID(i int) {
-	m.term = &i
-}
-
-// TermID returns the value of the "term_id" field in the mutation.
-func (m *NodeMutation) TermID() (r int, exists bool) {
-	v := m.term
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTermID returns the old "term_id" field's value of the Node entity.
-// If the Node object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *NodeMutation) OldTermID(ctx context.Context) (v *int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTermID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTermID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTermID: %w", err)
-	}
-	return oldValue.TermID, nil
-}
-
-// ClearTermID clears the value of the "term_id" field.
-func (m *NodeMutation) ClearTermID() {
-	m.term = nil
-	m.clearedFields[node.FieldTermID] = struct{}{}
-}
-
-// TermIDCleared returns if the "term_id" field was cleared in this mutation.
-func (m *NodeMutation) TermIDCleared() bool {
-	_, ok := m.clearedFields[node.FieldTermID]
-	return ok
-}
-
-// ResetTermID resets all changes to the "term_id" field.
-func (m *NodeMutation) ResetTermID() {
-	m.term = nil
-	delete(m.clearedFields, node.FieldTermID)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -37512,33 +38316,6 @@ func (m *NodeMutation) ResetBlockItems() {
 	m.removedblock_items = nil
 }
 
-// ClearTerm clears the "term" edge to the TaxonomyTermData entity.
-func (m *NodeMutation) ClearTerm() {
-	m.clearedterm = true
-	m.clearedFields[node.FieldTermID] = struct{}{}
-}
-
-// TermCleared reports if the "term" edge to the TaxonomyTermData entity was cleared.
-func (m *NodeMutation) TermCleared() bool {
-	return m.TermIDCleared() || m.clearedterm
-}
-
-// TermIDs returns the "term" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// TermID instead. It exists only for internal usage by the builders.
-func (m *NodeMutation) TermIDs() (ids []int) {
-	if id := m.term; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetTerm resets all changes to the "term" edge.
-func (m *NodeMutation) ResetTerm() {
-	m.term = nil
-	m.clearedterm = false
-}
-
 // Where appends a list predicates to the NodeMutation builder.
 func (m *NodeMutation) Where(ps ...predicate.Node) {
 	m.predicates = append(m.predicates, ps...)
@@ -37573,7 +38350,7 @@ func (m *NodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *NodeMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 19)
 	if m._type != nil {
 		fields = append(fields, node.FieldType)
 	}
@@ -37612,9 +38389,6 @@ func (m *NodeMutation) Fields() []string {
 	}
 	if m.parent != nil {
 		fields = append(fields, node.FieldParentID)
-	}
-	if m.term != nil {
-		fields = append(fields, node.FieldTermID)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, node.FieldDeletedAt)
@@ -37668,8 +38442,6 @@ func (m *NodeMutation) Field(name string) (ent.Value, bool) {
 		return m.UnpublishOn()
 	case node.FieldParentID:
 		return m.ParentID()
-	case node.FieldTermID:
-		return m.TermID()
 	case node.FieldDeletedAt:
 		return m.DeletedAt()
 	case node.FieldDeletedBy:
@@ -37717,8 +38489,6 @@ func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldUnpublishOn(ctx)
 	case node.FieldParentID:
 		return m.OldParentID(ctx)
-	case node.FieldTermID:
-		return m.OldTermID(ctx)
 	case node.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case node.FieldDeletedBy:
@@ -37830,13 +38600,6 @@ func (m *NodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetParentID(v)
-		return nil
-	case node.FieldTermID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTermID(v)
 		return nil
 	case node.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -37961,9 +38724,6 @@ func (m *NodeMutation) ClearedFields() []string {
 	if m.FieldCleared(node.FieldParentID) {
 		fields = append(fields, node.FieldParentID)
 	}
-	if m.FieldCleared(node.FieldTermID) {
-		fields = append(fields, node.FieldTermID)
-	}
 	if m.FieldCleared(node.FieldDeletedAt) {
 		fields = append(fields, node.FieldDeletedAt)
 	}
@@ -37998,9 +38758,6 @@ func (m *NodeMutation) ClearField(name string) error {
 		return nil
 	case node.FieldParentID:
 		m.ClearParentID()
-		return nil
-	case node.FieldTermID:
-		m.ClearTermID()
 		return nil
 	case node.FieldDeletedAt:
 		m.ClearDeletedAt()
@@ -38058,9 +38815,6 @@ func (m *NodeMutation) ResetField(name string) error {
 	case node.FieldParentID:
 		m.ResetParentID()
 		return nil
-	case node.FieldTermID:
-		m.ResetTermID()
-		return nil
 	case node.FieldDeletedAt:
 		m.ResetDeletedAt()
 		return nil
@@ -38085,7 +38839,7 @@ func (m *NodeMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *NodeMutation) AddedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 9)
 	if m.users != nil {
 		edges = append(edges, node.EdgeUsers)
 	}
@@ -38112,9 +38866,6 @@ func (m *NodeMutation) AddedEdges() []string {
 	}
 	if m.block_items != nil {
 		edges = append(edges, node.EdgeBlockItems)
-	}
-	if m.term != nil {
-		edges = append(edges, node.EdgeTerm)
 	}
 	return edges
 }
@@ -38169,17 +38920,13 @@ func (m *NodeMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case node.EdgeTerm:
-		if id := m.term; id != nil {
-			return []ent.Value{*id}
-		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *NodeMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 9)
 	if m.removedtaxonomy_indices != nil {
 		edges = append(edges, node.EdgeTaxonomyIndices)
 	}
@@ -38238,7 +38985,7 @@ func (m *NodeMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *NodeMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 10)
+	edges := make([]string, 0, 9)
 	if m.clearedusers {
 		edges = append(edges, node.EdgeUsers)
 	}
@@ -38266,9 +39013,6 @@ func (m *NodeMutation) ClearedEdges() []string {
 	if m.clearedblock_items {
 		edges = append(edges, node.EdgeBlockItems)
 	}
-	if m.clearedterm {
-		edges = append(edges, node.EdgeTerm)
-	}
 	return edges
 }
 
@@ -38294,8 +39038,6 @@ func (m *NodeMutation) EdgeCleared(name string) bool {
 		return m.clearedparent
 	case node.EdgeBlockItems:
 		return m.clearedblock_items
-	case node.EdgeTerm:
-		return m.clearedterm
 	}
 	return false
 }
@@ -38315,9 +39057,6 @@ func (m *NodeMutation) ClearEdge(name string) error {
 		return nil
 	case node.EdgeParent:
 		m.ClearParent()
-		return nil
-	case node.EdgeTerm:
-		m.ClearTerm()
 		return nil
 	}
 	return fmt.Errorf("unknown Node unique edge %s", name)
@@ -38353,9 +39092,6 @@ func (m *NodeMutation) ResetEdge(name string) error {
 		return nil
 	case node.EdgeBlockItems:
 		m.ResetBlockItems()
-		return nil
-	case node.EdgeTerm:
-		m.ResetTerm()
 		return nil
 	}
 	return fmt.Errorf("unknown Node edge %s", name)

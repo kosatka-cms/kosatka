@@ -10,8 +10,8 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// FieldValueDate - a "date" field value of a node of a dynamic content
-// type.
+// FieldValueDate - a "date" field value of a field record (FieldRecord:
+// a content item's, a component's, a term's).
 type FieldValueDate struct {
 	ent.Schema
 }
@@ -27,7 +27,7 @@ func (FieldValueDate) Annotations() []schema.Annotation {
 func (FieldValueDate) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
+		field.Int("record_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		// value - the start: a date at UTC midnight, or (with_time) an
 		// instant in UTC.
@@ -47,14 +47,14 @@ func (FieldValueDate) Fields() []ent.Field {
 func (FieldValueDate) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("field_id").StorageKey("idx_field_value_date_field"),
-		index.Fields("node_id", "field_id", "delta").Unique().StorageKey("uk_field_value_date_delta"),
+		index.Fields("record_id", "field_id", "delta").Unique().StorageKey("uk_field_value_date_record"),
 	}
 }
 
 // Edges of the FieldValueDate.
 func (FieldValueDate) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("node", Node.Type).Field("node_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("record", FieldRecord.Type).Field("record_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

@@ -53,9 +53,9 @@ func IDLTE(id int) predicate.FieldValueLink {
 	return predicate.FieldValueLink(sql.FieldLTE(FieldID, id))
 }
 
-// NodeID applies equality check predicate on the "node_id" field. It's identical to NodeIDEQ.
-func NodeID(v int) predicate.FieldValueLink {
-	return predicate.FieldValueLink(sql.FieldEQ(FieldNodeID, v))
+// RecordID applies equality check predicate on the "record_id" field. It's identical to RecordIDEQ.
+func RecordID(v int) predicate.FieldValueLink {
+	return predicate.FieldValueLink(sql.FieldEQ(FieldRecordID, v))
 }
 
 // Delta applies equality check predicate on the "delta" field. It's identical to DeltaEQ.
@@ -73,24 +73,24 @@ func Title(v string) predicate.FieldValueLink {
 	return predicate.FieldValueLink(sql.FieldEQ(FieldTitle, v))
 }
 
-// NodeIDEQ applies the EQ predicate on the "node_id" field.
-func NodeIDEQ(v int) predicate.FieldValueLink {
-	return predicate.FieldValueLink(sql.FieldEQ(FieldNodeID, v))
+// RecordIDEQ applies the EQ predicate on the "record_id" field.
+func RecordIDEQ(v int) predicate.FieldValueLink {
+	return predicate.FieldValueLink(sql.FieldEQ(FieldRecordID, v))
 }
 
-// NodeIDNEQ applies the NEQ predicate on the "node_id" field.
-func NodeIDNEQ(v int) predicate.FieldValueLink {
-	return predicate.FieldValueLink(sql.FieldNEQ(FieldNodeID, v))
+// RecordIDNEQ applies the NEQ predicate on the "record_id" field.
+func RecordIDNEQ(v int) predicate.FieldValueLink {
+	return predicate.FieldValueLink(sql.FieldNEQ(FieldRecordID, v))
 }
 
-// NodeIDIn applies the In predicate on the "node_id" field.
-func NodeIDIn(vs ...int) predicate.FieldValueLink {
-	return predicate.FieldValueLink(sql.FieldIn(FieldNodeID, vs...))
+// RecordIDIn applies the In predicate on the "record_id" field.
+func RecordIDIn(vs ...int) predicate.FieldValueLink {
+	return predicate.FieldValueLink(sql.FieldIn(FieldRecordID, vs...))
 }
 
-// NodeIDNotIn applies the NotIn predicate on the "node_id" field.
-func NodeIDNotIn(vs ...int) predicate.FieldValueLink {
-	return predicate.FieldValueLink(sql.FieldNotIn(FieldNodeID, vs...))
+// RecordIDNotIn applies the NotIn predicate on the "record_id" field.
+func RecordIDNotIn(vs ...int) predicate.FieldValueLink {
+	return predicate.FieldValueLink(sql.FieldNotIn(FieldRecordID, vs...))
 }
 
 // FieldIDEQ applies the EQ predicate on the "field_id" field.
@@ -283,21 +283,21 @@ func TitleContainsFold(v string) predicate.FieldValueLink {
 	return predicate.FieldValueLink(sql.FieldContainsFold(FieldTitle, v))
 }
 
-// HasNode applies the HasEdge predicate on the "node" edge.
-func HasNode() predicate.FieldValueLink {
+// HasRecord applies the HasEdge predicate on the "record" edge.
+func HasRecord() predicate.FieldValueLink {
 	return predicate.FieldValueLink(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, NodeTable, NodeColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, RecordTable, RecordColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasNodeWith applies the HasEdge predicate on the "node" edge with a given conditions (other predicates).
-func HasNodeWith(preds ...predicate.Node) predicate.FieldValueLink {
+// HasRecordWith applies the HasEdge predicate on the "record" edge with a given conditions (other predicates).
+func HasRecordWith(preds ...predicate.FieldRecord) predicate.FieldValueLink {
 	return predicate.FieldValueLink(func(s *sql.Selector) {
-		step := newNodeStep()
+		step := newRecordStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

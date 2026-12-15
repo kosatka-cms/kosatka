@@ -42,6 +42,9 @@ type DateFormat func(*sql.Selector)
 // FieldInstanceDef is the predicate function for fieldinstancedef builders.
 type FieldInstanceDef func(*sql.Selector)
 
+// FieldRecord is the predicate function for fieldrecord builders.
+type FieldRecord func(*sql.Selector)
+
 // FieldStorageDef is the predicate function for fieldstoragedef builders.
 type FieldStorageDef func(*sql.Selector)
 

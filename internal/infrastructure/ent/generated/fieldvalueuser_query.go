@@ -11,9 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
@@ -25,7 +25,7 @@ type FieldValueUserQuery struct {
 	order            []fieldvalueuser.OrderOption
 	inters           []Interceptor
 	predicates       []predicate.FieldValueUser
-	withNode         *NodeQuery
+	withRecord       *FieldRecordQuery
 	withFieldStorage *FieldStorageDefQuery
 	withUser         *UserQuery
 	// intermediate query (i.e. traversal path).
@@ -64,9 +64,9 @@ func (_q *FieldValueUserQuery) Order(o ...fieldvalueuser.OrderOption) *FieldValu
 	return _q
 }
 
-// QueryNode chains the current query on the "node" edge.
-func (_q *FieldValueUserQuery) QueryNode() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// QueryRecord chains the current query on the "record" edge.
+func (_q *FieldValueUserQuery) QueryRecord() *FieldRecordQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -77,8 +77,8 @@ func (_q *FieldValueUserQuery) QueryNode() *NodeQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvalueuser.Table, fieldvalueuser.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvalueuser.NodeTable, fieldvalueuser.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvalueuser.RecordTable, fieldvalueuser.RecordColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -322,7 +322,7 @@ func (_q *FieldValueUserQuery) Clone() *FieldValueUserQuery {
 		order:            append([]fieldvalueuser.OrderOption{}, _q.order...),
 		inters:           append([]Interceptor{}, _q.inters...),
 		predicates:       append([]predicate.FieldValueUser{}, _q.predicates...),
-		withNode:         _q.withNode.Clone(),
+		withRecord:       _q.withRecord.Clone(),
 		withFieldStorage: _q.withFieldStorage.Clone(),
 		withUser:         _q.withUser.Clone(),
 		// clone intermediate query.
@@ -331,14 +331,14 @@ func (_q *FieldValueUserQuery) Clone() *FieldValueUserQuery {
 	}
 }
 
-// WithNode tells the query-builder to eager-load the nodes that are connected to
-// the "node" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *FieldValueUserQuery) WithNode(opts ...func(*NodeQuery)) *FieldValueUserQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// WithRecord tells the query-builder to eager-load the nodes that are connected to
+// the "record" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *FieldValueUserQuery) WithRecord(opts ...func(*FieldRecordQuery)) *FieldValueUserQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withNode = query
+	_q.withRecord = query
 	return _q
 }
 
@@ -370,12 +370,12 @@ func (_q *FieldValueUserQuery) WithUser(opts ...func(*UserQuery)) *FieldValueUse
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.FieldValueUser.Query().
-//		GroupBy(fieldvalueuser.FieldNodeID).
+//		GroupBy(fieldvalueuser.FieldRecordID).
 //		Aggregate(generated.Count()).
 //		Scan(ctx, &v)
 func (_q *FieldValueUserQuery) GroupBy(field string, fields ...string) *FieldValueUserGroupBy {
@@ -393,11 +393,11 @@ func (_q *FieldValueUserQuery) GroupBy(field string, fields ...string) *FieldVal
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //	}
 //
 //	client.FieldValueUser.Query().
-//		Select(fieldvalueuser.FieldNodeID).
+//		Select(fieldvalueuser.FieldRecordID).
 //		Scan(ctx, &v)
 func (_q *FieldValueUserQuery) Select(fields ...string) *FieldValueUserSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -443,7 +443,7 @@ func (_q *FieldValueUserQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 		nodes       = []*FieldValueUser{}
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
-			_q.withNode != nil,
+			_q.withRecord != nil,
 			_q.withFieldStorage != nil,
 			_q.withUser != nil,
 		}
@@ -466,9 +466,9 @@ func (_q *FieldValueUserQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withNode; query != nil {
-		if err := _q.loadNode(ctx, query, nodes, nil,
-			func(n *FieldValueUser, e *Node) { n.Edges.Node = e }); err != nil {
+	if query := _q.withRecord; query != nil {
+		if err := _q.loadRecord(ctx, query, nodes, nil,
+			func(n *FieldValueUser, e *FieldRecord) { n.Edges.Record = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -487,11 +487,11 @@ func (_q *FieldValueUserQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	return nodes, nil
 }
 
-func (_q *FieldValueUserQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*FieldValueUser, init func(*FieldValueUser), assign func(*FieldValueUser, *Node)) error {
+func (_q *FieldValueUserQuery) loadRecord(ctx context.Context, query *FieldRecordQuery, nodes []*FieldValueUser, init func(*FieldValueUser), assign func(*FieldValueUser, *FieldRecord)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*FieldValueUser)
 	for i := range nodes {
-		fk := nodes[i].NodeID
+		fk := nodes[i].RecordID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -500,7 +500,7 @@ func (_q *FieldValueUserQuery) loadNode(ctx context.Context, query *NodeQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IDIn(ids...))
+	query.Where(fieldrecord.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -508,7 +508,7 @@ func (_q *FieldValueUserQuery) loadNode(ctx context.Context, query *NodeQuery, n
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "node_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "record_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -600,8 +600,8 @@ func (_q *FieldValueUserQuery) querySpec() *sqlgraph.QuerySpec {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
-		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(fieldvalueuser.FieldNodeID)
+		if _q.withRecord != nil {
+			_spec.Node.AddColumnOnce(fieldvalueuser.FieldRecordID)
 		}
 		if _q.withFieldStorage != nil {
 			_spec.Node.AddColumnOnce(fieldvalueuser.FieldFieldID)

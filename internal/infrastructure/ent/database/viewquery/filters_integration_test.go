@@ -45,17 +45,17 @@ func TestRunViewSameAsCurrent(t *testing.T) {
 			id := i + 1
 			seedNode(t, db, id, "listing", "l", "listing/"+string(rune('a'+i)))
 			if v.deal != "" {
-				if err := client.FieldValueList.Create().SetNodeID(id).SetFieldID(deal.ID).SetValue(v.deal).Exec(ctx); err != nil {
+				if err := client.FieldValueList.Create().SetRecordID(id).SetFieldID(deal.ID).SetValue(v.deal).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}
 			for _, r := range v.rooms {
-				if err := client.FieldValueListMulti.Create().SetNodeID(id).SetFieldID(rooms.ID).SetValue(r).Exec(ctx); err != nil {
+				if err := client.FieldValueListMulti.Create().SetRecordID(id).SetFieldID(rooms.ID).SetValue(r).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}
 			if v.furnished != nil {
-				if err := client.FieldValueBool.Create().SetNodeID(id).SetFieldID(furnished.ID).SetValue(*v.furnished).Exec(ctx); err != nil {
+				if err := client.FieldValueBool.Create().SetRecordID(id).SetFieldID(furnished.ID).SetValue(*v.furnished).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}

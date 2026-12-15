@@ -257,6 +257,7 @@ func TestWordPressImport(t *testing.T) {
 			VALUES ('page', 'Our story', 'about', 1, (SELECT MIN(id) FROM users), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)); err != nil {
 			t.Fatal(err)
 		}
+		testdb.NodeRecords(t, db)
 		nodesBefore, redirectsBefore := count(`SELECT COUNT(*) FROM nodes`), count(`SELECT COUNT(*) FROM redirects`)
 
 		// run imports as "app import wordpress" does: an import of the
@@ -330,7 +331,7 @@ func TestWordPressImport(t *testing.T) {
 		}
 
 		var body string
-		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT value FROM field_value_text WHERE node_id = ?`), postID).Scan(&body); err != nil {
+		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT value FROM field_value_text WHERE record_id = ?`), postID).Scan(&body); err != nil {
 			t.Fatal(err)
 		}
 		newPicture := "/uploads/content/images/wordpress/2024/05/seedlings.png"
@@ -344,7 +345,7 @@ func TestWordPressImport(t *testing.T) {
 		if strings.Contains(body, "garden.example.com") || strings.Contains(body, "srcset") {
 			t.Errorf("the text keeps the old site's address:\n%s", body)
 		}
-		if n := count(`SELECT COUNT(*) FROM field_value_file fv JOIN files f ON f.id = fv.file_id WHERE fv.node_id = ? AND f.alt = 'Seedlings in a tray'`, postID); n != 1 {
+		if n := count(`SELECT COUNT(*) FROM field_value_file fv JOIN files f ON f.id = fv.file_id WHERE fv.record_id = ? AND f.alt = 'Seedlings in a tray'`, postID); n != 1 {
 			t.Errorf("the post's picture: %d", n)
 		}
 		if n := count(`SELECT COUNT(*) FROM page_seo WHERE nid = ? AND title = 'How to sow tomatoes' AND description = 'When and how to sow tomatoes.'`, postID); n != 1 {

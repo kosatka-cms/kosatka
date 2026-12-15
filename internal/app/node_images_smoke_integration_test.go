@@ -72,7 +72,7 @@ func TestNodeSeveralImages(t *testing.T) {
 			return url.Values{"csrf_token": {s.csrf(path)}, "title": {"Photo story"}, body[1]: {"<p>Body</p>"}, "status": {"1"}}
 		}
 		images := func(nodeID int) []int {
-			rows, err := db.DB.Query(db.Dialect.Rebind("SELECT file_id FROM field_value_file_multi WHERE node_id = ? ORDER BY delta"), nodeID)
+			rows, err := db.DB.Query(db.Dialect.Rebind("SELECT file_id FROM field_value_file_multi WHERE record_id = ? ORDER BY delta"), nodeID)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -10,9 +10,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -29,16 +29,16 @@ func (_u *FieldValueLinkUpdate) Where(ps ...predicate.FieldValueLink) *FieldValu
 	return _u
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueLinkUpdate) SetNodeID(v int) *FieldValueLinkUpdate {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueLinkUpdate) SetRecordID(v int) *FieldValueLinkUpdate {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueLinkUpdate) SetNillableNodeID(v *int) *FieldValueLinkUpdate {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueLinkUpdate) SetNillableRecordID(v *int) *FieldValueLinkUpdate {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -106,9 +106,9 @@ func (_u *FieldValueLinkUpdate) SetNillableTitle(v *string) *FieldValueLinkUpdat
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueLinkUpdate) SetNode(v *Node) *FieldValueLinkUpdate {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueLinkUpdate) SetRecord(v *FieldRecord) *FieldValueLinkUpdate {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -127,9 +127,9 @@ func (_u *FieldValueLinkUpdate) Mutation() *FieldValueLinkMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueLinkUpdate) ClearNode() *FieldValueLinkUpdate {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueLinkUpdate) ClearRecord() *FieldValueLinkUpdate {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -178,8 +178,8 @@ func (_u *FieldValueLinkUpdate) check() error {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generated: validator failed for field "FieldValueLink.title": %w`, err)}
 		}
 	}
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueLink.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueLink.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueLink.field_storage"`)
@@ -211,28 +211,28 @@ func (_u *FieldValueLinkUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(fieldvaluelink.FieldTitle, field.TypeString, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluelink.NodeTable,
-			Columns: []string{fieldvaluelink.NodeColumn},
+			Table:   fieldvaluelink.RecordTable,
+			Columns: []string{fieldvaluelink.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluelink.NodeTable,
-			Columns: []string{fieldvaluelink.NodeColumn},
+			Table:   fieldvaluelink.RecordTable,
+			Columns: []string{fieldvaluelink.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -289,16 +289,16 @@ type FieldValueLinkUpdateOne struct {
 	mutation *FieldValueLinkMutation
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueLinkUpdateOne) SetNodeID(v int) *FieldValueLinkUpdateOne {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueLinkUpdateOne) SetRecordID(v int) *FieldValueLinkUpdateOne {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueLinkUpdateOne) SetNillableNodeID(v *int) *FieldValueLinkUpdateOne {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueLinkUpdateOne) SetNillableRecordID(v *int) *FieldValueLinkUpdateOne {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -366,9 +366,9 @@ func (_u *FieldValueLinkUpdateOne) SetNillableTitle(v *string) *FieldValueLinkUp
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueLinkUpdateOne) SetNode(v *Node) *FieldValueLinkUpdateOne {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueLinkUpdateOne) SetRecord(v *FieldRecord) *FieldValueLinkUpdateOne {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -387,9 +387,9 @@ func (_u *FieldValueLinkUpdateOne) Mutation() *FieldValueLinkMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueLinkUpdateOne) ClearNode() *FieldValueLinkUpdateOne {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueLinkUpdateOne) ClearRecord() *FieldValueLinkUpdateOne {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -451,8 +451,8 @@ func (_u *FieldValueLinkUpdateOne) check() error {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generated: validator failed for field "FieldValueLink.title": %w`, err)}
 		}
 	}
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueLink.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueLink.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueLink.field_storage"`)
@@ -501,28 +501,28 @@ func (_u *FieldValueLinkUpdateOne) sqlSave(ctx context.Context) (_node *FieldVal
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(fieldvaluelink.FieldTitle, field.TypeString, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluelink.NodeTable,
-			Columns: []string{fieldvaluelink.NodeColumn},
+			Table:   fieldvaluelink.RecordTable,
+			Columns: []string{fieldvaluelink.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluelink.NodeTable,
-			Columns: []string{fieldvaluelink.NodeColumn},
+			Table:   fieldvaluelink.RecordTable,
+			Columns: []string{fieldvaluelink.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

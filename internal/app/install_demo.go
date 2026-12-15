@@ -222,7 +222,7 @@ func createDemoContent(ctx context.Context, c *generated.Client, createdBy int, 
 		if err != nil {
 			return fmt.Errorf("cover of %q: %w", a.Title, err)
 		}
-		if err := c.FieldValueFile.Create().SetNodeID(nodeID).SetFieldID(fields.image).SetFileID(fileID).Exec(ctx); err != nil {
+		if err := c.FieldValueFile.Create().SetRecordID(nodeID).SetFieldID(fields.image).SetFileID(fileID).Exec(ctx); err != nil {
 			return err
 		}
 		if err := setDemoTerms(ctx, c, nodeID, fields, sections.Terms[a.Section], tags.TermIDs(a.Tags)); err != nil {
@@ -318,13 +318,13 @@ func createDemoTermFields(ctx context.Context, c *generated.Client, demo demoCon
 func setDemoTerms(ctx context.Context, c *generated.Client, nodeID int, fields demoFields, section int, tags []int) error {
 	var all []int
 	if section != 0 {
-		if err := c.FieldValueTaxonomy.Create().SetNodeID(nodeID).SetFieldID(fields.section).SetTermID(section).Exec(ctx); err != nil {
+		if err := c.FieldValueTaxonomy.Create().SetRecordID(nodeID).SetFieldID(fields.section).SetTermID(section).Exec(ctx); err != nil {
 			return err
 		}
 		all = append(all, section)
 	}
 	for _, t := range tags {
-		if err := c.FieldValueTaxonomyMulti.Create().SetNodeID(nodeID).SetFieldID(fields.tags).SetTermID(t).Exec(ctx); err != nil {
+		if err := c.FieldValueTaxonomyMulti.Create().SetRecordID(nodeID).SetFieldID(fields.tags).SetTermID(t).Exec(ctx); err != nil {
 			return err
 		}
 		all = append(all, t)
@@ -514,7 +514,7 @@ func createDemoNode(ctx context.Context, c *generated.Client, contentType string
 		return 0, err
 	}
 	return n.ID, c.FieldValueText.Create().
-		SetNodeID(n.ID).SetFieldID(bodyField).SetValue(d.Body).SetTextFormatID(format).
+		SetRecordID(n.ID).SetFieldID(bodyField).SetValue(d.Body).SetTextFormatID(format).
 		Exec(ctx)
 }
 

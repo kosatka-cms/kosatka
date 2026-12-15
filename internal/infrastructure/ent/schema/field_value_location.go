@@ -31,7 +31,7 @@ func (FieldValueLocation) Fields() []ent.Field {
 	degrees := map[string]string{dialect.MySQL: "decimal(9,6)", dialect.Postgres: "numeric(9,6)"}
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
+		field.Int("record_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("delta").SchemaType(mysqlType("int")).Default(0),
 		field.Float("lat").SchemaType(degrees),
@@ -45,14 +45,14 @@ func (FieldValueLocation) Fields() []ent.Field {
 func (FieldValueLocation) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("field_id").StorageKey("idx_field_value_location_field"),
-		index.Fields("node_id", "field_id", "delta").Unique().StorageKey("uk_field_value_location"),
+		index.Fields("record_id", "field_id", "delta").Unique().StorageKey("uk_field_value_location_record"),
 	}
 }
 
 // Edges of the FieldValueLocation.
 func (FieldValueLocation) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("node", Node.Type).Field("node_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("record", FieldRecord.Type).Field("record_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

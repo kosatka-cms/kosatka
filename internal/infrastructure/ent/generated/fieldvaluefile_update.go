@@ -10,10 +10,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -30,16 +30,16 @@ func (_u *FieldValueFileUpdate) Where(ps ...predicate.FieldValueFile) *FieldValu
 	return _u
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueFileUpdate) SetNodeID(v int) *FieldValueFileUpdate {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueFileUpdate) SetRecordID(v int) *FieldValueFileUpdate {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueFileUpdate) SetNillableNodeID(v *int) *FieldValueFileUpdate {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueFileUpdate) SetNillableRecordID(v *int) *FieldValueFileUpdate {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -72,9 +72,9 @@ func (_u *FieldValueFileUpdate) SetNillableFileID(v *int) *FieldValueFileUpdate 
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueFileUpdate) SetNode(v *Node) *FieldValueFileUpdate {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileUpdate) SetRecord(v *FieldRecord) *FieldValueFileUpdate {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFile sets the "file" edge to the File entity.
@@ -98,9 +98,9 @@ func (_u *FieldValueFileUpdate) Mutation() *FieldValueFileMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueFileUpdate) ClearNode() *FieldValueFileUpdate {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileUpdate) ClearRecord() *FieldValueFileUpdate {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -145,8 +145,8 @@ func (_u *FieldValueFileUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueFileUpdate) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueFile.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueFile.record"`)
 	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueFile.file"`)
@@ -169,28 +169,28 @@ func (_u *FieldValueFileUpdate) sqlSave(ctx context.Context) (_node int, err err
 			}
 		}
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefile.NodeTable,
-			Columns: []string{fieldvaluefile.NodeColumn},
+			Table:   fieldvaluefile.RecordTable,
+			Columns: []string{fieldvaluefile.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefile.NodeTable,
-			Columns: []string{fieldvaluefile.NodeColumn},
+			Table:   fieldvaluefile.RecordTable,
+			Columns: []string{fieldvaluefile.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -276,16 +276,16 @@ type FieldValueFileUpdateOne struct {
 	mutation *FieldValueFileMutation
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueFileUpdateOne) SetNodeID(v int) *FieldValueFileUpdateOne {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueFileUpdateOne) SetRecordID(v int) *FieldValueFileUpdateOne {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueFileUpdateOne) SetNillableNodeID(v *int) *FieldValueFileUpdateOne {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueFileUpdateOne) SetNillableRecordID(v *int) *FieldValueFileUpdateOne {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -318,9 +318,9 @@ func (_u *FieldValueFileUpdateOne) SetNillableFileID(v *int) *FieldValueFileUpda
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueFileUpdateOne) SetNode(v *Node) *FieldValueFileUpdateOne {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileUpdateOne) SetRecord(v *FieldRecord) *FieldValueFileUpdateOne {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFile sets the "file" edge to the File entity.
@@ -344,9 +344,9 @@ func (_u *FieldValueFileUpdateOne) Mutation() *FieldValueFileMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueFileUpdateOne) ClearNode() *FieldValueFileUpdateOne {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileUpdateOne) ClearRecord() *FieldValueFileUpdateOne {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -404,8 +404,8 @@ func (_u *FieldValueFileUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueFileUpdateOne) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueFile.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueFile.record"`)
 	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueFile.file"`)
@@ -445,28 +445,28 @@ func (_u *FieldValueFileUpdateOne) sqlSave(ctx context.Context) (_node *FieldVal
 			}
 		}
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefile.NodeTable,
-			Columns: []string{fieldvaluefile.NodeColumn},
+			Table:   fieldvaluefile.RecordTable,
+			Columns: []string{fieldvaluefile.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefile.NodeTable,
-			Columns: []string{fieldvaluefile.NodeColumn},
+			Table:   fieldvaluefile.RecordTable,
+			Columns: []string{fieldvaluefile.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

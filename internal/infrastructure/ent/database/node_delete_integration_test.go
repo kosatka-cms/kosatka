@@ -20,7 +20,7 @@ func TestNodeDeleteRepository(t *testing.T) {
 		seedRow(t, db, `INSERT INTO polls (nid) VALUES (1)`)
 		seedRow(t, db, `INSERT INTO rating_votes (nid, guest, score, scale, created_at, updated_at) VALUES (1, 'g', 5, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
 		seedRow(t, db, `INSERT INTO field_storages (id, machine_name, field_type, created_at, updated_at) VALUES (5, 'see_also', 'reference', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
-		seedRow(t, db, `INSERT INTO field_value_reference (node_id, field_id, target_node_id) VALUES (2, 5, 1)`)
+		seedRow(t, db, `INSERT INTO field_value_reference (record_id, field_id, target_node_id) VALUES (2, 5, 1)`)
 		if err := database.NewNodeDeleteRepository(db.DB).DeleteNode(ctx, 1); err != nil {
 			t.Fatal(err)
 		}

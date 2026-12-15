@@ -20,7 +20,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/previewlink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchword"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyindex"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
 
@@ -40,7 +39,6 @@ type NodeQuery struct {
 	withPreviewLinks    *PreviewLinkQuery
 	withParent          *NodeQuery
 	withBlockItems      *NodeQuery
-	withTerm            *TaxonomyTermDataQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -275,28 +273,6 @@ func (_q *NodeQuery) QueryBlockItems() *NodeQuery {
 	return query
 }
 
-// QueryTerm chains the current query on the "term" edge.
-func (_q *NodeQuery) QueryTerm() *TaxonomyTermDataQuery {
-	query := (&TaxonomyTermDataClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(node.Table, node.FieldID, selector),
-			sqlgraph.To(taxonomytermdata.Table, taxonomytermdata.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, node.TermTable, node.TermColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
 // First returns the first Node entity from the query.
 // Returns a *NotFoundError when no Node was found.
 func (_q *NodeQuery) First(ctx context.Context) (*Node, error) {
@@ -498,7 +474,6 @@ func (_q *NodeQuery) Clone() *NodeQuery {
 		withPreviewLinks:    _q.withPreviewLinks.Clone(),
 		withParent:          _q.withParent.Clone(),
 		withBlockItems:      _q.withBlockItems.Clone(),
-		withTerm:            _q.withTerm.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -604,17 +579,6 @@ func (_q *NodeQuery) WithBlockItems(opts ...func(*NodeQuery)) *NodeQuery {
 	return _q
 }
 
-// WithTerm tells the query-builder to eager-load the nodes that are connected to
-// the "term" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NodeQuery) WithTerm(opts ...func(*TaxonomyTermDataQuery)) *NodeQuery {
-	query := (&TaxonomyTermDataClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withTerm = query
-	return _q
-}
-
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -693,7 +657,7 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 	var (
 		nodes       = []*Node{}
 		_spec       = _q.querySpec()
-		loadedTypes = [10]bool{
+		loadedTypes = [9]bool{
 			_q.withUsers != nil,
 			_q.withTaxonomyIndices != nil,
 			_q.withNodeCounter != nil,
@@ -703,7 +667,6 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 			_q.withPreviewLinks != nil,
 			_q.withParent != nil,
 			_q.withBlockItems != nil,
-			_q.withTerm != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -780,12 +743,6 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 		if err := _q.loadBlockItems(ctx, query, nodes,
 			func(n *Node) { n.Edges.BlockItems = []*Node{} },
 			func(n *Node, e *Node) { n.Edges.BlockItems = append(n.Edges.BlockItems, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withTerm; query != nil {
-		if err := _q.loadTerm(ctx, query, nodes, nil,
-			func(n *Node, e *TaxonomyTermData) { n.Edges.Term = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1060,38 +1017,6 @@ func (_q *NodeQuery) loadBlockItems(ctx context.Context, query *NodeQuery, nodes
 	}
 	return nil
 }
-func (_q *NodeQuery) loadTerm(ctx context.Context, query *TaxonomyTermDataQuery, nodes []*Node, init func(*Node), assign func(*Node, *TaxonomyTermData)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Node)
-	for i := range nodes {
-		if nodes[i].TermID == nil {
-			continue
-		}
-		fk := *nodes[i].TermID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(taxonomytermdata.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "term_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
 
 func (_q *NodeQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -1123,9 +1048,6 @@ func (_q *NodeQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withParent != nil {
 			_spec.Node.AddColumnOnce(node.FieldParentID)
-		}
-		if _q.withTerm != nil {
-			_spec.Node.AddColumnOnce(node.FieldTermID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

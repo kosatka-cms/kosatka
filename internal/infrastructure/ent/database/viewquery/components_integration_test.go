@@ -44,13 +44,14 @@ func TestRunViewComponentsFilters(t *testing.T) {
 			if _, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, status, parent_id) VALUES (?, 'role', ?, 1, ?)`), id, name, film); err != nil {
 				t.Fatal(err)
 			}
-			if err := client.FieldValueComponent.Create().SetNodeID(film).SetFieldID(cast.ID).SetItemID(id).SetDelta(delta).Exec(ctx); err != nil {
+			testdb.NodeRecords(t, db)
+			if err := client.FieldValueComponent.Create().SetRecordID(film).SetFieldID(cast.ID).SetItemID(id).SetDelta(delta).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
-			if err := client.FieldValueReference.Create().SetNodeID(id).SetFieldID(actor.ID).SetTargetNodeID(actorID).Exec(ctx); err != nil {
+			if err := client.FieldValueReference.Create().SetRecordID(id).SetFieldID(actor.ID).SetTargetNodeID(actorID).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
-			if err := client.FieldValueText.Create().SetNodeID(id).SetFieldID(character.ID).SetValue(name).Exec(ctx); err != nil {
+			if err := client.FieldValueText.Create().SetRecordID(id).SetFieldID(character.ID).SetValue(name).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}

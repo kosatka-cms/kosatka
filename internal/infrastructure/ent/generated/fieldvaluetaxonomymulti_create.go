@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomymulti"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 )
 
@@ -22,9 +22,9 @@ type FieldValueTaxonomyMultiCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueTaxonomyMultiCreate) SetNodeID(v int) *FieldValueTaxonomyMultiCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueTaxonomyMultiCreate) SetRecordID(v int) *FieldValueTaxonomyMultiCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -51,9 +51,9 @@ func (_c *FieldValueTaxonomyMultiCreate) SetTerm(v *TaxonomyTermData) *FieldValu
 	return _c.SetTermID(v.ID)
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueTaxonomyMultiCreate) SetNode(v *Node) *FieldValueTaxonomyMultiCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueTaxonomyMultiCreate) SetRecord(v *FieldRecord) *FieldValueTaxonomyMultiCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -101,8 +101,8 @@ func (_c *FieldValueTaxonomyMultiCreate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueTaxonomyMultiCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueTaxonomyMulti.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueTaxonomyMulti.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueTaxonomyMulti.field_id"`)}
@@ -113,8 +113,8 @@ func (_c *FieldValueTaxonomyMultiCreate) check() error {
 	if len(_c.mutation.TermIDs()) == 0 {
 		return &ValidationError{Name: "term", err: errors.New(`generated: missing required edge "FieldValueTaxonomyMulti.term"`)}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueTaxonomyMulti.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueTaxonomyMulti.record"`)}
 	}
 	if len(_c.mutation.FieldStorageIDs()) == 0 {
 		return &ValidationError{Name: "field_storage", err: errors.New(`generated: missing required edge "FieldValueTaxonomyMulti.field_storage"`)}
@@ -168,21 +168,21 @@ func (_c *FieldValueTaxonomyMultiCreate) createSpec() (*FieldValueTaxonomyMulti,
 		_node.TermID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluetaxonomymulti.NodeTable,
-			Columns: []string{fieldvaluetaxonomymulti.NodeColumn},
+			Table:   fieldvaluetaxonomymulti.RecordTable,
+			Columns: []string{fieldvaluetaxonomymulti.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldStorageIDs(); len(nodes) > 0 {

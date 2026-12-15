@@ -61,7 +61,7 @@ func TestViewEachDate(t *testing.T) {
 			for delta, d := range dates {
 				day, err := time.Parse(time.DateOnly, d)
 				check(err)
-				check(client.FieldValueDate.Create().SetNodeID(n.ID).SetFieldID(shows).SetValue(day).SetDelta(delta).Exec(ctx))
+				check(client.FieldValueDate.Create().SetRecordID(n.ID).SetFieldID(shows).SetValue(day).SetDelta(delta).Exec(ctx))
 			}
 		}
 		node("Hamlet", "2031-05-02", "2031-05-07")

@@ -7,8 +7,8 @@ import (
 
 // TermRecordRepository - the terms' records: a term's values of its
 // vocabulary's fields (the field set with ContentTypeDef.VocabularyID)
-// are those of a node of the set, its record (Node.TermID), kept in the
-// fields' value tables as a component's are.
+// are those of its field record, kept in the fields' value tables as a
+// content item's are.
 type TermRecordRepository interface {
 	// RecordIDs - the records of the terms, by term ID; a term with none
 	// is left out.

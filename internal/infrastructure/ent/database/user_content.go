@@ -173,13 +173,13 @@ func (r *UserContentRepository) NodeFileIDs(ctx context.Context, nodeIDs []int) 
 		return nil, err
 	}
 	fields, err := client.FieldValueFile.Query().
-		Where(fieldvaluefile.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluefile.RecordIDIn(nodeIDs...)).
 		Select(fieldvaluefile.FieldFileID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("UserContentRepository.NodeFileIDs: %w", err)
 	}
 	multi, err := client.FieldValueFileMulti.Query().
-		Where(fieldvaluefilemulti.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluefilemulti.RecordIDIn(nodeIDs...)).
 		Select(fieldvaluefilemulti.FieldFileID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("UserContentRepository.NodeFileIDs: %w", err)
@@ -193,13 +193,13 @@ func (r *UserContentRepository) NodesWithFile(ctx context.Context, fileID int) (
 	client := GetClient(ctx, r.client)
 	single, err := client.FieldValueFile.Query().
 		Where(fieldvaluefile.FileID(fileID)).
-		Select(fieldvaluefile.FieldNodeID).Ints(ctx)
+		Select(fieldvaluefile.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the nodes with file %d: %w", fileID, err)
 	}
 	multi, err := client.FieldValueFileMulti.Query().
 		Where(fieldvaluefilemulti.FileID(fileID)).
-		Select(fieldvaluefilemulti.FieldNodeID).Ints(ctx)
+		Select(fieldvaluefilemulti.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the nodes with file %d: %w", fileID, err)
 	}

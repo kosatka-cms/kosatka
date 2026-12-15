@@ -10,8 +10,8 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// FieldValueText - a "text" field value of a node of a dynamic content
-// type; the widget (entity.FieldWidget) doesn't affect storage. No edges:
+// FieldValueText - a "text" field value of a field record (FieldRecord:
+// a content item's, a component's, a term's); the widget (entity.FieldWidget) doesn't affect storage. No edges:
 // repositories read/write through *generated.Client directly.
 type FieldValueText struct {
 	ent.Schema
@@ -28,7 +28,7 @@ func (FieldValueText) Annotations() []schema.Annotation {
 func (FieldValueText) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
+		field.Int("record_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Text("value").SchemaType(mysqlType("mediumtext")).Optional(),
 		// text_format_id - the TextFormatDef the value was saved with (see
@@ -42,14 +42,14 @@ func (FieldValueText) Fields() []ent.Field {
 func (FieldValueText) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("field_id").StorageKey("idx_field_value_text_field"),
-		index.Fields("node_id", "field_id").Unique().StorageKey("uk_field_value_text"),
+		index.Fields("record_id", "field_id").Unique().StorageKey("uk_field_value_text_record"),
 	}
 }
 
 // Edges of the FieldValueText.
 func (FieldValueText) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("node", Node.Type).Field("node_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("record", FieldRecord.Type).Field("record_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

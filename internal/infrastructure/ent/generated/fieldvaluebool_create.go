@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 )
 
 // FieldValueBoolCreate is the builder for creating a FieldValueBool entity.
@@ -21,9 +21,9 @@ type FieldValueBoolCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueBoolCreate) SetNodeID(v int) *FieldValueBoolCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueBoolCreate) SetRecordID(v int) *FieldValueBoolCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -53,9 +53,9 @@ func (_c *FieldValueBoolCreate) SetID(v int) *FieldValueBoolCreate {
 	return _c
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueBoolCreate) SetNode(v *Node) *FieldValueBoolCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueBoolCreate) SetRecord(v *FieldRecord) *FieldValueBoolCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -112,8 +112,8 @@ func (_c *FieldValueBoolCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueBoolCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueBool.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueBool.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueBool.field_id"`)}
@@ -121,8 +121,8 @@ func (_c *FieldValueBoolCreate) check() error {
 	if _, ok := _c.mutation.Value(); !ok {
 		return &ValidationError{Name: "value", err: errors.New(`generated: missing required field "FieldValueBool.value"`)}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueBool.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueBool.record"`)}
 	}
 	if len(_c.mutation.FieldStorageIDs()) == 0 {
 		return &ValidationError{Name: "field_storage", err: errors.New(`generated: missing required edge "FieldValueBool.field_storage"`)}
@@ -163,21 +163,21 @@ func (_c *FieldValueBoolCreate) createSpec() (*FieldValueBool, *sqlgraph.CreateS
 		_spec.SetField(fieldvaluebool.FieldValue, field.TypeBool, value)
 		_node.Value = value
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluebool.NodeTable,
-			Columns: []string{fieldvaluebool.NodeColumn},
+			Table:   fieldvaluebool.RecordTable,
+			Columns: []string{fieldvaluebool.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldStorageIDs(); len(nodes) > 0 {

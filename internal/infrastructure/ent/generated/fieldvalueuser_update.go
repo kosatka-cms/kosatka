@@ -10,9 +10,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
@@ -30,16 +30,16 @@ func (_u *FieldValueUserUpdate) Where(ps ...predicate.FieldValueUser) *FieldValu
 	return _u
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueUserUpdate) SetNodeID(v int) *FieldValueUserUpdate {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueUserUpdate) SetRecordID(v int) *FieldValueUserUpdate {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueUserUpdate) SetNillableNodeID(v *int) *FieldValueUserUpdate {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueUserUpdate) SetNillableRecordID(v *int) *FieldValueUserUpdate {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -93,9 +93,9 @@ func (_u *FieldValueUserUpdate) AddDelta(v int) *FieldValueUserUpdate {
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueUserUpdate) SetNode(v *Node) *FieldValueUserUpdate {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueUserUpdate) SetRecord(v *FieldRecord) *FieldValueUserUpdate {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -119,9 +119,9 @@ func (_u *FieldValueUserUpdate) Mutation() *FieldValueUserMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueUserUpdate) ClearNode() *FieldValueUserUpdate {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueUserUpdate) ClearRecord() *FieldValueUserUpdate {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -166,8 +166,8 @@ func (_u *FieldValueUserUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueUserUpdate) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueUser.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueUser.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueUser.field_storage"`)
@@ -196,28 +196,28 @@ func (_u *FieldValueUserUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.AddedDelta(); ok {
 		_spec.AddField(fieldvalueuser.FieldDelta, field.TypeInt, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvalueuser.NodeTable,
-			Columns: []string{fieldvalueuser.NodeColumn},
+			Table:   fieldvalueuser.RecordTable,
+			Columns: []string{fieldvalueuser.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvalueuser.NodeTable,
-			Columns: []string{fieldvalueuser.NodeColumn},
+			Table:   fieldvalueuser.RecordTable,
+			Columns: []string{fieldvalueuser.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -303,16 +303,16 @@ type FieldValueUserUpdateOne struct {
 	mutation *FieldValueUserMutation
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueUserUpdateOne) SetNodeID(v int) *FieldValueUserUpdateOne {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueUserUpdateOne) SetRecordID(v int) *FieldValueUserUpdateOne {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueUserUpdateOne) SetNillableNodeID(v *int) *FieldValueUserUpdateOne {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueUserUpdateOne) SetNillableRecordID(v *int) *FieldValueUserUpdateOne {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -366,9 +366,9 @@ func (_u *FieldValueUserUpdateOne) AddDelta(v int) *FieldValueUserUpdateOne {
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueUserUpdateOne) SetNode(v *Node) *FieldValueUserUpdateOne {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueUserUpdateOne) SetRecord(v *FieldRecord) *FieldValueUserUpdateOne {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -392,9 +392,9 @@ func (_u *FieldValueUserUpdateOne) Mutation() *FieldValueUserMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueUserUpdateOne) ClearNode() *FieldValueUserUpdateOne {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueUserUpdateOne) ClearRecord() *FieldValueUserUpdateOne {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -452,8 +452,8 @@ func (_u *FieldValueUserUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueUserUpdateOne) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueUser.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueUser.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueUser.field_storage"`)
@@ -499,28 +499,28 @@ func (_u *FieldValueUserUpdateOne) sqlSave(ctx context.Context) (_node *FieldVal
 	if value, ok := _u.mutation.AddedDelta(); ok {
 		_spec.AddField(fieldvalueuser.FieldDelta, field.TypeInt, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvalueuser.NodeTable,
-			Columns: []string{fieldvalueuser.NodeColumn},
+			Table:   fieldvalueuser.RecordTable,
+			Columns: []string{fieldvalueuser.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvalueuser.NodeTable,
-			Columns: []string{fieldvalueuser.NodeColumn},
+			Table:   fieldvalueuser.RecordTable,
+			Columns: []string{fieldvalueuser.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -8,9 +8,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
 
@@ -19,8 +19,8 @@ type FieldValueUser struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
-	// NodeID holds the value of the "node_id" field.
-	NodeID int `json:"node_id,omitempty"`
+	// RecordID holds the value of the "record_id" field.
+	RecordID int `json:"record_id,omitempty"`
 	// FieldID holds the value of the "field_id" field.
 	FieldID int `json:"field_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -35,8 +35,8 @@ type FieldValueUser struct {
 
 // FieldValueUserEdges holds the relations/edges for other nodes in the graph.
 type FieldValueUserEdges struct {
-	// Node holds the value of the node edge.
-	Node *Node `json:"node,omitempty"`
+	// Record holds the value of the record edge.
+	Record *FieldRecord `json:"record,omitempty"`
 	// FieldStorage holds the value of the field_storage edge.
 	FieldStorage *FieldStorageDef `json:"field_storage,omitempty"`
 	// User holds the value of the user edge.
@@ -46,15 +46,15 @@ type FieldValueUserEdges struct {
 	loadedTypes [3]bool
 }
 
-// NodeOrErr returns the Node value or an error if the edge
+// RecordOrErr returns the Record value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e FieldValueUserEdges) NodeOrErr() (*Node, error) {
-	if e.Node != nil {
-		return e.Node, nil
+func (e FieldValueUserEdges) RecordOrErr() (*FieldRecord, error) {
+	if e.Record != nil {
+		return e.Record, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: fieldrecord.Label}
 	}
-	return nil, &NotLoadedError{edge: "node"}
+	return nil, &NotLoadedError{edge: "record"}
 }
 
 // FieldStorageOrErr returns the FieldStorage value or an error if the edge
@@ -84,7 +84,7 @@ func (*FieldValueUser) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case fieldvalueuser.FieldID, fieldvalueuser.FieldNodeID, fieldvalueuser.FieldFieldID, fieldvalueuser.FieldUserID, fieldvalueuser.FieldDelta:
+		case fieldvalueuser.FieldID, fieldvalueuser.FieldRecordID, fieldvalueuser.FieldFieldID, fieldvalueuser.FieldUserID, fieldvalueuser.FieldDelta:
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -107,11 +107,11 @@ func (_m *FieldValueUser) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int(value.Int64)
-		case fieldvalueuser.FieldNodeID:
+		case fieldvalueuser.FieldRecordID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field node_id", values[i])
+				return fmt.Errorf("unexpected type %T for field record_id", values[i])
 			} else if value.Valid {
-				_m.NodeID = int(value.Int64)
+				_m.RecordID = int(value.Int64)
 			}
 		case fieldvalueuser.FieldFieldID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -144,9 +144,9 @@ func (_m *FieldValueUser) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryNode queries the "node" edge of the FieldValueUser entity.
-func (_m *FieldValueUser) QueryNode() *NodeQuery {
-	return NewFieldValueUserClient(_m.config).QueryNode(_m)
+// QueryRecord queries the "record" edge of the FieldValueUser entity.
+func (_m *FieldValueUser) QueryRecord() *FieldRecordQuery {
+	return NewFieldValueUserClient(_m.config).QueryRecord(_m)
 }
 
 // QueryFieldStorage queries the "field_storage" edge of the FieldValueUser entity.
@@ -182,8 +182,8 @@ func (_m *FieldValueUser) String() string {
 	var builder strings.Builder
 	builder.WriteString("FieldValueUser(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("node_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.NodeID))
+	builder.WriteString("record_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecordID))
 	builder.WriteString(", ")
 	builder.WriteString("field_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.FieldID))

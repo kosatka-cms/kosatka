@@ -27,6 +27,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
@@ -126,6 +127,8 @@ type Client struct {
 	DateFormat *DateFormatClient
 	// FieldInstanceDef is the client for interacting with the FieldInstanceDef builders.
 	FieldInstanceDef *FieldInstanceDefClient
+	// FieldRecord is the client for interacting with the FieldRecord builders.
+	FieldRecord *FieldRecordClient
 	// FieldStorageDef is the client for interacting with the FieldStorageDef builders.
 	FieldStorageDef *FieldStorageDefClient
 	// FieldValueBlock is the client for interacting with the FieldValueBlock builders.
@@ -281,6 +284,7 @@ func (c *Client) init() {
 	c.ContentTypeDef = NewContentTypeDefClient(c.config)
 	c.DateFormat = NewDateFormatClient(c.config)
 	c.FieldInstanceDef = NewFieldInstanceDefClient(c.config)
+	c.FieldRecord = NewFieldRecordClient(c.config)
 	c.FieldStorageDef = NewFieldStorageDefClient(c.config)
 	c.FieldValueBlock = NewFieldValueBlockClient(c.config)
 	c.FieldValueBool = NewFieldValueBoolClient(c.config)
@@ -451,6 +455,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ContentTypeDef:           NewContentTypeDefClient(cfg),
 		DateFormat:               NewDateFormatClient(cfg),
 		FieldInstanceDef:         NewFieldInstanceDefClient(cfg),
+		FieldRecord:              NewFieldRecordClient(cfg),
 		FieldStorageDef:          NewFieldStorageDefClient(cfg),
 		FieldValueBlock:          NewFieldValueBlockClient(cfg),
 		FieldValueBool:           NewFieldValueBoolClient(cfg),
@@ -548,6 +553,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ContentTypeDef:           NewContentTypeDefClient(cfg),
 		DateFormat:               NewDateFormatClient(cfg),
 		FieldInstanceDef:         NewFieldInstanceDefClient(cfg),
+		FieldRecord:              NewFieldRecordClient(cfg),
 		FieldStorageDef:          NewFieldStorageDefClient(cfg),
 		FieldValueBlock:          NewFieldValueBlockClient(cfg),
 		FieldValueBool:           NewFieldValueBoolClient(cfg),
@@ -645,14 +651,14 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccountSettings, c.BlockDef, c.BlockPlacementDef, c.BlockedBot, c.BlockedIP,
 		c.BreadcrumbRuleDef, c.CaptchaSettings, c.Comment, c.CommentSettings,
-		c.ContentTypeDef, c.DateFormat, c.FieldInstanceDef, c.FieldStorageDef,
-		c.FieldValueBlock, c.FieldValueBool, c.FieldValueComponent, c.FieldValueDate,
-		c.FieldValueFile, c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
-		c.FieldValueListMulti, c.FieldValueLocation, c.FieldValueNumber,
-		c.FieldValueReference, c.FieldValueReferenceMulti, c.FieldValueTaxonomy,
-		c.FieldValueTaxonomyMulti, c.FieldValueText, c.FieldValueUser, c.File,
-		c.ImageStyle, c.ImportItem, c.IntegrationSettings, c.InterfacePack,
-		c.InterfaceString, c.MailLog, c.MailSettings, c.MailTemplate,
+		c.ContentTypeDef, c.DateFormat, c.FieldInstanceDef, c.FieldRecord,
+		c.FieldStorageDef, c.FieldValueBlock, c.FieldValueBool, c.FieldValueComponent,
+		c.FieldValueDate, c.FieldValueFile, c.FieldValueFileMulti, c.FieldValueLink,
+		c.FieldValueList, c.FieldValueListMulti, c.FieldValueLocation,
+		c.FieldValueNumber, c.FieldValueReference, c.FieldValueReferenceMulti,
+		c.FieldValueTaxonomy, c.FieldValueTaxonomyMulti, c.FieldValueText,
+		c.FieldValueUser, c.File, c.ImageStyle, c.ImportItem, c.IntegrationSettings,
+		c.InterfacePack, c.InterfaceString, c.MailLog, c.MailSettings, c.MailTemplate,
 		c.MailTransportSetting, c.MaintenanceSettings, c.MenuDef, c.MenuLinkDef,
 		c.Module, c.Node, c.NodeCounter, c.NodeRevision, c.NodeViewDay,
 		c.OAuthSettings, c.PageSeo, c.PreviewLink, c.Redirect, c.Role,
@@ -673,14 +679,14 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccountSettings, c.BlockDef, c.BlockPlacementDef, c.BlockedBot, c.BlockedIP,
 		c.BreadcrumbRuleDef, c.CaptchaSettings, c.Comment, c.CommentSettings,
-		c.ContentTypeDef, c.DateFormat, c.FieldInstanceDef, c.FieldStorageDef,
-		c.FieldValueBlock, c.FieldValueBool, c.FieldValueComponent, c.FieldValueDate,
-		c.FieldValueFile, c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
-		c.FieldValueListMulti, c.FieldValueLocation, c.FieldValueNumber,
-		c.FieldValueReference, c.FieldValueReferenceMulti, c.FieldValueTaxonomy,
-		c.FieldValueTaxonomyMulti, c.FieldValueText, c.FieldValueUser, c.File,
-		c.ImageStyle, c.ImportItem, c.IntegrationSettings, c.InterfacePack,
-		c.InterfaceString, c.MailLog, c.MailSettings, c.MailTemplate,
+		c.ContentTypeDef, c.DateFormat, c.FieldInstanceDef, c.FieldRecord,
+		c.FieldStorageDef, c.FieldValueBlock, c.FieldValueBool, c.FieldValueComponent,
+		c.FieldValueDate, c.FieldValueFile, c.FieldValueFileMulti, c.FieldValueLink,
+		c.FieldValueList, c.FieldValueListMulti, c.FieldValueLocation,
+		c.FieldValueNumber, c.FieldValueReference, c.FieldValueReferenceMulti,
+		c.FieldValueTaxonomy, c.FieldValueTaxonomyMulti, c.FieldValueText,
+		c.FieldValueUser, c.File, c.ImageStyle, c.ImportItem, c.IntegrationSettings,
+		c.InterfacePack, c.InterfaceString, c.MailLog, c.MailSettings, c.MailTemplate,
 		c.MailTransportSetting, c.MaintenanceSettings, c.MenuDef, c.MenuLinkDef,
 		c.Module, c.Node, c.NodeCounter, c.NodeRevision, c.NodeViewDay,
 		c.OAuthSettings, c.PageSeo, c.PreviewLink, c.Redirect, c.Role,
@@ -722,6 +728,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.DateFormat.mutate(ctx, m)
 	case *FieldInstanceDefMutation:
 		return c.FieldInstanceDef.mutate(ctx, m)
+	case *FieldRecordMutation:
+		return c.FieldRecord.mutate(ctx, m)
 	case *FieldStorageDefMutation:
 		return c.FieldStorageDef.mutate(ctx, m)
 	case *FieldValueBlockMutation:
@@ -2744,6 +2752,219 @@ func (c *FieldInstanceDefClient) mutate(ctx context.Context, m *FieldInstanceDef
 	}
 }
 
+// FieldRecordClient is a client for the FieldRecord schema.
+type FieldRecordClient struct {
+	config
+}
+
+// NewFieldRecordClient returns a client for the FieldRecord from the given config.
+func NewFieldRecordClient(c config) *FieldRecordClient {
+	return &FieldRecordClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `fieldrecord.Hooks(f(g(h())))`.
+func (c *FieldRecordClient) Use(hooks ...Hook) {
+	c.hooks.FieldRecord = append(c.hooks.FieldRecord, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `fieldrecord.Intercept(f(g(h())))`.
+func (c *FieldRecordClient) Intercept(interceptors ...Interceptor) {
+	c.inters.FieldRecord = append(c.inters.FieldRecord, interceptors...)
+}
+
+// Create returns a builder for creating a FieldRecord entity.
+func (c *FieldRecordClient) Create() *FieldRecordCreate {
+	mutation := newFieldRecordMutation(c.config, OpCreate)
+	return &FieldRecordCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of FieldRecord entities.
+func (c *FieldRecordClient) CreateBulk(builders ...*FieldRecordCreate) *FieldRecordCreateBulk {
+	return &FieldRecordCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FieldRecordClient) MapCreateBulk(slice any, setFunc func(*FieldRecordCreate, int)) *FieldRecordCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FieldRecordCreateBulk{err: fmt.Errorf("calling to FieldRecordClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FieldRecordCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FieldRecordCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for FieldRecord.
+func (c *FieldRecordClient) Update() *FieldRecordUpdate {
+	mutation := newFieldRecordMutation(c.config, OpUpdate)
+	return &FieldRecordUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FieldRecordClient) UpdateOne(_m *FieldRecord) *FieldRecordUpdateOne {
+	mutation := newFieldRecordMutation(c.config, OpUpdateOne, withFieldRecord(_m))
+	return &FieldRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FieldRecordClient) UpdateOneID(id int) *FieldRecordUpdateOne {
+	mutation := newFieldRecordMutation(c.config, OpUpdateOne, withFieldRecordID(id))
+	return &FieldRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for FieldRecord.
+func (c *FieldRecordClient) Delete() *FieldRecordDelete {
+	mutation := newFieldRecordMutation(c.config, OpDelete)
+	return &FieldRecordDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FieldRecordClient) DeleteOne(_m *FieldRecord) *FieldRecordDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FieldRecordClient) DeleteOneID(id int) *FieldRecordDeleteOne {
+	builder := c.Delete().Where(fieldrecord.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FieldRecordDeleteOne{builder}
+}
+
+// Query returns a query builder for FieldRecord.
+func (c *FieldRecordClient) Query() *FieldRecordQuery {
+	return &FieldRecordQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFieldRecord},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a FieldRecord entity by its id.
+func (c *FieldRecordClient) Get(ctx context.Context, id int) (*FieldRecord, error) {
+	return c.Query().Where(fieldrecord.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FieldRecordClient) GetX(ctx context.Context, id int) *FieldRecord {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryContentType queries the content_type edge of a FieldRecord.
+func (c *FieldRecordClient) QueryContentType(_m *FieldRecord) *ContentTypeDefQuery {
+	query := (&ContentTypeDefClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldrecord.Table, fieldrecord.FieldID, id),
+			sqlgraph.To(contenttypedef.Table, contenttypedef.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldrecord.ContentTypeTable, fieldrecord.ContentTypeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryNode queries the node edge of a FieldRecord.
+func (c *FieldRecordClient) QueryNode(_m *FieldRecord) *NodeQuery {
+	query := (&NodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldrecord.Table, fieldrecord.FieldID, id),
+			sqlgraph.To(node.Table, node.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldrecord.NodeTable, fieldrecord.NodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryComponentParent queries the component_parent edge of a FieldRecord.
+func (c *FieldRecordClient) QueryComponentParent(_m *FieldRecord) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldrecord.Table, fieldrecord.FieldID, id),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, fieldrecord.ComponentParentTable, fieldrecord.ComponentParentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryComponents queries the components edge of a FieldRecord.
+func (c *FieldRecordClient) QueryComponents(_m *FieldRecord) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldrecord.Table, fieldrecord.FieldID, id),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, fieldrecord.ComponentsTable, fieldrecord.ComponentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTerm queries the term edge of a FieldRecord.
+func (c *FieldRecordClient) QueryTerm(_m *FieldRecord) *TaxonomyTermDataQuery {
+	query := (&TaxonomyTermDataClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldrecord.Table, fieldrecord.FieldID, id),
+			sqlgraph.To(taxonomytermdata.Table, taxonomytermdata.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldrecord.TermTable, fieldrecord.TermColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *FieldRecordClient) Hooks() []Hook {
+	return c.hooks.FieldRecord
+}
+
+// Interceptors returns the client interceptors.
+func (c *FieldRecordClient) Interceptors() []Interceptor {
+	return c.inters.FieldRecord
+}
+
+func (c *FieldRecordClient) mutate(ctx context.Context, m *FieldRecordMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FieldRecordCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FieldRecordUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FieldRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FieldRecordDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generated: unknown FieldRecord mutation op: %q", m.Op())
+	}
+}
+
 // FieldStorageDefClient is a client for the FieldStorageDef schema.
 type FieldStorageDefClient struct {
 	config
@@ -3166,15 +3387,15 @@ func (c *FieldValueBoolClient) GetX(ctx context.Context, id int) *FieldValueBool
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueBool.
-func (c *FieldValueBoolClient) QueryNode(_m *FieldValueBool) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueBool.
+func (c *FieldValueBoolClient) QueryRecord(_m *FieldValueBool) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluebool.Table, fieldvaluebool.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluebool.NodeTable, fieldvaluebool.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluebool.RecordTable, fieldvaluebool.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3331,15 +3552,15 @@ func (c *FieldValueComponentClient) GetX(ctx context.Context, id int) *FieldValu
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueComponent.
-func (c *FieldValueComponentClient) QueryNode(_m *FieldValueComponent) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueComponent.
+func (c *FieldValueComponentClient) QueryRecord(_m *FieldValueComponent) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.NodeTable, fieldvaluecomponent.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.RecordTable, fieldvaluecomponent.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3364,13 +3585,13 @@ func (c *FieldValueComponentClient) QueryFieldStorage(_m *FieldValueComponent) *
 }
 
 // QueryItem queries the item edge of a FieldValueComponent.
-func (c *FieldValueComponentClient) QueryItem(_m *FieldValueComponent) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+func (c *FieldValueComponentClient) QueryItem(_m *FieldValueComponent) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.ItemTable, fieldvaluecomponent.ItemColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
@@ -3512,15 +3733,15 @@ func (c *FieldValueDateClient) GetX(ctx context.Context, id int) *FieldValueDate
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueDate.
-func (c *FieldValueDateClient) QueryNode(_m *FieldValueDate) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueDate.
+func (c *FieldValueDateClient) QueryRecord(_m *FieldValueDate) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluedate.Table, fieldvaluedate.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluedate.NodeTable, fieldvaluedate.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluedate.RecordTable, fieldvaluedate.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3677,15 +3898,15 @@ func (c *FieldValueFileClient) GetX(ctx context.Context, id int) *FieldValueFile
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueFile.
-func (c *FieldValueFileClient) QueryNode(_m *FieldValueFile) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueFile.
+func (c *FieldValueFileClient) QueryRecord(_m *FieldValueFile) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluefile.Table, fieldvaluefile.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluefile.NodeTable, fieldvaluefile.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluefile.RecordTable, fieldvaluefile.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3858,15 +4079,15 @@ func (c *FieldValueFileMultiClient) GetX(ctx context.Context, id int) *FieldValu
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueFileMulti.
-func (c *FieldValueFileMultiClient) QueryNode(_m *FieldValueFileMulti) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueFileMulti.
+func (c *FieldValueFileMultiClient) QueryRecord(_m *FieldValueFileMulti) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluefilemulti.Table, fieldvaluefilemulti.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluefilemulti.NodeTable, fieldvaluefilemulti.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluefilemulti.RecordTable, fieldvaluefilemulti.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4039,15 +4260,15 @@ func (c *FieldValueLinkClient) GetX(ctx context.Context, id int) *FieldValueLink
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueLink.
-func (c *FieldValueLinkClient) QueryNode(_m *FieldValueLink) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueLink.
+func (c *FieldValueLinkClient) QueryRecord(_m *FieldValueLink) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluelink.Table, fieldvaluelink.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelink.NodeTable, fieldvaluelink.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelink.RecordTable, fieldvaluelink.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4204,15 +4425,15 @@ func (c *FieldValueListClient) GetX(ctx context.Context, id int) *FieldValueList
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueList.
-func (c *FieldValueListClient) QueryNode(_m *FieldValueList) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueList.
+func (c *FieldValueListClient) QueryRecord(_m *FieldValueList) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluelist.Table, fieldvaluelist.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelist.NodeTable, fieldvaluelist.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelist.RecordTable, fieldvaluelist.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4369,15 +4590,15 @@ func (c *FieldValueListMultiClient) GetX(ctx context.Context, id int) *FieldValu
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueListMulti.
-func (c *FieldValueListMultiClient) QueryNode(_m *FieldValueListMulti) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueListMulti.
+func (c *FieldValueListMultiClient) QueryRecord(_m *FieldValueListMulti) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluelistmulti.Table, fieldvaluelistmulti.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelistmulti.NodeTable, fieldvaluelistmulti.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelistmulti.RecordTable, fieldvaluelistmulti.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4534,15 +4755,15 @@ func (c *FieldValueLocationClient) GetX(ctx context.Context, id int) *FieldValue
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueLocation.
-func (c *FieldValueLocationClient) QueryNode(_m *FieldValueLocation) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueLocation.
+func (c *FieldValueLocationClient) QueryRecord(_m *FieldValueLocation) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluelocation.Table, fieldvaluelocation.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelocation.NodeTable, fieldvaluelocation.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluelocation.RecordTable, fieldvaluelocation.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4699,15 +4920,15 @@ func (c *FieldValueNumberClient) GetX(ctx context.Context, id int) *FieldValueNu
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueNumber.
-func (c *FieldValueNumberClient) QueryNode(_m *FieldValueNumber) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueNumber.
+func (c *FieldValueNumberClient) QueryRecord(_m *FieldValueNumber) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluenumber.Table, fieldvaluenumber.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluenumber.NodeTable, fieldvaluenumber.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluenumber.RecordTable, fieldvaluenumber.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4880,15 +5101,15 @@ func (c *FieldValueReferenceClient) QueryTargetNode(_m *FieldValueReference) *No
 	return query
 }
 
-// QueryNode queries the node edge of a FieldValueReference.
-func (c *FieldValueReferenceClient) QueryNode(_m *FieldValueReference) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueReference.
+func (c *FieldValueReferenceClient) QueryRecord(_m *FieldValueReference) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluereference.Table, fieldvaluereference.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluereference.NodeTable, fieldvaluereference.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluereference.RecordTable, fieldvaluereference.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5061,15 +5282,15 @@ func (c *FieldValueReferenceMultiClient) QueryTargetNode(_m *FieldValueReference
 	return query
 }
 
-// QueryNode queries the node edge of a FieldValueReferenceMulti.
-func (c *FieldValueReferenceMultiClient) QueryNode(_m *FieldValueReferenceMulti) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueReferenceMulti.
+func (c *FieldValueReferenceMultiClient) QueryRecord(_m *FieldValueReferenceMulti) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluereferencemulti.Table, fieldvaluereferencemulti.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluereferencemulti.NodeTable, fieldvaluereferencemulti.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluereferencemulti.RecordTable, fieldvaluereferencemulti.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5242,15 +5463,15 @@ func (c *FieldValueTaxonomyClient) QueryTerm(_m *FieldValueTaxonomy) *TaxonomyTe
 	return query
 }
 
-// QueryNode queries the node edge of a FieldValueTaxonomy.
-func (c *FieldValueTaxonomyClient) QueryNode(_m *FieldValueTaxonomy) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueTaxonomy.
+func (c *FieldValueTaxonomyClient) QueryRecord(_m *FieldValueTaxonomy) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluetaxonomy.Table, fieldvaluetaxonomy.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetaxonomy.NodeTable, fieldvaluetaxonomy.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetaxonomy.RecordTable, fieldvaluetaxonomy.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5423,15 +5644,15 @@ func (c *FieldValueTaxonomyMultiClient) QueryTerm(_m *FieldValueTaxonomyMulti) *
 	return query
 }
 
-// QueryNode queries the node edge of a FieldValueTaxonomyMulti.
-func (c *FieldValueTaxonomyMultiClient) QueryNode(_m *FieldValueTaxonomyMulti) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueTaxonomyMulti.
+func (c *FieldValueTaxonomyMultiClient) QueryRecord(_m *FieldValueTaxonomyMulti) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluetaxonomymulti.Table, fieldvaluetaxonomymulti.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetaxonomymulti.NodeTable, fieldvaluetaxonomymulti.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetaxonomymulti.RecordTable, fieldvaluetaxonomymulti.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5588,15 +5809,15 @@ func (c *FieldValueTextClient) GetX(ctx context.Context, id int) *FieldValueText
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueText.
-func (c *FieldValueTextClient) QueryNode(_m *FieldValueText) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueText.
+func (c *FieldValueTextClient) QueryRecord(_m *FieldValueText) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluetext.Table, fieldvaluetext.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetext.NodeTable, fieldvaluetext.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetext.RecordTable, fieldvaluetext.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5753,15 +5974,15 @@ func (c *FieldValueUserClient) GetX(ctx context.Context, id int) *FieldValueUser
 	return obj
 }
 
-// QueryNode queries the node edge of a FieldValueUser.
-func (c *FieldValueUserClient) QueryNode(_m *FieldValueUser) *NodeQuery {
-	query := (&NodeClient{config: c.config}).Query()
+// QueryRecord queries the record edge of a FieldValueUser.
+func (c *FieldValueUserClient) QueryRecord(_m *FieldValueUser) *FieldRecordQuery {
+	query := (&FieldRecordClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvalueuser.Table, fieldvalueuser.FieldID, id),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvalueuser.NodeTable, fieldvalueuser.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvalueuser.RecordTable, fieldvalueuser.RecordColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -8013,22 +8234,6 @@ func (c *NodeClient) QueryBlockItems(_m *Node) *NodeQuery {
 			sqlgraph.From(node.Table, node.FieldID, id),
 			sqlgraph.To(node.Table, node.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, node.BlockItemsTable, node.BlockItemsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTerm queries the term edge of a Node.
-func (c *NodeClient) QueryTerm(_m *Node) *TaxonomyTermDataQuery {
-	query := (&TaxonomyTermDataClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(node.Table, node.FieldID, id),
-			sqlgraph.To(taxonomytermdata.Table, taxonomytermdata.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, node.TermTable, node.TermColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -13065,38 +13270,40 @@ type (
 	hooks struct {
 		AccountSettings, BlockDef, BlockPlacementDef, BlockedBot, BlockedIP,
 		BreadcrumbRuleDef, CaptchaSettings, Comment, CommentSettings, ContentTypeDef,
-		DateFormat, FieldInstanceDef, FieldStorageDef, FieldValueBlock, FieldValueBool,
-		FieldValueComponent, FieldValueDate, FieldValueFile, FieldValueFileMulti,
-		FieldValueLink, FieldValueList, FieldValueListMulti, FieldValueLocation,
-		FieldValueNumber, FieldValueReference, FieldValueReferenceMulti,
-		FieldValueTaxonomy, FieldValueTaxonomyMulti, FieldValueText, FieldValueUser,
-		File, ImageStyle, ImportItem, IntegrationSettings, InterfacePack,
-		InterfaceString, MailLog, MailSettings, MailTemplate, MailTransportSetting,
-		MaintenanceSettings, MenuDef, MenuLinkDef, Module, Node, NodeCounter,
-		NodeRevision, NodeViewDay, OAuthSettings, PageSeo, PreviewLink, Redirect, Role,
-		SearchSettings, SearchType, SearchWord, SeoRule, SeoTemplate, SiteInformation,
-		StatisticsSettings, TaxonomyIndex, TaxonomyTermData, TaxonomyVocabulary,
-		TextFormatDef, ThemeSettings, UploadSettings, User, UserAuthToken, UserField,
-		UserFieldValue, UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View,
-		ViewDisplayDef, ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Hook
+		DateFormat, FieldInstanceDef, FieldRecord, FieldStorageDef, FieldValueBlock,
+		FieldValueBool, FieldValueComponent, FieldValueDate, FieldValueFile,
+		FieldValueFileMulti, FieldValueLink, FieldValueList, FieldValueListMulti,
+		FieldValueLocation, FieldValueNumber, FieldValueReference,
+		FieldValueReferenceMulti, FieldValueTaxonomy, FieldValueTaxonomyMulti,
+		FieldValueText, FieldValueUser, File, ImageStyle, ImportItem,
+		IntegrationSettings, InterfacePack, InterfaceString, MailLog, MailSettings,
+		MailTemplate, MailTransportSetting, MaintenanceSettings, MenuDef, MenuLinkDef,
+		Module, Node, NodeCounter, NodeRevision, NodeViewDay, OAuthSettings, PageSeo,
+		PreviewLink, Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule,
+		SeoTemplate, SiteInformation, StatisticsSettings, TaxonomyIndex,
+		TaxonomyTermData, TaxonomyVocabulary, TextFormatDef, ThemeSettings,
+		UploadSettings, User, UserAuthToken, UserField, UserFieldValue,
+		UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View, ViewDisplayDef,
+		ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Hook
 	}
 	inters struct {
 		AccountSettings, BlockDef, BlockPlacementDef, BlockedBot, BlockedIP,
 		BreadcrumbRuleDef, CaptchaSettings, Comment, CommentSettings, ContentTypeDef,
-		DateFormat, FieldInstanceDef, FieldStorageDef, FieldValueBlock, FieldValueBool,
-		FieldValueComponent, FieldValueDate, FieldValueFile, FieldValueFileMulti,
-		FieldValueLink, FieldValueList, FieldValueListMulti, FieldValueLocation,
-		FieldValueNumber, FieldValueReference, FieldValueReferenceMulti,
-		FieldValueTaxonomy, FieldValueTaxonomyMulti, FieldValueText, FieldValueUser,
-		File, ImageStyle, ImportItem, IntegrationSettings, InterfacePack,
-		InterfaceString, MailLog, MailSettings, MailTemplate, MailTransportSetting,
-		MaintenanceSettings, MenuDef, MenuLinkDef, Module, Node, NodeCounter,
-		NodeRevision, NodeViewDay, OAuthSettings, PageSeo, PreviewLink, Redirect, Role,
-		SearchSettings, SearchType, SearchWord, SeoRule, SeoTemplate, SiteInformation,
-		StatisticsSettings, TaxonomyIndex, TaxonomyTermData, TaxonomyVocabulary,
-		TextFormatDef, ThemeSettings, UploadSettings, User, UserAuthToken, UserField,
-		UserFieldValue, UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View,
-		ViewDisplayDef, ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Interceptor
+		DateFormat, FieldInstanceDef, FieldRecord, FieldStorageDef, FieldValueBlock,
+		FieldValueBool, FieldValueComponent, FieldValueDate, FieldValueFile,
+		FieldValueFileMulti, FieldValueLink, FieldValueList, FieldValueListMulti,
+		FieldValueLocation, FieldValueNumber, FieldValueReference,
+		FieldValueReferenceMulti, FieldValueTaxonomy, FieldValueTaxonomyMulti,
+		FieldValueText, FieldValueUser, File, ImageStyle, ImportItem,
+		IntegrationSettings, InterfacePack, InterfaceString, MailLog, MailSettings,
+		MailTemplate, MailTransportSetting, MaintenanceSettings, MenuDef, MenuLinkDef,
+		Module, Node, NodeCounter, NodeRevision, NodeViewDay, OAuthSettings, PageSeo,
+		PreviewLink, Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule,
+		SeoTemplate, SiteInformation, StatisticsSettings, TaxonomyIndex,
+		TaxonomyTermData, TaxonomyVocabulary, TextFormatDef, ThemeSettings,
+		UploadSettings, User, UserAuthToken, UserField, UserFieldValue,
+		UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View, ViewDisplayDef,
+		ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Interceptor
 	}
 )
 

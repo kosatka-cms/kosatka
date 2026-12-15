@@ -29,3 +29,11 @@ var KeepLiveViewsLive = keepLiveViewsLive
 // RenameBlocksField - renameBlocksField for the external tests
 // (update_core_components_integration_test.go).
 var RenameBlocksField = renameBlocksField
+
+// FillFieldRecords, MoveTermRecords - fillFieldRecords and
+// moveTermRecords for the external tests
+// (update_core_field_records_integration_test.go).
+var (
+	FillFieldRecords = fillFieldRecords
+	MoveTermRecords  = moveTermRecords
+)

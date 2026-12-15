@@ -26,8 +26,8 @@ func TestCountNodesByTermID(t *testing.T) {
 		seedRow(t, db, `INSERT INTO field_storages (id, machine_name, field_type, created_at, updated_at) VALUES
 			(7, 'topic', 'taxonomy', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (8, 'tags', 'taxonomy', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
 		seedRow(t, db, `INSERT INTO taxonomy_index (nid, tid) VALUES (1, 1)`)
-		seedRow(t, db, `INSERT INTO field_value_taxonomy (node_id, field_id, term_id) VALUES (1, 7, 1), (2, 7, 1)`)
-		seedRow(t, db, `INSERT INTO field_value_taxonomy_multi (node_id, field_id, term_id) VALUES (3, 8, 1)`)
+		seedRow(t, db, `INSERT INTO field_value_taxonomy (record_id, field_id, term_id) VALUES (1, 7, 1), (2, 7, 1)`)
+		seedRow(t, db, `INSERT INTO field_value_taxonomy_multi (record_id, field_id, term_id) VALUES (3, 8, 1)`)
 
 		repo := database.NewTaxonomyRepository(entClient(db))
 		if n, err := repo.CountNodesByTermID(ctx, 1); err != nil || n != 3 {

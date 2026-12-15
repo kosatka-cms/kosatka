@@ -17,7 +17,7 @@ func (r ContentTypeRepository) NodesWithSeveralFieldValues(ctx context.Context, 
 		return nil, fmt.Errorf("field type %q has no multiple values", storage.FieldType)
 	}
 	t, _ := valueTableOf(storage.FieldType, true)
-	nodeIDs, err := t.nodeIDs(ctx, GetClient(ctx, r.client), valueOfField(storage.ID))
+	nodeIDs, err := t.recordIDs(ctx, GetClient(ctx, r.client), valueOfField(storage.ID))
 	if err != nil {
 		return nil, err
 	}

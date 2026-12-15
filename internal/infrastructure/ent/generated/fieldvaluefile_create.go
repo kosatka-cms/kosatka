@@ -9,10 +9,10 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 )
 
 // FieldValueFileCreate is the builder for creating a FieldValueFile entity.
@@ -22,9 +22,9 @@ type FieldValueFileCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueFileCreate) SetNodeID(v int) *FieldValueFileCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueFileCreate) SetRecordID(v int) *FieldValueFileCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -46,9 +46,9 @@ func (_c *FieldValueFileCreate) SetID(v int) *FieldValueFileCreate {
 	return _c
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueFileCreate) SetNode(v *Node) *FieldValueFileCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueFileCreate) SetRecord(v *FieldRecord) *FieldValueFileCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFile sets the "file" edge to the File entity.
@@ -101,8 +101,8 @@ func (_c *FieldValueFileCreate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueFileCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueFile.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueFile.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueFile.field_id"`)}
@@ -110,8 +110,8 @@ func (_c *FieldValueFileCreate) check() error {
 	if _, ok := _c.mutation.FileID(); !ok {
 		return &ValidationError{Name: "file_id", err: errors.New(`generated: missing required field "FieldValueFile.file_id"`)}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueFile.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueFile.record"`)}
 	}
 	if len(_c.mutation.FileIDs()) == 0 {
 		return &ValidationError{Name: "file", err: errors.New(`generated: missing required edge "FieldValueFile.file"`)}
@@ -151,21 +151,21 @@ func (_c *FieldValueFileCreate) createSpec() (*FieldValueFile, *sqlgraph.CreateS
 		_node.ID = id
 		_spec.ID.Value = id
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefile.NodeTable,
-			Columns: []string{fieldvaluefile.NodeColumn},
+			Table:   fieldvaluefile.RecordTable,
+			Columns: []string{fieldvaluefile.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FileIDs(); len(nodes) > 0 {

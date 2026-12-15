@@ -68,7 +68,6 @@ func (r NodeRepository) ByID(ctx context.Context, nodeID int) (*entity.Node, err
 			node.FieldOnModeration,
 			node.FieldCommentMode,
 			node.FieldParentID,
-			node.FieldTermID,
 			node.FieldViewRoles,
 			node.FieldDeletedAt,
 			node.FieldDeletedBy,
@@ -112,7 +111,7 @@ func (r NodeRepository) SearchByTitle(ctx context.Context, query string, types [
 	shortTextMatch := func(s *sql.Selector) *sql.Predicate {
 		t := sql.Table("field_value_text")
 		return sql.Exists(sql.Select(t.C("id")).From(t).Where(sql.And(
-			sql.ColumnsEQ(t.C("node_id"), s.C(node.FieldID)),
+			sql.ColumnsEQ(t.C("record_id"), s.C(node.FieldID)),
 			sql.P(func(b *sql.Builder) { b.WriteString("CHAR_LENGTH(").WriteString(t.C("value")).WriteString(") <= 255") }),
 			sql.ContainsFold(t.C("value"), query),
 		)))
@@ -147,18 +146,18 @@ func (r NodeRepository) SearchByTitle(ctx context.Context, query string, types [
 	if len(needMatch) > 0 {
 		matches, err := client.FieldValueText.Query().
 			Where(
-				fieldvaluetext.NodeIDIn(needMatch...),
+				fieldvaluetext.RecordIDIn(needMatch...),
 				fieldvaluetext.ValueContainsFold(query),
 			).
-			Select(fieldvaluetext.FieldNodeID, fieldvaluetext.FieldValue).
+			Select(fieldvaluetext.FieldRecordID, fieldvaluetext.FieldValue).
 			All(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("NodeRepository.SearchByTitle: %w", err)
 		}
 		byNode := make(map[int]string, len(matches))
 		for _, m := range matches {
-			if _, ok := byNode[m.NodeID]; !ok && len([]rune(m.Value)) <= 255 {
-				byNode[m.NodeID] = strings.TrimSpace(m.Value)
+			if _, ok := byNode[m.RecordID]; !ok && len([]rune(m.Value)) <= 255 {
+				byNode[m.RecordID] = strings.TrimSpace(m.Value)
 			}
 		}
 		for i := range hits {
@@ -186,7 +185,6 @@ func (r NodeRepository) BySlug(ctx context.Context, slug string) (*entity.Node, 
 			node.FieldOnModeration,
 			node.FieldCommentMode,
 			node.FieldParentID,
-			node.FieldTermID,
 			node.FieldViewRoles,
 			node.FieldDeletedAt,
 			node.FieldDeletedBy,
@@ -294,10 +292,10 @@ func (r NodeRepository) CountByType(ctx context.Context, nodeType string) (int, 
 	return client.Node.Query().Where(node.TypeEQ(nodeType)).Count(everyNode(ctx))
 }
 
-// everyNode - ctx whose node queries see every node: the field records
-// (a field set's nodes: the components, the terms' records), the trash,
-// the types the visitor may not view. For what must not leave a node
-// behind (the guards and cleanups of a deletion).
+// everyNode - ctx whose node queries see every node: the components (a
+// field set's nodes), the trash, the types the visitor may not view. For
+// what must not leave a node behind (the guards and cleanups of a
+// deletion).
 func everyNode(ctx context.Context) context.Context {
 	return schema.WithFieldRecords(entity.WithAllNodeTypes(ctx))
 }

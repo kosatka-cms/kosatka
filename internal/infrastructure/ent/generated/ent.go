@@ -24,6 +24,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
@@ -162,6 +163,7 @@ func checkColumn(t, c string) error {
 			contenttypedef.Table:           contenttypedef.ValidColumn,
 			dateformat.Table:               dateformat.ValidColumn,
 			fieldinstancedef.Table:         fieldinstancedef.ValidColumn,
+			fieldrecord.Table:              fieldrecord.ValidColumn,
 			fieldstoragedef.Table:          fieldstoragedef.ValidColumn,
 			fieldvalueblock.Table:          fieldvalueblock.ValidColumn,
 			fieldvaluebool.Table:           fieldvaluebool.ValidColumn,

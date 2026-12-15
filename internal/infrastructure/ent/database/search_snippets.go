@@ -56,17 +56,17 @@ func (r *SearchRepository) Snippets(ctx context.Context, query string, results [
 			continue
 		}
 		rows, err := client.FieldValueText.Query().
-			Where(fieldvaluetext.NodeIDIn(nodeIDs...), fieldvaluetext.FieldIDIn(storageIDs...)).
+			Where(fieldvaluetext.RecordIDIn(nodeIDs...), fieldvaluetext.FieldIDIn(storageIDs...)).
 			All(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("loading the %s results' texts: %w", t.NodeType, err)
 		}
 		values := map[int]map[int]string{}
 		for _, row := range rows {
-			if values[row.NodeID] == nil {
-				values[row.NodeID] = map[int]string{}
+			if values[row.RecordID] == nil {
+				values[row.RecordID] = map[int]string{}
 			}
-			values[row.NodeID][row.FieldID] = row.Value
+			values[row.RecordID][row.FieldID] = row.Value
 		}
 		for _, id := range nodeIDs {
 			for _, storageID := range storageIDs {

@@ -10,8 +10,8 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// FieldValueBool - a "bool" field value of a node of a dynamic content
-// type.
+// FieldValueBool - a "bool" field value of a field record (FieldRecord:
+// a content item's, a component's, a term's).
 type FieldValueBool struct {
 	ent.Schema
 }
@@ -27,7 +27,7 @@ func (FieldValueBool) Annotations() []schema.Annotation {
 func (FieldValueBool) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
+		field.Int("record_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Bool("value").Default(false),
 	}
@@ -37,14 +37,14 @@ func (FieldValueBool) Fields() []ent.Field {
 func (FieldValueBool) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("field_id").StorageKey("idx_field_value_bool_field"),
-		index.Fields("node_id", "field_id").Unique().StorageKey("uk_field_value_bool"),
+		index.Fields("record_id", "field_id").Unique().StorageKey("uk_field_value_bool_record"),
 	}
 }
 
 // Edges of the FieldValueBool.
 func (FieldValueBool) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("node", Node.Type).Field("node_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("record", FieldRecord.Type).Field("record_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

@@ -67,8 +67,8 @@ func TestViewFoundFiltersAndTotal(t *testing.T) {
 			n, err := client.Node.Create().SetTitle(title).SetType("article").SetStatus(1).SetSlug("article/" + strings.ToLower(title)).
 				SetCreatedBy(1).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 			check(err)
-			check(client.FieldValueTaxonomy.Create().SetNodeID(n.ID).SetFieldID(district).SetTermID(districts[in[0]]).Exec(ctx))
-			check(client.FieldValueTaxonomy.Create().SetNodeID(n.ID).SetFieldID(street).SetTermID(streets[in[1]]).Exec(ctx))
+			check(client.FieldValueTaxonomy.Create().SetRecordID(n.ID).SetFieldID(district).SetTermID(districts[in[0]]).Exec(ctx))
+			check(client.FieldValueTaxonomy.Create().SetRecordID(n.ID).SetFieldID(street).SetTermID(streets[in[1]]).Exec(ctx))
 		}
 
 		display, err := client.ViewDisplayDef.Create().SetMachineName("flats").SetLabel("Flats").SetDisplayType(string(entity.ViewDisplayTypePage)).

@@ -95,7 +95,7 @@ func choicesOf(ctx context.Context, client *generated.Client, f entity.ViewFilte
 		var items []int
 		for some := range slices.Chunk(ids, idsPerQuery) {
 			components, err := client.FieldValueComponent.Query().
-				Where(fieldvaluecomponent.FieldIDEQ(*f.ViaFieldStorageID), fieldvaluecomponent.NodeIDIn(some...)).
+				Where(fieldvaluecomponent.FieldIDEQ(*f.ViaFieldStorageID), fieldvaluecomponent.RecordIDIn(some...)).
 				Select(fieldvaluecomponent.FieldItemID).Ints(ctx)
 			if err != nil {
 				return nil, fmt.Errorf("the components of field %d of the nodes found: %w", *f.ViaFieldStorageID, err)
@@ -123,26 +123,26 @@ func fieldChoices(ctx context.Context, client *generated.Client, fs entity.Field
 	case entity.FieldTypeTaxonomy:
 		if fs.Multiple() {
 			terms, err := client.FieldValueTaxonomyMulti.Query().
-				Where(fieldvaluetaxonomymulti.FieldIDEQ(fs.ID), fieldvaluetaxonomymulti.NodeIDIn(ids...)).
+				Where(fieldvaluetaxonomymulti.FieldIDEQ(fs.ID), fieldvaluetaxonomymulti.RecordIDIn(ids...)).
 				Unique(true).Select(fieldvaluetaxonomymulti.FieldTermID).Ints(ctx)
 			return asText(terms, strconv.Itoa), err
 		}
 		terms, err := client.FieldValueTaxonomy.Query().
-			Where(fieldvaluetaxonomy.FieldIDEQ(fs.ID), fieldvaluetaxonomy.NodeIDIn(ids...)).
+			Where(fieldvaluetaxonomy.FieldIDEQ(fs.ID), fieldvaluetaxonomy.RecordIDIn(ids...)).
 			Unique(true).Select(fieldvaluetaxonomy.FieldTermID).Ints(ctx)
 		return asText(terms, strconv.Itoa), err
 	case entity.FieldTypeList:
 		if fs.Multiple() {
 			return client.FieldValueListMulti.Query().
-				Where(fieldvaluelistmulti.FieldIDEQ(fs.ID), fieldvaluelistmulti.NodeIDIn(ids...)).
+				Where(fieldvaluelistmulti.FieldIDEQ(fs.ID), fieldvaluelistmulti.RecordIDIn(ids...)).
 				Unique(true).Select(fieldvaluelistmulti.FieldValue).Strings(ctx)
 		}
 		return client.FieldValueList.Query().
-			Where(fieldvaluelist.FieldIDEQ(fs.ID), fieldvaluelist.NodeIDIn(ids...)).
+			Where(fieldvaluelist.FieldIDEQ(fs.ID), fieldvaluelist.RecordIDIn(ids...)).
 			Unique(true).Select(fieldvaluelist.FieldValue).Strings(ctx)
 	case entity.FieldTypeBool:
 		states, err := client.FieldValueBool.Query().
-			Where(fieldvaluebool.FieldIDEQ(fs.ID), fieldvaluebool.NodeIDIn(ids...)).
+			Where(fieldvaluebool.FieldIDEQ(fs.ID), fieldvaluebool.RecordIDIn(ids...)).
 			Unique(true).Select(fieldvaluebool.FieldValue).Bools(ctx)
 		return asText(states, strconv.FormatBool), err
 	}

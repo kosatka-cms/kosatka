@@ -300,7 +300,7 @@ func TestSaveItem(t *testing.T) {
 				t.Errorf("its versions: %d, want 1", n)
 			}
 			var alts []string
-			rows, err := db.DB.Query(db.Dialect.Rebind(`SELECT f.alt FROM field_value_file_multi v JOIN files f ON f.id = v.file_id WHERE v.node_id = ? ORDER BY v.delta`), id)
+			rows, err := db.DB.Query(db.Dialect.Rebind(`SELECT f.alt FROM field_value_file_multi v JOIN files f ON f.id = v.file_id WHERE v.record_id = ? ORDER BY v.delta`), id)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -462,7 +462,7 @@ func TestSaveItem(t *testing.T) {
 					t.Errorf("an ambiguous title: %s", got)
 				}
 			})
-			if n := count(`SELECT COUNT(*) FROM field_value_bool v JOIN nodes n ON n.id = v.node_id WHERE n.title = 'Winter fair' AND v.value = ?`, false); n != 2 {
+			if n := count(`SELECT COUNT(*) FROM field_value_bool v JOIN nodes n ON n.id = v.record_id WHERE n.title = 'Winter fair' AND v.value = ?`, false); n != 2 {
 				t.Errorf("an unset checkbox is a no: %d, want 2", n)
 			}
 			if n := count(`SELECT COUNT(*) FROM nodes WHERE title = 'Winter fair' AND status = 0`); n != 1 {

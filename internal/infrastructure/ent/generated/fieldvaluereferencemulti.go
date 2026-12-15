@@ -8,6 +8,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereferencemulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
@@ -18,8 +19,8 @@ type FieldValueReferenceMulti struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
-	// NodeID holds the value of the "node_id" field.
-	NodeID int `json:"node_id,omitempty"`
+	// RecordID holds the value of the "record_id" field.
+	RecordID int `json:"record_id,omitempty"`
 	// FieldID holds the value of the "field_id" field.
 	FieldID int `json:"field_id,omitempty"`
 	// TargetNodeID holds the value of the "target_node_id" field.
@@ -36,8 +37,8 @@ type FieldValueReferenceMulti struct {
 type FieldValueReferenceMultiEdges struct {
 	// TargetNode holds the value of the target_node edge.
 	TargetNode *Node `json:"target_node,omitempty"`
-	// Node holds the value of the node edge.
-	Node *Node `json:"node,omitempty"`
+	// Record holds the value of the record edge.
+	Record *FieldRecord `json:"record,omitempty"`
 	// FieldStorage holds the value of the field_storage edge.
 	FieldStorage *FieldStorageDef `json:"field_storage,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -56,15 +57,15 @@ func (e FieldValueReferenceMultiEdges) TargetNodeOrErr() (*Node, error) {
 	return nil, &NotLoadedError{edge: "target_node"}
 }
 
-// NodeOrErr returns the Node value or an error if the edge
+// RecordOrErr returns the Record value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e FieldValueReferenceMultiEdges) NodeOrErr() (*Node, error) {
-	if e.Node != nil {
-		return e.Node, nil
+func (e FieldValueReferenceMultiEdges) RecordOrErr() (*FieldRecord, error) {
+	if e.Record != nil {
+		return e.Record, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: fieldrecord.Label}
 	}
-	return nil, &NotLoadedError{edge: "node"}
+	return nil, &NotLoadedError{edge: "record"}
 }
 
 // FieldStorageOrErr returns the FieldStorage value or an error if the edge
@@ -83,7 +84,7 @@ func (*FieldValueReferenceMulti) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case fieldvaluereferencemulti.FieldID, fieldvaluereferencemulti.FieldNodeID, fieldvaluereferencemulti.FieldFieldID, fieldvaluereferencemulti.FieldTargetNodeID, fieldvaluereferencemulti.FieldDelta:
+		case fieldvaluereferencemulti.FieldID, fieldvaluereferencemulti.FieldRecordID, fieldvaluereferencemulti.FieldFieldID, fieldvaluereferencemulti.FieldTargetNodeID, fieldvaluereferencemulti.FieldDelta:
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -106,11 +107,11 @@ func (_m *FieldValueReferenceMulti) assignValues(columns []string, values []any)
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int(value.Int64)
-		case fieldvaluereferencemulti.FieldNodeID:
+		case fieldvaluereferencemulti.FieldRecordID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field node_id", values[i])
+				return fmt.Errorf("unexpected type %T for field record_id", values[i])
 			} else if value.Valid {
-				_m.NodeID = int(value.Int64)
+				_m.RecordID = int(value.Int64)
 			}
 		case fieldvaluereferencemulti.FieldFieldID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -148,9 +149,9 @@ func (_m *FieldValueReferenceMulti) QueryTargetNode() *NodeQuery {
 	return NewFieldValueReferenceMultiClient(_m.config).QueryTargetNode(_m)
 }
 
-// QueryNode queries the "node" edge of the FieldValueReferenceMulti entity.
-func (_m *FieldValueReferenceMulti) QueryNode() *NodeQuery {
-	return NewFieldValueReferenceMultiClient(_m.config).QueryNode(_m)
+// QueryRecord queries the "record" edge of the FieldValueReferenceMulti entity.
+func (_m *FieldValueReferenceMulti) QueryRecord() *FieldRecordQuery {
+	return NewFieldValueReferenceMultiClient(_m.config).QueryRecord(_m)
 }
 
 // QueryFieldStorage queries the "field_storage" edge of the FieldValueReferenceMulti entity.
@@ -181,8 +182,8 @@ func (_m *FieldValueReferenceMulti) String() string {
 	var builder strings.Builder
 	builder.WriteString("FieldValueReferenceMulti(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("node_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.NodeID))
+	builder.WriteString("record_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecordID))
 	builder.WriteString(", ")
 	builder.WriteString("field_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.FieldID))

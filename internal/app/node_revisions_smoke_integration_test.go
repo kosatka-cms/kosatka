@@ -127,7 +127,7 @@ func TestNodeRevisions(t *testing.T) {
 			t.Fatal(err)
 		}
 		var text string
-		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT v.value FROM field_value_text v JOIN field_storages f ON f.id = v.field_id WHERE v.node_id = ? AND f.machine_name = 'field_body'`), id).Scan(&text); err != nil {
+		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT v.value FROM field_value_text v JOIN field_storages f ON f.id = v.field_id WHERE v.record_id = ? AND f.machine_name = 'field_body'`), id).Scan(&text); err != nil {
 			t.Fatal(err)
 		}
 		if title != "History edited" || text != "<p>One two three</p>" || status != 0 {

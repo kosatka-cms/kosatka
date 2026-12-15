@@ -17,22 +17,22 @@ import (
 var referenceStore = &fieldStore{
 	table: referenceValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueReference.Query().Where(fieldvaluereference.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluereference.NodeIDIn(nodeIDs...)).All(ctx)
+		rows, err := c.FieldValueReference.Query().Where(fieldvaluereference.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluereference.RecordIDIn(nodeIDs...)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading reference values: %w", err)
 		}
 		for _, row := range rows {
-			sink.put(row.NodeID, row.FieldID, row.TargetNodeID)
+			sink.put(row.RecordID, row.FieldID, row.TargetNodeID)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueReference.Delete().
-			Where(fieldvaluereference.NodeID(nodeID), fieldvaluereference.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluereference.RecordID(nodeID), fieldvaluereference.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		if targetID, ok := v.(int); ok && targetID > 0 {
-			return c.FieldValueReference.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetTargetNodeID(targetID).Exec(ctx)
+			return c.FieldValueReference.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetTargetNodeID(targetID).Exec(ctx)
 		}
 		return nil
 	},
@@ -45,13 +45,13 @@ var referenceStore = &fieldStore{
 var referenceMultiStore = &fieldStore{
 	table: referenceMultiValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueReferenceMulti.Query().Where(fieldvaluereferencemulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluereferencemulti.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueReferenceMulti.Query().Where(fieldvaluereferencemulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluereferencemulti.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluereferencemulti.FieldDelta), generated.Asc(fieldvaluereferencemulti.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading multi-value reference values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, row.TargetNodeID)
+			sink.add(row.RecordID, row.FieldID, row.TargetNodeID)
 		}
 		return nil
 	},
@@ -59,7 +59,7 @@ var referenceMultiStore = &fieldStore{
 		var oldTargets []int
 		if f.Symmetric() {
 			rows, err := c.FieldValueReferenceMulti.Query().
-				Where(fieldvaluereferencemulti.NodeID(nodeID), fieldvaluereferencemulti.FieldIDEQ(f.FieldStorageID)).All(ctx)
+				Where(fieldvaluereferencemulti.RecordID(nodeID), fieldvaluereferencemulti.FieldIDEQ(f.FieldStorageID)).All(ctx)
 			if err != nil {
 				return fmt.Errorf("loading the references of field %s (node %d): %w", f.MachineName, nodeID, err)
 			}
@@ -68,7 +68,7 @@ var referenceMultiStore = &fieldStore{
 			}
 		}
 		if _, err := c.FieldValueReferenceMulti.Delete().
-			Where(fieldvaluereferencemulti.NodeID(nodeID), fieldvaluereferencemulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluereferencemulti.RecordID(nodeID), fieldvaluereferencemulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		targetIDs, _ := v.([]int)
@@ -80,7 +80,7 @@ var referenceMultiStore = &fieldStore{
 			}
 			seen[targetID] = true
 			if err := c.FieldValueReferenceMulti.Create().
-				SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetTargetNodeID(targetID).SetDelta(delta).Exec(ctx); err != nil {
+				SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetTargetNodeID(targetID).SetDelta(delta).Exec(ctx); err != nil {
 				return err
 			}
 			delta++
@@ -102,7 +102,7 @@ func syncSymmetricReferences(ctx context.Context, client *generated.Client, fiel
 	for _, id := range removed {
 		if _, err := client.FieldValueReferenceMulti.Delete().
 			Where(
-				fieldvaluereferencemulti.NodeID(id),
+				fieldvaluereferencemulti.RecordID(id),
 				fieldvaluereferencemulti.FieldIDEQ(fieldStorageID),
 				fieldvaluereferencemulti.TargetNodeID(nodeID),
 			).Exec(ctx); err != nil {
@@ -112,7 +112,7 @@ func syncSymmetricReferences(ctx context.Context, client *generated.Client, fiel
 	for _, id := range added {
 		exists, err := client.FieldValueReferenceMulti.Query().
 			Where(
-				fieldvaluereferencemulti.NodeID(id),
+				fieldvaluereferencemulti.RecordID(id),
 				fieldvaluereferencemulti.FieldIDEQ(fieldStorageID),
 				fieldvaluereferencemulti.TargetNodeID(nodeID),
 			).Exist(ctx)
@@ -123,12 +123,12 @@ func syncSymmetricReferences(ctx context.Context, client *generated.Client, fiel
 			continue
 		}
 		count, err := client.FieldValueReferenceMulti.Query().
-			Where(fieldvaluereferencemulti.NodeID(id), fieldvaluereferencemulti.FieldIDEQ(fieldStorageID)).Count(ctx)
+			Where(fieldvaluereferencemulti.RecordID(id), fieldvaluereferencemulti.FieldIDEQ(fieldStorageID)).Count(ctx)
 		if err != nil {
 			return fmt.Errorf("syncSymmetricReferences: %w", err)
 		}
 		if _, err := client.FieldValueReferenceMulti.Create().
-			SetNodeID(id).SetFieldID(fieldStorageID).SetTargetNodeID(nodeID).SetDelta(count).Save(ctx); err != nil {
+			SetRecordID(id).SetFieldID(fieldStorageID).SetTargetNodeID(nodeID).SetDelta(count).Save(ctx); err != nil {
 			return err
 		}
 	}

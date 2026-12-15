@@ -56,6 +56,7 @@ func TestRunViewSimilarToCurrentNode(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		testdb.NodeRecords(t, db)
 
 		tags, genres := vocabulary("tags"), vocabulary("genres")
 		rare, common, common2 := term(tags, "rare"), term(tags, "common"), term(tags, "common2")

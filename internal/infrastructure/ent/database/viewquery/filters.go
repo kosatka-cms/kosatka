@@ -66,7 +66,7 @@ func referenceRelatedNodeIDs(ctx context.Context, client *generated.Client, fiel
 		}
 	}
 	single, err := client.FieldValueReference.Query().
-		Where(fieldvaluereference.FieldIDEQ(fieldStorageID), fieldvaluereference.NodeID(nodeID)).All(ctx)
+		Where(fieldvaluereference.FieldIDEQ(fieldStorageID), fieldvaluereference.RecordID(nodeID)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("referenceRelatedNodeIDs: %w", err)
 	}
@@ -74,7 +74,7 @@ func referenceRelatedNodeIDs(ctx context.Context, client *generated.Client, fiel
 		add(r.TargetNodeID)
 	}
 	multi, err := client.FieldValueReferenceMulti.Query().
-		Where(fieldvaluereferencemulti.FieldIDEQ(fieldStorageID), fieldvaluereferencemulti.NodeID(nodeID)).All(ctx)
+		Where(fieldvaluereferencemulti.FieldIDEQ(fieldStorageID), fieldvaluereferencemulti.RecordID(nodeID)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("referenceRelatedNodeIDs: %w", err)
 	}
@@ -88,7 +88,7 @@ func referenceRelatedNodeIDs(ctx context.Context, client *generated.Client, fiel
 			return nil, fmt.Errorf("referenceRelatedNodeIDs: %w", err)
 		}
 		for _, r := range revSingle {
-			add(r.NodeID)
+			add(r.RecordID)
 		}
 		revMulti, err := client.FieldValueReferenceMulti.Query().
 			Where(fieldvaluereferencemulti.FieldIDEQ(fieldStorageID), fieldvaluereferencemulti.TargetNodeID(nodeID)).All(ctx)
@@ -96,7 +96,7 @@ func referenceRelatedNodeIDs(ctx context.Context, client *generated.Client, fiel
 			return nil, fmt.Errorf("referenceRelatedNodeIDs: %w", err)
 		}
 		for _, r := range revMulti {
-			add(r.NodeID)
+			add(r.RecordID)
 		}
 	}
 	return ids, nil
@@ -167,7 +167,7 @@ func (q *filterQuery) addContextual(f entity.ViewFilterDef) (bool, error) {
 		}
 		ids, err := q.client.FieldValueUser.Query().
 			Where(fieldvalueuser.FieldIDEQ(*f.FieldStorageID), fieldvalueuser.UserID(q.createdBy)).
-			Select(fieldvalueuser.FieldNodeID).Ints(q.ctx)
+			Select(fieldvalueuser.FieldRecordID).Ints(q.ctx)
 		if err != nil {
 			return false, fmt.Errorf("nodes naming the profile's user: %w", err)
 		}
@@ -353,7 +353,7 @@ func viaParents(ctx context.Context, client *generated.Client, f entity.ViewFilt
 	}
 	parents, err := client.FieldValueComponent.Query().
 		Where(fieldvaluecomponent.FieldIDEQ(*f.ViaFieldStorageID), fieldvaluecomponent.ItemIDIn(ids...)).
-		Select(fieldvaluecomponent.FieldNodeID).Ints(ctx)
+		Select(fieldvaluecomponent.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the nodes of components of field %d: %w", *f.ViaFieldStorageID, err)
 	}
@@ -498,7 +498,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 			}
 			ids := make([]int, len(rows))
 			for i, row := range rows {
-				ids[i] = row.NodeID
+				ids[i] = row.RecordID
 			}
 			return dedupeInts(ids), nil
 		}
@@ -510,7 +510,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 		}
 		ids := make([]int, len(rows))
 		for i, row := range rows {
-			ids[i] = row.NodeID
+			ids[i] = row.RecordID
 		}
 		return dedupeInts(ids), nil
 
@@ -534,7 +534,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 		}
 		ids := make([]int, len(rows))
 		for i, row := range rows {
-			ids[i] = row.NodeID
+			ids[i] = row.RecordID
 		}
 		return ids, nil
 
@@ -560,7 +560,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 		}
 		ids := make([]int, len(rows))
 		for i, row := range rows {
-			ids[i] = row.NodeID
+			ids[i] = row.RecordID
 		}
 		return ids, nil
 
@@ -577,7 +577,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 		}
 		ids := make([]int, len(rows))
 		for i, row := range rows {
-			ids[i] = row.NodeID
+			ids[i] = row.RecordID
 		}
 		return ids, nil
 
@@ -592,7 +592,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 				return nil, fmt.Errorf("nodeIDsForGenericFilter: %w", err)
 			}
 			for _, row := range rows {
-				ids = append(ids, row.NodeID)
+				ids = append(ids, row.RecordID)
 			}
 		} else {
 			rows, err := client.FieldValueList.Query().
@@ -601,7 +601,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 				return nil, fmt.Errorf("nodeIDsForGenericFilter: %w", err)
 			}
 			for _, row := range rows {
-				ids = append(ids, row.NodeID)
+				ids = append(ids, row.RecordID)
 			}
 		}
 		return dedupeInts(ids), nil
@@ -619,7 +619,7 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 		}
 		ids := make([]int, len(rows))
 		for i, row := range rows {
-			ids[i] = row.NodeID
+			ids[i] = row.RecordID
 		}
 		return ids, nil
 
@@ -710,14 +710,14 @@ func intersectInts(a, b []int) []int {
 // the start), one with a time by now (its end, else its start). Several
 // dates: any going on or not ended; ended - none not ended.
 func nodeIDsByDateState(ctx context.Context, client *generated.Client, fs entity.FieldStorageDef, op entity.ViewFilterOperator, now time.Time, zone *time.Location) ([]int, error) {
-	ids, err := client.FieldValueDate.Query().Where(fieldvaluedate.FieldIDEQ(fs.ID), dateStateCond(op, now, zone)).Select(fieldvaluedate.FieldNodeID).Ints(ctx)
+	ids, err := client.FieldValueDate.Query().Where(fieldvaluedate.FieldIDEQ(fs.ID), dateStateCond(op, now, zone)).Select(fieldvaluedate.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("nodeIDsByDateState: %w", err)
 	}
 	if op != entity.ViewFilterOperatorEnded {
 		return uniqueInts(ids), nil
 	}
-	all, err := client.FieldValueDate.Query().Where(fieldvaluedate.FieldIDEQ(fs.ID)).Select(fieldvaluedate.FieldNodeID).Ints(ctx)
+	all, err := client.FieldValueDate.Query().Where(fieldvaluedate.FieldIDEQ(fs.ID)).Select(fieldvaluedate.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("nodeIDsByDateState: %w", err)
 	}

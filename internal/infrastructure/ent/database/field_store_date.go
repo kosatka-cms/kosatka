@@ -18,7 +18,7 @@ import (
 var dateStore = &fieldStore{
 	table: dateValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueDate.Query().Where(fieldvaluedate.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluedate.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueDate.Query().Where(fieldvaluedate.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluedate.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluedate.FieldDelta), generated.Asc(fieldvaluedate.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading date values: %w", err)
@@ -30,18 +30,18 @@ var dateStore = &fieldStore{
 			}
 			switch f := fields[row.FieldID]; {
 			case f.DateList():
-				sink.add(row.NodeID, row.FieldID, d)
+				sink.add(row.RecordID, row.FieldID, d)
 			case f.DateRich():
-				sink.put(row.NodeID, row.FieldID, d)
+				sink.put(row.RecordID, row.FieldID, d)
 			default:
-				sink.put(row.NodeID, row.FieldID, row.Value)
+				sink.put(row.RecordID, row.FieldID, row.Value)
 			}
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueDate.Delete().
-			Where(fieldvaluedate.NodeID(nodeID), fieldvaluedate.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluedate.RecordID(nodeID), fieldvaluedate.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		// A field with one value keeps the first.
@@ -55,7 +55,7 @@ var dateStore = &fieldStore{
 				continue
 			}
 			create := c.FieldValueDate.Create().
-				SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetValue(d.Start).SetWithTime(d.WithTime).SetDelta(delta)
+				SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetValue(d.Start).SetWithTime(d.WithTime).SetDelta(delta)
 			if d.HasEnd() {
 				create = create.SetEndValue(d.End)
 			}

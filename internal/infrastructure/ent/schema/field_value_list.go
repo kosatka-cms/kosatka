@@ -28,7 +28,7 @@ func (FieldValueList) Annotations() []schema.Annotation {
 func (FieldValueList) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
+		field.Int("record_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.String("value").MaxRuneLen(255).NotEmpty(),
 	}
@@ -38,14 +38,14 @@ func (FieldValueList) Fields() []ent.Field {
 func (FieldValueList) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("field_id").StorageKey("idx_field_value_list_field"),
-		index.Fields("node_id", "field_id").Unique().StorageKey("uk_field_value_list"),
+		index.Fields("record_id", "field_id").Unique().StorageKey("uk_field_value_list_record"),
 	}
 }
 
 // Edges of the FieldValueList.
 func (FieldValueList) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("node", Node.Type).Field("node_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("record", FieldRecord.Type).Field("record_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

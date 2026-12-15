@@ -179,6 +179,7 @@ func TestImport(t *testing.T) {
 			VALUES ('page', 'Our story', 'about', 1, (SELECT MIN(id) FROM users), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)); err != nil {
 			t.Fatal(err)
 		}
+		testdb.NodeRecords(t, db)
 
 		if r, code := parseImport(testImportSource(t, nil), []string{"-nope"}, io.Discard); r != nil || code != 2 {
 			t.Errorf("an unknown flag: %v, exit %d", r, code)
@@ -231,14 +232,14 @@ func TestImport(t *testing.T) {
 			t.Errorf("the post: address %s, author %d (want %d)", slug, nodeAuthor, author)
 		}
 		var body string
-		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT value FROM field_value_text WHERE node_id = ?`), nid).Scan(&body); err != nil {
+		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT value FROM field_value_text WHERE record_id = ?`), nid).Scan(&body); err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(body, "Cut them <strong>back</strong> in March.") || strings.Contains(body, "script") || strings.Contains(body, "onclick") {
 			t.Errorf("the body, sanitized by its format: %s", body)
 		}
 		if n := count(`SELECT COUNT(*) FROM field_value_file fv JOIN files f ON f.id = fv.file_id
-			WHERE fv.node_id = ? AND f.alt = 'A rose' AND f.width = 40 AND f.uri LIKE '%content/images/testsource/2024/rose.png'`, nid); n != 1 {
+			WHERE fv.record_id = ? AND f.alt = 'A rose' AND f.width = 40 AND f.uri LIKE '%content/images/testsource/2024/rose.png'`, nid); n != 1 {
 			t.Error("the post's picture, under the source's folder, with its size")
 		}
 		if n := count(`SELECT COUNT(*) FROM page_seo WHERE nid = ? AND title = 'How to prune roses' AND description = 'When and how.'`, nid); n != 1 {

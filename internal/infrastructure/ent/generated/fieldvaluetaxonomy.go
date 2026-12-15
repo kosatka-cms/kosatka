@@ -8,9 +8,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomy"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 )
 
@@ -19,8 +19,8 @@ type FieldValueTaxonomy struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
-	// NodeID holds the value of the "node_id" field.
-	NodeID int `json:"node_id,omitempty"`
+	// RecordID holds the value of the "record_id" field.
+	RecordID int `json:"record_id,omitempty"`
 	// FieldID holds the value of the "field_id" field.
 	FieldID int `json:"field_id,omitempty"`
 	// TermID holds the value of the "term_id" field.
@@ -35,8 +35,8 @@ type FieldValueTaxonomy struct {
 type FieldValueTaxonomyEdges struct {
 	// Term holds the value of the term edge.
 	Term *TaxonomyTermData `json:"term,omitempty"`
-	// Node holds the value of the node edge.
-	Node *Node `json:"node,omitempty"`
+	// Record holds the value of the record edge.
+	Record *FieldRecord `json:"record,omitempty"`
 	// FieldStorage holds the value of the field_storage edge.
 	FieldStorage *FieldStorageDef `json:"field_storage,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -55,15 +55,15 @@ func (e FieldValueTaxonomyEdges) TermOrErr() (*TaxonomyTermData, error) {
 	return nil, &NotLoadedError{edge: "term"}
 }
 
-// NodeOrErr returns the Node value or an error if the edge
+// RecordOrErr returns the Record value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e FieldValueTaxonomyEdges) NodeOrErr() (*Node, error) {
-	if e.Node != nil {
-		return e.Node, nil
+func (e FieldValueTaxonomyEdges) RecordOrErr() (*FieldRecord, error) {
+	if e.Record != nil {
+		return e.Record, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: fieldrecord.Label}
 	}
-	return nil, &NotLoadedError{edge: "node"}
+	return nil, &NotLoadedError{edge: "record"}
 }
 
 // FieldStorageOrErr returns the FieldStorage value or an error if the edge
@@ -82,7 +82,7 @@ func (*FieldValueTaxonomy) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case fieldvaluetaxonomy.FieldID, fieldvaluetaxonomy.FieldNodeID, fieldvaluetaxonomy.FieldFieldID, fieldvaluetaxonomy.FieldTermID:
+		case fieldvaluetaxonomy.FieldID, fieldvaluetaxonomy.FieldRecordID, fieldvaluetaxonomy.FieldFieldID, fieldvaluetaxonomy.FieldTermID:
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -105,11 +105,11 @@ func (_m *FieldValueTaxonomy) assignValues(columns []string, values []any) error
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int(value.Int64)
-		case fieldvaluetaxonomy.FieldNodeID:
+		case fieldvaluetaxonomy.FieldRecordID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field node_id", values[i])
+				return fmt.Errorf("unexpected type %T for field record_id", values[i])
 			} else if value.Valid {
-				_m.NodeID = int(value.Int64)
+				_m.RecordID = int(value.Int64)
 			}
 		case fieldvaluetaxonomy.FieldFieldID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -141,9 +141,9 @@ func (_m *FieldValueTaxonomy) QueryTerm() *TaxonomyTermDataQuery {
 	return NewFieldValueTaxonomyClient(_m.config).QueryTerm(_m)
 }
 
-// QueryNode queries the "node" edge of the FieldValueTaxonomy entity.
-func (_m *FieldValueTaxonomy) QueryNode() *NodeQuery {
-	return NewFieldValueTaxonomyClient(_m.config).QueryNode(_m)
+// QueryRecord queries the "record" edge of the FieldValueTaxonomy entity.
+func (_m *FieldValueTaxonomy) QueryRecord() *FieldRecordQuery {
+	return NewFieldValueTaxonomyClient(_m.config).QueryRecord(_m)
 }
 
 // QueryFieldStorage queries the "field_storage" edge of the FieldValueTaxonomy entity.
@@ -174,8 +174,8 @@ func (_m *FieldValueTaxonomy) String() string {
 	var builder strings.Builder
 	builder.WriteString("FieldValueTaxonomy(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("node_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.NodeID))
+	builder.WriteString("record_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecordID))
 	builder.WriteString(", ")
 	builder.WriteString("field_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.FieldID))

@@ -56,7 +56,7 @@ func TestViewReferences(t *testing.T) {
 				SetCreatedBy(1).SetCreatedAt(created).SetUpdatedAt(created).Save(ctx)
 			check(err)
 			for delta, id := range venues {
-				check(client.FieldValueReferenceMulti.Create().SetNodeID(n.ID).SetFieldID(venue.ID).SetTargetNodeID(id).SetDelta(delta).Exec(ctx))
+				check(client.FieldValueReferenceMulti.Create().SetRecordID(n.ID).SetFieldID(venue.ID).SetTargetNodeID(id).SetDelta(delta).Exec(ctx))
 			}
 			return n.ID
 		}

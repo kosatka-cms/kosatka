@@ -61,15 +61,15 @@ func TestFoundFilterValues(t *testing.T) {
 		flat := func(id int, title, districtName, streetName, roomCount string, extra []string, hasLift bool, nearTo ...string) {
 			t.Helper()
 			seedNode(t, db, id, "flat", title, "flat/"+title)
-			check(client.FieldValueTaxonomy.Create().SetNodeID(id).SetFieldID(district).SetTermID(terms[districtName]).Exec(ctx))
-			check(client.FieldValueTaxonomy.Create().SetNodeID(id).SetFieldID(street).SetTermID(terms[streetName]).Exec(ctx))
-			check(client.FieldValueList.Create().SetNodeID(id).SetFieldID(rooms).SetValue(roomCount).Exec(ctx))
+			check(client.FieldValueTaxonomy.Create().SetRecordID(id).SetFieldID(district).SetTermID(terms[districtName]).Exec(ctx))
+			check(client.FieldValueTaxonomy.Create().SetRecordID(id).SetFieldID(street).SetTermID(terms[streetName]).Exec(ctx))
+			check(client.FieldValueList.Create().SetRecordID(id).SetFieldID(rooms).SetValue(roomCount).Exec(ctx))
 			for _, e := range extra {
-				check(client.FieldValueListMulti.Create().SetNodeID(id).SetFieldID(extras).SetValue(e).Exec(ctx))
+				check(client.FieldValueListMulti.Create().SetRecordID(id).SetFieldID(extras).SetValue(e).Exec(ctx))
 			}
-			check(client.FieldValueBool.Create().SetNodeID(id).SetFieldID(lift).SetValue(hasLift).Exec(ctx))
+			check(client.FieldValueBool.Create().SetRecordID(id).SetFieldID(lift).SetValue(hasLift).Exec(ctx))
 			for _, name := range nearTo {
-				check(client.FieldValueTaxonomyMulti.Create().SetNodeID(id).SetFieldID(near).SetTermID(terms[name]).Exec(ctx))
+				check(client.FieldValueTaxonomyMulti.Create().SetRecordID(id).SetFieldID(near).SetTermID(terms[name]).Exec(ctx))
 			}
 		}
 		flat(1, "one", "center", "lake", "1", []string{"balcony"}, true, "mill", "pine")
@@ -91,8 +91,9 @@ func TestFoundFilterValues(t *testing.T) {
 		}{100: {1, "low"}, 101: {3, "high"}} {
 			_, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, status, parent_id) VALUES (?, 'room', 'room', 1, ?)`), id, of.flat)
 			check(err)
-			check(client.FieldValueComponent.Create().SetNodeID(of.flat).SetFieldID(parts).SetItemID(id).SetDelta(0).Exec(ctx))
-			check(client.FieldValueList.Create().SetNodeID(id).SetFieldID(floor).SetValue(of.floor).Exec(ctx))
+			testdb.NodeRecords(t, db)
+			check(client.FieldValueComponent.Create().SetRecordID(of.flat).SetFieldID(parts).SetItemID(id).SetDelta(0).Exec(ctx))
+			check(client.FieldValueList.Create().SetRecordID(id).SetFieldID(floor).SetValue(of.floor).Exec(ctx))
 		}
 
 		exposed := func(field int, op entity.ViewFilterOperator, param string, foundOnly bool) entity.ViewFilterDef {
@@ -215,9 +216,9 @@ func TestFoundFilterValuesOfDates(t *testing.T) {
 			days []int
 		}{1: {"big", []int{2, 9}}, 2: {"small", []int{3}}} {
 			seedNode(t, db, id, "play", of.hall, "play/"+of.hall)
-			check(client.FieldValueList.Create().SetNodeID(id).SetFieldID(hall.ID).SetValue(of.hall).Exec(ctx))
+			check(client.FieldValueList.Create().SetRecordID(id).SetFieldID(hall.ID).SetValue(of.hall).Exec(ctx))
 			for i, d := range of.days {
-				check(client.FieldValueDate.Create().SetNodeID(id).SetFieldID(shows.ID).SetValue(time.Date(2031, 5, d, 0, 0, 0, 0, time.UTC)).SetDelta(i).Exec(ctx))
+				check(client.FieldValueDate.Create().SetRecordID(id).SetFieldID(shows.ID).SetValue(time.Date(2031, 5, d, 0, 0, 0, 0, time.UTC)).SetDelta(i).Exec(ctx))
 			}
 		}
 		params := entity.ViewRunParams{FieldStorages: storages, EachDate: &shows, Filters: entity.ViewFilterDefs{

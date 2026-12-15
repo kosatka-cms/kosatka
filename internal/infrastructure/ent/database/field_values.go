@@ -23,24 +23,36 @@ func (r ContentTypeRepository) FieldValues(ctx context.Context, nodeID int, fiel
 }
 
 // SetFieldValues replaces each field's values of the node with its
-// value in values (absent - none) and, a text, its text format: through
-// the store of the field's type (fieldStoreOf), its rows keyed by the
-// shared FieldStorageID (not the per-type instance ID). The search index
-// gets the fields' words again.
+// value in values (absent - none) and, a text, its text format
+// (writeFieldValues: of its record, of the node's number). The search
+// index gets the fields' words again.
 func (r ContentTypeRepository) SetFieldValues(ctx context.Context, nodeID int, fields entity.FieldInstanceDefs, values map[int]any, textFormats map[int]int) error {
 	client := GetClient(ctx, r.client)
+	storageIDs, err := writeFieldValues(ctx, client, nodeID, fields, values, textFormats)
+	if err != nil {
+		return err
+	}
+	return indexFields(ctx, client, nodeID, storageIDs)
+}
+
+// writeFieldValues replaces each field's values of the field record with
+// its value in values (absent - none) and, a text, its text format:
+// through the store of the field's type (fieldStoreOf), its rows keyed
+// by the shared FieldStorageID (not the per-type instance ID). It gives
+// the storages written.
+func writeFieldValues(ctx context.Context, client *generated.Client, recordID int, fields entity.FieldInstanceDefs, values map[int]any, textFormats map[int]int) ([]int, error) {
 	storageIDs := make([]int, 0, len(fields))
 	for _, f := range fields {
 		store, ok := fieldStoreOf(f)
 		if !ok {
 			continue
 		}
-		if err := store.write(ctx, client, nodeID, f, values[f.ID], textFormats[f.ID]); err != nil {
-			return fmt.Errorf("saving field %s (node %d): %w", f.MachineName, nodeID, err)
+		if err := store.write(ctx, client, recordID, f, values[f.ID], textFormats[f.ID]); err != nil {
+			return nil, fmt.Errorf("saving field %s (record %d): %w", f.MachineName, recordID, err)
 		}
 		storageIDs = append(storageIDs, f.FieldStorageID)
 	}
-	return indexFields(ctx, client, nodeID, storageIDs)
+	return storageIDs, nil
 }
 
 // TextFormatIDsByNode returns, for fields with non-empty
@@ -73,18 +85,18 @@ func textFormatIDsForNodes(ctx context.Context, client *generated.Client, nodeID
 	}
 	// The format only, not the text.
 	rows, err := client.FieldValueText.Query().
-		Where(fieldvaluetext.NodeIDIn(nodeIDs...), fieldvaluetext.FieldIDIn(slices.Collect(maps.Keys(instances))...), fieldvaluetext.TextFormatIDNotNil()).
-		Select(fieldvaluetext.FieldNodeID, fieldvaluetext.FieldFieldID, fieldvaluetext.FieldTextFormatID).
+		Where(fieldvaluetext.RecordIDIn(nodeIDs...), fieldvaluetext.FieldIDIn(slices.Collect(maps.Keys(instances))...), fieldvaluetext.TextFormatIDNotNil()).
+		Select(fieldvaluetext.FieldRecordID, fieldvaluetext.FieldFieldID, fieldvaluetext.FieldTextFormatID).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("loading the text formats of nodes: %w", err)
 	}
 	for _, row := range rows {
-		if out[row.NodeID] == nil {
-			out[row.NodeID] = map[int]int{}
+		if out[row.RecordID] == nil {
+			out[row.RecordID] = map[int]int{}
 		}
 		for _, id := range instances[row.FieldID] {
-			out[row.NodeID][id] = *row.TextFormatID
+			out[row.RecordID][id] = *row.TextFormatID
 		}
 	}
 	return out, nil

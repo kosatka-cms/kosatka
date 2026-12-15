@@ -20,6 +20,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
@@ -467,6 +468,33 @@ func (f TraverseFieldInstanceDef) Traverse(ctx context.Context, q generated.Quer
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generated.FieldInstanceDefQuery", q)
+}
+
+// The FieldRecordFunc type is an adapter to allow the use of ordinary function as a Querier.
+type FieldRecordFunc func(context.Context, *generated.FieldRecordQuery) (generated.Value, error)
+
+// Query calls f(ctx, q).
+func (f FieldRecordFunc) Query(ctx context.Context, q generated.Query) (generated.Value, error) {
+	if q, ok := q.(*generated.FieldRecordQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generated.FieldRecordQuery", q)
+}
+
+// The TraverseFieldRecord type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseFieldRecord func(context.Context, *generated.FieldRecordQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseFieldRecord) Intercept(next generated.Querier) generated.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseFieldRecord) Traverse(ctx context.Context, q generated.Query) error {
+	if q, ok := q.(*generated.FieldRecordQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generated.FieldRecordQuery", q)
 }
 
 // The FieldStorageDefFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2278,6 +2306,8 @@ func NewQuery(q generated.Query) (Query, error) {
 		return &query[*generated.DateFormatQuery, predicate.DateFormat, dateformat.OrderOption]{typ: generated.TypeDateFormat, tq: q}, nil
 	case *generated.FieldInstanceDefQuery:
 		return &query[*generated.FieldInstanceDefQuery, predicate.FieldInstanceDef, fieldinstancedef.OrderOption]{typ: generated.TypeFieldInstanceDef, tq: q}, nil
+	case *generated.FieldRecordQuery:
+		return &query[*generated.FieldRecordQuery, predicate.FieldRecord, fieldrecord.OrderOption]{typ: generated.TypeFieldRecord, tq: q}, nil
 	case *generated.FieldStorageDefQuery:
 		return &query[*generated.FieldStorageDefQuery, predicate.FieldStorageDef, fieldstoragedef.OrderOption]{typ: generated.TypeFieldStorageDef, tq: q}, nil
 	case *generated.FieldValueBlockQuery:

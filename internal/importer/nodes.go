@@ -68,14 +68,14 @@ func (imp *Import) CreateNode(ctx context.Context, n Node) (int, string, error) 
 	if n.Type.Body != 0 && n.BodyFormat != nil {
 		body := strings.TrimSpace(htmlsanitize.SanitizeWithFormat(n.Body, n.BodyFormat.Tags, n.BodyFormat.Class))
 		if body != "" {
-			if err := c.FieldValueText.Create().SetNodeID(row.ID).SetFieldID(n.Type.Body).
+			if err := c.FieldValueText.Create().SetRecordID(row.ID).SetFieldID(n.Type.Body).
 				SetValue(body).SetTextFormatID(n.BodyFormat.ID).Exec(ctx); err != nil {
 				return 0, "", fmt.Errorf("the body: %w", err)
 			}
 		}
 	}
 	if n.Type.Image != 0 && n.Image != 0 {
-		if err := c.FieldValueFile.Create().SetNodeID(row.ID).SetFieldID(n.Type.Image).SetFileID(n.Image).Exec(ctx); err != nil {
+		if err := c.FieldValueFile.Create().SetRecordID(row.ID).SetFieldID(n.Type.Image).SetFileID(n.Image).Exec(ctx); err != nil {
 			return 0, "", fmt.Errorf("the picture: %w", err)
 		}
 	}
@@ -97,9 +97,9 @@ func (imp *Import) setTerms(ctx context.Context, nodeID int, byField map[TermFie
 			var err error
 			switch {
 			case f.Multiple:
-				err = c.FieldValueTaxonomyMulti.Create().SetNodeID(nodeID).SetFieldID(f.Field).SetTermID(id).Exec(ctx)
+				err = c.FieldValueTaxonomyMulti.Create().SetRecordID(nodeID).SetFieldID(f.Field).SetTermID(id).Exec(ctx)
 			case i == 0:
-				err = c.FieldValueTaxonomy.Create().SetNodeID(nodeID).SetFieldID(f.Field).SetTermID(id).Exec(ctx)
+				err = c.FieldValueTaxonomy.Create().SetRecordID(nodeID).SetFieldID(f.Field).SetTermID(id).Exec(ctx)
 			default:
 				// A field of one term keeps the first.
 				continue

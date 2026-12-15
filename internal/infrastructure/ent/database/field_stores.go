@@ -60,7 +60,7 @@ func (s fieldStorage) moveValues(ctx context.Context, c *generated.Client, stora
 	if !toMultiple {
 		from, to = to, from
 	}
-	query := fmt.Sprintf("INSERT INTO %s (node_id, field_id, %s) SELECT node_id, field_id, %s FROM %s WHERE field_id = ?",
+	query := fmt.Sprintf("INSERT INTO %s (record_id, field_id, %s) SELECT record_id, field_id, %s FROM %s WHERE field_id = ?",
 		to.name, s.moveColumn, s.moveColumn, from.name)
 	if _, err := c.ExecContext(ctx, rebind(query), storageID); err != nil {
 		return fmt.Errorf("copying the values of field %d to %s: %w", storageID, to.name, err)

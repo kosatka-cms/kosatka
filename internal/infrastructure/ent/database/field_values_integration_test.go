@@ -23,7 +23,7 @@ func TestTextFormatIDsByNode(t *testing.T) {
 			`INSERT INTO nodes (id, type, title, slug, created_by) VALUES (5, 'article', 'Harbour', 'news/harbour', 1)`,
 			`INSERT INTO text_formats (id, machine_name, label, created_at, updated_at) VALUES (50, 'test_basic', 'Test basic', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
 			`INSERT INTO field_storages (id, machine_name, field_type, created_at, updated_at) VALUES (7, 'body', 'text', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (8, 'lead', 'text', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (9, 'note', 'text', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-			`INSERT INTO field_value_text (node_id, field_id, value, text_format_id) VALUES (5, 7, '<p>Body</p>', 50), (5, 8, 'Lead', NULL), (5, 9, 'Note', 50)`,
+			`INSERT INTO field_value_text (record_id, field_id, value, text_format_id) VALUES (5, 7, '<p>Body</p>', 50), (5, 8, 'Lead', NULL), (5, 9, 'Note', 50)`,
 		} {
 			seedRow(t, db, q)
 		}

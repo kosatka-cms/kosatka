@@ -127,17 +127,17 @@ func (imp *Import) itemsBy(ctx context.Context, typ string, field *entity.FieldI
 		}
 		for _, r := range rows {
 			if r.Value != nil {
-				add(r.NodeID, strconv.FormatFloat(*r.Value, 'f', -1, 64))
+				add(r.RecordID, strconv.FormatFloat(*r.Value, 'f', -1, 64))
 			}
 		}
 	} else {
 		rows, err := c.FieldValueText.Query().Where(fieldvaluetext.FieldIDEQ(field.FieldStorageID)).
-			Select(fieldvaluetext.FieldNodeID, fieldvaluetext.FieldValue).All(ctx)
+			Select(fieldvaluetext.FieldRecordID, fieldvaluetext.FieldValue).All(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("the values of %s: %w", field.MachineName, err)
 		}
 		for _, r := range rows {
-			add(r.NodeID, r.Value)
+			add(r.RecordID, r.Value)
 		}
 	}
 	imp.found.items[key] = x

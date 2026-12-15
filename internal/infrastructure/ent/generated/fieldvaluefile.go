@@ -8,10 +8,10 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 )
 
 // FieldValueFile is the model entity for the FieldValueFile schema.
@@ -19,8 +19,8 @@ type FieldValueFile struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int `json:"id,omitempty"`
-	// NodeID holds the value of the "node_id" field.
-	NodeID int `json:"node_id,omitempty"`
+	// RecordID holds the value of the "record_id" field.
+	RecordID int `json:"record_id,omitempty"`
 	// FieldID holds the value of the "field_id" field.
 	FieldID int `json:"field_id,omitempty"`
 	// FileID holds the value of the "file_id" field.
@@ -33,8 +33,8 @@ type FieldValueFile struct {
 
 // FieldValueFileEdges holds the relations/edges for other nodes in the graph.
 type FieldValueFileEdges struct {
-	// Node holds the value of the node edge.
-	Node *Node `json:"node,omitempty"`
+	// Record holds the value of the record edge.
+	Record *FieldRecord `json:"record,omitempty"`
 	// File holds the value of the file edge.
 	File *File `json:"file,omitempty"`
 	// FieldStorage holds the value of the field_storage edge.
@@ -44,15 +44,15 @@ type FieldValueFileEdges struct {
 	loadedTypes [3]bool
 }
 
-// NodeOrErr returns the Node value or an error if the edge
+// RecordOrErr returns the Record value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e FieldValueFileEdges) NodeOrErr() (*Node, error) {
-	if e.Node != nil {
-		return e.Node, nil
+func (e FieldValueFileEdges) RecordOrErr() (*FieldRecord, error) {
+	if e.Record != nil {
+		return e.Record, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: fieldrecord.Label}
 	}
-	return nil, &NotLoadedError{edge: "node"}
+	return nil, &NotLoadedError{edge: "record"}
 }
 
 // FileOrErr returns the File value or an error if the edge
@@ -82,7 +82,7 @@ func (*FieldValueFile) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case fieldvaluefile.FieldID, fieldvaluefile.FieldNodeID, fieldvaluefile.FieldFieldID, fieldvaluefile.FieldFileID:
+		case fieldvaluefile.FieldID, fieldvaluefile.FieldRecordID, fieldvaluefile.FieldFieldID, fieldvaluefile.FieldFileID:
 			values[i] = new(sql.NullInt64)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -105,11 +105,11 @@ func (_m *FieldValueFile) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int(value.Int64)
-		case fieldvaluefile.FieldNodeID:
+		case fieldvaluefile.FieldRecordID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field node_id", values[i])
+				return fmt.Errorf("unexpected type %T for field record_id", values[i])
 			} else if value.Valid {
-				_m.NodeID = int(value.Int64)
+				_m.RecordID = int(value.Int64)
 			}
 		case fieldvaluefile.FieldFieldID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -136,9 +136,9 @@ func (_m *FieldValueFile) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryNode queries the "node" edge of the FieldValueFile entity.
-func (_m *FieldValueFile) QueryNode() *NodeQuery {
-	return NewFieldValueFileClient(_m.config).QueryNode(_m)
+// QueryRecord queries the "record" edge of the FieldValueFile entity.
+func (_m *FieldValueFile) QueryRecord() *FieldRecordQuery {
+	return NewFieldValueFileClient(_m.config).QueryRecord(_m)
 }
 
 // QueryFile queries the "file" edge of the FieldValueFile entity.
@@ -174,8 +174,8 @@ func (_m *FieldValueFile) String() string {
 	var builder strings.Builder
 	builder.WriteString("FieldValueFile(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("node_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.NodeID))
+	builder.WriteString("record_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecordID))
 	builder.WriteString(", ")
 	builder.WriteString("field_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.FieldID))

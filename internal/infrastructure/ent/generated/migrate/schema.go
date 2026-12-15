@@ -491,6 +491,68 @@ var (
 			},
 		},
 	}
+	// FieldRecordsColumns holds the columns for the "field_records" table.
+	FieldRecordsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "content_type_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "node_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "component_parent_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "term_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+	}
+	// FieldRecordsTable holds the schema information for the "field_records" table.
+	FieldRecordsTable = &schema.Table{
+		Name:       "field_records",
+		Columns:    FieldRecordsColumns,
+		PrimaryKey: []*schema.Column{FieldRecordsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "field_records_content_types_content_type",
+				Columns:    []*schema.Column{FieldRecordsColumns[1]},
+				RefColumns: []*schema.Column{ContentTypesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "field_records_nodes_node",
+				Columns:    []*schema.Column{FieldRecordsColumns[2]},
+				RefColumns: []*schema.Column{NodesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "field_records_field_records_components",
+				Columns:    []*schema.Column{FieldRecordsColumns[3]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "field_records_taxonomy_term_data_term",
+				Columns:    []*schema.Column{FieldRecordsColumns[4]},
+				RefColumns: []*schema.Column{TaxonomyTermDataColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ux_field_records_node",
+				Unique:  true,
+				Columns: []*schema.Column{FieldRecordsColumns[2]},
+			},
+			{
+				Name:    "ux_field_records_term",
+				Unique:  true,
+				Columns: []*schema.Column{FieldRecordsColumns[4]},
+			},
+			{
+				Name:    "idx_field_records_component_parent",
+				Unique:  false,
+				Columns: []*schema.Column{FieldRecordsColumns[3]},
+			},
+			{
+				Name:    "idx_field_records_content_type",
+				Unique:  false,
+				Columns: []*schema.Column{FieldRecordsColumns[1]},
+			},
+		},
+	}
 	// FieldStoragesColumns holds the columns for the "field_storages" table.
 	FieldStoragesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
@@ -561,7 +623,7 @@ var (
 	FieldValueBoolColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "value", Type: field.TypeBool, Default: false},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueBoolTable holds the schema information for the "field_value_bool" table.
@@ -571,9 +633,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueBoolColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_bool_nodes_node",
+				Symbol:     "field_value_bool_field_records_record",
 				Columns:    []*schema.Column{FieldValueBoolColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -590,7 +652,7 @@ var (
 				Columns: []*schema.Column{FieldValueBoolColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_bool",
+				Name:    "uk_field_value_bool_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueBoolColumns[2], FieldValueBoolColumns[3]},
 			},
@@ -600,7 +662,7 @@ var (
 	FieldValueComponentColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "item_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
@@ -611,9 +673,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueComponentColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_component_nodes_node",
+				Symbol:     "field_value_component_field_records_record",
 				Columns:    []*schema.Column{FieldValueComponentColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -623,9 +685,9 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "field_value_component_nodes_item",
+				Symbol:     "field_value_component_field_records_item",
 				Columns:    []*schema.Column{FieldValueComponentColumns[4]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -636,7 +698,7 @@ var (
 				Columns: []*schema.Column{FieldValueComponentColumns[3]},
 			},
 			{
-				Name:    "idx_field_value_component_node",
+				Name:    "idx_field_value_component_record",
 				Unique:  false,
 				Columns: []*schema.Column{FieldValueComponentColumns[2], FieldValueComponentColumns[3], FieldValueComponentColumns[1]},
 			},
@@ -654,7 +716,7 @@ var (
 		{Name: "end_value", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "with_time", Type: field.TypeBool, Default: false},
 		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueDateTable holds the schema information for the "field_value_date" table.
@@ -664,9 +726,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueDateColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_date_nodes_node",
+				Symbol:     "field_value_date_field_records_record",
 				Columns:    []*schema.Column{FieldValueDateColumns[5]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -683,7 +745,7 @@ var (
 				Columns: []*schema.Column{FieldValueDateColumns[6]},
 			},
 			{
-				Name:    "uk_field_value_date_delta",
+				Name:    "uk_field_value_date_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueDateColumns[5], FieldValueDateColumns[6], FieldValueDateColumns[4]},
 			},
@@ -692,7 +754,7 @@ var (
 	// FieldValueFileColumns holds the columns for the "field_value_file" table.
 	FieldValueFileColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "file_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
@@ -703,9 +765,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueFileColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_file_nodes_node",
+				Symbol:     "field_value_file_field_records_record",
 				Columns:    []*schema.Column{FieldValueFileColumns[1]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -733,7 +795,7 @@ var (
 				Columns: []*schema.Column{FieldValueFileColumns[2]},
 			},
 			{
-				Name:    "uk_field_value_file",
+				Name:    "uk_field_value_file_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueFileColumns[1], FieldValueFileColumns[3]},
 			},
@@ -743,7 +805,7 @@ var (
 	FieldValueFileMultiColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "file_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
@@ -754,9 +816,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueFileMultiColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_file_multi_nodes_node",
+				Symbol:     "field_value_file_multi_field_records_record",
 				Columns:    []*schema.Column{FieldValueFileMultiColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -784,7 +846,7 @@ var (
 				Columns: []*schema.Column{FieldValueFileMultiColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_file_multi",
+				Name:    "uk_field_value_file_multi_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueFileMultiColumns[2], FieldValueFileMultiColumns[4], FieldValueFileMultiColumns[3]},
 			},
@@ -796,7 +858,7 @@ var (
 		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "url", Type: field.TypeString, Size: 2048},
 		{Name: "title", Type: field.TypeString, Size: 255, Default: ""},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueLinkTable holds the schema information for the "field_value_link" table.
@@ -806,9 +868,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueLinkColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_link_nodes_node",
+				Symbol:     "field_value_link_field_records_record",
 				Columns:    []*schema.Column{FieldValueLinkColumns[4]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -825,7 +887,7 @@ var (
 				Columns: []*schema.Column{FieldValueLinkColumns[5]},
 			},
 			{
-				Name:    "uk_field_value_link",
+				Name:    "uk_field_value_link_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueLinkColumns[4], FieldValueLinkColumns[5], FieldValueLinkColumns[1]},
 			},
@@ -835,7 +897,7 @@ var (
 	FieldValueListColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "value", Type: field.TypeString, Size: 255},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueListTable holds the schema information for the "field_value_list" table.
@@ -845,9 +907,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueListColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_list_nodes_node",
+				Symbol:     "field_value_list_field_records_record",
 				Columns:    []*schema.Column{FieldValueListColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -864,7 +926,7 @@ var (
 				Columns: []*schema.Column{FieldValueListColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_list",
+				Name:    "uk_field_value_list_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueListColumns[2], FieldValueListColumns[3]},
 			},
@@ -874,7 +936,7 @@ var (
 	FieldValueListMultiColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "value", Type: field.TypeString, Size: 255},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueListMultiTable holds the schema information for the "field_value_list_multi" table.
@@ -884,9 +946,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueListMultiColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_list_multi_nodes_node",
+				Symbol:     "field_value_list_multi_field_records_record",
 				Columns:    []*schema.Column{FieldValueListMultiColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -903,7 +965,7 @@ var (
 				Columns: []*schema.Column{FieldValueListMultiColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_list_multi",
+				Name:    "uk_field_value_list_multi_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueListMultiColumns[2], FieldValueListMultiColumns[3], FieldValueListMultiColumns[1]},
 			},
@@ -916,7 +978,7 @@ var (
 		{Name: "lat", Type: field.TypeFloat64, SchemaType: map[string]string{"mysql": "decimal(9,6)", "postgres": "numeric(9,6)"}},
 		{Name: "lng", Type: field.TypeFloat64, SchemaType: map[string]string{"mysql": "decimal(9,6)", "postgres": "numeric(9,6)"}},
 		{Name: "address", Type: field.TypeString, Size: 255, Default: ""},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueLocationTable holds the schema information for the "field_value_location" table.
@@ -926,9 +988,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueLocationColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_location_nodes_node",
+				Symbol:     "field_value_location_field_records_record",
 				Columns:    []*schema.Column{FieldValueLocationColumns[5]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -945,7 +1007,7 @@ var (
 				Columns: []*schema.Column{FieldValueLocationColumns[6]},
 			},
 			{
-				Name:    "uk_field_value_location",
+				Name:    "uk_field_value_location_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueLocationColumns[5], FieldValueLocationColumns[6], FieldValueLocationColumns[1]},
 			},
@@ -955,7 +1017,7 @@ var (
 	FieldValueNumberColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "value", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"mysql": "decimal(20,6)", "postgres": "numeric(20,6)"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueNumberTable holds the schema information for the "field_value_number" table.
@@ -965,9 +1027,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueNumberColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_number_nodes_node",
+				Symbol:     "field_value_number_field_records_record",
 				Columns:    []*schema.Column{FieldValueNumberColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -984,7 +1046,7 @@ var (
 				Columns: []*schema.Column{FieldValueNumberColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_number",
+				Name:    "uk_field_value_number_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueNumberColumns[2], FieldValueNumberColumns[3]},
 			},
@@ -994,7 +1056,7 @@ var (
 	FieldValueReferenceColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "target_node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueReferenceTable holds the schema information for the "field_value_reference" table.
@@ -1010,9 +1072,9 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "field_value_reference_nodes_node",
+				Symbol:     "field_value_reference_field_records_record",
 				Columns:    []*schema.Column{FieldValueReferenceColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -1029,7 +1091,7 @@ var (
 				Columns: []*schema.Column{FieldValueReferenceColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_reference",
+				Name:    "uk_field_value_reference_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueReferenceColumns[2], FieldValueReferenceColumns[3]},
 			},
@@ -1045,7 +1107,7 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "target_node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueReferenceMultiTable holds the schema information for the "field_value_reference_multi" table.
@@ -1061,9 +1123,9 @@ var (
 				OnDelete:   schema.Cascade,
 			},
 			{
-				Symbol:     "field_value_reference_multi_nodes_node",
+				Symbol:     "field_value_reference_multi_field_records_record",
 				Columns:    []*schema.Column{FieldValueReferenceMultiColumns[3]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -1080,7 +1142,7 @@ var (
 				Columns: []*schema.Column{FieldValueReferenceMultiColumns[4]},
 			},
 			{
-				Name:    "uk_field_value_reference_multi",
+				Name:    "uk_field_value_reference_multi_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueReferenceMultiColumns[3], FieldValueReferenceMultiColumns[4], FieldValueReferenceMultiColumns[2]},
 			},
@@ -1095,7 +1157,7 @@ var (
 	FieldValueTaxonomyColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "term_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueTaxonomyTable holds the schema information for the "field_value_taxonomy" table.
@@ -1111,9 +1173,9 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "field_value_taxonomy_nodes_node",
+				Symbol:     "field_value_taxonomy_field_records_record",
 				Columns:    []*schema.Column{FieldValueTaxonomyColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -1130,7 +1192,7 @@ var (
 				Columns: []*schema.Column{FieldValueTaxonomyColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_taxonomy",
+				Name:    "uk_field_value_taxonomy_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueTaxonomyColumns[2], FieldValueTaxonomyColumns[3]},
 			},
@@ -1145,7 +1207,7 @@ var (
 	FieldValueTaxonomyMultiColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "term_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueTaxonomyMultiTable holds the schema information for the "field_value_taxonomy_multi" table.
@@ -1161,9 +1223,9 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "field_value_taxonomy_multi_nodes_node",
+				Symbol:     "field_value_taxonomy_multi_field_records_record",
 				Columns:    []*schema.Column{FieldValueTaxonomyMultiColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -1180,7 +1242,7 @@ var (
 				Columns: []*schema.Column{FieldValueTaxonomyMultiColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_taxonomy_multi",
+				Name:    "uk_field_value_taxonomy_multi_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueTaxonomyMultiColumns[2], FieldValueTaxonomyMultiColumns[3], FieldValueTaxonomyMultiColumns[1]},
 			},
@@ -1196,7 +1258,7 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "value", Type: field.TypeString, Nullable: true, Size: 2147483647, SchemaType: map[string]string{"mysql": "mediumtext"}},
 		{Name: "text_format_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// FieldValueTextTable holds the schema information for the "field_value_text" table.
@@ -1206,9 +1268,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueTextColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_text_nodes_node",
+				Symbol:     "field_value_text_field_records_record",
 				Columns:    []*schema.Column{FieldValueTextColumns[3]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -1225,7 +1287,7 @@ var (
 				Columns: []*schema.Column{FieldValueTextColumns[4]},
 			},
 			{
-				Name:    "uk_field_value_text",
+				Name:    "uk_field_value_text_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueTextColumns[3], FieldValueTextColumns[4]},
 			},
@@ -1235,7 +1297,7 @@ var (
 	FieldValueUserColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
-		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "record_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "user_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
@@ -1246,9 +1308,9 @@ var (
 		PrimaryKey: []*schema.Column{FieldValueUserColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "field_value_user_nodes_node",
+				Symbol:     "field_value_user_field_records_record",
 				Columns:    []*schema.Column{FieldValueUserColumns[2]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
+				RefColumns: []*schema.Column{FieldRecordsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
@@ -1276,7 +1338,7 @@ var (
 				Columns: []*schema.Column{FieldValueUserColumns[4], FieldValueUserColumns[3]},
 			},
 			{
-				Name:    "uk_field_value_user",
+				Name:    "uk_field_value_user_record",
 				Unique:  true,
 				Columns: []*schema.Column{FieldValueUserColumns[2], FieldValueUserColumns[3], FieldValueUserColumns[4]},
 			},
@@ -1635,7 +1697,6 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "created_by", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "parent_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "term_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// NodesTable holds the schema information for the "nodes" table.
 	NodesTable = &schema.Table{
@@ -1653,12 +1714,6 @@ var (
 				Symbol:     "nodes_nodes_block_items",
 				Columns:    []*schema.Column{NodesColumns[19]},
 				RefColumns: []*schema.Column{NodesColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-			{
-				Symbol:     "nodes_taxonomy_term_data_term",
-				Columns:    []*schema.Column{NodesColumns[20]},
-				RefColumns: []*schema.Column{TaxonomyTermDataColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -1697,11 +1752,6 @@ var (
 				Name:    "idx_nodes_parent",
 				Unique:  false,
 				Columns: []*schema.Column{NodesColumns[19]},
-			},
-			{
-				Name:    "ux_nodes_term",
-				Unique:  true,
-				Columns: []*schema.Column{NodesColumns[20]},
 			},
 			{
 				Name:    "idx_nodes_deleted_at",
@@ -2852,6 +2902,7 @@ var (
 		ContentTypesTable,
 		DateFormatsTable,
 		FieldInstancesTable,
+		FieldRecordsTable,
 		FieldStoragesTable,
 		FieldValueBlockTable,
 		FieldValueBoolTable,
@@ -2996,6 +3047,19 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
+	FieldRecordsTable.ForeignKeys[0].RefTable = ContentTypesTable
+	FieldRecordsTable.ForeignKeys[1].RefTable = NodesTable
+	FieldRecordsTable.ForeignKeys[2].RefTable = FieldRecordsTable
+	FieldRecordsTable.ForeignKeys[3].RefTable = TaxonomyTermDataTable
+	FieldRecordsTable.Annotation = &entsql.Annotation{
+		Table:     "field_records",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_unicode_ci",
+	}
+	FieldRecordsTable.Annotation.Checks = map[string]string{
+		"ck_field_records_one_owner": "(CASE WHEN node_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN component_parent_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN term_id IS NULL THEN 0 ELSE 1 END) <= 1",
+		"ck_field_records_set":       "(component_parent_id IS NULL AND term_id IS NULL AND content_type_id IS NULL) OR ((component_parent_id IS NOT NULL OR term_id IS NOT NULL) AND content_type_id IS NOT NULL)",
+	}
 	FieldStoragesTable.Annotation = &entsql.Annotation{
 		Table:     "field_storages",
 		Charset:   "utf8mb4",
@@ -3009,29 +3073,29 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueBoolTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueBoolTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueBoolTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueBoolTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_bool",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueComponentTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueComponentTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueComponentTable.ForeignKeys[1].RefTable = FieldStoragesTable
-	FieldValueComponentTable.ForeignKeys[2].RefTable = NodesTable
+	FieldValueComponentTable.ForeignKeys[2].RefTable = FieldRecordsTable
 	FieldValueComponentTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_component",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueDateTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueDateTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueDateTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueDateTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_date",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueFileTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueFileTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueFileTable.ForeignKeys[1].RefTable = FilesTable
 	FieldValueFileTable.ForeignKeys[2].RefTable = FieldStoragesTable
 	FieldValueFileTable.Annotation = &entsql.Annotation{
@@ -3039,7 +3103,7 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueFileMultiTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueFileMultiTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueFileMultiTable.ForeignKeys[1].RefTable = FilesTable
 	FieldValueFileMultiTable.ForeignKeys[2].RefTable = FieldStoragesTable
 	FieldValueFileMultiTable.Annotation = &entsql.Annotation{
@@ -3047,35 +3111,35 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueLinkTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueLinkTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueLinkTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueLinkTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_link",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueListTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueListTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueListTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueListTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_list",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueListMultiTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueListMultiTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueListMultiTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueListMultiTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_list_multi",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueLocationTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueLocationTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueLocationTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueLocationTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_location",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueNumberTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueNumberTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueNumberTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueNumberTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_number",
@@ -3083,7 +3147,7 @@ func init() {
 		Collation: "utf8mb4_unicode_ci",
 	}
 	FieldValueReferenceTable.ForeignKeys[0].RefTable = NodesTable
-	FieldValueReferenceTable.ForeignKeys[1].RefTable = NodesTable
+	FieldValueReferenceTable.ForeignKeys[1].RefTable = FieldRecordsTable
 	FieldValueReferenceTable.ForeignKeys[2].RefTable = FieldStoragesTable
 	FieldValueReferenceTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_reference",
@@ -3091,7 +3155,7 @@ func init() {
 		Collation: "utf8mb4_unicode_ci",
 	}
 	FieldValueReferenceMultiTable.ForeignKeys[0].RefTable = NodesTable
-	FieldValueReferenceMultiTable.ForeignKeys[1].RefTable = NodesTable
+	FieldValueReferenceMultiTable.ForeignKeys[1].RefTable = FieldRecordsTable
 	FieldValueReferenceMultiTable.ForeignKeys[2].RefTable = FieldStoragesTable
 	FieldValueReferenceMultiTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_reference_multi",
@@ -3099,7 +3163,7 @@ func init() {
 		Collation: "utf8mb4_unicode_ci",
 	}
 	FieldValueTaxonomyTable.ForeignKeys[0].RefTable = TaxonomyTermDataTable
-	FieldValueTaxonomyTable.ForeignKeys[1].RefTable = NodesTable
+	FieldValueTaxonomyTable.ForeignKeys[1].RefTable = FieldRecordsTable
 	FieldValueTaxonomyTable.ForeignKeys[2].RefTable = FieldStoragesTable
 	FieldValueTaxonomyTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_taxonomy",
@@ -3107,21 +3171,21 @@ func init() {
 		Collation: "utf8mb4_unicode_ci",
 	}
 	FieldValueTaxonomyMultiTable.ForeignKeys[0].RefTable = TaxonomyTermDataTable
-	FieldValueTaxonomyMultiTable.ForeignKeys[1].RefTable = NodesTable
+	FieldValueTaxonomyMultiTable.ForeignKeys[1].RefTable = FieldRecordsTable
 	FieldValueTaxonomyMultiTable.ForeignKeys[2].RefTable = FieldStoragesTable
 	FieldValueTaxonomyMultiTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_taxonomy_multi",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueTextTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueTextTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueTextTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueTextTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_text",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
-	FieldValueUserTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueUserTable.ForeignKeys[0].RefTable = FieldRecordsTable
 	FieldValueUserTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueUserTable.ForeignKeys[2].RefTable = UsersTable
 	FieldValueUserTable.Annotation = &entsql.Annotation{
@@ -3204,7 +3268,6 @@ func init() {
 	}
 	NodesTable.ForeignKeys[0].RefTable = UsersTable
 	NodesTable.ForeignKeys[1].RefTable = NodesTable
-	NodesTable.ForeignKeys[2].RefTable = TaxonomyTermDataTable
 	NodesTable.Annotation = &entsql.Annotation{
 		Table:     "nodes",
 		Charset:   "utf8mb4",

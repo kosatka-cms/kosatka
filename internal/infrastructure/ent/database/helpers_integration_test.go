@@ -4,6 +4,7 @@ package database_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -26,12 +27,14 @@ func entClient(db testdb.DB) *generated.Client {
 	return generated.NewClient(generated.Driver(entsql.OpenDB(d, db.DB)))
 }
 
-// seedNode inserts a published node of the type by user 1.
+// seedNode inserts a published node of the type by user 1, with its
+// field record.
 func seedNode(t *testing.T, db testdb.DB, id int, typ, title, slug string) {
 	t.Helper()
 	if _, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, slug, status, created_by) VALUES (?, ?, ?, ?, 1, 1)`), id, typ, title, slug); err != nil {
 		t.Fatal(err)
 	}
+	testdb.NodeRecords(t, db)
 }
 
 // seedUser inserts the user with id 1.
@@ -67,5 +70,8 @@ func seedRow(t *testing.T, db testdb.DB, insert string) {
 	t.Helper()
 	if _, err := db.DB.Exec(insert); err != nil {
 		t.Fatal(err)
+	}
+	if strings.HasPrefix(insert, "INSERT INTO nodes ") {
+		testdb.NodeRecords(t, db) // the engine's nodes have them
 	}
 }

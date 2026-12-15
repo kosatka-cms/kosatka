@@ -112,14 +112,14 @@ func (r ContentTypeRepository) FieldTextValuesForNodes(ctx context.Context, fiel
 	}
 	client := GetClient(ctx, r.client)
 	rows, err := client.FieldValueText.Query().
-		Where(fieldvaluetext.FieldIDEQ(fieldStorageID), fieldvaluetext.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluetext.FieldIDEQ(fieldStorageID), fieldvaluetext.RecordIDIn(nodeIDs...)).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ContentTypeRepository.FieldTextValuesForNodes: %w", err)
 	}
 	result := make(map[int]string, len(rows))
 	for _, row := range rows {
-		result[row.NodeID] = row.Value
+		result[row.RecordID] = row.Value
 	}
 	return result, nil
 }
@@ -133,7 +133,7 @@ func (r ContentTypeRepository) FieldNumberValuesForNodes(ctx context.Context, fi
 	}
 	client := GetClient(ctx, r.client)
 	rows, err := client.FieldValueNumber.Query().
-		Where(fieldvaluenumber.FieldIDEQ(fieldStorageID), fieldvaluenumber.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluenumber.FieldIDEQ(fieldStorageID), fieldvaluenumber.RecordIDIn(nodeIDs...)).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ContentTypeRepository.FieldNumberValuesForNodes: %w", err)
@@ -141,7 +141,7 @@ func (r ContentTypeRepository) FieldNumberValuesForNodes(ctx context.Context, fi
 	result := make(map[int]float64, len(rows))
 	for _, row := range rows {
 		if row.Value != nil {
-			result[row.NodeID] = *row.Value
+			result[row.RecordID] = *row.Value
 		}
 	}
 	return result, nil
@@ -155,14 +155,14 @@ func (r ContentTypeRepository) FieldTaxonomyValuesForNodes(ctx context.Context, 
 	}
 	client := GetClient(ctx, r.client)
 	rows, err := client.FieldValueTaxonomy.Query().
-		Where(fieldvaluetaxonomy.FieldIDEQ(fieldStorageID), fieldvaluetaxonomy.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluetaxonomy.FieldIDEQ(fieldStorageID), fieldvaluetaxonomy.RecordIDIn(nodeIDs...)).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ContentTypeRepository.FieldTaxonomyValuesForNodes: %w", err)
 	}
 	result := make(map[int]int, len(rows))
 	for _, row := range rows {
-		result[row.NodeID] = row.TermID
+		result[row.RecordID] = row.TermID
 	}
 	return result, nil
 }
@@ -177,7 +177,7 @@ func (r ContentTypeRepository) FieldTaxonomyMultiValuesForNodes(ctx context.Cont
 	}
 	client := GetClient(ctx, r.client)
 	rows, err := client.FieldValueTaxonomyMulti.Query().
-		Where(fieldvaluetaxonomymulti.FieldIDEQ(fieldStorageID), fieldvaluetaxonomymulti.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluetaxonomymulti.FieldIDEQ(fieldStorageID), fieldvaluetaxonomymulti.RecordIDIn(nodeIDs...)).
 		Order(generated.Asc(fieldvaluetaxonomymulti.FieldID)).
 		All(ctx)
 	if err != nil {
@@ -185,7 +185,7 @@ func (r ContentTypeRepository) FieldTaxonomyMultiValuesForNodes(ctx context.Cont
 	}
 	result := make(map[int][]int, len(nodeIDs))
 	for _, row := range rows {
-		result[row.NodeID] = append(result[row.NodeID], row.TermID)
+		result[row.RecordID] = append(result[row.RecordID], row.TermID)
 	}
 	return result, nil
 }
@@ -199,7 +199,7 @@ func (r ContentTypeRepository) FieldDateValuesForNodes(ctx context.Context, fiel
 	}
 	client := GetClient(ctx, r.client)
 	rows, err := client.FieldValueDate.Query().
-		Where(fieldvaluedate.FieldIDEQ(fieldStorageID), fieldvaluedate.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluedate.FieldIDEQ(fieldStorageID), fieldvaluedate.RecordIDIn(nodeIDs...)).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ContentTypeRepository.FieldDateValuesForNodes: %w", err)
@@ -213,14 +213,14 @@ func (r ContentTypeRepository) FieldDateValuesForNodes(ctx context.Context, fiel
 			d.End = *row.EndValue
 		}
 		open := !d.Ended(now, zone)
-		cur, seen := result[row.NodeID]
+		cur, seen := result[row.RecordID]
 		switch {
 		case !seen,
-			open && !upcoming[row.NodeID],
+			open && !upcoming[row.RecordID],
 			open && d.Start.Before(cur),
-			!open && !upcoming[row.NodeID] && d.Start.After(cur):
-			result[row.NodeID] = d.Start
-			upcoming[row.NodeID] = upcoming[row.NodeID] || open
+			!open && !upcoming[row.RecordID] && d.Start.After(cur):
+			result[row.RecordID] = d.Start
+			upcoming[row.RecordID] = upcoming[row.RecordID] || open
 		}
 	}
 	return result, nil

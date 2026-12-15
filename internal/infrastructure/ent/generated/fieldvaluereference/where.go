@@ -53,9 +53,9 @@ func IDLTE(id int) predicate.FieldValueReference {
 	return predicate.FieldValueReference(sql.FieldLTE(FieldID, id))
 }
 
-// NodeID applies equality check predicate on the "node_id" field. It's identical to NodeIDEQ.
-func NodeID(v int) predicate.FieldValueReference {
-	return predicate.FieldValueReference(sql.FieldEQ(FieldNodeID, v))
+// RecordID applies equality check predicate on the "record_id" field. It's identical to RecordIDEQ.
+func RecordID(v int) predicate.FieldValueReference {
+	return predicate.FieldValueReference(sql.FieldEQ(FieldRecordID, v))
 }
 
 // TargetNodeID applies equality check predicate on the "target_node_id" field. It's identical to TargetNodeIDEQ.
@@ -63,24 +63,24 @@ func TargetNodeID(v int) predicate.FieldValueReference {
 	return predicate.FieldValueReference(sql.FieldEQ(FieldTargetNodeID, v))
 }
 
-// NodeIDEQ applies the EQ predicate on the "node_id" field.
-func NodeIDEQ(v int) predicate.FieldValueReference {
-	return predicate.FieldValueReference(sql.FieldEQ(FieldNodeID, v))
+// RecordIDEQ applies the EQ predicate on the "record_id" field.
+func RecordIDEQ(v int) predicate.FieldValueReference {
+	return predicate.FieldValueReference(sql.FieldEQ(FieldRecordID, v))
 }
 
-// NodeIDNEQ applies the NEQ predicate on the "node_id" field.
-func NodeIDNEQ(v int) predicate.FieldValueReference {
-	return predicate.FieldValueReference(sql.FieldNEQ(FieldNodeID, v))
+// RecordIDNEQ applies the NEQ predicate on the "record_id" field.
+func RecordIDNEQ(v int) predicate.FieldValueReference {
+	return predicate.FieldValueReference(sql.FieldNEQ(FieldRecordID, v))
 }
 
-// NodeIDIn applies the In predicate on the "node_id" field.
-func NodeIDIn(vs ...int) predicate.FieldValueReference {
-	return predicate.FieldValueReference(sql.FieldIn(FieldNodeID, vs...))
+// RecordIDIn applies the In predicate on the "record_id" field.
+func RecordIDIn(vs ...int) predicate.FieldValueReference {
+	return predicate.FieldValueReference(sql.FieldIn(FieldRecordID, vs...))
 }
 
-// NodeIDNotIn applies the NotIn predicate on the "node_id" field.
-func NodeIDNotIn(vs ...int) predicate.FieldValueReference {
-	return predicate.FieldValueReference(sql.FieldNotIn(FieldNodeID, vs...))
+// RecordIDNotIn applies the NotIn predicate on the "record_id" field.
+func RecordIDNotIn(vs ...int) predicate.FieldValueReference {
+	return predicate.FieldValueReference(sql.FieldNotIn(FieldRecordID, vs...))
 }
 
 // FieldIDEQ applies the EQ predicate on the "field_id" field.
@@ -146,21 +146,21 @@ func HasTargetNodeWith(preds ...predicate.Node) predicate.FieldValueReference {
 	})
 }
 
-// HasNode applies the HasEdge predicate on the "node" edge.
-func HasNode() predicate.FieldValueReference {
+// HasRecord applies the HasEdge predicate on the "record" edge.
+func HasRecord() predicate.FieldValueReference {
 	return predicate.FieldValueReference(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, NodeTable, NodeColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, RecordTable, RecordColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasNodeWith applies the HasEdge predicate on the "node" edge with a given conditions (other predicates).
-func HasNodeWith(preds ...predicate.Node) predicate.FieldValueReference {
+// HasRecordWith applies the HasEdge predicate on the "record" edge with a given conditions (other predicates).
+func HasRecordWith(preds ...predicate.FieldRecord) predicate.FieldValueReference {
 	return predicate.FieldValueReference(func(s *sql.Selector) {
-		step := newNodeStep()
+		step := newRecordStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

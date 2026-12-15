@@ -113,7 +113,7 @@ func indexFields(ctx context.Context, client *generated.Client, nodeID int, stor
 		return err
 	}
 	values, err := client.FieldValueText.Query().
-		Where(fieldvaluetext.NodeID(nodeID), fieldvaluetext.FieldIDIn(storageIDs...)).
+		Where(fieldvaluetext.RecordID(nodeID), fieldvaluetext.FieldIDIn(storageIDs...)).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("loading the text values of node %d: %w", nodeID, err)
@@ -131,7 +131,7 @@ func indexFields(ctx context.Context, client *generated.Client, nodeID int, stor
 // indexNode rewrites all the node's words: its title's and its text
 // values' (its language changed, say).
 func indexNode(ctx context.Context, client *generated.Client, nodeID int) error {
-	values, err := client.FieldValueText.Query().Where(fieldvaluetext.NodeID(nodeID)).All(ctx)
+	values, err := client.FieldValueText.Query().Where(fieldvaluetext.RecordID(nodeID)).All(ctx)
 	if err != nil {
 		return fmt.Errorf("loading the text values of node %d: %w", nodeID, err)
 	}
@@ -168,7 +168,7 @@ func RebuildSearchIndex(ctx context.Context, client *generated.Client) (int, err
 		for i, n := range nodes {
 			ids[i] = n.ID
 		}
-		values, err := client.FieldValueText.Query().Where(fieldvaluetext.NodeIDIn(ids...)).All(ctx)
+		values, err := client.FieldValueText.Query().Where(fieldvaluetext.RecordIDIn(ids...)).All(ctx)
 		if err != nil {
 			return count, fmt.Errorf("loading the text values for the search: %w", err)
 		}
@@ -177,7 +177,7 @@ func RebuildSearchIndex(ctx context.Context, client *generated.Client) (int, err
 			texts[n.ID] = map[int]string{titleField: n.Title}
 		}
 		for _, v := range values {
-			texts[v.NodeID][v.FieldID] = metadescription.PlainText(v.Value)
+			texts[v.RecordID][v.FieldID] = metadescription.PlainText(v.Value)
 		}
 		err = NewUnitOfWork(client).Do(ctx, func(ctx context.Context) error {
 			tx := GetClient(ctx, client)
