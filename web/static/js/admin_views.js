@@ -343,16 +343,47 @@
         var filterExposedCheckbox = document.getElementById('filter-exposed');
         var filterFoundOnlyWrap = document.getElementById('filter-found-only-wrap');
         var filterFoundOnlyCheckbox = document.getElementById('filter-found-only');
+        var filterOptionCountsWrap = document.getElementById('filter-option-counts-wrap');
+        var filterOptionCountsCheckbox = document.getElementById('filter-option-counts');
+        var filterOptionImageWrap = document.getElementById('filter-option-image-wrap');
+        var filterOptionImageSelect = document.getElementById('filter-option-image');
+        var filterOptionImageStyleSelect = document.getElementById('filter-option-image-style');
+        var filterShowRangeWrap = document.getElementById('filter-show-range-wrap');
+        var filterShowRangeCheckbox = document.getElementById('filter-show-range');
 
-        // "Offer only options with results" - for an exposed filter with a
-        // choice of options (views.OffersChoice; the service drops it from any
-        // other).
+        // What an exposed filter's form control may show (the service drops
+        // the rest): "Offer only options with results" and the options'
+        // counts for a choice of options (views.OffersChoice), the terms'
+        // pictures for a choice of terms whose vocabulary has image fields
+        // (views.OffersImages; the target's data-term-images), the range
+        // for a number (views.ShowsRange).
         function updateFilterFoundOnly() {
             var opt = filterTargetSelect.selectedOptions[0];
             var fieldType = opt ? opt.getAttribute('data-field-type') : '';
+            var exposed = filterExposedCheckbox.checked;
             var choice = ['taxonomy', 'list', 'bool'].indexOf(fieldType) !== -1 || !!(opt && opt.getAttribute('data-options'));
-            var offered = filterExposedCheckbox.checked && choice && ['eq', 'in', 'not_in'].indexOf(filterOperatorSelect.value) !== -1;
+            var offered = exposed && choice && ['eq', 'in', 'not_in'].indexOf(filterOperatorSelect.value) !== -1;
             filterFoundOnlyWrap.classList.toggle('d-none', !offered);
+            filterOptionCountsWrap.classList.toggle('d-none', !offered);
+            var images = offered && fieldType === 'taxonomy' ? JSON.parse(opt.getAttribute('data-term-images') || '[]') : [];
+            fillOptionImages(images, filterOptionImageSelect.value);
+            filterOptionImageWrap.classList.toggle('d-none', images.length === 0);
+            var ranged = exposed && fieldType === 'number' && ['eq', 'gte', 'lte'].indexOf(filterOperatorSelect.value) !== -1;
+            filterShowRangeWrap.classList.toggle('d-none', !ranged);
+        }
+
+        // fillOptionImages offers the image fields images ({id, label}) for
+        // the options' pictures, selected chosen if it is one of them.
+        function fillOptionImages(images, chosen) {
+            var none = filterOptionImageSelect.options[0];
+            filterOptionImageSelect.replaceChildren(none);
+            images.forEach(function (f) {
+                var o = document.createElement('option');
+                o.value = String(f.id);
+                o.textContent = f.label;
+                filterOptionImageSelect.appendChild(o);
+            });
+            filterOptionImageSelect.value = images.some(function (f) { return String(f.id) === chosen; }) ? chosen : '';
         }
 
         // Narrow the operator list to what the chosen target supports (e.g. image
@@ -546,6 +577,9 @@
                 // filterContextualCheckbox for non-contextual targets.
                 filterContextualCheckbox.checked = row.getAttribute('data-contextual') === '1';
                 filterFoundOnlyCheckbox.checked = row.getAttribute('data-found-only') === '1';
+                filterOptionCountsCheckbox.checked = row.getAttribute('data-option-counts') === '1';
+                filterShowRangeCheckbox.checked = row.getAttribute('data-show-range') === '1';
+                filterOptionImageStyleSelect.value = row.getAttribute('data-option-image-style') || '';
             } else {
                 filterEditId = null;
                 document.getElementById('filterModalTitle').textContent = Kosatka.t('Add filter');
@@ -554,7 +588,13 @@
                 updateFilterOperatorOptions();
                 updateFilterValueWidget('');
             }
+            filterOptionImageSelect.value = '';
             updateFilterFoundOnly();
+            // The saved picture field, once the target's fields are offered.
+            if (row) {
+                var opt = filterTargetSelect.selectedOptions[0];
+                fillOptionImages(JSON.parse((opt && opt.getAttribute('data-term-images')) || '[]'), row.getAttribute('data-option-image') || '');
+            }
             new bootstrap.Modal(filterModalEl).show();
         }
 

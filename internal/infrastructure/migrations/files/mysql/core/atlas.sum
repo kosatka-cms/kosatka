@@ -1,4 +1,4 @@
-h1:cg9DnKOiRKlgPNCs6rReQAmn1Z2aCUGOAD6HxspB4Lo=
+h1:YHAzdUD+K4DP16bA6phebLqKBnwbP4mwvBNs8jcJ1Ic=
 20261105193024_baseline.sql h1:heHFVe5qzgGbBX1VVq9P43bFcTs2t8Fr+rdLxoz4zsQ=
 20261106173341_mail_transport_settings.sql h1:YozE+JZyPneEUV5wlH/2TFHQFdWQPEBV6rQt/LWn0EQ=
 20261107205707_views_skip_items.sql h1:TZ4kPB1/CH+pBMQMMQA49Wvt8MmOCExUFo1JsWnjP3A=
@@ -20,3 +20,4 @@ h1:cg9DnKOiRKlgPNCs6rReQAmn1Z2aCUGOAD6HxspB4Lo=
 20261215205908_component_records_keys.sql h1:DgTzcRTfexXqRHuYq37glvHCqIe8yv0nM8YrIIWGoyM=
 20261215205909_component_records_keys.sql h1:7WOdVvPoxTBqWEPl6KYhQhBG75yxNcqWwH79qrewU2Y=
 20261215210033_component_records_done.sql h1:FlJ2mUrtkVzgaKSrB0maxdXBKgIuDLgABHKr8RjuWLA=
+20261215221418_view_filter_options.sql h1:R9hZjq1WBOGT6KxHCnw4HGB26cn+jXCKhvWyoknLgmU=

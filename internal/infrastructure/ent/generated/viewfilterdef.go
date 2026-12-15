@@ -41,6 +41,14 @@ type ViewFilterDef struct {
 	ExposedLabel string `json:"exposed_label,omitempty"`
 	// FoundOnly holds the value of the "found_only" field.
 	FoundOnly bool `json:"found_only,omitempty"`
+	// OptionCounts holds the value of the "option_counts" field.
+	OptionCounts bool `json:"option_counts,omitempty"`
+	// OptionImageFieldStorageID holds the value of the "option_image_field_storage_id" field.
+	OptionImageFieldStorageID *int `json:"option_image_field_storage_id,omitempty"`
+	// OptionImageStyle holds the value of the "option_image_style" field.
+	OptionImageStyle string `json:"option_image_style,omitempty"`
+	// ShowRange holds the value of the "show_range" field.
+	ShowRange bool `json:"show_range,omitempty"`
 	// Contextual holds the value of the "contextual" field.
 	Contextual bool `json:"contextual,omitempty"`
 	// SortOrder holds the value of the "sort_order" field.
@@ -63,9 +71,11 @@ type ViewFilterDefEdges struct {
 	FieldStorage *FieldStorageDef `json:"field_storage,omitempty"`
 	// ViaFieldStorage holds the value of the via_field_storage edge.
 	ViaFieldStorage *FieldStorageDef `json:"via_field_storage,omitempty"`
+	// OptionImageFieldStorage holds the value of the option_image_field_storage edge.
+	OptionImageFieldStorage *FieldStorageDef `json:"option_image_field_storage,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // ViewDisplayOrErr returns the ViewDisplay value or an error if the edge
@@ -101,16 +111,27 @@ func (e ViewFilterDefEdges) ViaFieldStorageOrErr() (*FieldStorageDef, error) {
 	return nil, &NotLoadedError{edge: "via_field_storage"}
 }
 
+// OptionImageFieldStorageOrErr returns the OptionImageFieldStorage value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ViewFilterDefEdges) OptionImageFieldStorageOrErr() (*FieldStorageDef, error) {
+	if e.OptionImageFieldStorage != nil {
+		return e.OptionImageFieldStorage, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: fieldstoragedef.Label}
+	}
+	return nil, &NotLoadedError{edge: "option_image_field_storage"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*ViewFilterDef) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case viewfilterdef.FieldValueIsRelative, viewfilterdef.FieldExposed, viewfilterdef.FieldFoundOnly, viewfilterdef.FieldContextual:
+		case viewfilterdef.FieldValueIsRelative, viewfilterdef.FieldExposed, viewfilterdef.FieldFoundOnly, viewfilterdef.FieldOptionCounts, viewfilterdef.FieldShowRange, viewfilterdef.FieldContextual:
 			values[i] = new(sql.NullBool)
-		case viewfilterdef.FieldID, viewfilterdef.FieldViewDisplayID, viewfilterdef.FieldFieldStorageID, viewfilterdef.FieldViaFieldStorageID, viewfilterdef.FieldSortOrder:
+		case viewfilterdef.FieldID, viewfilterdef.FieldViewDisplayID, viewfilterdef.FieldFieldStorageID, viewfilterdef.FieldViaFieldStorageID, viewfilterdef.FieldOptionImageFieldStorageID, viewfilterdef.FieldSortOrder:
 			values[i] = new(sql.NullInt64)
-		case viewfilterdef.FieldBuiltinField, viewfilterdef.FieldOperator, viewfilterdef.FieldValue, viewfilterdef.FieldExposedParam, viewfilterdef.FieldExposedLabel:
+		case viewfilterdef.FieldBuiltinField, viewfilterdef.FieldOperator, viewfilterdef.FieldValue, viewfilterdef.FieldExposedParam, viewfilterdef.FieldExposedLabel, viewfilterdef.FieldOptionImageStyle:
 			values[i] = new(sql.NullString)
 		case viewfilterdef.FieldCreatedAt, viewfilterdef.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -203,6 +224,31 @@ func (_m *ViewFilterDef) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.FoundOnly = value.Bool
 			}
+		case viewfilterdef.FieldOptionCounts:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field option_counts", values[i])
+			} else if value.Valid {
+				_m.OptionCounts = value.Bool
+			}
+		case viewfilterdef.FieldOptionImageFieldStorageID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field option_image_field_storage_id", values[i])
+			} else if value.Valid {
+				_m.OptionImageFieldStorageID = new(int)
+				*_m.OptionImageFieldStorageID = int(value.Int64)
+			}
+		case viewfilterdef.FieldOptionImageStyle:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field option_image_style", values[i])
+			} else if value.Valid {
+				_m.OptionImageStyle = value.String
+			}
+		case viewfilterdef.FieldShowRange:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field show_range", values[i])
+			} else if value.Valid {
+				_m.ShowRange = value.Bool
+			}
 		case viewfilterdef.FieldContextual:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field contextual", values[i])
@@ -253,6 +299,11 @@ func (_m *ViewFilterDef) QueryFieldStorage() *FieldStorageDefQuery {
 // QueryViaFieldStorage queries the "via_field_storage" edge of the ViewFilterDef entity.
 func (_m *ViewFilterDef) QueryViaFieldStorage() *FieldStorageDefQuery {
 	return NewViewFilterDefClient(_m.config).QueryViaFieldStorage(_m)
+}
+
+// QueryOptionImageFieldStorage queries the "option_image_field_storage" edge of the ViewFilterDef entity.
+func (_m *ViewFilterDef) QueryOptionImageFieldStorage() *FieldStorageDefQuery {
+	return NewViewFilterDefClient(_m.config).QueryOptionImageFieldStorage(_m)
 }
 
 // Update returns a builder for updating this ViewFilterDef.
@@ -314,6 +365,20 @@ func (_m *ViewFilterDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("found_only=")
 	builder.WriteString(fmt.Sprintf("%v", _m.FoundOnly))
+	builder.WriteString(", ")
+	builder.WriteString("option_counts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OptionCounts))
+	builder.WriteString(", ")
+	if v := _m.OptionImageFieldStorageID; v != nil {
+		builder.WriteString("option_image_field_storage_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("option_image_style=")
+	builder.WriteString(_m.OptionImageStyle)
+	builder.WriteString(", ")
+	builder.WriteString("show_range=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShowRange))
 	builder.WriteString(", ")
 	builder.WriteString("contextual=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Contextual))

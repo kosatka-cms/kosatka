@@ -148,13 +148,15 @@ function initViewGlossary() {
 document.addEventListener('DOMContentLoaded', initViewGlossary);
 
 
-// ===== Views: filters offering only what is found (entity.ViewFilterDef.FoundOnly) =====
-// Such a filter's options (data-found-only) are those that find something
-// with the other filters: the streets of the district chosen. The server
-// sends them so with the page (without JS - after "Find"); here they follow
-// the form while the visitor fills it in. When a filter changes, the form
-// is asked for anew with the values chosen (?_filters=1) and the options
-// are taken from it. A choice that finds nothing any more is let go.
+// ===== Views: filters following what is found (entity.ViewFilterDef.Faceted) =====
+// Such a filter (data-follows; data-found-only in a form of an older theme)
+// shows what the other filters find: only its options that find something
+// (data-found-only: the streets of the district chosen), how many items
+// each one finds, a number's smallest and largest value. The server sends
+// them so with the page (without JS - after "Find"); here they follow the
+// form while the visitor fills it in. When a filter changes, the form is
+// asked for anew with the values chosen (?_filters=1) and those fields are
+// taken from it. A choice that finds nothing any more is let go.
 function initFoundFilters() {
     document.addEventListener('change', function (e) {
         const form = e.target.closest('form[data-found-filters]');
@@ -169,7 +171,7 @@ async function refreshFoundFilters(form, changed) {
     try {
         // A choice let go may widen the others' options: asked again then,
         // once per such filter at most.
-        let left = form.querySelectorAll('[data-found-only]').length;
+        let left = Math.max(1, form.querySelectorAll('[data-found-only]').length);
         let again = true;
         while (again && left-- > 0) {
             const query = new URLSearchParams(new FormData(form));
@@ -190,16 +192,26 @@ async function refreshFoundFilters(form, changed) {
     }
 }
 
-// takeFoundOptions puts the options of html (the form rendered anew) into
+// followingFields - the fields of root following what is found, by their
+// parameter.
+function followingFields(root) {
+    const fields = new Map();
+    root.querySelectorAll('[data-follows], [data-found-only]').forEach(function (field) {
+        const name = field.dataset.follows || field.dataset.foundOnly;
+        if (name && !fields.has(name)) fields.set(name, field);
+    });
+    return fields;
+}
+
+// takeFoundOptions puts the fields of html (the form rendered anew) into
 // form; true - a choice that finds nothing was let go (never the one just
 // made, changed).
 function takeFoundOptions(form, html, changed) {
-    const fresh = new DOMParser().parseFromString(html, 'text/html');
+    const fresh = followingFields(new DOMParser().parseFromString(html, 'text/html'));
     const active = document.activeElement;
     let dropped = false;
-    form.querySelectorAll('[data-found-only]').forEach(function (field) {
-        const name = field.dataset.foundOnly;
-        const now = fresh.querySelector(`[data-found-only="${CSS.escape(name)}"]`);
+    followingFields(form).forEach(function (field, name) {
+        const now = fresh.get(name);
         if (!now) return;
         if (name !== changed) {
             now.querySelectorAll('option[data-not-found], input[data-not-found]').forEach(function (option) {
@@ -208,7 +220,7 @@ function takeFoundOptions(form, html, changed) {
             });
             // Nothing to choose from: the group is out of the form, as the
             // server has it.
-            if (now.matches('fieldset')) now.hidden = !now.querySelector('input');
+            if (now.matches('fieldset[data-found-only]')) now.hidden = !now.querySelector('input');
         }
         const select = field.querySelector('select');
         const list = now.querySelector('select');
@@ -217,6 +229,20 @@ function takeFoundOptions(form, html, changed) {
             const value = list.value;
             select.replaceChildren(...list.children);
             select.value = value;
+            return;
+        }
+        if (!field.querySelector('input[type="checkbox"]') && !now.querySelector('input[type="checkbox"]')) {
+            // A box to type in stays as it is (the visitor may be typing):
+            // only its range is new.
+            const range = field.querySelector('.view-filter-range');
+            const newRange = now.querySelector('.view-filter-range');
+            if (range && newRange) range.replaceWith(newRange);
+            else if (range) range.remove();
+            else if (newRange) {
+                const label = field.querySelector('label');
+                if (label) label.after(' ', newRange);
+                else field.append(newRange);
+            }
             return;
         }
         const focused = field.contains(active) ? active.value : null;

@@ -420,6 +420,10 @@ func (r ViewRepository) CreateFilter(ctx context.Context, f entity.ViewFilterDef
 		SetExposedParam(f.ExposedParam).
 		SetExposedLabel(f.ExposedLabel).
 		SetFoundOnly(f.FoundOnly).
+		SetOptionCounts(f.OptionCounts).
+		SetNillableOptionImageFieldStorageID(f.OptionImageFieldStorageID).
+		SetOptionImageStyle(f.OptionImageStyle).
+		SetShowRange(f.ShowRange).
 		SetContextual(f.Contextual).
 		SetSortOrder(f.SortOrder).
 		SetCreatedAt(now).
@@ -450,6 +454,9 @@ func (r ViewRepository) UpdateFilter(ctx context.Context, f entity.ViewFilterDef
 		SetExposedParam(f.ExposedParam).
 		SetExposedLabel(f.ExposedLabel).
 		SetFoundOnly(f.FoundOnly).
+		SetOptionCounts(f.OptionCounts).
+		SetOptionImageStyle(f.OptionImageStyle).
+		SetShowRange(f.ShowRange).
 		SetContextual(f.Contextual).
 		SetSortOrder(f.SortOrder).
 		SetUpdatedAt(time.Now())
@@ -462,6 +469,11 @@ func (r ViewRepository) UpdateFilter(ctx context.Context, f entity.ViewFilterDef
 		update = update.SetViaFieldStorageID(*f.ViaFieldStorageID)
 	} else {
 		update = update.ClearViaFieldStorageID()
+	}
+	if f.OptionImageFieldStorageID != nil {
+		update = update.SetOptionImageFieldStorageID(*f.OptionImageFieldStorageID)
+	} else {
+		update = update.ClearOptionImageFieldStorageID()
 	}
 	res, err := update.Save(ctx)
 	return one(res, err, dao.ToViewFilterDefEntity, "view filter with id %d", f.ID)

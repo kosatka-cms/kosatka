@@ -167,6 +167,22 @@ type ViewFilterDef struct {
 	// chosen stays in it. Kept only on such a filter
 	// (views.OffersChoice).
 	FoundOnly bool
+	// OptionCounts - each option of that choice shows how many items it
+	// finds with the other filters as they are set (ViewQuery.FilterFacets);
+	// without FoundOnly an option finding none stays, shown as empty. Kept
+	// only on a filter offering a choice (views.OffersChoice).
+	OptionCounts bool
+	// OptionImageFieldStorageID - a filter by a vocabulary's terms: an
+	// image field of the vocabulary's field set, whose picture (in the
+	// image style OptionImageStyle, "" - the original) each option shows;
+	// nil - none.
+	OptionImageFieldStorageID *int
+	OptionImageStyle          string
+	// ShowRange - an exposed number filter shows the smallest and the
+	// largest value of its field among the items the other filters find,
+	// those on the same field left out (ViewQuery.FilterFacets): "from 120
+	// to 4500" beside a "from-to" pair.
+	ShowRange bool
 	// Contextual - the value comes from the current page instead of
 	// Value/ExposedParam. Valid only for the created_by builtin, the
 	// *_current builtins and field filters with an operator that
@@ -180,6 +196,24 @@ type ViewFilterDef struct {
 	SortOrder int
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+// ViewFilterFacet - what an exposed filter is offered by the items the
+// display's other filters find (ViewQuery.FilterFacets).
+type ViewFilterFacet struct {
+	// Counts - of a filter offering only what is found or counting its
+	// options (FoundOnly, OptionCounts): per value it takes (a term's ID, a
+	// list option's value, "true" or "false", a module's choice) the
+	// number of items the other filters find with it, its own value left
+	// out; a value none of them has is absent. Through a components field
+	// an item counts once, whatever number of its components have it.
+	Counts map[string]int
+	// HasRange, Min, Max - of a number filter showing its range
+	// (ShowRange): the smallest and the largest value of its field among
+	// the items the filters on other fields find; HasRange false - none
+	// of them has one.
+	HasRange bool
+	Min, Max float64
 }
 
 // ViewFilterDefs - a list of a display's filters.
@@ -237,6 +271,22 @@ func (f ViewFilterDef) FieldStorageIDValue() int {
 		return 0
 	}
 	return *f.FieldStorageID
+}
+
+// Faceted - the filter's form control follows what the display's other
+// filters find (ViewQuery.FilterFacets): exposed, offering only the
+// options with results, counting them or showing its range.
+func (f ViewFilterDef) Faceted() bool {
+	return f.Exposed && (f.FoundOnly || f.OptionCounts || f.ShowRange)
+}
+
+// OptionImageFieldStorageIDValue - OptionImageFieldStorageID, 0 for nil
+// (templates).
+func (f ViewFilterDef) OptionImageFieldStorageIDValue() int {
+	if f.OptionImageFieldStorageID == nil {
+		return 0
+	}
+	return *f.OptionImageFieldStorageID
 }
 
 // ViaFieldStorageIDValue - ViaFieldStorageID, 0 for nil (templates).

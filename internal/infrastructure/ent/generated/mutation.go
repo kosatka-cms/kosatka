@@ -65579,32 +65579,37 @@ func (m *ViewFieldDefMutation) ResetEdge(name string) error {
 // ViewFilterDefMutation represents an operation that mutates the ViewFilterDef nodes in the graph.
 type ViewFilterDefMutation struct {
 	config
-	op                       Op
-	typ                      string
-	id                       *int
-	builtin_field            *string
-	operator                 *string
-	value                    *string
-	value_is_relative        *bool
-	exposed                  *bool
-	exposed_param            *string
-	exposed_label            *string
-	found_only               *bool
-	contextual               *bool
-	sort_order               *int
-	addsort_order            *int
-	created_at               *time.Time
-	updated_at               *time.Time
-	clearedFields            map[string]struct{}
-	view_display             *int
-	clearedview_display      bool
-	field_storage            *int
-	clearedfield_storage     bool
-	via_field_storage        *int
-	clearedvia_field_storage bool
-	done                     bool
-	oldValue                 func(context.Context) (*ViewFilterDef, error)
-	predicates               []predicate.ViewFilterDef
+	op                                Op
+	typ                               string
+	id                                *int
+	builtin_field                     *string
+	operator                          *string
+	value                             *string
+	value_is_relative                 *bool
+	exposed                           *bool
+	exposed_param                     *string
+	exposed_label                     *string
+	found_only                        *bool
+	option_counts                     *bool
+	option_image_style                *string
+	show_range                        *bool
+	contextual                        *bool
+	sort_order                        *int
+	addsort_order                     *int
+	created_at                        *time.Time
+	updated_at                        *time.Time
+	clearedFields                     map[string]struct{}
+	view_display                      *int
+	clearedview_display               bool
+	field_storage                     *int
+	clearedfield_storage              bool
+	via_field_storage                 *int
+	clearedvia_field_storage          bool
+	option_image_field_storage        *int
+	clearedoption_image_field_storage bool
+	done                              bool
+	oldValue                          func(context.Context) (*ViewFilterDef, error)
+	predicates                        []predicate.ViewFilterDef
 }
 
 var _ ent.Mutation = (*ViewFilterDefMutation)(nil)
@@ -66185,6 +66190,176 @@ func (m *ViewFilterDefMutation) ResetFoundOnly() {
 	m.found_only = nil
 }
 
+// SetOptionCounts sets the "option_counts" field.
+func (m *ViewFilterDefMutation) SetOptionCounts(b bool) {
+	m.option_counts = &b
+}
+
+// OptionCounts returns the value of the "option_counts" field in the mutation.
+func (m *ViewFilterDefMutation) OptionCounts() (r bool, exists bool) {
+	v := m.option_counts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOptionCounts returns the old "option_counts" field's value of the ViewFilterDef entity.
+// If the ViewFilterDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewFilterDefMutation) OldOptionCounts(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOptionCounts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOptionCounts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOptionCounts: %w", err)
+	}
+	return oldValue.OptionCounts, nil
+}
+
+// ResetOptionCounts resets all changes to the "option_counts" field.
+func (m *ViewFilterDefMutation) ResetOptionCounts() {
+	m.option_counts = nil
+}
+
+// SetOptionImageFieldStorageID sets the "option_image_field_storage_id" field.
+func (m *ViewFilterDefMutation) SetOptionImageFieldStorageID(i int) {
+	m.option_image_field_storage = &i
+}
+
+// OptionImageFieldStorageID returns the value of the "option_image_field_storage_id" field in the mutation.
+func (m *ViewFilterDefMutation) OptionImageFieldStorageID() (r int, exists bool) {
+	v := m.option_image_field_storage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOptionImageFieldStorageID returns the old "option_image_field_storage_id" field's value of the ViewFilterDef entity.
+// If the ViewFilterDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewFilterDefMutation) OldOptionImageFieldStorageID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOptionImageFieldStorageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOptionImageFieldStorageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOptionImageFieldStorageID: %w", err)
+	}
+	return oldValue.OptionImageFieldStorageID, nil
+}
+
+// ClearOptionImageFieldStorageID clears the value of the "option_image_field_storage_id" field.
+func (m *ViewFilterDefMutation) ClearOptionImageFieldStorageID() {
+	m.option_image_field_storage = nil
+	m.clearedFields[viewfilterdef.FieldOptionImageFieldStorageID] = struct{}{}
+}
+
+// OptionImageFieldStorageIDCleared returns if the "option_image_field_storage_id" field was cleared in this mutation.
+func (m *ViewFilterDefMutation) OptionImageFieldStorageIDCleared() bool {
+	_, ok := m.clearedFields[viewfilterdef.FieldOptionImageFieldStorageID]
+	return ok
+}
+
+// ResetOptionImageFieldStorageID resets all changes to the "option_image_field_storage_id" field.
+func (m *ViewFilterDefMutation) ResetOptionImageFieldStorageID() {
+	m.option_image_field_storage = nil
+	delete(m.clearedFields, viewfilterdef.FieldOptionImageFieldStorageID)
+}
+
+// SetOptionImageStyle sets the "option_image_style" field.
+func (m *ViewFilterDefMutation) SetOptionImageStyle(s string) {
+	m.option_image_style = &s
+}
+
+// OptionImageStyle returns the value of the "option_image_style" field in the mutation.
+func (m *ViewFilterDefMutation) OptionImageStyle() (r string, exists bool) {
+	v := m.option_image_style
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOptionImageStyle returns the old "option_image_style" field's value of the ViewFilterDef entity.
+// If the ViewFilterDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewFilterDefMutation) OldOptionImageStyle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOptionImageStyle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOptionImageStyle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOptionImageStyle: %w", err)
+	}
+	return oldValue.OptionImageStyle, nil
+}
+
+// ClearOptionImageStyle clears the value of the "option_image_style" field.
+func (m *ViewFilterDefMutation) ClearOptionImageStyle() {
+	m.option_image_style = nil
+	m.clearedFields[viewfilterdef.FieldOptionImageStyle] = struct{}{}
+}
+
+// OptionImageStyleCleared returns if the "option_image_style" field was cleared in this mutation.
+func (m *ViewFilterDefMutation) OptionImageStyleCleared() bool {
+	_, ok := m.clearedFields[viewfilterdef.FieldOptionImageStyle]
+	return ok
+}
+
+// ResetOptionImageStyle resets all changes to the "option_image_style" field.
+func (m *ViewFilterDefMutation) ResetOptionImageStyle() {
+	m.option_image_style = nil
+	delete(m.clearedFields, viewfilterdef.FieldOptionImageStyle)
+}
+
+// SetShowRange sets the "show_range" field.
+func (m *ViewFilterDefMutation) SetShowRange(b bool) {
+	m.show_range = &b
+}
+
+// ShowRange returns the value of the "show_range" field in the mutation.
+func (m *ViewFilterDefMutation) ShowRange() (r bool, exists bool) {
+	v := m.show_range
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShowRange returns the old "show_range" field's value of the ViewFilterDef entity.
+// If the ViewFilterDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewFilterDefMutation) OldShowRange(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShowRange is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShowRange requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShowRange: %w", err)
+	}
+	return oldValue.ShowRange, nil
+}
+
+// ResetShowRange resets all changes to the "show_range" field.
+func (m *ViewFilterDefMutation) ResetShowRange() {
+	m.show_range = nil
+}
+
 // SetContextual sets the "contextual" field.
 func (m *ViewFilterDefMutation) SetContextual(b bool) {
 	m.contextual = &b
@@ -66430,6 +66605,33 @@ func (m *ViewFilterDefMutation) ResetViaFieldStorage() {
 	m.clearedvia_field_storage = false
 }
 
+// ClearOptionImageFieldStorage clears the "option_image_field_storage" edge to the FieldStorageDef entity.
+func (m *ViewFilterDefMutation) ClearOptionImageFieldStorage() {
+	m.clearedoption_image_field_storage = true
+	m.clearedFields[viewfilterdef.FieldOptionImageFieldStorageID] = struct{}{}
+}
+
+// OptionImageFieldStorageCleared reports if the "option_image_field_storage" edge to the FieldStorageDef entity was cleared.
+func (m *ViewFilterDefMutation) OptionImageFieldStorageCleared() bool {
+	return m.OptionImageFieldStorageIDCleared() || m.clearedoption_image_field_storage
+}
+
+// OptionImageFieldStorageIDs returns the "option_image_field_storage" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OptionImageFieldStorageID instead. It exists only for internal usage by the builders.
+func (m *ViewFilterDefMutation) OptionImageFieldStorageIDs() (ids []int) {
+	if id := m.option_image_field_storage; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOptionImageFieldStorage resets all changes to the "option_image_field_storage" edge.
+func (m *ViewFilterDefMutation) ResetOptionImageFieldStorage() {
+	m.option_image_field_storage = nil
+	m.clearedoption_image_field_storage = false
+}
+
 // Where appends a list predicates to the ViewFilterDefMutation builder.
 func (m *ViewFilterDefMutation) Where(ps ...predicate.ViewFilterDef) {
 	m.predicates = append(m.predicates, ps...)
@@ -66464,7 +66666,7 @@ func (m *ViewFilterDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ViewFilterDefMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 19)
 	if m.view_display != nil {
 		fields = append(fields, viewfilterdef.FieldViewDisplayID)
 	}
@@ -66497,6 +66699,18 @@ func (m *ViewFilterDefMutation) Fields() []string {
 	}
 	if m.found_only != nil {
 		fields = append(fields, viewfilterdef.FieldFoundOnly)
+	}
+	if m.option_counts != nil {
+		fields = append(fields, viewfilterdef.FieldOptionCounts)
+	}
+	if m.option_image_field_storage != nil {
+		fields = append(fields, viewfilterdef.FieldOptionImageFieldStorageID)
+	}
+	if m.option_image_style != nil {
+		fields = append(fields, viewfilterdef.FieldOptionImageStyle)
+	}
+	if m.show_range != nil {
+		fields = append(fields, viewfilterdef.FieldShowRange)
 	}
 	if m.contextual != nil {
 		fields = append(fields, viewfilterdef.FieldContextual)
@@ -66540,6 +66754,14 @@ func (m *ViewFilterDefMutation) Field(name string) (ent.Value, bool) {
 		return m.ExposedLabel()
 	case viewfilterdef.FieldFoundOnly:
 		return m.FoundOnly()
+	case viewfilterdef.FieldOptionCounts:
+		return m.OptionCounts()
+	case viewfilterdef.FieldOptionImageFieldStorageID:
+		return m.OptionImageFieldStorageID()
+	case viewfilterdef.FieldOptionImageStyle:
+		return m.OptionImageStyle()
+	case viewfilterdef.FieldShowRange:
+		return m.ShowRange()
 	case viewfilterdef.FieldContextual:
 		return m.Contextual()
 	case viewfilterdef.FieldSortOrder:
@@ -66579,6 +66801,14 @@ func (m *ViewFilterDefMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldExposedLabel(ctx)
 	case viewfilterdef.FieldFoundOnly:
 		return m.OldFoundOnly(ctx)
+	case viewfilterdef.FieldOptionCounts:
+		return m.OldOptionCounts(ctx)
+	case viewfilterdef.FieldOptionImageFieldStorageID:
+		return m.OldOptionImageFieldStorageID(ctx)
+	case viewfilterdef.FieldOptionImageStyle:
+		return m.OldOptionImageStyle(ctx)
+	case viewfilterdef.FieldShowRange:
+		return m.OldShowRange(ctx)
 	case viewfilterdef.FieldContextual:
 		return m.OldContextual(ctx)
 	case viewfilterdef.FieldSortOrder:
@@ -66673,6 +66903,34 @@ func (m *ViewFilterDefMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetFoundOnly(v)
 		return nil
+	case viewfilterdef.FieldOptionCounts:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOptionCounts(v)
+		return nil
+	case viewfilterdef.FieldOptionImageFieldStorageID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOptionImageFieldStorageID(v)
+		return nil
+	case viewfilterdef.FieldOptionImageStyle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOptionImageStyle(v)
+		return nil
+	case viewfilterdef.FieldShowRange:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShowRange(v)
+		return nil
 	case viewfilterdef.FieldContextual:
 		v, ok := value.(bool)
 		if !ok {
@@ -66764,6 +67022,12 @@ func (m *ViewFilterDefMutation) ClearedFields() []string {
 	if m.FieldCleared(viewfilterdef.FieldExposedLabel) {
 		fields = append(fields, viewfilterdef.FieldExposedLabel)
 	}
+	if m.FieldCleared(viewfilterdef.FieldOptionImageFieldStorageID) {
+		fields = append(fields, viewfilterdef.FieldOptionImageFieldStorageID)
+	}
+	if m.FieldCleared(viewfilterdef.FieldOptionImageStyle) {
+		fields = append(fields, viewfilterdef.FieldOptionImageStyle)
+	}
 	return fields
 }
 
@@ -66795,6 +67059,12 @@ func (m *ViewFilterDefMutation) ClearField(name string) error {
 		return nil
 	case viewfilterdef.FieldExposedLabel:
 		m.ClearExposedLabel()
+		return nil
+	case viewfilterdef.FieldOptionImageFieldStorageID:
+		m.ClearOptionImageFieldStorageID()
+		return nil
+	case viewfilterdef.FieldOptionImageStyle:
+		m.ClearOptionImageStyle()
 		return nil
 	}
 	return fmt.Errorf("unknown ViewFilterDef nullable field %s", name)
@@ -66837,6 +67107,18 @@ func (m *ViewFilterDefMutation) ResetField(name string) error {
 	case viewfilterdef.FieldFoundOnly:
 		m.ResetFoundOnly()
 		return nil
+	case viewfilterdef.FieldOptionCounts:
+		m.ResetOptionCounts()
+		return nil
+	case viewfilterdef.FieldOptionImageFieldStorageID:
+		m.ResetOptionImageFieldStorageID()
+		return nil
+	case viewfilterdef.FieldOptionImageStyle:
+		m.ResetOptionImageStyle()
+		return nil
+	case viewfilterdef.FieldShowRange:
+		m.ResetShowRange()
+		return nil
 	case viewfilterdef.FieldContextual:
 		m.ResetContextual()
 		return nil
@@ -66855,7 +67137,7 @@ func (m *ViewFilterDefMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ViewFilterDefMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.view_display != nil {
 		edges = append(edges, viewfilterdef.EdgeViewDisplay)
 	}
@@ -66864,6 +67146,9 @@ func (m *ViewFilterDefMutation) AddedEdges() []string {
 	}
 	if m.via_field_storage != nil {
 		edges = append(edges, viewfilterdef.EdgeViaFieldStorage)
+	}
+	if m.option_image_field_storage != nil {
+		edges = append(edges, viewfilterdef.EdgeOptionImageFieldStorage)
 	}
 	return edges
 }
@@ -66884,13 +67169,17 @@ func (m *ViewFilterDefMutation) AddedIDs(name string) []ent.Value {
 		if id := m.via_field_storage; id != nil {
 			return []ent.Value{*id}
 		}
+	case viewfilterdef.EdgeOptionImageFieldStorage:
+		if id := m.option_image_field_storage; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ViewFilterDefMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	return edges
 }
 
@@ -66902,7 +67191,7 @@ func (m *ViewFilterDefMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ViewFilterDefMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedview_display {
 		edges = append(edges, viewfilterdef.EdgeViewDisplay)
 	}
@@ -66911,6 +67200,9 @@ func (m *ViewFilterDefMutation) ClearedEdges() []string {
 	}
 	if m.clearedvia_field_storage {
 		edges = append(edges, viewfilterdef.EdgeViaFieldStorage)
+	}
+	if m.clearedoption_image_field_storage {
+		edges = append(edges, viewfilterdef.EdgeOptionImageFieldStorage)
 	}
 	return edges
 }
@@ -66925,6 +67217,8 @@ func (m *ViewFilterDefMutation) EdgeCleared(name string) bool {
 		return m.clearedfield_storage
 	case viewfilterdef.EdgeViaFieldStorage:
 		return m.clearedvia_field_storage
+	case viewfilterdef.EdgeOptionImageFieldStorage:
+		return m.clearedoption_image_field_storage
 	}
 	return false
 }
@@ -66942,6 +67236,9 @@ func (m *ViewFilterDefMutation) ClearEdge(name string) error {
 	case viewfilterdef.EdgeViaFieldStorage:
 		m.ClearViaFieldStorage()
 		return nil
+	case viewfilterdef.EdgeOptionImageFieldStorage:
+		m.ClearOptionImageFieldStorage()
+		return nil
 	}
 	return fmt.Errorf("unknown ViewFilterDef unique edge %s", name)
 }
@@ -66958,6 +67255,9 @@ func (m *ViewFilterDefMutation) ResetEdge(name string) error {
 		return nil
 	case viewfilterdef.EdgeViaFieldStorage:
 		m.ResetViaFieldStorage()
+		return nil
+	case viewfilterdef.EdgeOptionImageFieldStorage:
+		m.ResetOptionImageFieldStorage()
 		return nil
 	}
 	return fmt.Errorf("unknown ViewFilterDef edge %s", name)

@@ -2,6 +2,7 @@ package views
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -218,13 +219,17 @@ func validateModuleFilter(f entity.ViewFilterDef) error {
 	return nil
 }
 
-// fitFilter - f validated (validateFilter), offering only the values that
-// find something where it offers a choice (OffersChoice).
+// fitFilter - f validated (validateFilter), what its form control offers
+// kept where it fits: the options with results and their counts where it
+// offers a choice (OffersChoice), the terms' pictures where it offers
+// terms (OffersImages: an image field, else none), the range of a number
+// (ShowsRange).
 func (s *DefaultService) fitFilter(ctx context.Context, f entity.ViewFilterDef) (entity.ViewFilterDef, error) {
 	if err := s.validateFilter(ctx, f); err != nil {
 		return f, err
 	}
-	if !f.FoundOnly {
+	if !f.FoundOnly && !f.OptionCounts && f.OptionImageFieldStorageID == nil && !f.ShowRange {
+		f.OptionImageStyle = ""
 		return f, nil
 	}
 	var fieldType entity.ContentTypeFieldType
@@ -235,7 +240,24 @@ func (s *DefaultService) fitFilter(ctx context.Context, f entity.ViewFilterDef) 
 		}
 		fieldType = fs.FieldType
 	}
-	f.FoundOnly = OffersChoice(f, fieldType)
+	offers := OffersChoice(f, fieldType)
+	f.FoundOnly = f.FoundOnly && offers
+	f.OptionCounts = f.OptionCounts && offers
+	f.ShowRange = f.ShowRange && ShowsRange(f, fieldType)
+	if f.OptionImageFieldStorageID != nil && OffersImages(f, fieldType) {
+		image, err := s.contentTypeRepo.FieldStorageByID(ctx, *f.OptionImageFieldStorageID)
+		if err != nil && !errors.Is(err, entity.ErrEntityNotFound) {
+			return f, err
+		}
+		if err != nil || image.FieldType != entity.FieldTypeImage {
+			f.OptionImageFieldStorageID = nil
+		}
+	} else {
+		f.OptionImageFieldStorageID = nil
+	}
+	if f.OptionImageFieldStorageID == nil {
+		f.OptionImageStyle = ""
+	}
 	return f, nil
 }
 

@@ -2,6 +2,7 @@ package views
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -107,10 +108,11 @@ func TestRunLeavesOutGoneFields(t *testing.T) {
 	}
 }
 
-// TestFoundFilterValuesOfConfig - the values found are asked with the
+// TestFilterFacetsOfConfig - the filters' facets are asked with the
 // display's filters, the page's values and what the page is of; no filter
-// offering only what is found - not asked at all.
-func TestFoundFilterValuesOfConfig(t *testing.T) {
+// following what is found - not asked at all; one counting its options or
+// showing its range is asked as one offering only what is found.
+func TestFilterFacetsOfConfig(t *testing.T) {
 	repo := newFakeViewRepo()
 	s := newTestViewService(repo)
 	street, shows := 2, 3
@@ -127,11 +129,26 @@ func TestFoundFilterValuesOfConfig(t *testing.T) {
 		},
 	}
 	rc := RunContext{QueryParams: map[string]string{"street": "7", entity.ViewSortParam: "popular"}, CreatedByID: 4}
-	if values, err := s.FoundFilterValues(t.Context(), cfg, rc); values != nil || err != nil || len(repo.runs) != 0 {
-		t.Errorf("no such filter: %v, %v, asked %d times", values, err, len(repo.runs))
+	if facets, err := s.FilterFacets(t.Context(), cfg, rc); facets != nil || err != nil || len(repo.runs) != 0 {
+		t.Errorf("no such filter: %v, %v, asked %d times", facets, err, len(repo.runs))
 	}
+	for _, follows := range []func(f *entity.ViewFilterDef){
+		func(f *entity.ViewFilterDef) { f.OptionCounts = true },
+		func(f *entity.ViewFilterDef) { f.ShowRange = true },
+	} {
+		asked := cfg
+		asked.Filters = slices.Clone(cfg.Filters)
+		follows(&asked.Filters[0])
+		if _, err := s.FilterFacets(t.Context(), asked, rc); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(repo.runs) != 2 {
+		t.Fatalf("counts or the range: asked %d times", len(repo.runs))
+	}
+	repo.runs = nil
 	cfg.Filters[0].FoundOnly = true
-	if _, err := s.FoundFilterValues(t.Context(), cfg, rc); err != nil {
+	if _, err := s.FilterFacets(t.Context(), cfg, rc); err != nil {
 		t.Fatal(err)
 	}
 	if len(repo.runs) != 1 {

@@ -110,7 +110,10 @@ type ViewCarousel struct {
 // field's (In), or a builtin (a module's - "<module>.<name>"). Its value -
 // Value, or what it names: Terms, Users, Vocabulary. Exposed - the query
 // parameter visitors filter by; FoundOnly - offering them only the values
-// that find something.
+// that find something, OptionCounts - with the number of items of each,
+// OptionImage - an image field of the vocabulary's terms the options show
+// (in the image style OptionImageStyle), ShowRange - a number's smallest
+// and largest value found.
 type ViewFilter struct {
 	Field        string                    `yaml:"field,omitempty"`
 	In           string                    `yaml:"in,omitempty"`
@@ -125,6 +128,11 @@ type ViewFilter struct {
 	Exposed      string                    `yaml:"exposed,omitempty"`
 	ExposedLabel string                    `yaml:"exposed_label,omitempty"`
 	FoundOnly    bool                      `yaml:"found_only,omitempty"`
+	OptionCounts bool                      `yaml:"option_counts,omitempty"`
+	OptionImage  string                    `yaml:"option_image,omitempty"`
+	// OptionImageStyle - by name.
+	OptionImageStyle string `yaml:"option_image_style,omitempty"`
+	ShowRange        bool   `yaml:"show_range,omitempty"`
 }
 
 // ViewSort - a sort criterion (entity.ViewSortDef). Exposed - its value of
@@ -426,6 +434,8 @@ func (s *Site) viewFilter(ctx context.Context, h *snapshot, r entity.ViewFilterD
 	}}
 	if r.Exposed {
 		f.Exposed, f.ExposedLabel, f.FoundOnly = r.ExposedParam, r.ExposedLabel, r.FoundOnly
+		f.OptionCounts, f.ShowRange = r.OptionCounts, r.ShowRange
+		f.OptionImage, f.OptionImageStyle = h.storageName(r.OptionImageFieldStorageIDValue()), r.OptionImageStyle
 	}
 	switch {
 	case vocabularyBuiltin(f.Builtin):

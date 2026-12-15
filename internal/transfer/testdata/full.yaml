@@ -170,6 +170,7 @@ content_types:
       - {field: club_when, label: Season, sort_order: 4}
       - {field: club_link, label: Links, sort_order: 5}
       - {field: club_place, label: Where, sort_order: 6}
+      - {field: club_photo, label: Photo, sort_order: 7}
 views:
   - name: dishes
     label: Dishes
@@ -230,6 +231,8 @@ view_displays:
       - {builtin: similar_to_current_node, operator: eq, vocabulary: cuisines, contextual: true}
       - {field: club_when, operator: gte, value: "-7 days", relative: true}
       - {field: club_level, operator: eq, exposed: level, exposed_label: Level, found_only: true}
+      - {field: club_cuisine, operator: in, exposed: cuisine, exposed_label: Cuisine, option_counts: true, option_image: club_photo, option_image_style: dish_card}
+      - {field: club_price, operator: lte, exposed: price_to, exposed_label: At most, show_range: true}
     sorts:
       - {field: club_price, direction: asc, exposed: price, exposed_label: Cheap first}
       - {builtin: random, direction: desc}

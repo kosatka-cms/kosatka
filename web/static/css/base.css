@@ -682,6 +682,28 @@ ul.links.inline {
     font-size: inherit;
 }
 
+/* An option's count of the items it finds, its term's picture, and one
+   finding none: pale, still to be ticked. A number's range found sits
+   beside its label, so the boxes of a row stay in line. */
+.view-filter-count,
+.view-filter-range {
+    color: var(--bs-secondary-color);
+    font-size: .875em;
+}
+
+.view-filter-image {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: cover;
+    border-radius: .25rem;
+    margin-right: .35rem;
+    vertical-align: middle;
+}
+
+.view-exposed-filters .is-empty {
+    opacity: .5;
+}
+
 /* Lists (Views). Items with a picture are cards in a grid; others are
    rows. */
 .item-list:has(> .view-list-item .item-field-image) {

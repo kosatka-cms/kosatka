@@ -98,25 +98,25 @@ func (s *DefaultService) GlossaryOf(ctx context.Context, cfg Config, queryParams
 	return s.glossary(ctx, cfg.View, cfg.Filters, queryParams)
 }
 
-// FoundFilterValues - see Service.FoundFilterValues.
-func (s *DefaultService) FoundFilterValues(ctx context.Context, cfg Config, rc RunContext) (map[string][]string, error) {
-	if !slices.ContainsFunc(cfg.Filters, func(f entity.ViewFilterDef) bool { return f.Exposed && f.FoundOnly }) {
+// FilterFacets - see Service.FilterFacets.
+func (s *DefaultService) FilterFacets(ctx context.Context, cfg Config, rc RunContext) (map[string]entity.ViewFilterFacet, error) {
+	if !slices.ContainsFunc(cfg.Filters, entity.ViewFilterDef.Faceted) {
 		return nil, nil
 	}
 	plan, err := s.planRun(ctx, cfg.Filters, cfg.Sorts.SortBySortOrder().WithChoice(rc.QueryParams[entity.ViewSortParam]))
 	if err != nil {
-		return nil, fmt.Errorf("loading view field storage for the values found (viewID %v): %w", cfg.View.ID, err)
+		return nil, fmt.Errorf("loading view field storage for the filters' facets (viewID %v): %w", cfg.View.ID, err)
 	}
 	eachDate, err := s.eachDateField(ctx, cfg.View)
 	if err != nil {
 		return nil, err
 	}
-	values, err := s.query.FoundFilterValues(ctx, entity.ViewRunParams{
+	facets, err := s.query.FilterFacets(ctx, entity.ViewRunParams{
 		Filters: plan.filters, ModuleFilters: plan.moduleFilters, FieldStorages: plan.fieldStorages, Sorts: plan.sorts,
 		QueryParams: rc.QueryParams, EachDate: eachDate,
 		ContextCreatedByID: rc.CreatedByID, ContextNodeID: rc.NodeID, ContextTermID: rc.TermID,
 	})
-	return entity.Wrapped(values, err, "the values the view's filters find (viewID %v)", cfg.View.ID)
+	return entity.Wrapped(facets, err, "the facets of the view's filters (viewID %v)", cfg.View.ID)
 }
 
 // Found - see Service.Found.

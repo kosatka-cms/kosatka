@@ -13043,6 +13043,22 @@ func (c *ViewFilterDefClient) QueryViaFieldStorage(_m *ViewFilterDef) *FieldStor
 	return query
 }
 
+// QueryOptionImageFieldStorage queries the option_image_field_storage edge of a ViewFilterDef.
+func (c *ViewFilterDefClient) QueryOptionImageFieldStorage(_m *ViewFilterDef) *FieldStorageDefQuery {
+	query := (&FieldStorageDefClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(viewfilterdef.Table, viewfilterdef.FieldID, id),
+			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, viewfilterdef.OptionImageFieldStorageTable, viewfilterdef.OptionImageFieldStorageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ViewFilterDefClient) Hooks() []Hook {
 	return c.hooks.ViewFilterDef

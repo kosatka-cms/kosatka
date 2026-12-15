@@ -391,36 +391,41 @@
      outside #view-list-container so AJAX swaps of view_list_body don't
      wipe it. Not rendered on the AJAX fragment path (exposedFilters is set
      only for full pages). Rendered alone for ?_filters=1.
-     data-found-only - a field offering only the options that find something
-     (entity.ViewFilterDef.FoundOnly), by its parameter: app.js's
+     data-follows - a field following the other filters as they are set
+     (entity.ViewFilterDef.Faceted: only the options that find something,
+     their counts, a number's range), by its parameter: app.js's
      initFoundFilters asks for the form anew when another filter changes and
-     takes its options from it; data-not-found - chosen, yet finds nothing. */}}
+     takes the field from it; data-found-only - one offering only the options
+     that find something (FoundOnly), data-not-found - its option chosen, yet
+     finding nothing. An option's count is .view-filter-count, an option
+     finding none (counted, not FoundOnly) has the class is-empty, its
+     picture .view-filter-image; a number's range is .view-filter-range. */}}
 {{define "view_exposed_filters"}}
 {{if .exposedFilters}}
-{{$follows := false}}{{range .exposedFilters}}{{if .FoundOnly}}{{$follows = true}}{{end}}{{end}}
+{{$follows := false}}{{range .exposedFilters}}{{if .Follows}}{{$follows = true}}{{end}}{{end}}
 <div class="view-exposed-filters mb-3">
     <form method="get" class="row g-2 align-items-end flex-wrap"{{if $follows}} data-found-filters="{{localURL (print "/" $.viewURLPath)}}"{{end}}>
         {{range .exposedFilters}}
         {{if eq .Kind "checkboxes"}}
-        <fieldset class="col-12 view-exposed-checkboxes"{{if .FoundOnly}} data-found-only="{{.Param}}"{{if not .Options}} hidden{{end}}{{end}}>
+        <fieldset class="col-12 view-exposed-checkboxes"{{if .Follows}} data-follows="{{.Param}}"{{end}}{{if .FoundOnly}} data-found-only="{{.Param}}"{{if not .Options}} hidden{{end}}{{end}}>
             <legend class="form-label">{{.Label}}</legend>
             {{$f := .}}
             {{range $i, $o := .Options}}
-            <div class="form-check form-check-inline">
+            <div class="form-check form-check-inline{{if $o.Empty}} is-empty{{end}}">
                 <input class="form-check-input" type="checkbox" name="{{$f.Param}}" id="ef-{{$f.Param}}-{{$i}}" value="{{$o.Value}}"{{if index $f.Checked $o.Value}} checked{{end}}{{if $o.NotFound}} data-not-found{{end}}>
-                <label class="form-check-label" for="ef-{{$f.Param}}-{{$i}}">{{$o.Label}}</label>
+                <label class="form-check-label" for="ef-{{$f.Param}}-{{$i}}">{{img $o.Image "" "class" "view-filter-image"}}{{$o.Label}}{{if $f.Counts}} <span class="view-filter-count">{{$o.Count}}</span>{{end}}</label>
             </div>
             {{end}}
         </fieldset>
         {{else}}
-        <div class="col-12 col-md-4"{{if .FoundOnly}} data-found-only="{{.Param}}"{{end}}>
-            <label for="ef-{{.Param}}" class="form-label">{{.Label}}</label>
+        <div class="col-12 col-md-4"{{if .Follows}} data-follows="{{.Param}}"{{end}}{{if .FoundOnly}} data-found-only="{{.Param}}"{{end}}>
+            <label for="ef-{{.Param}}" class="form-label">{{.Label}}</label>{{if .Follows}}{{with .Range}} <span class="form-text view-filter-range">{{t "@min - @max" "@min" (formatNumber .Min -1) "@max" (formatNumber .Max -1)}}</span>{{end}}{{end}}
             {{if or (eq .Kind "select") (eq .Kind "sort")}}
             <select name="{{.Param}}" id="ef-{{.Param}}" class="form-select form-select-sm">
                 {{if eq .Kind "select"}}<option value="">{{t "All"}}</option>{{end}}
-                {{$current := .Value}}
+                {{$current := .Value}}{{$counts := .Counts}}
                 {{range .Options}}
-                <option value="{{.Value}}" {{if eq .Value $current}}selected{{end}}{{if .NotFound}} data-not-found{{end}}>{{.Label}}</option>
+                <option value="{{.Value}}" {{if eq .Value $current}}selected{{end}}{{if .NotFound}} data-not-found{{end}}{{if .Empty}} class="is-empty"{{end}}>{{.Label}}{{if $counts}} ({{.Count}}){{end}}</option>
                 {{end}}
             </select>
             {{else}}

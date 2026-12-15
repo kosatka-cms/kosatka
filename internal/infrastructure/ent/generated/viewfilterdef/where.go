@@ -110,6 +110,26 @@ func FoundOnly(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldFoundOnly, v))
 }
 
+// OptionCounts applies equality check predicate on the "option_counts" field. It's identical to OptionCountsEQ.
+func OptionCounts(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldOptionCounts, v))
+}
+
+// OptionImageFieldStorageID applies equality check predicate on the "option_image_field_storage_id" field. It's identical to OptionImageFieldStorageIDEQ.
+func OptionImageFieldStorageID(v int) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldOptionImageFieldStorageID, v))
+}
+
+// OptionImageStyle applies equality check predicate on the "option_image_style" field. It's identical to OptionImageStyleEQ.
+func OptionImageStyle(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldOptionImageStyle, v))
+}
+
+// ShowRange applies equality check predicate on the "show_range" field. It's identical to ShowRangeEQ.
+func ShowRange(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldShowRange, v))
+}
+
 // Contextual applies equality check predicate on the "contextual" field. It's identical to ContextualEQ.
 func Contextual(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldContextual, v))
@@ -605,6 +625,131 @@ func FoundOnlyNEQ(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldNEQ(FieldFoundOnly, v))
 }
 
+// OptionCountsEQ applies the EQ predicate on the "option_counts" field.
+func OptionCountsEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldOptionCounts, v))
+}
+
+// OptionCountsNEQ applies the NEQ predicate on the "option_counts" field.
+func OptionCountsNEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNEQ(FieldOptionCounts, v))
+}
+
+// OptionImageFieldStorageIDEQ applies the EQ predicate on the "option_image_field_storage_id" field.
+func OptionImageFieldStorageIDEQ(v int) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldOptionImageFieldStorageID, v))
+}
+
+// OptionImageFieldStorageIDNEQ applies the NEQ predicate on the "option_image_field_storage_id" field.
+func OptionImageFieldStorageIDNEQ(v int) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNEQ(FieldOptionImageFieldStorageID, v))
+}
+
+// OptionImageFieldStorageIDIn applies the In predicate on the "option_image_field_storage_id" field.
+func OptionImageFieldStorageIDIn(vs ...int) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldIn(FieldOptionImageFieldStorageID, vs...))
+}
+
+// OptionImageFieldStorageIDNotIn applies the NotIn predicate on the "option_image_field_storage_id" field.
+func OptionImageFieldStorageIDNotIn(vs ...int) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNotIn(FieldOptionImageFieldStorageID, vs...))
+}
+
+// OptionImageFieldStorageIDIsNil applies the IsNil predicate on the "option_image_field_storage_id" field.
+func OptionImageFieldStorageIDIsNil() predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldIsNull(FieldOptionImageFieldStorageID))
+}
+
+// OptionImageFieldStorageIDNotNil applies the NotNil predicate on the "option_image_field_storage_id" field.
+func OptionImageFieldStorageIDNotNil() predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNotNull(FieldOptionImageFieldStorageID))
+}
+
+// OptionImageStyleEQ applies the EQ predicate on the "option_image_style" field.
+func OptionImageStyleEQ(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleNEQ applies the NEQ predicate on the "option_image_style" field.
+func OptionImageStyleNEQ(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNEQ(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleIn applies the In predicate on the "option_image_style" field.
+func OptionImageStyleIn(vs ...string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldIn(FieldOptionImageStyle, vs...))
+}
+
+// OptionImageStyleNotIn applies the NotIn predicate on the "option_image_style" field.
+func OptionImageStyleNotIn(vs ...string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNotIn(FieldOptionImageStyle, vs...))
+}
+
+// OptionImageStyleGT applies the GT predicate on the "option_image_style" field.
+func OptionImageStyleGT(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldGT(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleGTE applies the GTE predicate on the "option_image_style" field.
+func OptionImageStyleGTE(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldGTE(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleLT applies the LT predicate on the "option_image_style" field.
+func OptionImageStyleLT(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldLT(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleLTE applies the LTE predicate on the "option_image_style" field.
+func OptionImageStyleLTE(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldLTE(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleContains applies the Contains predicate on the "option_image_style" field.
+func OptionImageStyleContains(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldContains(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleHasPrefix applies the HasPrefix predicate on the "option_image_style" field.
+func OptionImageStyleHasPrefix(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldHasPrefix(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleHasSuffix applies the HasSuffix predicate on the "option_image_style" field.
+func OptionImageStyleHasSuffix(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldHasSuffix(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleIsNil applies the IsNil predicate on the "option_image_style" field.
+func OptionImageStyleIsNil() predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldIsNull(FieldOptionImageStyle))
+}
+
+// OptionImageStyleNotNil applies the NotNil predicate on the "option_image_style" field.
+func OptionImageStyleNotNil() predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNotNull(FieldOptionImageStyle))
+}
+
+// OptionImageStyleEqualFold applies the EqualFold predicate on the "option_image_style" field.
+func OptionImageStyleEqualFold(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEqualFold(FieldOptionImageStyle, v))
+}
+
+// OptionImageStyleContainsFold applies the ContainsFold predicate on the "option_image_style" field.
+func OptionImageStyleContainsFold(v string) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldContainsFold(FieldOptionImageStyle, v))
+}
+
+// ShowRangeEQ applies the EQ predicate on the "show_range" field.
+func ShowRangeEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldShowRange, v))
+}
+
+// ShowRangeNEQ applies the NEQ predicate on the "show_range" field.
+func ShowRangeNEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNEQ(FieldShowRange, v))
+}
+
 // ContextualEQ applies the EQ predicate on the "contextual" field.
 func ContextualEQ(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldContextual, v))
@@ -796,6 +941,29 @@ func HasViaFieldStorage() predicate.ViewFilterDef {
 func HasViaFieldStorageWith(preds ...predicate.FieldStorageDef) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(func(s *sql.Selector) {
 		step := newViaFieldStorageStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasOptionImageFieldStorage applies the HasEdge predicate on the "option_image_field_storage" edge.
+func HasOptionImageFieldStorage() predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, OptionImageFieldStorageTable, OptionImageFieldStorageColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasOptionImageFieldStorageWith applies the HasEdge predicate on the "option_image_field_storage" edge with a given conditions (other predicates).
+func HasOptionImageFieldStorageWith(preds ...predicate.FieldStorageDef) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(func(s *sql.Selector) {
+		step := newOptionImageFieldStorageStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -536,6 +536,57 @@ the display style; without the file the display style is used.
 It works wherever the View shows: its page, a block, an attachment, a
 profile tab.
 
+### The filters' form
+
+A View page's exposed filters are the form `view_exposed_filters` of
+`dynamic/list.html`; a theme that copies the file can render them its
+own way - swatches instead of checkboxes, a slider over a price. It has
+`.exposedFilters` and `.viewURLPath` (the page's address); each field:
+
+- `.Label`, `.Param` (the query parameter), `.Value` (the value chosen;
+  several comma-separated), `.Kind`: `text` (an input of `.InputType`:
+  `search`, `number`, `date`), `select`, `checkboxes` (`.Checked` - the
+  values ticked) or `sort` (the visitors' choice of sort, last);
+- `.Options` of a choice: each with `.Value`, `.Label`, `.Count` and
+  `.Empty` (the items it finds, none), `.NotFound` (chosen, though it
+  finds nothing) and `.Image`, the term's picture for `img`;
+- `.FoundOnly` - only the options with results, `.Counts` - the options
+  have their counts, `.Range` - a number's `.Min` and `.Max` found (nil -
+  none of the items has a value), `.Follows` - the field follows the
+  other filters (the engine's script asks for the form anew).
+
+```html
+<form method="get" data-found-filters="{{localURL (print "/" .viewURLPath)}}">
+{{range $f := .exposedFilters}}
+{{if eq .Kind "checkboxes"}}
+<fieldset{{if .Follows}} data-follows="{{.Param}}"{{end}}>
+    <legend>{{.Label}}</legend>
+    {{range .Options}}
+    <label class="swatch{{if .Empty}} is-empty{{end}}">
+        <input type="checkbox" name="{{$f.Param}}" value="{{.Value}}"{{if index $f.Checked .Value}} checked{{end}}>
+        {{img .Image ""}} {{.Label}}{{if $f.Counts}} <small>{{.Count}}</small>{{end}}
+    </label>
+    {{end}}
+</fieldset>
+{{else if eq .Kind "text"}}
+<div{{if .Follows}} data-follows="{{.Param}}"{{end}}>
+    <label for="f-{{.Param}}">{{.Label}}</label>
+    {{with .Range}}<small class="view-filter-range">{{formatNumber .Min 0}} - {{formatNumber .Max 0}}</small>{{end}}
+    <input type="{{.InputType}}" id="f-{{.Param}}" name="{{.Param}}" value="{{.Value}}">
+</div>
+{{end}}
+{{end}}
+<button type="submit">{{t "Find"}}</button>
+</form>
+```
+
+For the counts and the range to follow the visitor's choices without
+reloading the page, the form keeps the names the engine's script looks
+for (see [Scripts](./scripts.md)): it replaces a checkboxes field's
+contents and a drop-down's options, and of a box to type in only the
+`.view-filter-range` (one that wasn't there goes after the field's
+`<label>`).
+
 ### Regions and blocks
 
 `region_blocks` outputs a region's blocks, checking each block's

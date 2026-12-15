@@ -1,0 +1,2 @@
+-- Modify "view_filters" table
+ALTER TABLE `view_filters` ADD COLUMN `option_counts` bool NOT NULL DEFAULT false, ADD COLUMN `option_image_style` varchar(64) NULL, ADD COLUMN `show_range` bool NOT NULL DEFAULT false, ADD COLUMN `option_image_field_storage_id` int unsigned NULL, ADD INDEX `viewfilterdef_option_image_field_storage_id` (`option_image_field_storage_id`), ADD CONSTRAINT `view_filters_field_storages_option_image_field_storage` FOREIGN KEY (`option_image_field_storage_id`) REFERENCES `field_storages` (`id`) ON DELETE SET NULL;

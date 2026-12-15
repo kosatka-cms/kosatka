@@ -154,6 +154,8 @@ func (w *writer) setRows(ctx context.Context, id int, c ViewConfig) error {
 			FieldStorageID: w.storageID(f.Field), ViaFieldStorageID: w.storageID(f.In), BuiltinField: entity.ViewFilterBuiltinField(f.Builtin),
 			Operator: f.Operator, Value: f.Value, ValueIsRelative: f.Relative, Contextual: f.Contextual,
 			Exposed: f.Exposed != "", ExposedParam: f.Exposed, ExposedLabel: f.ExposedLabel, FoundOnly: f.FoundOnly,
+			OptionCounts: f.OptionCounts, OptionImageFieldStorageID: w.storageID(f.OptionImage), OptionImageStyle: f.OptionImageStyle,
+			ShowRange: f.ShowRange,
 		}
 		var ids []int
 		for _, t := range f.Terms {

@@ -2246,12 +2246,24 @@ func init() {
 	viewfilterdefDescFoundOnly := viewfilterdefFields[11].Descriptor()
 	// viewfilterdef.DefaultFoundOnly holds the default value on creation for the found_only field.
 	viewfilterdef.DefaultFoundOnly = viewfilterdefDescFoundOnly.Default.(bool)
+	// viewfilterdefDescOptionCounts is the schema descriptor for option_counts field.
+	viewfilterdefDescOptionCounts := viewfilterdefFields[12].Descriptor()
+	// viewfilterdef.DefaultOptionCounts holds the default value on creation for the option_counts field.
+	viewfilterdef.DefaultOptionCounts = viewfilterdefDescOptionCounts.Default.(bool)
+	// viewfilterdefDescOptionImageStyle is the schema descriptor for option_image_style field.
+	viewfilterdefDescOptionImageStyle := viewfilterdefFields[14].Descriptor()
+	// viewfilterdef.OptionImageStyleValidator is a validator for the "option_image_style" field. It is called by the builders before save.
+	viewfilterdef.OptionImageStyleValidator = viewfilterdefDescOptionImageStyle.Validators[0].(func(string) error)
+	// viewfilterdefDescShowRange is the schema descriptor for show_range field.
+	viewfilterdefDescShowRange := viewfilterdefFields[15].Descriptor()
+	// viewfilterdef.DefaultShowRange holds the default value on creation for the show_range field.
+	viewfilterdef.DefaultShowRange = viewfilterdefDescShowRange.Default.(bool)
 	// viewfilterdefDescContextual is the schema descriptor for contextual field.
-	viewfilterdefDescContextual := viewfilterdefFields[12].Descriptor()
+	viewfilterdefDescContextual := viewfilterdefFields[16].Descriptor()
 	// viewfilterdef.DefaultContextual holds the default value on creation for the contextual field.
 	viewfilterdef.DefaultContextual = viewfilterdefDescContextual.Default.(bool)
 	// viewfilterdefDescSortOrder is the schema descriptor for sort_order field.
-	viewfilterdefDescSortOrder := viewfilterdefFields[13].Descriptor()
+	viewfilterdefDescSortOrder := viewfilterdefFields[17].Descriptor()
 	// viewfilterdef.DefaultSortOrder holds the default value on creation for the sort_order field.
 	viewfilterdef.DefaultSortOrder = viewfilterdefDescSortOrder.Default.(int)
 	viewsortdefFields := schema.ViewSortDef{}.Fields()

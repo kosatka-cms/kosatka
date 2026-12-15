@@ -297,7 +297,10 @@ type ViewField struct {
 // ViewFilter - a View's filter on a field storage or a built-in field:
 // fixed (Value; Relative - a relative date), exposed to visitors
 // (Exposed - the query parameter, ExposedLabel; FoundOnly - offering only
-// the values that find something) or contextual. A value names what the
+// the values that find something, OptionCounts - with the number of items
+// of each, OptionImage - an image storage of the vocabulary's fields whose
+// pictures the terms offered show, in the image style OptionImageStyle;
+// ShowRange - a number's smallest and largest value found) or contextual. A value names what the
 // set names: a taxonomy field's terms, a reference field's nodes (their
 // keys), the vocabulary of shares_terms_with_current and
 // similar_to_current_node.
@@ -310,7 +313,12 @@ type ViewFilter struct {
 	Exposed      string `yaml:"exposed"`
 	ExposedLabel string `yaml:"exposed_label"`
 	FoundOnly    bool   `yaml:"found_only"`
-	Contextual   bool   `yaml:"contextual"`
+	OptionCounts bool   `yaml:"option_counts"`
+	OptionImage  string `yaml:"option_image"`
+	// OptionImageStyle - by name.
+	OptionImageStyle string `yaml:"option_image_style"`
+	ShowRange        bool   `yaml:"show_range"`
+	Contextual       bool   `yaml:"contextual"`
 }
 
 // ViewSort - a View's sort on a field storage or a built-in field.
@@ -682,10 +690,7 @@ func (s *Set) check() error {
 			if f.Builtin != "" && !views.IsModuleKey(f.Builtin) && !views.FilterBuiltinAllowed(entity.ViewFilterBuiltinField(f.Builtin)) {
 				errs = append(errs, fmt.Errorf("view %q: no built-in filter %q", v.Name, f.Builtin))
 			}
-			def := entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinField(f.Builtin), Operator: entity.ViewFilterOperator(f.Operator), Exposed: f.Exposed != ""}
-			if f.FoundOnly && !views.IsModuleKey(f.Builtin) && !views.OffersChoice(def, s.storageType(f.Storage)) {
-				errs = append(errs, fmt.Errorf("view %q: found_only: the filter on %s%s offers visitors no choice", v.Name, f.Storage, f.Builtin))
-			}
+			errs = append(errs, s.checkFilterFacets(v.Name, f, styles)...)
 		}
 		exposedSorts := map[string]bool{}
 		for _, st := range v.Sorts {
@@ -759,4 +764,57 @@ func checkComments(key string, list []demo.Comment, users map[string]bool) []err
 		errs = append(errs, checkComments(key, c.Replies, users)...)
 	}
 	return errs
+}
+
+// checkFilterFacets - what is wrong with what the filter f of the view
+// named view offers visitors beside its options (only those with results,
+// their counts and pictures, a number's range); styles - the image styles
+// there are.
+func (s *Set) checkFilterFacets(view string, f ViewFilter, styles map[string]bool) []error {
+	var errs []error
+	on := f.Storage + f.Builtin
+	def := entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinField(f.Builtin), Operator: entity.ViewFilterOperator(f.Operator), Exposed: f.Exposed != ""}
+	typ := s.storageType(f.Storage)
+	if !views.IsModuleKey(f.Builtin) && !views.OffersChoice(def, typ) {
+		if f.FoundOnly {
+			errs = append(errs, fmt.Errorf("view %q: found_only: the filter on %s offers visitors no choice", view, on))
+		}
+		if f.OptionCounts {
+			errs = append(errs, fmt.Errorf("view %q: option_counts: the filter on %s offers visitors no choice", view, on))
+		}
+	}
+	if f.ShowRange && !views.ShowsRange(def, typ) {
+		errs = append(errs, fmt.Errorf("view %q: show_range: the filter on %s isn't a number filter exposed to visitors", view, on))
+	}
+	switch {
+	case f.OptionImage == "" && f.OptionImageStyle != "":
+		errs = append(errs, fmt.Errorf("view %q: option_image_style: the filter on %s has no option_image", view, on))
+	case f.OptionImage == "":
+	case !views.OffersImages(def, typ):
+		errs = append(errs, fmt.Errorf("view %q: option_image: the filter on %s offers visitors no terms", view, on))
+	case !s.vocabularyImage(f.Storage, f.OptionImage):
+		errs = append(errs, fmt.Errorf("view %q: option_image: the vocabulary of %s has no image field %q", view, on, f.OptionImage))
+	case f.OptionImageStyle != "" && !styles[f.OptionImageStyle]:
+		errs = append(errs, fmt.Errorf("view %q: option_image_style: no image style %q", view, f.OptionImageStyle))
+	}
+	return errs
+}
+
+// vocabularyImage - image is an image storage among the fields of the
+// vocabulary of the taxonomy storage named storage.
+func (s *Set) vocabularyImage(storage, image string) bool {
+	if s.storageType(image) != entity.FieldTypeImage {
+		return false
+	}
+	for _, fs := range s.FieldStorages {
+		if fs.Name != storage {
+			continue
+		}
+		for _, v := range s.Vocabularies {
+			if v.Name == fs.Vocabulary {
+				return slices.ContainsFunc(v.Fields, func(f Field) bool { return f.Storage == image })
+			}
+		}
+	}
+	return false
 }

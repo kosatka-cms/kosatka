@@ -59,6 +59,22 @@ func (ViewFilterDef) Fields() []ent.Field {
 		// found_only - the filter's public choice offers only the values found
 		// with the other filters applied (entity.ViewFilterDef.FoundOnly).
 		field.Bool("found_only").Default(false),
+		// option_counts - each option of the public choice shows how many
+		// items it finds with the other filters (entity.ViewFilterDef.
+		// OptionCounts).
+		field.Bool("option_counts").Default(false),
+		// option_image_field_storage_id - an image field of the vocabulary's
+		// terms whose picture each option shows (entity.ViewFilterDef.
+		// OptionImageFieldStorageID); NULL - none, and when the field is
+		// deleted.
+		field.Int("option_image_field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
+		// option_image_style - the image style of the options' pictures, by
+		// name; empty - the original.
+		field.String("option_image_style").MaxRuneLen(64).Optional(),
+		// show_range - a number filter shows the smallest and largest value
+		// of the items the other filters find (entity.ViewFilterDef.
+		// ShowRange).
+		field.Bool("show_range").Default(false),
 		// contextual - the value comes from the page (the node, term or user
 		// it is for) instead of value/exposed_param: entity.ViewFilterDef.
 		// Contextual.
@@ -77,6 +93,7 @@ func (ViewFilterDef) Edges() []ent.Edge {
 		edge.To("view_display", ViewDisplayDef.Type).Field("view_display_id").Required().Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_storage_id").Unique().Annotations(entsql.OnDelete(entsql.NoAction)),
 		edge.To("via_field_storage", FieldStorageDef.Type).Field("via_field_storage_id").Unique().Annotations(entsql.OnDelete(entsql.NoAction)),
+		edge.To("option_image_field_storage", FieldStorageDef.Type).Field("option_image_field_storage_id").Unique().Annotations(entsql.OnDelete(entsql.SetNull)),
 	}
 }
 
@@ -88,5 +105,6 @@ func (ViewFilterDef) Indexes() []ent.Index {
 		// does), and deleting the row they refer to looks them up.
 		index.Fields("field_storage_id"),
 		index.Fields("via_field_storage_id"),
+		index.Fields("option_image_field_storage_id"),
 	}
 }

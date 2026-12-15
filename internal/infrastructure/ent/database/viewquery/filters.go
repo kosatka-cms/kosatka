@@ -3,6 +3,7 @@ package viewquery
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -237,12 +238,12 @@ func (q *filterQuery) sameAsCurrent(f entity.ViewFilterDef) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("RunView: missing FieldStorageDef for field_storage_id %d", *f.FieldStorageID)
 	}
-	values, err := choicesOf(q.ctx, q.client, f, fs, []int{q.nodeID})
+	values, err := countsOf(q.ctx, q.client, f, fs, []int{q.nodeID})
 	if err != nil || len(values) == 0 {
 		return false, err
 	}
 	var ids []int
-	for _, v := range values {
+	for _, v := range slices.Sorted(maps.Keys(values)) {
 		some, err := nodeIDsForGenericFilter(q.ctx, q.client, fs, entity.ViewFilterOperatorEq, v, false)
 		if err != nil {
 			return false, err
@@ -362,7 +363,7 @@ func viaParents(ctx context.Context, client *generated.Client, f entity.ViewFilt
 
 // matchingNodeIDs resolves the run's filters to the full set of matching
 // node IDs, without pagination or sorting - used by GlossaryForView and
-// FoundFilterValues. A node is there as many times as a View listing it at
+// FilterFacets. A node is there as many times as a View listing it at
 // each of its dates (EachDate) has rows of it.
 func matchingNodeIDs(ctx context.Context, client *generated.Client, params entity.ViewRunParams) ([]int, error) {
 	filters := params.Filters

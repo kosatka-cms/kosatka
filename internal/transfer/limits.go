@@ -42,6 +42,7 @@ var displayKeys = map[string]string{
 var viewRows = map[string]stored{
 	"filters": {columns: migrate.ViewFiltersColumns, keys: map[string]string{
 		"field_storage_id": "field", "via_field_storage_id": "in", "builtin_field": "builtin", "value_is_relative": "relative", "exposed_param": "exposed",
+		"option_image_field_storage_id": "option_image",
 	}},
 	"sorts": {columns: migrate.ViewSortsColumns, keys: map[string]string{"field_storage_id": "field", "builtin_field": "builtin", "exposed_key": "exposed"}},
 	"fields": {columns: migrate.ViewFieldsColumns, keys: map[string]string{

@@ -160,6 +160,62 @@ func (_c *ViewFilterDefCreate) SetNillableFoundOnly(v *bool) *ViewFilterDefCreat
 	return _c
 }
 
+// SetOptionCounts sets the "option_counts" field.
+func (_c *ViewFilterDefCreate) SetOptionCounts(v bool) *ViewFilterDefCreate {
+	_c.mutation.SetOptionCounts(v)
+	return _c
+}
+
+// SetNillableOptionCounts sets the "option_counts" field if the given value is not nil.
+func (_c *ViewFilterDefCreate) SetNillableOptionCounts(v *bool) *ViewFilterDefCreate {
+	if v != nil {
+		_c.SetOptionCounts(*v)
+	}
+	return _c
+}
+
+// SetOptionImageFieldStorageID sets the "option_image_field_storage_id" field.
+func (_c *ViewFilterDefCreate) SetOptionImageFieldStorageID(v int) *ViewFilterDefCreate {
+	_c.mutation.SetOptionImageFieldStorageID(v)
+	return _c
+}
+
+// SetNillableOptionImageFieldStorageID sets the "option_image_field_storage_id" field if the given value is not nil.
+func (_c *ViewFilterDefCreate) SetNillableOptionImageFieldStorageID(v *int) *ViewFilterDefCreate {
+	if v != nil {
+		_c.SetOptionImageFieldStorageID(*v)
+	}
+	return _c
+}
+
+// SetOptionImageStyle sets the "option_image_style" field.
+func (_c *ViewFilterDefCreate) SetOptionImageStyle(v string) *ViewFilterDefCreate {
+	_c.mutation.SetOptionImageStyle(v)
+	return _c
+}
+
+// SetNillableOptionImageStyle sets the "option_image_style" field if the given value is not nil.
+func (_c *ViewFilterDefCreate) SetNillableOptionImageStyle(v *string) *ViewFilterDefCreate {
+	if v != nil {
+		_c.SetOptionImageStyle(*v)
+	}
+	return _c
+}
+
+// SetShowRange sets the "show_range" field.
+func (_c *ViewFilterDefCreate) SetShowRange(v bool) *ViewFilterDefCreate {
+	_c.mutation.SetShowRange(v)
+	return _c
+}
+
+// SetNillableShowRange sets the "show_range" field if the given value is not nil.
+func (_c *ViewFilterDefCreate) SetNillableShowRange(v *bool) *ViewFilterDefCreate {
+	if v != nil {
+		_c.SetShowRange(*v)
+	}
+	return _c
+}
+
 // SetContextual sets the "contextual" field.
 func (_c *ViewFilterDefCreate) SetContextual(v bool) *ViewFilterDefCreate {
 	_c.mutation.SetContextual(v)
@@ -221,6 +277,11 @@ func (_c *ViewFilterDefCreate) SetViaFieldStorage(v *FieldStorageDef) *ViewFilte
 	return _c.SetViaFieldStorageID(v.ID)
 }
 
+// SetOptionImageFieldStorage sets the "option_image_field_storage" edge to the FieldStorageDef entity.
+func (_c *ViewFilterDefCreate) SetOptionImageFieldStorage(v *FieldStorageDef) *ViewFilterDefCreate {
+	return _c.SetOptionImageFieldStorageID(v.ID)
+}
+
 // Mutation returns the ViewFilterDefMutation object of the builder.
 func (_c *ViewFilterDefCreate) Mutation() *ViewFilterDefMutation {
 	return _c.mutation
@@ -268,6 +329,14 @@ func (_c *ViewFilterDefCreate) defaults() {
 		v := viewfilterdef.DefaultFoundOnly
 		_c.mutation.SetFoundOnly(v)
 	}
+	if _, ok := _c.mutation.OptionCounts(); !ok {
+		v := viewfilterdef.DefaultOptionCounts
+		_c.mutation.SetOptionCounts(v)
+	}
+	if _, ok := _c.mutation.ShowRange(); !ok {
+		v := viewfilterdef.DefaultShowRange
+		_c.mutation.SetShowRange(v)
+	}
 	if _, ok := _c.mutation.Contextual(); !ok {
 		v := viewfilterdef.DefaultContextual
 		_c.mutation.SetContextual(v)
@@ -314,6 +383,17 @@ func (_c *ViewFilterDefCreate) check() error {
 	}
 	if _, ok := _c.mutation.FoundOnly(); !ok {
 		return &ValidationError{Name: "found_only", err: errors.New(`generated: missing required field "ViewFilterDef.found_only"`)}
+	}
+	if _, ok := _c.mutation.OptionCounts(); !ok {
+		return &ValidationError{Name: "option_counts", err: errors.New(`generated: missing required field "ViewFilterDef.option_counts"`)}
+	}
+	if v, ok := _c.mutation.OptionImageStyle(); ok {
+		if err := viewfilterdef.OptionImageStyleValidator(v); err != nil {
+			return &ValidationError{Name: "option_image_style", err: fmt.Errorf(`generated: validator failed for field "ViewFilterDef.option_image_style": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ShowRange(); !ok {
+		return &ValidationError{Name: "show_range", err: errors.New(`generated: missing required field "ViewFilterDef.show_range"`)}
 	}
 	if _, ok := _c.mutation.Contextual(); !ok {
 		return &ValidationError{Name: "contextual", err: errors.New(`generated: missing required field "ViewFilterDef.contextual"`)}
@@ -394,6 +474,18 @@ func (_c *ViewFilterDefCreate) createSpec() (*ViewFilterDef, *sqlgraph.CreateSpe
 		_spec.SetField(viewfilterdef.FieldFoundOnly, field.TypeBool, value)
 		_node.FoundOnly = value
 	}
+	if value, ok := _c.mutation.OptionCounts(); ok {
+		_spec.SetField(viewfilterdef.FieldOptionCounts, field.TypeBool, value)
+		_node.OptionCounts = value
+	}
+	if value, ok := _c.mutation.OptionImageStyle(); ok {
+		_spec.SetField(viewfilterdef.FieldOptionImageStyle, field.TypeString, value)
+		_node.OptionImageStyle = value
+	}
+	if value, ok := _c.mutation.ShowRange(); ok {
+		_spec.SetField(viewfilterdef.FieldShowRange, field.TypeBool, value)
+		_node.ShowRange = value
+	}
 	if value, ok := _c.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)
 		_node.Contextual = value
@@ -459,6 +551,23 @@ func (_c *ViewFilterDefCreate) createSpec() (*ViewFilterDef, *sqlgraph.CreateSpe
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ViaFieldStorageID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.OptionImageFieldStorageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewfilterdef.OptionImageFieldStorageTable,
+			Columns: []string{viewfilterdef.OptionImageFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.OptionImageFieldStorageID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

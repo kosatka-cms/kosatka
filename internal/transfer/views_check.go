@@ -370,8 +370,8 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 		ValueIsRelative: f.Relative, Contextual: f.Contextual, Exposed: f.Exposed != "", ExposedParam: f.Exposed,
 	}
 	_, moduleOn := views.ModuleFilter(f.Builtin)
-	if f.FoundOnly && (moduleOn || !views.IsModuleKey(f.Builtin)) && !views.OffersChoice(def, typ) {
-		p.add(i18n.Errorf("@row: found_only: it offers visitors no choice", "@row", what))
+	if moduleOn || !views.IsModuleKey(f.Builtin) {
+		c.checkFilterFacets(p, what, f, def, typ)
 	}
 	// A module's criterion: the module checks it, when it is on.
 	if views.IsModuleKey(f.Builtin) {
@@ -414,6 +414,44 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 }
 
 // inComponents - a field set of the components field named components has the field.
+// checkFilterFacets checks what the exposed filter f (def, of a field of
+// type typ) offers visitors beside its options: only those with results,
+// their counts and pictures, a number's range.
+func (c *comparison) checkFilterFacets(p *Messages, what string, f ViewFilter, def entity.ViewFilterDef, typ entity.ContentTypeFieldType) {
+	choice := views.OffersChoice(def, typ)
+	if f.FoundOnly && !choice {
+		p.add(i18n.Errorf("@row: found_only: it offers visitors no choice", "@row", what))
+	}
+	if f.OptionCounts && !choice {
+		p.add(i18n.Errorf("@row: option_counts: it offers visitors no choice", "@row", what))
+	}
+	if f.ShowRange && !views.ShowsRange(def, typ) {
+		p.add(i18n.Errorf("@row: show_range: it isn't a number filter exposed to visitors", "@row", what))
+	}
+	switch {
+	case f.OptionImage == "" && f.OptionImageStyle != "":
+		p.add(i18n.Errorf("@row: option_image_style: no option_image", "@row", what))
+	case f.OptionImage == "":
+	case !views.OffersImages(def, typ):
+		p.add(i18n.Errorf("@row: option_image: it offers visitors no terms", "@row", what))
+	case !c.termImageField(f.Field, f.OptionImage):
+		p.add(i18n.Errorf("@row: option_image: the vocabulary of \"@field\" has no image field \"@name\"", "@row", what, "@field", f.Field, "@name", f.OptionImage))
+	}
+}
+
+// termImageField - image is an image field of the vocabulary of the field
+// of terms field, once the file is applied.
+func (c *comparison) termImageField(field, image string) bool {
+	vocabulary := c.vocabularyOf(field)
+	if vocabulary == "" {
+		return false
+	}
+	set := c.vocabularySet(vocabulary)
+	return set != "" && slices.ContainsFunc(c.fieldsOf(set), func(f entity.FieldInstanceDef) bool {
+		return f.MachineName == image && f.FieldType == entity.FieldTypeImage
+	})
+}
+
 func (c *comparison) inComponents(components, field string) bool {
 	if t, ok := c.availableField(components); !ok || t != entity.FieldTypeComponents {
 		return false
