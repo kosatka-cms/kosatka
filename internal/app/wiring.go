@@ -208,6 +208,7 @@ func buildHandler(ctx context.Context, mux *http.ServeMux, drv *sql.Driver, cfg 
 	s.wireServices()
 	s.wireModuleLifecycle()
 	s.wireControllers()
+	s.startCache()
 
 	jobs := backgroundJobs{s.cacheService.Done(), s.scheduler.Done(), s.imports.Done(), s.settingsRuns.Done()}
 	if watch != nil {
@@ -565,10 +566,6 @@ func (s *wiring) wirePresentation() {
 	service.RegisterEmbedKind(service.BlockEmbed(s.blockService, s.templateService))
 	service.RegisterEmbedKind(s.cacheService.ViewEmbed())
 	s.cacheService.SetPaused(s.dbWatch.Down)
-	if err := s.cacheService.Start(s.ctx); err != nil {
-		s.baseLogger.Error("failed to start cache service", "error", err)
-		panic(err)
-	}
 	// integrationService - analytics counters and custom code snippets for the layout.
 	s.integrationService = service.NewIntegrationSettingsService(database.NewIntegrationSettingsRepository(s.drv.DB()), s.baseLogger)
 	s.dateFormatService = service.NewDateFormatService(database.NewDateFormatRepository(s.drv.DB()), s.baseLogger)
@@ -586,6 +583,19 @@ func (s *wiring) wirePresentation() {
 		return s.cacheService.GetSidebarData().MenuTrees
 	}, s.taxonomyService, s.contentTypeService, s.baseLogger)
 	s.breadcrumbService.SetUnitOfWork(s.uow)
+}
+
+// startCache - the blocks' cache's first refresh, then its loop: once
+// everything its blocks render with is wired - the templates' theme
+// settings, date formats, text processing and integrations, the modules'
+// View criteria, plugin blocks and embeds. Started before them, it cached
+// blocks rendered without them (a theme's View template reading a setting
+// failed) until a refresh after.
+func (s *wiring) startCache() {
+	if err := s.cacheService.Start(s.ctx); err != nil {
+		s.baseLogger.Error("failed to start cache service", "error", err)
+		panic(err)
+	}
 }
 
 // wireAccess - mail, accounts' tokens and policy, roles and their
@@ -713,10 +723,6 @@ func (s *wiring) wireModules() {
 		Redirects:       s.bg.redirect,
 		Roles:           s.permissionService,
 	})
-	// The first refresh of the blocks' cache ran before the modules
-	// registered their View criteria and plugin blocks' data: View blocks
-	// sorted or showing by a module's criterion are built again with them.
-	s.cacheService.ForceUpdate()
 	s.moduleUninstallSteps = map[string]func(ctx context.Context) error{}
 	for _, m := range s.wiredModules {
 		if m.Uninstall != nil {

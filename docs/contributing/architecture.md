@@ -276,7 +276,10 @@ stylesheets and scripts and not kept in git: after changing one, run
 
 `service.CacheService` keeps the menus, block placements, pre-rendered View
 blocks, plugin blocks' data and the latest comments in memory. It is filled
-when the server starts and refreshed every 15 minutes; a change in the
+when the server starts, once everything is wired (`startCache`, after
+`wireControllers`: its blocks render with the themes' settings, the date
+formats and the modules' criteria, plugin blocks and embeds), and
+refreshed every 15 minutes; a change in the
 admin forces a refresh (`ForceUpdate`, asynchronous, concurrent calls
 merged). Content changes do too, by themselves: `database.OnContentChange`
 hooks the site's ent client - every node and comment written, once its
