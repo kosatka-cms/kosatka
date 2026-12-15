@@ -801,12 +801,15 @@ func (s *CacheService) renderContentViewBlock(ctx context.Context, cfg views.Con
 			return "", fmt.Errorf("error building teaser items for view block: %w", err)
 		}
 		fields := views.BuildContentListFields(ctx, views.ContentListSources{Types: s.contentTypeRepo, Logger: s.logger}, view.ID, cfg.Fields)
+		if err := views.TermOthersOf(ctx, s.taxonomyService, fields, items); err != nil {
+			return "", fmt.Errorf("error counting the terms' items for view block: %w", err)
+		}
 		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, map[string]any{"items": items, "fields": fields, "total": total, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}, pager)
 		return pagedThemeBlock(views.WithViewTexts(ctx, view, total, html), pager, part), err
 	}
 	viewFields := cfg.Fields
 	listFields, items, err := views.BuildContentList(ctx, views.ContentListSources{Types: s.contentTypeRepo,
-		Terms: s.taxonomyService, Files: s.files, Comments: s.commentsService, Users: s.users, Nodes: s.nodes, Logger: s.logger}, view.ID, viewFields, nodes)
+		Terms: s.taxonomyService, TermCounts: s.taxonomyService, Files: s.files, Comments: s.commentsService, Users: s.users, Nodes: s.nodes, Logger: s.logger}, view.ID, viewFields, nodes)
 	if err != nil {
 		return "", fmt.Errorf("error building content view block items: %w", err)
 	}

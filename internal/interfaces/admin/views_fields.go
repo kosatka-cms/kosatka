@@ -69,6 +69,7 @@ func (c *Controller) renderFieldsFragment(ctx context.Context, w io.Writer, view
 		"fieldStorageMachineNames": fieldStorageMachineNames(allFieldStorages),
 		"fieldStorageTypes":        fieldStorageTypes,
 		"fieldBuiltinLabels":       views.FieldBuiltinLabels(ctx),
+		"tagFormatLabels":          viewTagFormatLabels(ctx),
 	}
 	addViewModuleCriteria(ctx, data, view)
 	return c.templateService.RenderNamed(w, "view_fields_list", data, viewFragmentFiles...)

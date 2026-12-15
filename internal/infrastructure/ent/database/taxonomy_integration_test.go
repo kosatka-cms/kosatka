@@ -40,7 +40,8 @@ func TestCountNodesByTermID(t *testing.T) {
 }
 
 // TestTermNodeCounts - the published materials (not on moderation) on
-// each term, of one vocabulary or of all; unused terms are left out.
+// each term, of one vocabulary, of all or of the terms given
+// (NodeCountsOfTerms); unused terms are left out.
 func TestTermNodeCounts(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
@@ -68,6 +69,16 @@ func TestTermNodeCounts(t *testing.T) {
 		}
 		if len(tags) != 1 || tags[1] != 2 {
 			t.Errorf("the tags: %v, want map[1:2]", tags)
+		}
+		some, err := repo.NodeCountsOfTerms(ctx, []int{1, 2, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(some) != 1 || some[1] != 2 {
+			t.Errorf("terms 1 and 2: %v, want map[1:2]", some)
+		}
+		if none, err := repo.NodeCountsOfTerms(ctx, nil); err != nil || len(none) != 0 {
+			t.Errorf("no terms: %v, %v, want none", none, err)
 		}
 	})
 }

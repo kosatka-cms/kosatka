@@ -167,6 +167,7 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["imageStyles"] = cat.imageStyles
 	addFieldFormatters(data)
 	data["tagFormats"] = viewTagFormats
+	data["tagFormatLabels"] = viewTagFormatLabels(ctx)
 	data["glossaryFieldOptions"] = cat.glossaryOptions
 	data["eachDateFieldOptions"] = cat.eachDateOptions
 	data["groupFieldOptions"] = viewGroupFieldOptions(ctx, fields, fieldStorageMachineNames(cat.allStorages))

@@ -13,6 +13,10 @@ type TeaserItem struct {
 	Labels map[string]string
 	// Terms - taxonomy field terms by machine_name.
 	Terms map[string]TaxonomyTerms
+	// TermOthers - in a View's theme template: how many other items each
+	// term of a field the View shows as "others" (ViewTagFormatOthers) is
+	// on, by term ID - the published ones the visitor may view.
+	TermOthers map[int]int
 	// Lists - the chosen options of list fields, Links - the links of link
 	// fields, Locations - the locations of location fields, Nodes - the
 	// public content reference fields name that the visitor may view; by

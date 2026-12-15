@@ -156,11 +156,15 @@
 {{else}}
 {{/* tag_format: plain (default, comma-joined names), linked
      (comma-joined links), badges (linked pills, same markup as
-     dynamic/page.html's tags); a term of a vocabulary without public
-     term pages (TaxonomyTerm.HasPublicPage) is never a link, in a link
-     already (.InLink) none is. */}}
+     dynamic/page.html's tags), others (links, each with how many other
+     items the term is on - .Item.TermOthers - when there are any); a term
+     of a vocabulary without public term pages (TaxonomyTerm.HasPublicPage)
+     is never a link, in a link already (.InLink) none is. */}}
 {{$tagFormat := index .Field.Config "tag_format"}}
-{{if eq $tagFormat "linked"}}
+{{$others := .Item.TermOthers}}
+{{if eq $tagFormat "others"}}
+<span class="item-field-value">{{range $i, $t := $terms}}{{if $i}}, {{end}}{{if and $t.HasPublicPage (not $inLink)}}<a href="{{localURL (print "/" $t.Slug)}}">{{termName $t}}</a>{{else}}{{termName $t}}{{end}}{{with index $others $t.ID}} <span class="item-term-others">{{plural . "@count more" "@count more"}}</span>{{end}}{{end}}</span>
+{{else if eq $tagFormat "linked"}}
 <span class="item-field-value">{{range $i, $t := $terms}}{{if $i}}, {{end}}{{if and $t.HasPublicPage (not $inLink)}}<a href="{{localURL (print "/" $t.Slug)}}">{{termName $t}}</a>{{else}}{{termName $t}}{{end}}{{end}}</span>
 {{else if eq $tagFormat "badges"}}
 <ul class="links inline">

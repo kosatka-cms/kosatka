@@ -134,7 +134,7 @@
                 <td>{{.Label}}{{if .ExcludeFromDisplay}} <span class="badge text-bg-light border" title="{{t "Resolved but not rendered - available only as a token in another field's Rewrite HTML"}}">{{t "excl."}}</span>{{end}}</td>
                 <td class="text-center">{{if .ShowLabel}}{{t "Yes"}}{{else}}{{t "No"}}{{end}}</td>
                 <td>{{.ImageStyle}}</td>
-                <td>{{.TagFormat}}</td>
+                <td>{{with .TagFormat}}{{or (index $.tagFormatLabels .) .}}{{end}}</td>
                 <td>{{$linkToLabel}}</td>
                 <td><code>{{.CSSClass}}</code></td>
                 <td class="text-center">{{if .RewriteHTML}}{{t "Yes"}}{{else}}-{{end}}</td>

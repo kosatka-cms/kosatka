@@ -47,7 +47,8 @@ func (ViewFieldDef) Fields() []ent.Field {
 		// machine name; empty uses the field instance's format, else the default.
 		field.String("date_format").MaxRuneLen(64).Optional(),
 		// tag_format - FieldTypeTaxonomy only: "plain" (default, comma-joined
-		// names), "linked" (comma-joined links) or "badges" (linked pill list).
+		// names), "linked" (comma-joined links), "badges" (linked pill list)
+		// or "others" (links with how many other items each term is on).
 		field.String("tag_format").MaxRuneLen(20).Optional(),
 		// image_display - FieldTypeImage only: "" (the first image) or
 		// "all" (every image of a field with several).

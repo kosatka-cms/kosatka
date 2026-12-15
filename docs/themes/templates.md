@@ -447,6 +447,19 @@ the display style; without the file the display style is used.
   each of its dates* an item is there once per date, that date alone in
   its field (and in `.Node.AtDate.Value`): don't make an element's `id`
   of the content item's.
+- An item's `.TermOthers` - with a taxonomy field the View shows as
+  *Links with the number of other items*: how many other items each of
+  its terms is on, by the term's ID (the published ones the visitor may
+  view), for a template's own words:
+
+  ```html
+  {{range $it := .items}}
+  <li><a href="{{.Node.URL}}">{{.Node.Title}}</a>
+      {{range $house := index .Terms "house"}}{{with index $it.TermOthers $house.ID}}
+      <a href="{{localURL (print "/" $house.Slug)}}">{{plural . "@count more flat in this house" "@count more flats in this house"}}</a>
+      {{end}}{{end}}</li>
+  {{end}}
+  ```
 - `.fields` - the fields chosen on the View's *Fields* tab, in their
   order: a template can show what the site chose instead of naming fields
   of a content type. Each has `.MachineName` (the key of the item's
@@ -552,6 +565,8 @@ Besides Go's built-in functions (`and`, `or`, `not`, `eq`, `index`,
 | `toString v` | `v` as a string |
 | `dict k v …` | a map, for passing several values to a template |
 | `add`, `sub`, `mul`, `isEven` | integer arithmetic |
+| `div a b` | `a / b` of two numbers - number fields' values, integers - as a fraction; `0` when `b` is `0` or either isn't a number |
+| `formatNumber n decimals` | a number in the page's language with `decimals` digits after the point (`-1` - as many as it has: `96`, `78.4`): a price per square metre is `{{formatNumber (div (index .Fields "price") (index .Fields "area")) 0}}`; `""` - not a number |
 | `sliceHead list n`, `sliceTail list n` | the first `n` items, the rest |
 | `pathEscape s`, `queryEscape s` | escaping for a URL path or query |
 

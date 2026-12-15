@@ -39,6 +39,34 @@ func TestDateTemplateFunc(t *testing.T) {
 	}
 }
 
+// TestDivAndFormatNumber - div divides numbers of any kind a template
+// has (a number field's float64, an int, a FieldNumber), 0 for a zero
+// divisor or no number; formatNumber writes it in the page's language
+// with the decimals asked (-1 - as many as it has), "" for no number.
+func TestDivAndFormatNumber(t *testing.T) {
+	svc := &DefaultTemplateService{}
+	render := func(lang, tpl string, data any) string {
+		t.Helper()
+		var b strings.Builder
+		if err := texttemplate.Must(texttemplate.New("t").Funcs(svc.buildFuncMapIn(nil, time.UTC, lang)).Parse(tpl)).Execute(&b, data); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	data := map[string]any{"price": 12500000.0, "area": 48.5, "rooms": 2, "none": nil, "zero": 0.0,
+		"num": FieldNumber{Value: 50, Formatted: "50"}}
+	tpl := `{{formatNumber (div .price .area) 0}}|{{formatNumber (div .price .rooms) 2}}|{{div .price .num}}|{{div .price .zero}}|{{div .none .area}}|{{formatNumber .none 0}}|{{formatNumber .area 1}}`
+	if got := render("en", tpl, data); got != "257,732|6,250,000.00|250000|0|0||48.5" {
+		t.Errorf("en: %q", got)
+	}
+	if got := render("ru", `{{formatNumber (div .price .area) 0}}|{{formatNumber .area 1}}`, data); got != "257\u00a0732|48,5" {
+		t.Errorf("ru: %q", got)
+	}
+	if got := render("en", `{{formatNumber .area -1}}|{{formatNumber .rooms -1}}|{{formatNumber 96.0 -1}}`, data); got != "48.5|2|96" {
+		t.Errorf("as many decimals as it has: %q", got)
+	}
+}
+
 // TestNoDeprecatedHTMLFunc - the engine's, the modules' and the bundled
 // themes' templates output raw markup with rawHTML: html is Go's escaper
 // (html/template refuses it in a pipeline) and safe doesn't exist.

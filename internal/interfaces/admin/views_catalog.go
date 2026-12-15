@@ -43,6 +43,19 @@ var viewTagFormats = []entity.ViewTagFormat{
 	entity.ViewTagFormatPlain,
 	entity.ViewTagFormatLinked,
 	entity.ViewTagFormatBadges,
+	entity.ViewTagFormatOthers,
+}
+
+// viewTagFormatLabels - the words of the tag formats (viewTagFormats) in
+// the admin's language, by format, for the field form and the fields
+// table.
+func viewTagFormatLabels(ctx context.Context) map[entity.ViewTagFormat]string {
+	return map[entity.ViewTagFormat]string{
+		entity.ViewTagFormatPlain:  i18n.TC(ctx, "Tag format", "Names"),
+		entity.ViewTagFormatLinked: i18n.TC(ctx, "Tag format", "Links"),
+		entity.ViewTagFormatBadges: i18n.TC(ctx, "Tag format", "Badges"),
+		entity.ViewTagFormatOthers: i18n.TC(ctx, "Tag format", "Links with the number of other items"),
+	}
 }
 
 // sortBuiltinLabels - labels for the Sort card's "Field" column and the

@@ -128,18 +128,42 @@ func (r TaxonomyRepository) CountNodesByTermID(ctx context.Context, termID int) 
 // may view, out of the trash (schema.LiveNodes: the subquery isn't a node
 // query the interceptor sees).
 func (r TaxonomyRepository) TermNodeCounts(ctx context.Context, vocabularyID int) (map[int]int, error) {
+	var where []predicate.TaxonomyIndex
+	if vocabularyID > 0 {
+		where = append(where, taxonomyindex.HasTaxonomyTermDataWith(taxonomytermdata.Vid(vocabularyID)))
+	}
+	counts, err := r.termNodeCounts(ctx, where...)
+	if err != nil {
+		return nil, fmt.Errorf("counting materials by term (vocabulary %d): %w", vocabularyID, err)
+	}
+	return counts, nil
+}
+
+// NodeCountsOfTerms - see entity.TaxonomyRepository.NodeCountsOfTerms.
+func (r TaxonomyRepository) NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error) {
+	termIDs = positiveIDs(termIDs)
+	if len(termIDs) == 0 {
+		return map[int]int{}, nil
+	}
+	counts, err := r.termNodeCounts(ctx, taxonomyindex.TidIn(termIDs...))
+	if err != nil {
+		return nil, fmt.Errorf("counting materials of terms %v: %w", termIDs, err)
+	}
+	return counts, nil
+}
+
+// termNodeCounts - TermNodeCounts of the index rows where says.
+func (r TaxonomyRepository) termNodeCounts(ctx context.Context, where ...predicate.TaxonomyIndex) (map[int]int, error) {
 	visible := append([]predicate.Node{node.Status(1), node.OnModeration(0)}, schema.LiveNodes(ctx)...)
 	query := GetClient(ctx, r.client).TaxonomyIndex.Query().
-		Where(taxonomyindex.HasNodeWith(visible...))
-	if vocabularyID > 0 {
-		query = query.Where(taxonomyindex.HasTaxonomyTermDataWith(taxonomytermdata.Vid(vocabularyID)))
-	}
+		Where(taxonomyindex.HasNodeWith(visible...)).
+		Where(where...)
 	var rows []struct {
 		Tid   int `json:"tid"`
 		Count int `json:"count"`
 	}
 	if err := query.GroupBy(taxonomyindex.FieldTid).Aggregate(generated.Count()).Scan(ctx, &rows); err != nil {
-		return nil, fmt.Errorf("counting materials by term (vocabulary %d): %w", vocabularyID, err)
+		return nil, err
 	}
 	counts := make(map[int]int, len(rows))
 	for _, row := range rows {
