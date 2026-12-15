@@ -67,6 +67,9 @@ field_storages:
     config: {date_time: optional, date_end: optional}
   - name: field_source
     type: link
+  - name: field_place
+    type: location
+    multiple: true
   - name: field_related
     type: reference
     target: [item]
@@ -90,6 +93,7 @@ content_types:
       - {storage: field_seen, label: Seen, show_on_detail: true, show_label: true, date_format: medium, sort_order: 40, display_order: 40}
       - {storage: field_walks, label: Walks, show_on_detail: true, show_label: true, sort_order: 45, display_order: 45}
       - {storage: field_source, label: Source, show_on_detail: true, sort_order: 50, display_order: 50}
+      - {storage: field_place, label: Places, show_on_detail: true, sort_order: 55, display_order: 55}
       - {storage: field_related, label: Related, widget: autocomplete, show_on_detail: true, show_label: true, sort_order: 60, display_order: 60}
       - {storage: field_notes, label: Notes, show_on_detail: true, show_label: true, sort_order: 65, display_order: 65}
       - {storage: field_body, label: Text, widget: textarea, text_formats: [notes_html, basic_html, plain_text], show_on_detail: true, renders_in_body: true, sort_order: 70, display_order: 70}
@@ -113,6 +117,7 @@ nodes:
         - {start: +3d 19:00, end: +4d 01:00}
         - {start: -1d, end: +10d}
       field_source: {url: "https://example.com/gardens", title: The gardens' map}
+      field_place: ["59.9386, 30.3141", {at: "-33.8568, 151.2153", address: The far gate}]
       field_body: |
         <p>Four beds and a well.</p>
         <pre><code class="language-text">well: middle</code></pre>

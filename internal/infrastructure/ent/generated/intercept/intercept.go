@@ -29,6 +29,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelocation"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluenumber"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereference"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereferencemulti"
@@ -708,6 +709,33 @@ func (f TraverseFieldValueListMulti) Traverse(ctx context.Context, q generated.Q
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generated.FieldValueListMultiQuery", q)
+}
+
+// The FieldValueLocationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type FieldValueLocationFunc func(context.Context, *generated.FieldValueLocationQuery) (generated.Value, error)
+
+// Query calls f(ctx, q).
+func (f FieldValueLocationFunc) Query(ctx context.Context, q generated.Query) (generated.Value, error) {
+	if q, ok := q.(*generated.FieldValueLocationQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generated.FieldValueLocationQuery", q)
+}
+
+// The TraverseFieldValueLocation type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseFieldValueLocation func(context.Context, *generated.FieldValueLocationQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseFieldValueLocation) Intercept(next generated.Querier) generated.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseFieldValueLocation) Traverse(ctx context.Context, q generated.Query) error {
+	if q, ok := q.(*generated.FieldValueLocationQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generated.FieldValueLocationQuery", q)
 }
 
 // The FieldValueNumberFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2240,6 +2268,8 @@ func NewQuery(q generated.Query) (Query, error) {
 		return &query[*generated.FieldValueListQuery, predicate.FieldValueList, fieldvaluelist.OrderOption]{typ: generated.TypeFieldValueList, tq: q}, nil
 	case *generated.FieldValueListMultiQuery:
 		return &query[*generated.FieldValueListMultiQuery, predicate.FieldValueListMulti, fieldvaluelistmulti.OrderOption]{typ: generated.TypeFieldValueListMulti, tq: q}, nil
+	case *generated.FieldValueLocationQuery:
+		return &query[*generated.FieldValueLocationQuery, predicate.FieldValueLocation, fieldvaluelocation.OrderOption]{typ: generated.TypeFieldValueLocation, tq: q}, nil
 	case *generated.FieldValueNumberQuery:
 		return &query[*generated.FieldValueNumberQuery, predicate.FieldValueNumber, fieldvaluenumber.OrderOption]{typ: generated.TypeFieldValueNumber, tq: q}, nil
 	case *generated.FieldValueReferenceQuery:

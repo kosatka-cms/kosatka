@@ -333,6 +333,7 @@ Both give the content item:
 | image | `{"id", "url", "alt", "width", "height", "mime", "styles"}`: `url` is the original, `styles` - each image style's `{"url", "width", "height"}`. A field's default image isn't given: an empty field is `null` |
 | file | `{"id", "url", "name", "size", "mime"}`: `size` in bytes. Private files aren't given |
 | link | `{"url", "title"}`, `url` absolute |
+| location | `{"lat", "lng", "address"}`: degrees, and the address - an empty string without one |
 | user | `{"id", "name", "url"}`: the name and the profile, nothing else of the account |
 | blocks | A list of `{"id", "type", "fields"}`: `type` is the field set, `fields` as an item's |
 

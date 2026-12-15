@@ -68,7 +68,7 @@ func (imp *Import) SaveItem(ctx context.Context, it Item) (ItemResult, error) {
 		imp: imp, t: t, it: it, zone: sitetime.Location(), res: ItemResult{ID: it.ID},
 		f: form.DynamicForm{
 			FieldValues: map[int]string{}, FieldLinks: map[int][]entity.Link{}, FieldDates: map[int][]entity.DateValue{},
-			TextFormatValues: map[int]entity.TextFormatDef{},
+			FieldLocations: map[int][]form.LocationInput{}, TextFormatValues: map[int]entity.TextFormatDef{},
 		},
 		terms: map[int][]namedTerm{}, files: map[int][]itemFile{}, alts: map[int][]string{}, pending: map[int][]string{},
 	}
@@ -201,11 +201,12 @@ func (s *itemSave) several(target string, f entity.FieldInstanceDef, whole func(
 
 // parts - the values of a target that go with the field's others by place,
 // the empty ones kept; given - has. A field of one value has the first.
-func (s *itemSave) parts(target string, f entity.FieldInstanceDef) ([]string, bool) {
+// whole - splitValues'.
+func (s *itemSave) parts(target string, f entity.FieldInstanceDef, whole func(string) bool) ([]string, bool) {
 	if !s.has(target) {
 		return nil, false
 	}
-	values := splitValues(s.it.Values[target], f.Multiple(), s.it.Separator, nil)
+	values := splitValues(s.it.Values[target], f.Multiple(), s.it.Separator, whole)
 	if !f.Multiple() && len(values) > 1 {
 		values = values[:1]
 	}

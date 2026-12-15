@@ -261,6 +261,18 @@ func (f FieldValueListMultiFunc) Mutate(ctx context.Context, m generated.Mutatio
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.FieldValueListMultiMutation", m)
 }
 
+// The FieldValueLocationFunc type is an adapter to allow the use of ordinary
+// function as FieldValueLocation mutator.
+type FieldValueLocationFunc func(context.Context, *generated.FieldValueLocationMutation) (generated.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FieldValueLocationFunc) Mutate(ctx context.Context, m generated.Mutation) (generated.Value, error) {
+	if mv, ok := m.(*generated.FieldValueLocationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.FieldValueLocationMutation", m)
+}
+
 // The FieldValueNumberFunc type is an adapter to allow the use of ordinary
 // function as FieldValueNumber mutator.
 type FieldValueNumberFunc func(context.Context, *generated.FieldValueNumberMutation) (generated.Value, error)

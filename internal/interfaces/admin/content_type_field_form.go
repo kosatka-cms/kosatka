@@ -149,15 +149,25 @@ func formGroupIDFromForm(r *http.Request) *int {
 	return parentGroupIDFromFormKey(r, "form_group_id")
 }
 
-// linkFormatterFromForm - the link field formatter named by the form's
-// input name: one of the enabled modules' (service.FieldFormatters), else
-// "" - links.
-func linkFormatterFromForm(r *http.Request, name string) string {
-	f, ok := service.FieldFormatterFor(entity.FieldTypeLink, strings.TrimSpace(r.FormValue(name)))
-	if !ok {
-		return ""
+// addFieldFormatters - the modules' formatters a link field may show with
+// (linkFormatters) and a location field (locationFormatters): the choices
+// of field_formatter_controls.
+func addFieldFormatters(data map[string]any) {
+	data["linkFormatters"] = service.FieldFormatters(entity.FieldTypeLink)
+	data["locationFormatters"] = service.FieldFormatters(entity.FieldTypeLocation)
+}
+
+// fieldFormatterFromForm - the formatter named by the form's input name:
+// one of the enabled modules' (service.FieldFormatters; a field of another
+// type than its shows as the core shows it), else "".
+func fieldFormatterFromForm(r *http.Request, name string) string {
+	formatter := strings.TrimSpace(r.FormValue(name))
+	for _, t := range []entity.ContentTypeFieldType{entity.FieldTypeLink, entity.FieldTypeLocation} {
+		if f, ok := service.FieldFormatterFor(t, formatter); ok {
+			return f.Name
+		}
 	}
-	return f.Name
+	return ""
 }
 
 // fieldDateFormatFromForm - the display format of a date field (a date

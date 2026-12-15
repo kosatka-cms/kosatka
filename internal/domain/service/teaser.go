@@ -178,6 +178,7 @@ func newTeaserBatch(b *TeaserBuilder, nodes entity.Nodes, defs entity.ContentTyp
 			Terms:         map[string]entity.TaxonomyTerms{},
 			Lists:         map[string]entity.ListItems{},
 			Links:         map[string][]entity.Link{},
+			Locations:     map[string][]entity.Location{},
 			Nodes:         map[string]entity.Nodes{},
 			Images:        map[string]entity.File{},
 			Pictures:      map[string][]entity.File{},
@@ -222,7 +223,7 @@ func (t *teaserBatch) loadType(ctx context.Context, def entity.ContentTypeDef, i
 			if f.FieldType == entity.FieldTypeDate && f.DateFormat != "" {
 				t.each(ids, func(item *entity.TeaserItem) { item.DateFormats[f.MachineName] = f.DateFormat })
 			}
-		case entity.FieldTypeList, entity.FieldTypeLink:
+		case entity.FieldTypeList, entity.FieldTypeLink, entity.FieldTypeLocation:
 			scalar = append(scalar, f)
 		case entity.FieldTypeReference:
 			if t.b.nodes != nil {
@@ -329,6 +330,10 @@ func (t *teaserBatch) loadScalars(ctx context.Context, scalar entity.FieldInstan
 			case entity.FieldTypeLink:
 				if links, _ := v.([]entity.Link); len(links) > 0 {
 					item.Links[f.MachineName] = links
+				}
+			case entity.FieldTypeLocation:
+				if locations := entity.Locations(v); len(locations) > 0 {
+					item.Locations[f.MachineName] = locations
 				}
 			case entity.FieldTypeReference:
 				if named := entity.ReferenceIDs(v); len(named) > 0 {

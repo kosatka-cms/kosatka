@@ -34,6 +34,7 @@ var itemFields = map[entity.ContentTypeFieldType]itemField{
 	entity.FieldTypeReference: readReferences,
 	entity.FieldTypeUser:      readUsers,
 	entity.FieldTypeLink:      readLinks,
+	entity.FieldTypeLocation:  readLocations,
 	entity.FieldTypeImage:     readFiles,
 	entity.FieldTypeFile:      readFiles,
 	entity.FieldTypeBlocks:    nil,
@@ -210,8 +211,8 @@ func readLinks(_ context.Context, s *itemSave, f entity.FieldInstanceDef) error 
 	if s.old != nil {
 		old = entity.Links(s.old.Values[f.ID])
 	}
-	urls, hasURLs := s.parts(f.MachineName, f)
-	titles, hasTitles := s.parts(f.MachineName+":"+importkit.PartTitle, f)
+	urls, hasURLs := s.parts(f.MachineName, f, nil)
+	titles, hasTitles := s.parts(f.MachineName+":"+importkit.PartTitle, f, nil)
 	n := len(old)
 	if hasURLs {
 		n = len(urls)
@@ -242,6 +243,81 @@ func readLinks(_ context.Context, s *itemSave, f entity.FieldInstanceDef) error 
 	return nil
 }
 
+// readLocations - locations' coordinates, together or the latitude and the
+// longitude each in its own target, and their addresses: the coordinates
+// alone or the addresses alone go with what the item has of the other.
+func readLocations(_ context.Context, s *itemSave, f entity.FieldInstanceDef) error {
+	var old []form.LocationInput
+	if s.old != nil {
+		old = form.LocationInputsOf(entity.Locations(s.old.Values[f.ID]))
+	}
+	// A pair has a comma of its own.
+	points, hasPoints := s.parts(f.MachineName, f, func(v string) bool { _, _, ok := entity.ParseCoordinates(v); return ok })
+	if !hasPoints {
+		points, hasPoints = s.points(f, old)
+	}
+	addresses, hasAddresses := s.parts(f.MachineName+":"+importkit.PartAddress, f, nil)
+	n := len(old)
+	if hasPoints {
+		n = len(points)
+	}
+	locations := []form.LocationInput{}
+	for i := range n {
+		var l form.LocationInput
+		if i < len(old) {
+			l = old[i]
+		}
+		if hasPoints && points[i] != l.Coordinates {
+			l = form.LocationInput{Coordinates: points[i]}
+			// The same point written another way.
+			if lat, lng, ok := entity.ParseCoordinates(points[i]); ok {
+				l.Coordinates = entity.Location{Lat: lat, Lng: lng}.Coordinates()
+				if i < len(old) && old[i].Coordinates == l.Coordinates {
+					l = old[i]
+				}
+			}
+		}
+		if hasAddresses {
+			l.Address = at(addresses, i)
+		}
+		if l != (form.LocationInput{}) {
+			locations = append(locations, l)
+		}
+	}
+	s.f.FieldLocations[f.ID] = locations
+	return nil
+}
+
+// points - the coordinates of the targets of the field f's latitudes and
+// longitudes, put together, one alone with the other of old; given -
+// either is.
+func (s *itemSave) points(f entity.FieldInstanceDef, old []form.LocationInput) (points []string, given bool) {
+	lats, hasLats := s.parts(f.MachineName+":"+importkit.PartLatitude, f, nil)
+	lngs, hasLngs := s.parts(f.MachineName+":"+importkit.PartLongitude, f, nil)
+	if !hasLats && !hasLngs {
+		return nil, false
+	}
+	for _, l := range old {
+		lat, lng, _ := strings.Cut(l.Coordinates, ", ")
+		if !hasLats {
+			lats = append(lats, lat)
+		}
+		if !hasLngs {
+			lngs = append(lngs, lng)
+		}
+	}
+	for i := range max(len(lats), len(lngs)) {
+		// Each is a number of its own: its comma is the decimal one.
+		lat, lng := strings.ReplaceAll(at(lats, i), ",", "."), strings.ReplaceAll(at(lngs, i), ",", ".")
+		if lat == "" && lng == "" {
+			points = append(points, "")
+			continue
+		}
+		points = append(points, lat+", "+lng)
+	}
+	return points, true
+}
+
 // readDates - dates with their times and ends, each in its own target or
 // in one ("17.01.2027 19:00"). What the item has of the parts the source
 // doesn't name stays: the end, a time set on the site.
@@ -250,8 +326,8 @@ func readDates(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) erro
 	if s.old != nil {
 		old = entity.DateValues(s.old.Values[f.ID])
 	}
-	part := func(name string) ([]string, bool) { return s.parts(f.MachineName+":"+name, f) }
-	starts, hasStarts := s.parts(f.MachineName, f)
+	part := func(name string) ([]string, bool) { return s.parts(f.MachineName+":"+name, f, nil) }
+	starts, hasStarts := s.parts(f.MachineName, f, nil)
 	times, hasTimes := part(importkit.PartTime)
 	ends, hasEnds := part(importkit.PartEnd)
 	endTimes, hasEndTimes := part(importkit.PartEndTime)
@@ -363,7 +439,7 @@ func (s *itemSave) readClock(ctx context.Context, target, v string, clock *strin
 // (download). The pictures' texts are read in alts.
 func readFiles(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error {
 	s.readAlts(f)
-	addresses, given := s.parts(f.MachineName, f)
+	addresses, given := s.parts(f.MachineName, f, nil)
 	if !given {
 		// Only the texts: the item's own pictures stay.
 		if s.old != nil {
@@ -445,7 +521,7 @@ func (s *itemSave) readAlts(f entity.FieldInstanceDef) {
 	if f.FieldType != entity.FieldTypeImage {
 		return
 	}
-	if alts, given := s.parts(f.MachineName+":"+importkit.PartAlt, f); given {
+	if alts, given := s.parts(f.MachineName+":"+importkit.PartAlt, f, nil); given {
 		s.alts[f.ID] = alts
 	}
 }

@@ -39,6 +39,10 @@ var fieldValues = map[entity.ContentTypeFieldType]fieldValue{
 		links := f.FieldLinks[field.ID]
 		return links, 0, len(links) > 0
 	},
+	entity.FieldTypeLocation: func(f *DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
+		out := locations(f.FieldLocations[field.ID])
+		return out, 0, len(out) > 0
+	},
 	entity.FieldTypeBlocks: func(f *DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
 		// The blocks in the form's order; none - the node's are deleted.
 		items := []entity.BlockItem{}

@@ -14,11 +14,12 @@ type TeaserItem struct {
 	// Terms - taxonomy field terms by machine_name.
 	Terms map[string]TaxonomyTerms
 	// Lists - the chosen options of list fields, Links - the links of link
-	// fields, Nodes - the public content reference fields name that the
-	// visitor may view; by machine_name, in the editor's order, a field
-	// with none absent.
+	// fields, Locations - the locations of location fields, Nodes - the
+	// public content reference fields name that the visitor may view; by
+	// machine_name, in the editor's order, a field with none absent.
 	Lists        map[string]ListItems
 	Links        map[string][]Link
+	Locations    map[string][]Location
 	Nodes        map[string]Nodes
 	CommentCount int
 	// ReadingTime - the minutes reading the item takes (ReadingMinutesOf

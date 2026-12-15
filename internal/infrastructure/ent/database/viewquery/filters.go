@@ -606,7 +606,8 @@ func nodeIDsForGenericFilter(ctx context.Context, client *generated.Client, fs e
 func nodeIDsWithFieldPresence(ctx context.Context, client *generated.Client, fs entity.FieldStorageDef) ([]int, error) {
 	switch fs.FieldType {
 	case entity.FieldTypeTaxonomy, entity.FieldTypeText, entity.FieldTypeNumber, entity.FieldTypeEmail, entity.FieldTypePhone,
-		entity.FieldTypeDate, entity.FieldTypeBool, entity.FieldTypeImage, entity.FieldTypeUser, entity.FieldTypeList:
+		entity.FieldTypeDate, entity.FieldTypeBool, entity.FieldTypeImage, entity.FieldTypeUser, entity.FieldTypeList,
+		entity.FieldTypeLocation:
 	default:
 		return nil, fmt.Errorf("RunView: field type %q doesn't support empty/not_empty", fs.FieldType)
 	}

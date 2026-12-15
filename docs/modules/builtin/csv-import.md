@@ -85,7 +85,10 @@ the type. Besides the type's fields, these are an item's own parts:
 
 and the parts of a field's value, when it has them: a date's
 `field_date:time`, `field_date:end` and `field_date:end_time`, a link's
-`field_site:title`, a picture's `field_photo:alt` (the alternative text).
+`field_site:title`, a picture's `field_photo:alt` (the alternative text),
+a location's `field_place:address` - and `field_place:lat` with
+`field_place:lng`, when the table has the latitude and the longitude in
+two columns.
 
 Several columns may go to one field that takes several values: *Photo 1*,
 *Photo 2*, *Photo 3*.
@@ -108,12 +111,14 @@ users - are those of the site's own form.
 | User | The username or email. Accounts aren't created |
 | Image, file | A web address. The file is downloaded, redirects followed, and checked as an upload in the form is; the same address isn't downloaded twice |
 | Link, email, phone | As in the form |
+| Location | The latitude and the longitude in degrees: `59.9386, 30.3141` |
 
 Several values in one cell are separated by a comma; `-separator ";"`
 changes that. A term or a title with a comma in its name is still
 recognised when the whole cell is its name; among others, put a backslash
 before that comma: `Music\, dance, Film` is two values. An address with a
-comma in it needs the same.
+comma in it needs the same, and so does the comma inside a location among
+others: `59.9386\, 30.3141, 59.95\, 30.3`.
 
 If several terms have the name in the cell, the report lists them as they
 can be told apart - `Clothing > Sale`, `Shoes > Sale`, or the term's address

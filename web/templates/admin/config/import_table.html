@@ -174,7 +174,7 @@
                             <select name="target" class="form-select" aria-label="{{t "Where the column goes: @name" "@name" .Name}}" data-import-target>
                                 <option value="">{{t "Don't import"}}</option>
                                 <optgroup label="{{t "The item"}}">{{range $t.Item}}<option value="{{.Name}}" data-hint="{{.Hint}}"{{if .Required}} data-required{{end}}{{if eq .Name $target}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>
-                                {{if $t.Fields}}<optgroup label="{{t "The fields of the type \"@type\"" "@type" $.itemTypeLabel}}">{{range $t.Fields}}<option value="{{.Name}}" data-hint="{{.Hint}}"{{if .Field}} data-field{{end}}{{if .Required}} data-required{{end}}{{if eq .Name $target}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}
+                                {{if $t.Fields}}<optgroup label="{{t "The fields of the type \"@type\"" "@type" $.itemTypeLabel}}">{{range $t.Fields}}<option value="{{.Name}}" data-hint="{{.Hint}}"{{with .Fills}} data-fills="{{.}}"{{end}}{{if .Field}} data-field{{end}}{{if .Required}} data-required{{end}}{{if eq .Name $target}} selected{{end}}>{{.Label}}</option>{{end}}</optgroup>{{end}}
                             </select>
                             <span class="admin-setting-help" data-import-hint>{{.Hint}}</span>
                         </td>

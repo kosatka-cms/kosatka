@@ -126,7 +126,7 @@ func viewFieldFromForm(r *http.Request, displayID int, old *entity.ViewFieldDef)
 		DateFormat:    strings.TrimSpace(r.FormValue("date_format")),
 		TagFormat:     entity.ViewTagFormat(r.FormValue("tag_format")),
 		ImageDisplay:  entity.ViewImageDisplay(r.FormValue("image_display")),
-		Formatter:     linkFormatterFromForm(r, "formatter"),
+		Formatter:     fieldFormatterFromForm(r, "formatter"),
 		Layout:        entity.ParseFieldLayout(r.FormValue("layout")),
 		LinkTo:        entity.ViewFieldLinkTarget(r.FormValue("link_to")),
 		CSSClass:      strings.TrimSpace(r.FormValue("css_class")),

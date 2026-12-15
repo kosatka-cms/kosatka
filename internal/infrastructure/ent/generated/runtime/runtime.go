@@ -25,6 +25,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelocation"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereferencemulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
@@ -757,6 +758,18 @@ func init() {
 			return nil
 		}
 	}()
+	fieldvaluelocationFields := schema.FieldValueLocation{}.Fields()
+	_ = fieldvaluelocationFields
+	// fieldvaluelocationDescDelta is the schema descriptor for delta field.
+	fieldvaluelocationDescDelta := fieldvaluelocationFields[3].Descriptor()
+	// fieldvaluelocation.DefaultDelta holds the default value on creation for the delta field.
+	fieldvaluelocation.DefaultDelta = fieldvaluelocationDescDelta.Default.(int)
+	// fieldvaluelocationDescAddress is the schema descriptor for address field.
+	fieldvaluelocationDescAddress := fieldvaluelocationFields[6].Descriptor()
+	// fieldvaluelocation.DefaultAddress holds the default value on creation for the address field.
+	fieldvaluelocation.DefaultAddress = fieldvaluelocationDescAddress.Default.(string)
+	// fieldvaluelocation.AddressValidator is a validator for the "address" field. It is called by the builders before save.
+	fieldvaluelocation.AddressValidator = fieldvaluelocationDescAddress.Validators[0].(func(string) error)
 	fieldvaluereferencemultiFields := schema.FieldValueReferenceMulti{}.Fields()
 	_ = fieldvaluereferencemultiFields
 	// fieldvaluereferencemultiDescDelta is the schema descriptor for delta field.

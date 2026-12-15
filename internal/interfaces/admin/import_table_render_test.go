@@ -115,13 +115,14 @@ func TestImportTableColumns(t *testing.T) {
 	table := newImportTable(context.Background(), &importkit.TableColumns{
 		Read: `Read as windows-1251`, Rows: 128,
 		Columns: []importkit.TableColumn{
-			{Name: `Name "A"`, Samples: []string{"<b>Roses</b>", "Ivy"}, Target: "title"}, {Name: "Start", Target: "field_date"}, {Name: "Code", Samples: []string{"K-1"}},
+			{Name: `Name "A"`, Samples: []string{"<b>Roses</b>", "Ivy"}, Target: "title"}, {Name: "Start", Target: "field_date"}, {Name: "Code", Samples: []string{"K-1"}}, {Name: "Lat", Target: "field_place:lat"},
 		},
 		Targets: []importkit.Target{
 			{Name: "title", Label: "Title", Required: true}, {Name: "path", Label: "Address"},
 			{Name: "field_date", Label: "Date", Kind: importkit.KindDate, Required: true}, {Name: "field_date:time", Label: "Date: time", Kind: importkit.KindTime},
 			{Name: "field_hall", Label: "Hall", Kind: importkit.KindReference, Required: true}, {Name: "field_price", Label: "Price", Kind: importkit.KindNumber},
 			{Name: "field_age", Label: "Age", Kind: importkit.KindList, Choices: []string{"1", "2", "3", "4", "5", "6"}},
+			{Name: "field_place", Label: "Place", Kind: importkit.KindLocation, Required: true}, {Name: "field_place:lat", Label: "Place: latitude", Kind: importkit.KindNumber},
 		},
 	})
 	if table.Missing != "Hall" || table.Empty != "Price, Age" {
@@ -156,8 +157,9 @@ func TestImportTableColumns(t *testing.T) {
 
 	st := importrun.State{Stage: importrun.StageUploaded, HasFile: true, FileName: "a.csv", Columns: map[string]string{}}
 	zzHas(t, zzImportPage(t, st, "", data), []string{
-		`action="/admin/config/import/sheet/check"`, `formaction="/admin/config/import/sheet/columns"`, "Event · 128 rows, 3 columns", "Read as windows-1251",
+		`action="/admin/config/import/sheet/check"`, `formaction="/admin/config/import/sheet/columns"`, "Event · 128 rows, 4 columns", "Read as windows-1251",
 		`name="column" value="Name &#34;A&#34;"`, "&lt;b&gt;Roses&lt;/b&gt;", `<option value="title" data-hint="" data-required selected>Title</option>`, `<option value="field_date:time" data-hint="19:30">`,
+		`<option value="field_place" data-hint="The latitude and the longitude: 59.9386, 30.3141" data-field data-required>`, `<option value="field_place:lat" data-hint="In degrees: 59.9386" data-fills="field_place" selected>`,
 		`data-hint="One of: 1, 2, 3, 4, 5…"`, `<optgroup label="The fields of the type &#34;Event&#34;">`, `data-import-column="Code" class="is-off"`,
 		"isn't saved without:</span> <strong>Hall</strong>", "Will stay empty:</span> <span>Price, Age</span>",
 		`<option value="Code" selected>Code</option>`, "data-import-none hidden", "By the workflow.", `name="no-new-terms" id="import-no-new-terms-1" value="true" checked`,

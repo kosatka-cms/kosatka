@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
-	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/internal/interfaces"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
@@ -166,8 +165,7 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["fieldBuiltinFields"] = cat.fieldBuiltins
 	data["fieldBuiltinLabels"] = views.FieldBuiltinLabels(ctx)
 	data["imageStyles"] = cat.imageStyles
-	// linkFormatters - the modules' formatters a link field may show with.
-	data["linkFormatters"] = service.FieldFormatters(entity.FieldTypeLink)
+	addFieldFormatters(data)
 	data["tagFormats"] = viewTagFormats
 	data["glossaryFieldOptions"] = cat.glossaryOptions
 	data["eachDateFieldOptions"] = cat.eachDateOptions

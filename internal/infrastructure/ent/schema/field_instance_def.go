@@ -60,9 +60,9 @@ func (FieldInstanceDef) Fields() []ent.Field {
 		// the same field can use different styles on different content types.
 		field.String("detail_image_style").MaxRuneLen(64).Optional(),
 		field.String("list_image_style").MaxRuneLen(64).Optional(),
-		// detail_formatter/detail_layout - FieldTypeLink only: the formatter
-		// showing the field on the detail page ("" - links) and how its several
-		// values show (entity.FieldLayout). See entity.FieldInstanceDef.DetailFormatter.
+		// detail_formatter/detail_layout - FieldTypeLink and FieldTypeLocation
+		// only: the formatter showing the field on the detail page ("" - the
+		// core's way) and how its several values show (entity.FieldLayout). See entity.FieldInstanceDef.DetailFormatter.
 		field.String("detail_formatter").MaxRuneLen(64).Optional(),
 		field.String("detail_layout").MaxRuneLen(16).Optional(),
 		// date_format - FieldTypeDate only: date_formats machine name used to

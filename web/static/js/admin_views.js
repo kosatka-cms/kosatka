@@ -605,8 +605,11 @@
         var fieldStorageReadonly = document.getElementById('field-storage-readonly');
         var fieldEditId = null;
         var fieldImageStyleWrap = document.getElementById('field-image-style-wrap');
-        // field-formatter-wrap - link fields only: the formatter and the layout.
-        var fieldFormatterWrap = document.getElementById('field-formatter-wrap');
+        // The formatter and the layout of a link field, and of a location field.
+        var fieldFormatterWraps = {
+            link: document.getElementById('field-formatter-wrap'),
+            location: document.getElementById('field-location-formatter-wrap')
+        };
         // field-dates-layout-wrap - date fields only: their several dates' layout.
         var fieldDatesLayoutWrap = document.getElementById('field-dates-layout-wrap');
         var fieldDateFormatWrap = document.getElementById('field-date-format-wrap');
@@ -625,11 +628,13 @@
         // only for image fields, as in updateFilterOperatorOptions.
         function toggleFieldTypeSections(fieldType) {
             fieldImageStyleWrap.classList.toggle('d-none', fieldType !== 'image');
-            // Two "layout" selects (link and date): only the shown one is sent.
-            if (fieldFormatterWrap) {
-                fieldFormatterWrap.classList.toggle('d-none', fieldType !== 'link');
-                fieldFormatterWrap.querySelectorAll('select').forEach(function (s) { s.disabled = fieldType !== 'link'; });
-            }
+            // Several "layout" selects (link, location, date): only the shown one is sent.
+            Object.keys(fieldFormatterWraps).forEach(function (type) {
+                var wrap = fieldFormatterWraps[type];
+                if (!wrap) return;
+                wrap.classList.toggle('d-none', fieldType !== type);
+                wrap.querySelectorAll('select').forEach(function (s) { s.disabled = fieldType !== type; });
+            });
             if (fieldDatesLayoutWrap) {
                 fieldDatesLayoutWrap.classList.toggle('d-none', fieldType !== 'date');
                 fieldDatesLayoutWrap.querySelector('select').disabled = fieldType !== 'date';
@@ -649,7 +654,7 @@
             }
             // Trimming is for text: hide and reset it for the other field types.
             if (fieldTrimLengthWrap) {
-                var trimmable = ['date', 'image', 'file', 'taxonomy', 'bool', 'number', 'list', 'reference', 'link', 'module'].indexOf(fieldType) < 0;
+                var trimmable = ['date', 'image', 'file', 'taxonomy', 'bool', 'number', 'list', 'reference', 'link', 'location', 'module'].indexOf(fieldType) < 0;
                 fieldTrimLengthWrap.classList.toggle('d-none', !trimmable);
                 if (!trimmable) {
                     document.getElementById('field-trim-length').value = '';
@@ -683,10 +688,12 @@
                 document.getElementById('field-image-style').value = row.getAttribute('data-image-style') || '';
                 document.getElementById('field-tag-format').value = row.getAttribute('data-tag-format') || '';
                 document.getElementById('field-image-display').value = row.getAttribute('data-image-display') || '';
-                if (fieldFormatterWrap) {
-                    document.getElementById('field-formatter').value = row.getAttribute('data-formatter') || '';
-                    document.getElementById('field-layout').value = row.getAttribute('data-layout') || '';
-                }
+                ['field-', 'field-location-'].forEach(function (prefix) {
+                    var formatter = document.getElementById(prefix + 'formatter');
+                    if (!formatter) return;
+                    formatter.value = row.getAttribute('data-formatter') || '';
+                    document.getElementById(prefix + 'layout').value = row.getAttribute('data-layout') || '';
+                });
                 if (fieldDatesLayoutWrap) {
                     document.getElementById('field-dates-layout').value = row.getAttribute('data-layout') || '';
                 }

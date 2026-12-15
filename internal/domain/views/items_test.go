@@ -372,6 +372,7 @@ func TestFitField(t *testing.T) {
 		{"a date", "", entity.FieldTypeDate, entity.ViewFieldDef{DateFormat: "short", Layout: entity.FieldLayoutFirst}},
 		{"a term", "", entity.FieldTypeTaxonomy, entity.ViewFieldDef{TagFormat: entity.ViewTagFormatBadges}},
 		{"a link", "", entity.FieldTypeLink, entity.ViewFieldDef{Formatter: "player", Layout: entity.FieldLayoutFirst}},
+		{"a map", "", entity.FieldTypeLocation, entity.ViewFieldDef{Formatter: "player", Layout: entity.FieldLayoutFirst}},
 		{"the title", entity.ViewFieldBuiltinTitle, "", entity.ViewFieldDef{BuiltinField: entity.ViewFieldBuiltinTitle}},
 		{"the date", entity.ViewFieldBuiltinCreatedAt, "", entity.ViewFieldDef{BuiltinField: entity.ViewFieldBuiltinCreatedAt, DateFormat: "short"}},
 	} {

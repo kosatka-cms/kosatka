@@ -6,6 +6,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/form"
+	"github.com/kosatka-cms/kosatka/modulekit/importkit"
 )
 
 // TestFieldTypesImported - each field type is read from text or said not
@@ -44,6 +45,51 @@ func TestSplitValues(t *testing.T) {
 	} {
 		if got := splitValues(tc.in, tc.multiple, tc.separator, whole); !slices.Equal(got, tc.want) {
 			t.Errorf("%q, %v, %q: %q, want %q", tc.in, tc.multiple, tc.separator, got, tc.want)
+		}
+	}
+}
+
+// TestReadLocations - locations' coordinates together or the latitude and
+// the longitude apart, with the addresses: what isn't given stays, an
+// address goes with its point; an empty point with nothing else - no
+// location.
+func TestReadLocations(t *testing.T) {
+	arch, gate := entity.Location{Lat: 59.9386, Lng: 30.3141, Address: "The arch"}, entity.Location{Lat: -33.8568, Lng: 151.2153}
+	for _, tc := range []struct {
+		name     string
+		multiple bool
+		old      []entity.Location
+		values   map[string]string
+		want     []form.LocationInput
+	}{
+		{"together", false, nil, map[string]string{"": "59.9386, 30.3141"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141"}}},
+		{"apart, decimal commas", false, nil, map[string]string{":lat": "59,9386", ":lng": "30,3141", ":address": "The arch"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141", Address: "The arch"}}},
+		{"one of several, its comma alone", true, nil, map[string]string{"": "59.9386, 30.3141"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141"}}},
+		{"several", true, nil, map[string]string{"": `59.9386\, 30.3141, -33.8568\, 151.2153`, ":address": ", The gate"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141"}, {Coordinates: "-33.8568, 151.2153", Address: "The gate"}}},
+		{"several, apart", true, nil, map[string]string{":lat": "59.9386, -33.8568", ":lng": "30.3141, 151.2153"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141"}, {Coordinates: "-33.8568, 151.2153"}}},
+		{"an address alone", true, []entity.Location{arch, gate}, map[string]string{":address": "Arch, Gate"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141", Address: "Arch"}, {Coordinates: "-33.8568, 151.2153", Address: "Gate"}}},
+		{"the same point", false, []entity.Location{arch}, map[string]string{"": "59.9386N 30.3141E"}, []form.LocationInput{{Coordinates: "59.9386, 30.3141", Address: "The arch"}}},
+		{"another point", false, []entity.Location{arch}, map[string]string{"": "1, 2"}, []form.LocationInput{{Coordinates: "1, 2"}}},
+		{"not a point", false, nil, map[string]string{":lat": "59.9386"}, []form.LocationInput{{Coordinates: "59.9386, "}}},
+		{"a latitude with the longitude there is", false, []entity.Location{arch}, map[string]string{":lat": "60"}, []form.LocationInput{{Coordinates: "60, 30.3141"}}},
+		{"emptied", false, []entity.Location{arch}, map[string]string{"": ""}, nil},
+		{"emptied, apart", false, []entity.Location{arch}, map[string]string{":lat": "", ":lng": ""}, nil},
+	} {
+		f := entity.FieldInstanceDef{ID: 1, MachineName: "field_place", FieldType: entity.FieldTypeLocation, Config: map[string]any{"multiple": tc.multiple}}
+		values := map[string][]string{}
+		for part, v := range tc.values {
+			values[f.MachineName+part] = []string{v}
+		}
+		s := &itemSave{it: Item{Values: values, ItemOptions: importkit.ItemOptions{Separator: ",", ClearEmpty: true}},
+			f: form.DynamicForm{FieldLocations: map[int][]form.LocationInput{}}}
+		if tc.old != nil {
+			s.old = &entity.DynamicContent{Values: map[int]any{1: tc.old}}
+		}
+		if err := readLocations(t.Context(), s, f); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.f.FieldLocations[1]; !slices.Equal(got, tc.want) {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }

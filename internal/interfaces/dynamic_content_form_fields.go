@@ -125,6 +125,7 @@ var formFieldTypes = map[entity.ContentTypeFieldType]formFieldType{
 	entity.FieldTypeFile:      {resolve: resolveFileUploads, hidden: keepIDs},
 	entity.FieldTypeUser:      {hidden: keepIDs},
 	entity.FieldTypeLink:      {resolve: resolveLinks, hidden: keepLinks},
+	entity.FieldTypeLocation:  {resolve: resolveLocations, hidden: keepLocations},
 	entity.FieldTypeGroup:     {},
 }
 
@@ -410,6 +411,27 @@ func initLinks(f *form.DynamicForm) map[int][]entity.Link {
 		f.FieldLinks = map[int][]entity.Link{}
 	}
 	return f.FieldLinks
+}
+
+// --- Locations ---
+
+// resolveLocations fills f.FieldLocations with a location field's rows as
+// submitted (form.ParseLocationInputs).
+func resolveLocations(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
+	initLocations(f)[field.ID] = form.ParseLocationInputs(fr.r, field.ID)
+	return nil
+}
+
+func keepLocations(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
+	initLocations(f)[field.ID] = form.LocationInputsOf(entity.Locations(fr.saved[field.ID]))
+	return nil
+}
+
+func initLocations(f *form.DynamicForm) map[int][]form.LocationInput {
+	if f.FieldLocations == nil {
+		f.FieldLocations = map[int][]form.LocationInput{}
+	}
+	return f.FieldLocations
 }
 
 // --- Images and files ---

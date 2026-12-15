@@ -599,6 +599,7 @@ package modulekit
 	const modulekit.FieldTypeGroup internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeImage internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeLink internal/domain/entity.ContentTypeFieldType
+	const modulekit.FieldTypeLocation internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeTaxonomy internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeText internal/domain/entity.ContentTypeFieldType
 	type FieldUploadPolicy = internal/domain/entity.FieldUploadPolicy
@@ -706,6 +707,10 @@ package modulekit
 	type ItemLink = internal/domain/entity.ItemLink
 		field URL string
 		field Title string
+	type ItemLocation = internal/domain/entity.ItemLocation
+		field Lat float64
+		field Lng float64
+		field Address string
 	type ItemMenu = internal/domain/entity.ItemMenu
 		field Name string
 		field Label string
@@ -772,6 +777,13 @@ package modulekit
 		method Text() string
 	func modulekit.Links(v any) []modulekit.Link
 	func modulekit.LocalPath(code string, path string) string
+	type Location = internal/domain/entity.Location
+		field Lat float64
+		field Lng float64
+		field Address string
+		method Coordinates() string
+		method Text() string
+	func modulekit.Locations(v any) []modulekit.Location
 	func modulekit.LogFallback(logger *log/slog.Logger, err error, msg string, args ...any)
 	func modulekit.MailBaseURL() string
 	type MailDef = internal/domain/entity.MailDef
@@ -1181,6 +1193,7 @@ package modulekit
 		field Terms map[string]internal/domain/entity.TaxonomyTerms
 		field Lists map[string]internal/domain/entity.ListItems
 		field Links map[string][]internal/domain/entity.Link
+		field Locations map[string][]internal/domain/entity.Location
 		field Nodes map[string]internal/domain/entity.Nodes
 		field CommentCount int
 		field ReadingTime int
@@ -1617,6 +1630,7 @@ package modulekit/importkit
 	const modulekit/importkit.KindImage string
 	const modulekit/importkit.KindLink string
 	const modulekit/importkit.KindList string
+	const modulekit/importkit.KindLocation string
 	const modulekit/importkit.KindNumber string
 	const modulekit/importkit.KindPath untyped string
 	const modulekit/importkit.KindPhone string
@@ -1679,9 +1693,12 @@ package modulekit/importkit
 		field Table *modulekit/importkit.TablePage
 	func modulekit/importkit.PagePath(name string) string
 	const modulekit/importkit.PagesPath untyped string
+	const modulekit/importkit.PartAddress untyped string
 	const modulekit/importkit.PartAlt untyped string
 	const modulekit/importkit.PartEnd untyped string
 	const modulekit/importkit.PartEndTime untyped string
+	const modulekit/importkit.PartLatitude untyped string
+	const modulekit/importkit.PartLongitude untyped string
 	const modulekit/importkit.PartTime untyped string
 	const modulekit/importkit.PartTitle untyped string
 	type Person struct

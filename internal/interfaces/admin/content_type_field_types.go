@@ -204,6 +204,7 @@ var adminFieldTypes = map[entity.ContentTypeFieldType]adminFieldType{
 			data["linkHostSuggestions"] = linkHostSuggestions(ctx)
 		},
 	},
+	entity.FieldTypeLocation: {instance: maxValuesFromForm},
 	entity.FieldTypeUser: {
 		storage: func(r *http.Request, config map[string]any) {
 			// user_roles - entity.FieldInstanceDef.UserRoles.
@@ -279,7 +280,7 @@ func formIDs(r *http.Request, name string) []any {
 }
 
 // maxValuesFromForm - max_values (entity.FieldInstanceDef.MaxValues: of
-// several dates, links, users, images, files, blocks).
+// several dates, links, locations, users, images, files, blocks).
 func maxValuesFromForm(r *http.Request, config map[string]any) {
 	if n, err := strconv.Atoi(strings.TrimSpace(r.FormValue("max_values"))); err == nil && n > 0 {
 		config["max_values"] = n

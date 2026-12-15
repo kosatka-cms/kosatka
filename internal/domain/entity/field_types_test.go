@@ -24,6 +24,7 @@ var fieldTypeSamples = map[ContentTypeFieldType]struct {
 	FieldTypeFile:      {nil, 13},
 	FieldTypeList:      {nil, "a"},
 	FieldTypeLink:      {nil, []Link{{URL: "https://example.com", Title: "Example"}}},
+	FieldTypeLocation:  {nil, []Location{{Lat: 59.9386, Lng: 30.3141, Address: "Palace Square"}}},
 	FieldTypeUser:      {nil, []int{4}},
 	FieldTypeEmail:     {nil, "info@example.com"},
 	FieldTypePhone:     {nil, "+7 495 123-45-67"},

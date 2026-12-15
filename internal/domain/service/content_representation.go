@@ -591,6 +591,13 @@ func init() {
 			}
 			return cardinality(f, links)
 		},
+		entity.FieldTypeLocation: func(_ *itemRepresenter, f entity.FieldInstanceDef, v any, _ int) any {
+			var locations []entity.ItemLocation
+			for _, l := range entity.Locations(v) {
+				locations = append(locations, entity.ItemLocation(l))
+			}
+			return cardinality(f, locations)
+		},
 		entity.FieldTypeUser: func(r *itemRepresenter, f entity.FieldInstanceDef, v any, _ int) any {
 			var users []entity.ItemUser
 			for _, u := range r.refs.FieldUsers(v) {

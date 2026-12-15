@@ -51,6 +51,9 @@ var fieldChecks = map[entity.ContentTypeFieldType]fieldCheck{
 	entity.FieldTypeLink: {own: true, before: func(ctx context.Context, f *DynamicForm, field entity.FieldInstanceDef, _ string) string {
 		return validateLinks(ctx, field, f.FieldLinks[field.ID])
 	}},
+	entity.FieldTypeLocation: {own: true, before: func(ctx context.Context, f *DynamicForm, field entity.FieldInstanceDef, _ string) string {
+		return validateLocations(ctx, field, f.FieldLocations[field.ID])
+	}},
 	entity.FieldTypeBlocks: {own: true, before: checkBlocks},
 	entity.FieldTypeGroup:  {},
 }

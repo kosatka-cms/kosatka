@@ -56,6 +56,8 @@ type Tx struct {
 	FieldValueList *FieldValueListClient
 	// FieldValueListMulti is the client for interacting with the FieldValueListMulti builders.
 	FieldValueListMulti *FieldValueListMultiClient
+	// FieldValueLocation is the client for interacting with the FieldValueLocation builders.
+	FieldValueLocation *FieldValueLocationClient
 	// FieldValueNumber is the client for interacting with the FieldValueNumber builders.
 	FieldValueNumber *FieldValueNumberClient
 	// FieldValueReference is the client for interacting with the FieldValueReference builders.
@@ -318,6 +320,7 @@ func (tx *Tx) init() {
 	tx.FieldValueLink = NewFieldValueLinkClient(tx.config)
 	tx.FieldValueList = NewFieldValueListClient(tx.config)
 	tx.FieldValueListMulti = NewFieldValueListMultiClient(tx.config)
+	tx.FieldValueLocation = NewFieldValueLocationClient(tx.config)
 	tx.FieldValueNumber = NewFieldValueNumberClient(tx.config)
 	tx.FieldValueReference = NewFieldValueReferenceClient(tx.config)
 	tx.FieldValueReferenceMulti = NewFieldValueReferenceMultiClient(tx.config)

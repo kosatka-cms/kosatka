@@ -383,16 +383,20 @@ img.dynamic-field-image {
     color: var(--bs-secondary-color);
 }
 
-/* A link field in the compact lines: its link, or a list of several. */
-.field-link-line {
+/* A link or location field in the compact lines: its value, or a list of
+   several. */
+.field-link-line,
+.field-location-line {
     margin-bottom: 1rem;
 }
 
-.item-characteristic .field-link-line:last-child {
+.item-characteristic .field-link-line:last-child,
+.item-characteristic .field-location-line:last-child {
     margin-bottom: 0;
 }
 
-.field-link-line > .field-links {
+.field-link-line > .field-links,
+.field-location-line > .field-locations {
     margin: .25rem 0 0;
     padding-left: 1.25rem;
 }

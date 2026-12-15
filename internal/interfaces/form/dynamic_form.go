@@ -56,6 +56,10 @@ type DynamicForm struct {
 	// FieldLinks - the link fields' links (FieldTypeLink, ParseLinkRows;
 	// a hidden field's carried forward), keyed by FieldInstanceDef.ID.
 	FieldLinks map[int][]entity.Link
+	// FieldLocations - the location fields' inputs as sent
+	// (FieldTypeLocation, ParseLocationInputs; a hidden field's carried
+	// forward), keyed by FieldInstanceDef.ID.
+	FieldLocations map[int][]LocationInput
 	// FieldDates - the values of the date fields with a time, an end or
 	// several dates (DateRich, DateList; DateValueOf, a hidden field's
 	// carried forward; one value - one item) and FieldDateErrors what's

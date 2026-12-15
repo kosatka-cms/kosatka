@@ -842,6 +842,48 @@ var (
 			},
 		},
 	}
+	// FieldValueLocationColumns holds the columns for the "field_value_location" table.
+	FieldValueLocationColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
+		{Name: "lat", Type: field.TypeFloat64, SchemaType: map[string]string{"mysql": "decimal(9,6)", "postgres": "numeric(9,6)"}},
+		{Name: "lng", Type: field.TypeFloat64, SchemaType: map[string]string{"mysql": "decimal(9,6)", "postgres": "numeric(9,6)"}},
+		{Name: "address", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+	}
+	// FieldValueLocationTable holds the schema information for the "field_value_location" table.
+	FieldValueLocationTable = &schema.Table{
+		Name:       "field_value_location",
+		Columns:    FieldValueLocationColumns,
+		PrimaryKey: []*schema.Column{FieldValueLocationColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "field_value_location_nodes_node",
+				Columns:    []*schema.Column{FieldValueLocationColumns[5]},
+				RefColumns: []*schema.Column{NodesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "field_value_location_field_storages_field_storage",
+				Columns:    []*schema.Column{FieldValueLocationColumns[6]},
+				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_field_value_location_field",
+				Unique:  false,
+				Columns: []*schema.Column{FieldValueLocationColumns[6]},
+			},
+			{
+				Name:    "uk_field_value_location",
+				Unique:  true,
+				Columns: []*schema.Column{FieldValueLocationColumns[5], FieldValueLocationColumns[6], FieldValueLocationColumns[1]},
+			},
+		},
+	}
 	// FieldValueNumberColumns holds the columns for the "field_value_number" table.
 	FieldValueNumberColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
@@ -2740,6 +2782,7 @@ var (
 		FieldValueLinkTable,
 		FieldValueListTable,
 		FieldValueListMultiTable,
+		FieldValueLocationTable,
 		FieldValueNumberTable,
 		FieldValueReferenceTable,
 		FieldValueReferenceMultiTable,
@@ -2933,6 +2976,13 @@ func init() {
 	FieldValueListMultiTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueListMultiTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_list_multi",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_unicode_ci",
+	}
+	FieldValueLocationTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueLocationTable.ForeignKeys[1].RefTable = FieldStoragesTable
+	FieldValueLocationTable.Annotation = &entsql.Annotation{
+		Table:     "field_value_location",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}

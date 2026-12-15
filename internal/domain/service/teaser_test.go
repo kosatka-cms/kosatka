@@ -171,7 +171,7 @@ func TestTeaserBuilderBuild(t *testing.T) {
 }
 
 // TestTeaserBuilderListsLinksNodes - a list field's chosen options with
-// their labels, a link field's links, the public content a reference
+// their labels, a link field's links, a location field's locations, the public content a reference
 // field names (one query for all the items) and every image of an image
 // field, each by its machine name; a field with none is absent.
 func TestTeaserBuilderListsLinksNodes(t *testing.T) {
@@ -179,6 +179,7 @@ func TestTeaserBuilderListsLinksNodes(t *testing.T) {
 		map[string]any{"value": "red", "label": "Red"},
 		map[string]any{"value": "blue", "label": "Blue"},
 	}}
+	places := []entity.Location{{Lat: 59.9386, Lng: 30.3141, Address: "Palace Square"}}
 	tickets := []entity.Link{{URL: "https://tickets.example.com/1", Title: "Tickets"}}
 	ct := &fakeTeaserContentTypes{
 		defs: entity.ContentTypeDefs{{ID: 1, MachineName: "event", Label: "Event"}},
@@ -187,10 +188,11 @@ func TestTeaserBuilderListsLinksNodes(t *testing.T) {
 			{ID: 2, FieldStorageID: 102, MachineName: "tickets", FieldType: entity.FieldTypeLink},
 			{ID: 3, FieldStorageID: 103, MachineName: "hall", FieldType: entity.FieldTypeReference},
 			{ID: 4, FieldStorageID: 104, MachineName: "photos", FieldType: entity.FieldTypeImage, Config: map[string]any{"multiple": true}},
+			{ID: 5, FieldStorageID: 105, MachineName: "place", FieldType: entity.FieldTypeLocation},
 		}},
 		values: map[int]map[int]any{
-			1: {1: "blue", 2: tickets, 3: []int{30, 31, 32}, 4: []int{55, 56}},
-			2: {1: "", 2: []entity.Link{}, 3: 30},
+			1: {1: "blue", 2: tickets, 3: []int{30, 31, 32}, 4: []int{55, 56}, 5: places},
+			2: {1: "", 2: []entity.Link{}, 3: 30, 5: []entity.Location{}},
 			3: {3: 31},
 		},
 	}
@@ -212,6 +214,9 @@ func TestTeaserBuilderListsLinksNodes(t *testing.T) {
 	if got := one.Links["tickets"]; !slices.Equal(got, tickets) {
 		t.Errorf("links = %v", got)
 	}
+	if got := one.Locations["place"]; !slices.Equal(got, places) {
+		t.Errorf("locations = %v", got)
+	}
 	if got := one.Nodes["hall"]; len(got) != 1 || got[0].Title != "Main hall" {
 		t.Errorf("content named = %v, want the published hall alone", got)
 	}
@@ -222,7 +227,7 @@ func TestTeaserBuilderListsLinksNodes(t *testing.T) {
 		t.Errorf("plain values = %v, want none", one.Fields)
 	}
 	two := items[1]
-	if len(two.Lists) != 0 || len(two.Links) != 0 || len(two.Pictures) != 0 || len(two.Nodes["hall"]) != 1 {
+	if len(two.Lists) != 0 || len(two.Links) != 0 || len(two.Locations) != 0 || len(two.Pictures) != 0 || len(two.Nodes["hall"]) != 1 {
 		t.Errorf("the second item = %+v", two)
 	}
 	if len(items[2].Nodes) != 0 {

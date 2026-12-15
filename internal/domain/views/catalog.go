@@ -51,6 +51,8 @@ var viewFieldTypes = map[entity.ContentTypeFieldType]viewFieldType{
 	entity.FieldTypeList: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn, entity.ViewFilterOperatorNotIn}, presenceOperators...), shown: true},
 	// Link: addresses, nothing to compare; shown by its formatter.
 	entity.FieldTypeLink: {shown: true},
+	// Location: an address, or a map (its formatter); nothing to compare.
+	entity.FieldTypeLocation: {operators: presenceOperators, shown: true},
 	// File: a download link of the content page only.
 	entity.FieldTypeFile: {},
 	// Blocks: shown on the content page; its sets' fields are filtered

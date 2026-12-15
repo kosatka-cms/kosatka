@@ -512,6 +512,16 @@ func (a *applier) values(ctx context.Context, n Node, fields entity.FieldInstanc
 				links = append(links, l)
 			}
 			v = links
+		case entity.FieldTypeLocation:
+			var locations []entity.Location
+			for _, item := range items {
+				l, err := location(item)
+				if err != nil {
+					return nil, nil, nil, fmt.Errorf("%s: %w", name, err)
+				}
+				locations = append(locations, l)
+			}
+			v = locations
 		default:
 			err = fmt.Errorf("a %s field takes no demo values", f.FieldType)
 		}
@@ -647,6 +657,22 @@ func link(raw any) (entity.Link, error) {
 		return entity.Link{URL: u, Title: t}, nil
 	}
 	return entity.Link{}, fmt.Errorf("a link, not %v", raw)
+}
+
+// location - a location value: its coordinates ("59.9386, 30.3141"), or
+// {at: coordinates, address}.
+func location(raw any) (entity.Location, error) {
+	at, address := raw, ""
+	if v, ok := raw.(map[string]any); ok {
+		at = v["at"]
+		address, _ = v["address"].(string)
+	}
+	s, _ := at.(string)
+	lat, lng, ok := entity.ParseCoordinates(s)
+	if !ok {
+		return entity.Location{}, fmt.Errorf("a latitude and a longitude, as \"59.9386, 30.3141\", not %v", at)
+	}
+	return entity.Location{Lat: lat, Lng: lng, Address: strings.TrimSpace(address)}, nil
 }
 
 func (a *applier) createViews(ctx context.Context) error {

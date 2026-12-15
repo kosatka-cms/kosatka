@@ -33,6 +33,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelocation"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluenumber"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereference"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereferencemulti"
@@ -121,6 +122,7 @@ const (
 	TypeFieldValueLink           = "FieldValueLink"
 	TypeFieldValueList           = "FieldValueList"
 	TypeFieldValueListMulti      = "FieldValueListMulti"
+	TypeFieldValueLocation       = "FieldValueLocation"
 	TypeFieldValueNumber         = "FieldValueNumber"
 	TypeFieldValueReference      = "FieldValueReference"
 	TypeFieldValueReferenceMulti = "FieldValueReferenceMulti"
@@ -19038,6 +19040,823 @@ func (m *FieldValueListMultiMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown FieldValueListMulti edge %s", name)
+}
+
+// FieldValueLocationMutation represents an operation that mutates the FieldValueLocation nodes in the graph.
+type FieldValueLocationMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int
+	delta                *int
+	adddelta             *int
+	lat                  *float64
+	addlat               *float64
+	lng                  *float64
+	addlng               *float64
+	address              *string
+	clearedFields        map[string]struct{}
+	node                 *int
+	clearednode          bool
+	field_storage        *int
+	clearedfield_storage bool
+	done                 bool
+	oldValue             func(context.Context) (*FieldValueLocation, error)
+	predicates           []predicate.FieldValueLocation
+}
+
+var _ ent.Mutation = (*FieldValueLocationMutation)(nil)
+
+// fieldvaluelocationOption allows management of the mutation configuration using functional options.
+type fieldvaluelocationOption func(*FieldValueLocationMutation)
+
+// newFieldValueLocationMutation creates new mutation for the FieldValueLocation entity.
+func newFieldValueLocationMutation(c config, op Op, opts ...fieldvaluelocationOption) *FieldValueLocationMutation {
+	m := &FieldValueLocationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeFieldValueLocation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withFieldValueLocationID sets the ID field of the mutation.
+func withFieldValueLocationID(id int) fieldvaluelocationOption {
+	return func(m *FieldValueLocationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *FieldValueLocation
+		)
+		m.oldValue = func(ctx context.Context) (*FieldValueLocation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().FieldValueLocation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withFieldValueLocation sets the old FieldValueLocation of the mutation.
+func withFieldValueLocation(node *FieldValueLocation) fieldvaluelocationOption {
+	return func(m *FieldValueLocationMutation) {
+		m.oldValue = func(context.Context) (*FieldValueLocation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m FieldValueLocationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m FieldValueLocationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("generated: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of FieldValueLocation entities.
+func (m *FieldValueLocationMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *FieldValueLocationMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *FieldValueLocationMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().FieldValueLocation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetNodeID sets the "node_id" field.
+func (m *FieldValueLocationMutation) SetNodeID(i int) {
+	m.node = &i
+}
+
+// NodeID returns the value of the "node_id" field in the mutation.
+func (m *FieldValueLocationMutation) NodeID() (r int, exists bool) {
+	v := m.node
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNodeID returns the old "node_id" field's value of the FieldValueLocation entity.
+// If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueLocationMutation) OldNodeID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+	}
+	return oldValue.NodeID, nil
+}
+
+// ResetNodeID resets all changes to the "node_id" field.
+func (m *FieldValueLocationMutation) ResetNodeID() {
+	m.node = nil
+}
+
+// SetFieldID sets the "field_id" field.
+func (m *FieldValueLocationMutation) SetFieldID(i int) {
+	m.field_storage = &i
+}
+
+// FieldID returns the value of the "field_id" field in the mutation.
+func (m *FieldValueLocationMutation) FieldID() (r int, exists bool) {
+	v := m.field_storage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFieldID returns the old "field_id" field's value of the FieldValueLocation entity.
+// If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueLocationMutation) OldFieldID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFieldID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFieldID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFieldID: %w", err)
+	}
+	return oldValue.FieldID, nil
+}
+
+// ResetFieldID resets all changes to the "field_id" field.
+func (m *FieldValueLocationMutation) ResetFieldID() {
+	m.field_storage = nil
+}
+
+// SetDelta sets the "delta" field.
+func (m *FieldValueLocationMutation) SetDelta(i int) {
+	m.delta = &i
+	m.adddelta = nil
+}
+
+// Delta returns the value of the "delta" field in the mutation.
+func (m *FieldValueLocationMutation) Delta() (r int, exists bool) {
+	v := m.delta
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDelta returns the old "delta" field's value of the FieldValueLocation entity.
+// If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueLocationMutation) OldDelta(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDelta is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDelta requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDelta: %w", err)
+	}
+	return oldValue.Delta, nil
+}
+
+// AddDelta adds i to the "delta" field.
+func (m *FieldValueLocationMutation) AddDelta(i int) {
+	if m.adddelta != nil {
+		*m.adddelta += i
+	} else {
+		m.adddelta = &i
+	}
+}
+
+// AddedDelta returns the value that was added to the "delta" field in this mutation.
+func (m *FieldValueLocationMutation) AddedDelta() (r int, exists bool) {
+	v := m.adddelta
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDelta resets all changes to the "delta" field.
+func (m *FieldValueLocationMutation) ResetDelta() {
+	m.delta = nil
+	m.adddelta = nil
+}
+
+// SetLat sets the "lat" field.
+func (m *FieldValueLocationMutation) SetLat(f float64) {
+	m.lat = &f
+	m.addlat = nil
+}
+
+// Lat returns the value of the "lat" field in the mutation.
+func (m *FieldValueLocationMutation) Lat() (r float64, exists bool) {
+	v := m.lat
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLat returns the old "lat" field's value of the FieldValueLocation entity.
+// If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueLocationMutation) OldLat(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLat: %w", err)
+	}
+	return oldValue.Lat, nil
+}
+
+// AddLat adds f to the "lat" field.
+func (m *FieldValueLocationMutation) AddLat(f float64) {
+	if m.addlat != nil {
+		*m.addlat += f
+	} else {
+		m.addlat = &f
+	}
+}
+
+// AddedLat returns the value that was added to the "lat" field in this mutation.
+func (m *FieldValueLocationMutation) AddedLat() (r float64, exists bool) {
+	v := m.addlat
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLat resets all changes to the "lat" field.
+func (m *FieldValueLocationMutation) ResetLat() {
+	m.lat = nil
+	m.addlat = nil
+}
+
+// SetLng sets the "lng" field.
+func (m *FieldValueLocationMutation) SetLng(f float64) {
+	m.lng = &f
+	m.addlng = nil
+}
+
+// Lng returns the value of the "lng" field in the mutation.
+func (m *FieldValueLocationMutation) Lng() (r float64, exists bool) {
+	v := m.lng
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLng returns the old "lng" field's value of the FieldValueLocation entity.
+// If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueLocationMutation) OldLng(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLng is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLng requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLng: %w", err)
+	}
+	return oldValue.Lng, nil
+}
+
+// AddLng adds f to the "lng" field.
+func (m *FieldValueLocationMutation) AddLng(f float64) {
+	if m.addlng != nil {
+		*m.addlng += f
+	} else {
+		m.addlng = &f
+	}
+}
+
+// AddedLng returns the value that was added to the "lng" field in this mutation.
+func (m *FieldValueLocationMutation) AddedLng() (r float64, exists bool) {
+	v := m.addlng
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLng resets all changes to the "lng" field.
+func (m *FieldValueLocationMutation) ResetLng() {
+	m.lng = nil
+	m.addlng = nil
+}
+
+// SetAddress sets the "address" field.
+func (m *FieldValueLocationMutation) SetAddress(s string) {
+	m.address = &s
+}
+
+// Address returns the value of the "address" field in the mutation.
+func (m *FieldValueLocationMutation) Address() (r string, exists bool) {
+	v := m.address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAddress returns the old "address" field's value of the FieldValueLocation entity.
+// If the FieldValueLocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueLocationMutation) OldAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAddress: %w", err)
+	}
+	return oldValue.Address, nil
+}
+
+// ResetAddress resets all changes to the "address" field.
+func (m *FieldValueLocationMutation) ResetAddress() {
+	m.address = nil
+}
+
+// ClearNode clears the "node" edge to the Node entity.
+func (m *FieldValueLocationMutation) ClearNode() {
+	m.clearednode = true
+	m.clearedFields[fieldvaluelocation.FieldNodeID] = struct{}{}
+}
+
+// NodeCleared reports if the "node" edge to the Node entity was cleared.
+func (m *FieldValueLocationMutation) NodeCleared() bool {
+	return m.clearednode
+}
+
+// NodeIDs returns the "node" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// NodeID instead. It exists only for internal usage by the builders.
+func (m *FieldValueLocationMutation) NodeIDs() (ids []int) {
+	if id := m.node; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetNode resets all changes to the "node" edge.
+func (m *FieldValueLocationMutation) ResetNode() {
+	m.node = nil
+	m.clearednode = false
+}
+
+// SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
+func (m *FieldValueLocationMutation) SetFieldStorageID(id int) {
+	m.field_storage = &id
+}
+
+// ClearFieldStorage clears the "field_storage" edge to the FieldStorageDef entity.
+func (m *FieldValueLocationMutation) ClearFieldStorage() {
+	m.clearedfield_storage = true
+	m.clearedFields[fieldvaluelocation.FieldFieldID] = struct{}{}
+}
+
+// FieldStorageCleared reports if the "field_storage" edge to the FieldStorageDef entity was cleared.
+func (m *FieldValueLocationMutation) FieldStorageCleared() bool {
+	return m.clearedfield_storage
+}
+
+// FieldStorageID returns the "field_storage" edge ID in the mutation.
+func (m *FieldValueLocationMutation) FieldStorageID() (id int, exists bool) {
+	if m.field_storage != nil {
+		return *m.field_storage, true
+	}
+	return
+}
+
+// FieldStorageIDs returns the "field_storage" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FieldStorageID instead. It exists only for internal usage by the builders.
+func (m *FieldValueLocationMutation) FieldStorageIDs() (ids []int) {
+	if id := m.field_storage; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFieldStorage resets all changes to the "field_storage" edge.
+func (m *FieldValueLocationMutation) ResetFieldStorage() {
+	m.field_storage = nil
+	m.clearedfield_storage = false
+}
+
+// Where appends a list predicates to the FieldValueLocationMutation builder.
+func (m *FieldValueLocationMutation) Where(ps ...predicate.FieldValueLocation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the FieldValueLocationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *FieldValueLocationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.FieldValueLocation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *FieldValueLocationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *FieldValueLocationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (FieldValueLocation).
+func (m *FieldValueLocationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *FieldValueLocationMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.node != nil {
+		fields = append(fields, fieldvaluelocation.FieldNodeID)
+	}
+	if m.field_storage != nil {
+		fields = append(fields, fieldvaluelocation.FieldFieldID)
+	}
+	if m.delta != nil {
+		fields = append(fields, fieldvaluelocation.FieldDelta)
+	}
+	if m.lat != nil {
+		fields = append(fields, fieldvaluelocation.FieldLat)
+	}
+	if m.lng != nil {
+		fields = append(fields, fieldvaluelocation.FieldLng)
+	}
+	if m.address != nil {
+		fields = append(fields, fieldvaluelocation.FieldAddress)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *FieldValueLocationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case fieldvaluelocation.FieldNodeID:
+		return m.NodeID()
+	case fieldvaluelocation.FieldFieldID:
+		return m.FieldID()
+	case fieldvaluelocation.FieldDelta:
+		return m.Delta()
+	case fieldvaluelocation.FieldLat:
+		return m.Lat()
+	case fieldvaluelocation.FieldLng:
+		return m.Lng()
+	case fieldvaluelocation.FieldAddress:
+		return m.Address()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *FieldValueLocationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case fieldvaluelocation.FieldNodeID:
+		return m.OldNodeID(ctx)
+	case fieldvaluelocation.FieldFieldID:
+		return m.OldFieldID(ctx)
+	case fieldvaluelocation.FieldDelta:
+		return m.OldDelta(ctx)
+	case fieldvaluelocation.FieldLat:
+		return m.OldLat(ctx)
+	case fieldvaluelocation.FieldLng:
+		return m.OldLng(ctx)
+	case fieldvaluelocation.FieldAddress:
+		return m.OldAddress(ctx)
+	}
+	return nil, fmt.Errorf("unknown FieldValueLocation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FieldValueLocationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case fieldvaluelocation.FieldNodeID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNodeID(v)
+		return nil
+	case fieldvaluelocation.FieldFieldID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFieldID(v)
+		return nil
+	case fieldvaluelocation.FieldDelta:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDelta(v)
+		return nil
+	case fieldvaluelocation.FieldLat:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLat(v)
+		return nil
+	case fieldvaluelocation.FieldLng:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLng(v)
+		return nil
+	case fieldvaluelocation.FieldAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAddress(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueLocation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *FieldValueLocationMutation) AddedFields() []string {
+	var fields []string
+	if m.adddelta != nil {
+		fields = append(fields, fieldvaluelocation.FieldDelta)
+	}
+	if m.addlat != nil {
+		fields = append(fields, fieldvaluelocation.FieldLat)
+	}
+	if m.addlng != nil {
+		fields = append(fields, fieldvaluelocation.FieldLng)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *FieldValueLocationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case fieldvaluelocation.FieldDelta:
+		return m.AddedDelta()
+	case fieldvaluelocation.FieldLat:
+		return m.AddedLat()
+	case fieldvaluelocation.FieldLng:
+		return m.AddedLng()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FieldValueLocationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case fieldvaluelocation.FieldDelta:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDelta(v)
+		return nil
+	case fieldvaluelocation.FieldLat:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLat(v)
+		return nil
+	case fieldvaluelocation.FieldLng:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLng(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueLocation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *FieldValueLocationMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *FieldValueLocationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *FieldValueLocationMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown FieldValueLocation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *FieldValueLocationMutation) ResetField(name string) error {
+	switch name {
+	case fieldvaluelocation.FieldNodeID:
+		m.ResetNodeID()
+		return nil
+	case fieldvaluelocation.FieldFieldID:
+		m.ResetFieldID()
+		return nil
+	case fieldvaluelocation.FieldDelta:
+		m.ResetDelta()
+		return nil
+	case fieldvaluelocation.FieldLat:
+		m.ResetLat()
+		return nil
+	case fieldvaluelocation.FieldLng:
+		m.ResetLng()
+		return nil
+	case fieldvaluelocation.FieldAddress:
+		m.ResetAddress()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueLocation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *FieldValueLocationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.node != nil {
+		edges = append(edges, fieldvaluelocation.EdgeNode)
+	}
+	if m.field_storage != nil {
+		edges = append(edges, fieldvaluelocation.EdgeFieldStorage)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *FieldValueLocationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case fieldvaluelocation.EdgeNode:
+		if id := m.node; id != nil {
+			return []ent.Value{*id}
+		}
+	case fieldvaluelocation.EdgeFieldStorage:
+		if id := m.field_storage; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *FieldValueLocationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *FieldValueLocationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *FieldValueLocationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearednode {
+		edges = append(edges, fieldvaluelocation.EdgeNode)
+	}
+	if m.clearedfield_storage {
+		edges = append(edges, fieldvaluelocation.EdgeFieldStorage)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *FieldValueLocationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case fieldvaluelocation.EdgeNode:
+		return m.clearednode
+	case fieldvaluelocation.EdgeFieldStorage:
+		return m.clearedfield_storage
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *FieldValueLocationMutation) ClearEdge(name string) error {
+	switch name {
+	case fieldvaluelocation.EdgeNode:
+		m.ClearNode()
+		return nil
+	case fieldvaluelocation.EdgeFieldStorage:
+		m.ClearFieldStorage()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueLocation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *FieldValueLocationMutation) ResetEdge(name string) error {
+	switch name {
+	case fieldvaluelocation.EdgeNode:
+		m.ResetNode()
+		return nil
+	case fieldvaluelocation.EdgeFieldStorage:
+		m.ResetFieldStorage()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueLocation edge %s", name)
 }
 
 // FieldValueNumberMutation represents an operation that mutates the FieldValueNumber nodes in the graph.

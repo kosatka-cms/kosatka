@@ -143,6 +143,9 @@
 {{/* The View field's formatter and layout (ViewFieldDef.Formatter,
      Layout), fields/link.html. */}}
 <div class="item-field-value">{{template "field_link" (dict "Field" .Field "Value" .Value "Formatter" (index .Field.Config "formatter") "Layout" (index .Field.Config "layout") "InLink" .InLink)}}</div>
+{{else if eq (print .Field.FieldType) "location"}}
+{{/* As a link field: fields/location.html. */}}
+<div class="item-field-value">{{template "field_location" (dict "Field" .Field "Value" .Value "Formatter" (index .Field.Config "formatter") "Layout" (index .Field.Config "layout") "InLink" .InLink)}}</div>
 {{else if eq (print .Field.FieldType) "taxonomy"}}
 {{$terms := index .Item.TaxonomyFieldTerms .Field.ID}}
 {{$inLink := .InLink}}

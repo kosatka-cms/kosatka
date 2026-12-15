@@ -101,12 +101,13 @@
     <div class="node-content">{{template "node_body_value" (dict "Field" $section.Body "Value" (index $ctx.item.Values $section.Body.ID) "Format" (index $ctx.item.TextFormats $section.Body.ID))}}</div>
 </div>
 {{else if $section.Formatted}}
-{{/* A field a module's formatter shows (a link field's videos): a block
-     of its own (fields/link.html). */}}
+{{/* A field a module's formatter shows (a link field's videos, a location
+     field's map): a block of its own (fields/link.html, location.html). */}}
 {{if $withLead}}{{$lead}}{{end}}
 <div class="dynamic-field dynamic-field-formatted dynamic-field-name-{{$section.Formatted.MachineName}}">
     {{if $section.Formatted.ShowLabel}}<h3>{{$section.Formatted.Label}}</h3>{{end}}
-    {{template "field_link" (dict "Field" $section.Formatted "Value" (index $ctx.item.Values $section.Formatted.ID) "Formatter" $section.Formatted.DetailFormatter "Layout" $section.Formatted.DetailLayout)}}
+    {{$formatted := dict "Field" $section.Formatted "Value" (index $ctx.item.Values $section.Formatted.ID) "Formatter" $section.Formatted.DetailFormatter "Layout" $section.Formatted.DetailLayout}}
+    {{if eq (print $section.Formatted.FieldType) "location"}}{{template "field_location" $formatted}}{{else}}{{template "field_link" $formatted}}{{end}}
 </div>
 {{else if $section.Blocks}}
 {{if $withLead}}{{$lead}}{{end}}

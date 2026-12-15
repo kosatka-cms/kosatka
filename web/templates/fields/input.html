@@ -1,10 +1,10 @@
 {{/* The content form's field inputs: dynamicFieldInput (a field's
      form-group: its label and its type's input, field_input_<type>),
      dynamicFieldInputIn (it with what the inputs show from the page's or
-     a block's data), a block's card, the rows of links and dates, the
-     text format picker; field_input_<type> - each type's input. In
-     fields/, loaded with every page: a theme or a module replaces a
-     type's input by defining its field_input_<type>. */}}
+     a block's data), a block's card, the rows of links, locations and
+     dates, the text format picker; field_input_<type> - each type's
+     input. In fields/, loaded with every page: a theme or a module
+     replaces a type's input by defining its field_input_<type>. */}}
 {{/* dynamicFieldInput renders one field's form-group, shared by top-level
      fields, fields inside a form group's accordion and a block's. Takes a
      dict: Field (entity.FieldInstanceDef), Prefix (a block's inputs':
@@ -63,6 +63,25 @@
         <button type="button" class="field-image-btn" data-field-row-move="-1" aria-label="{{t "Move up"}}" title="{{t "Move up"}}">↑</button>
         <button type="button" class="field-image-btn" data-field-row-move="1" aria-label="{{t "Move down"}}" title="{{t "Move down"}}">↓</button>
         <button type="button" class="field-image-btn field-image-delete" data-field-row-remove aria-label="{{t "Remove the link"}}" title="{{t "Remove the link"}}">✕</button>
+    </div>
+    {{end}}
+</div>
+{{end}}
+
+{{/* dynamicFieldLocationRow - a location field's row (dict "Field" "Prefix"
+     "In" <form.LocationInput, none for empty> "First" <the label's
+     input>): its coordinates and its address. */}}
+{{define "dynamicFieldLocationRow"}}{{$fieldName := printf "%sfield_%d" (or .Prefix "") .Field.ID}}
+<div class="field-link-row" data-field-location data-field-row>
+    <div class="field-link-inputs">
+        <input type="text"{{if .First}} id="{{$fieldName}}"{{end}} name="{{$fieldName}}_coordinates" value="{{with .In}}{{.Coordinates}}{{end}}" class="form-control" maxlength="64" placeholder="59.9386, 30.3141" autocomplete="off" aria-label="{{t "Coordinates"}}" data-field-location-coordinates>
+        <input type="text" name="{{$fieldName}}_address" value="{{with .In}}{{.Address}}{{end}}" class="form-control form-control-sm" maxlength="255" placeholder="{{t "Address (optional)"}}" autocomplete="off" aria-label="{{t "Address"}}" data-field-location-address>
+    </div>
+    {{if .Field.Multiple}}
+    <div class="field-image-actions">
+        <button type="button" class="field-image-btn" data-field-row-move="-1" aria-label="{{t "Move up"}}" title="{{t "Move up"}}">↑</button>
+        <button type="button" class="field-image-btn" data-field-row-move="1" aria-label="{{t "Move down"}}" title="{{t "Move down"}}">↓</button>
+        <button type="button" class="field-image-btn field-image-delete" data-field-row-remove aria-label="{{t "Remove the location"}}" title="{{t "Remove the location"}}">✕</button>
     </div>
     {{end}}
 </div>
@@ -437,6 +456,26 @@
     </div>
     {{if .Field.AllowedHosts}}<div class="form-text">{{t "Links to: @hosts" "@hosts" .Field.AllowedHostsString}}{{if and .Field.Multiple .Field.MaxValues}} · {{plural .Field.MaxValues "at most @count link" "at most @count links"}}{{end}}</div>
     {{else if and .Field.Multiple .Field.MaxValues}}<div class="form-text">{{plural .Field.MaxValues "At most @count link." "At most @count links."}}</div>{{end}}
+
+{{end}}
+
+{{define "field_input_location"}}{{$p := or .Prefix ""}}
+    {{/* Locations: a row each (dynamicFieldLocationRow; .Value - their
+         inputs, []form.LocationInput), several as a link field's rows
+         (field-rows in app.js). The script of the formatter showing the
+         field (its EditorScript) may let pick the point on a map:
+         [data-field-location] holds the two inputs. */}}
+    <div class="field-links-edit" data-field-rows data-max="{{if .Field.Multiple}}{{.Field.MaxValues}}{{else}}1{{end}}"{{with .Field.DetailFormatter}} data-field-formatter="{{.}}"{{end}}>
+        <div class="field-links-rows" data-field-row-list>
+            {{range $i, $in := .Value}}{{template "dynamicFieldLocationRow" (dict "Field" $.Field "Prefix" $p "In" $in "First" (eq $i 0))}}{{end}}
+            {{if not .Value}}{{template "dynamicFieldLocationRow" (dict "Field" .Field "Prefix" $p "First" true)}}{{end}}
+        </div>
+        {{if .Field.Multiple}}
+        <template data-field-row-template>{{template "dynamicFieldLocationRow" (dict "Field" .Field "Prefix" $p)}}</template>
+        <button type="button" class="field-links-add" data-field-row-add>{{t "+ Add a location"}}</button>
+        {{end}}
+    </div>
+    <div class="form-text">{{t "The latitude and the longitude, as a map gives them."}}{{if and .Field.Multiple .Field.MaxValues}} {{plural .Field.MaxValues "At most @count location." "At most @count locations."}}{{end}}</div>
 
 {{end}}
 

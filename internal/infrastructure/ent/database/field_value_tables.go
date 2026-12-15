@@ -15,6 +15,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelocation"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluenumber"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereference"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereferencemulti"
@@ -132,6 +133,10 @@ var (
 		fieldvaluelink.Table,
 		func(c *generated.Client) *generated.FieldValueLinkDelete { return c.FieldValueLink.Delete() },
 		func(c *generated.Client) *generated.FieldValueLinkQuery { return c.FieldValueLink.Query() })
+	locationValues = newValueTable[predicate.FieldValueLocation, *generated.FieldValueLocationDelete, *generated.FieldValueLocationQuery, *generated.FieldValueLocationSelect](
+		fieldvaluelocation.Table,
+		func(c *generated.Client) *generated.FieldValueLocationDelete { return c.FieldValueLocation.Delete() },
+		func(c *generated.Client) *generated.FieldValueLocationQuery { return c.FieldValueLocation.Query() })
 	blockValues = newValueTable[predicate.FieldValueBlock, *generated.FieldValueBlockDelete, *generated.FieldValueBlockQuery, *generated.FieldValueBlockSelect](
 		fieldvalueblock.Table,
 		func(c *generated.Client) *generated.FieldValueBlockDelete { return c.FieldValueBlock.Delete() },

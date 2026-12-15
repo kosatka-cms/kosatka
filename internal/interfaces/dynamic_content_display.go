@@ -14,8 +14,8 @@ import (
 
 // displayValues formats stored values for the edit form inputs. Dates need
 // "2006-01-02" for <input type="date">, a date with a time or an end -
-// its inputs (form.DateInput, times in zone); everything else uses default
-// formatting.
+// its inputs (form.DateInput, times in zone), locations - theirs
+// (form.LocationInput); everything else uses default formatting.
 func displayValues(fields entity.FieldInstanceDefs, values map[int]any, zone *time.Location) map[int]any {
 	display := make(map[int]any, len(values))
 	for _, field := range fields {
@@ -41,6 +41,10 @@ func displayValues(fields entity.FieldInstanceDefs, values map[int]any, zone *ti
 				display[field.ID] = t.Format("2006-01-02")
 				continue
 			}
+		}
+		if field.FieldType == entity.FieldTypeLocation {
+			display[field.ID] = form.LocationInputsOf(entity.Locations(v))
+			continue
 		}
 		display[field.ID] = v
 	}
@@ -300,6 +304,13 @@ var pageFieldTypes = map[entity.ContentTypeFieldType]pageFieldType{
 		}
 		return entity.DisplaySection{Formatted: &f}, true
 	}},
+	// Locations: as links, their line or a formatter's section (a map).
+	entity.FieldTypeLocation: {line: hasLocations, own: func(d sectionData, f entity.FieldInstanceDef) (entity.DisplaySection, bool) {
+		if _, ok := service.FieldFormatterFor(f.FieldType, f.DetailFormatter); !ok || !hasLocations(d, f) {
+			return entity.DisplaySection{}, false
+		}
+		return entity.DisplaySection{Formatted: &f}, true
+	}},
 	// An image: a picture of its own, when it has a URL in its style.
 	entity.FieldTypeImage: {own: func(d sectionData, f entity.FieldInstanceDef) (entity.DisplaySection, bool) {
 		if _, ok := d.imageURLs[f.ID]; !ok {
@@ -325,6 +336,11 @@ func hasString(d sectionData, f entity.FieldInstanceDef) bool {
 
 func hasLinks(d sectionData, f entity.FieldInstanceDef) bool {
 	return len(entity.Links(d.dc.Values[f.ID])) > 0
+}
+
+// hasLocations - a location field with one at least.
+func hasLocations(d sectionData, f entity.FieldInstanceDef) bool {
+	return len(entity.Locations(d.dc.Values[f.ID])) > 0
 }
 
 // buildDisplaySections splits displayFields (sorted by DisplayOrder) into

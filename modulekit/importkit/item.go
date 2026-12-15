@@ -24,14 +24,19 @@ const (
 // The parts of a field's value that are targets of their own
 // (Target.Name: the field's machine name, ":", the part): a date's time,
 // its end and the end's time, a link's title, a picture's text for those
-// who don't see it. The date's, the link's and the picture's own target is
-// the field's name alone.
+// who don't see it, a location's address - and its latitude and longitude,
+// where the source has them apart. The date's, the link's, the picture's
+// and the location's (both coordinates) own target is the field's name
+// alone.
 const (
-	PartTime    = "time"
-	PartEnd     = "end"
-	PartEndTime = "end_time"
-	PartTitle   = "title"
-	PartAlt     = "alt"
+	PartTime      = "time"
+	PartEnd       = "end"
+	PartEndTime   = "end_time"
+	PartTitle     = "title"
+	PartAlt       = "alt"
+	PartAddress   = "address"
+	PartLatitude  = "lat"
+	PartLongitude = "lng"
 )
 
 // Target - where a value of an item goes: a part of the item or a field of
@@ -54,7 +59,7 @@ type Target struct {
 	// Finds - Import.FindItems finds by it.
 	Finds bool
 	// Exports - an export reads it (Export.Items). A time of day isn't: it
-	// goes with its date.
+	// goes with its date; a latitude alone isn't: the pair is.
 	Exports bool
 }
 
@@ -172,6 +177,7 @@ const (
 	KindImage     = string(entity.FieldTypeImage)
 	KindFile      = string(entity.FieldTypeFile)
 	KindLink      = string(entity.FieldTypeLink)
+	KindLocation  = string(entity.FieldTypeLocation)
 	KindEmail     = string(entity.FieldTypeEmail)
 	KindPhone     = string(entity.FieldTypePhone)
 )

@@ -143,6 +143,12 @@ func fieldTargets(ctx context.Context, f entity.FieldInstanceDef) []Target {
 		if f.LinkTitle() != entity.LinkTitleNone {
 			return []Target{own, part(importkit.PartTitle, importkit.KindText, i18n.T(ctx, "@field: link title", "@field", f.Label))}
 		}
+	case entity.FieldTypeLocation:
+		lat := part(importkit.PartLatitude, importkit.KindNumber, i18n.T(ctx, "@field: latitude", "@field", f.Label))
+		lng := part(importkit.PartLongitude, importkit.KindNumber, i18n.T(ctx, "@field: longitude", "@field", f.Label))
+		// An export writes them together.
+		lat.Exports, lng.Exports = false, false
+		return []Target{own, part(importkit.PartAddress, importkit.KindText, i18n.T(ctx, "@field: address", "@field", f.Label)), lat, lng}
 	case entity.FieldTypeImage:
 		return []Target{own, part(importkit.PartAlt, importkit.KindText, i18n.T(ctx, "@field: alternative text", "@field", f.Label))}
 	case entity.FieldTypeDate:

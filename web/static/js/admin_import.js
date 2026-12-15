@@ -177,7 +177,7 @@
                 var select = row.querySelector('[data-import-target]');
                 var chosen = select.selectedOptions[0];
                 var isKey = !!key && key.value === row.getAttribute('data-import-column');
-                if (select.value) taken[select.value] = true;
+                if (select.value) taken[select.value] = taken[chosen.getAttribute('data-fills')] = true;
                 row.classList.toggle('is-off', !select.value && !isKey);
                 row.querySelector('[data-import-is-key]').hidden = !isKey;
                 row.querySelector('[data-import-hint]').textContent = select.value ? chosen.getAttribute('data-hint')
