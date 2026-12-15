@@ -8,8 +8,8 @@ import "encoding/json"
 // until it's handled there.
 var FieldTypes = []ContentTypeFieldType{
 	FieldTypeText, FieldTypeNumber, FieldTypeDate, FieldTypeBool, FieldTypeTaxonomy, FieldTypeReference,
-	FieldTypeImage, FieldTypeFile, FieldTypeList, FieldTypeLink, FieldTypeUser, FieldTypeEmail, FieldTypePhone,
-	FieldTypeBlocks, FieldTypeGroup,
+	FieldTypeImage, FieldTypeFile, FieldTypeList, FieldTypeLink, FieldTypeLocation, FieldTypeUser, FieldTypeEmail,
+	FieldTypePhone, FieldTypeBlocks, FieldTypeGroup,
 }
 
 // fieldTypeDef - what the domain knows of a field type: whether a field
@@ -34,9 +34,10 @@ var fieldTypeDefs = map[ContentTypeFieldType]fieldTypeDef{
 	FieldTypeReference: {multiple: true, decode: decodeOneOrMany[int]},
 	FieldTypeImage:     {multiple: true, decode: decodeOneOrMany[int]},
 	FieldTypeFile:      {multiple: true, decode: decodeOneOrMany[int]},
-	// Links and users: a slice whatever the cardinality.
-	FieldTypeLink: {multiple: true, decode: decodeAs[[]Link]},
-	FieldTypeUser: {multiple: true, decode: decodeAs[[]int]},
+	// Links, locations and users: a slice whatever the cardinality.
+	FieldTypeLink:     {multiple: true, decode: decodeAs[[]Link]},
+	FieldTypeLocation: {multiple: true, decode: decodeAs[[]Location]},
+	FieldTypeUser:     {multiple: true, decode: decodeAs[[]int]},
 	// Items with their Snapshot: resolved with their sets' fields.
 	FieldTypeBlocks: {decode: decodeAs[[]BlockItem]},
 	FieldTypeGroup:  {},
@@ -44,7 +45,7 @@ var fieldTypeDefs = map[ContentTypeFieldType]fieldTypeDef{
 
 // AllowsMultiple - the field type can hold several values per node
 // (FieldInstanceDef.Multiple): taxonomy, list, reference, image, link,
-// date and user fields.
+// location, date and user fields.
 func (t ContentTypeFieldType) AllowsMultiple() bool {
 	return fieldTypeDefs[t].multiple
 }

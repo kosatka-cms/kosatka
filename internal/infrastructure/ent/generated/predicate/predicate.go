@@ -69,6 +69,9 @@ type FieldValueList func(*sql.Selector)
 // FieldValueListMulti is the predicate function for fieldvaluelistmulti builders.
 type FieldValueListMulti func(*sql.Selector)
 
+// FieldValueLocation is the predicate function for fieldvaluelocation builders.
+type FieldValueLocation func(*sql.Selector)
+
 // FieldValueNumber is the predicate function for fieldvaluenumber builders.
 type FieldValueNumber func(*sql.Selector)
 

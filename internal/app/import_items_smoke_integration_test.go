@@ -73,6 +73,8 @@ func testEventType(t *testing.T, client *generated.Client) {
 		{"field_related", "Related", entity.FieldTypeReference, `{"target_content_type": "event", "multiple": true}`, "", false},
 		{"field_host", "Host", entity.FieldTypeUser, "", "", false},
 		{"field_site", "Site", entity.FieldTypeLink, `{"link_title": "optional"}`, "", false},
+		{"field_place", "Place", entity.FieldTypeLocation, "", "", false},
+		{"field_stops", "Stops", entity.FieldTypeLocation, `{"multiple": true}`, "", false},
 		{"field_email", "Email", entity.FieldTypeEmail, "", "", false},
 		{"field_phone", "Phone", entity.FieldTypePhone, "", "", false},
 		{"field_photo", "Photo", entity.FieldTypeImage, `{"multiple": true}`, "", false},
@@ -200,7 +202,8 @@ func TestSaveItem(t *testing.T) {
 			"published": "yes", "sticky": "1", "seo_title": "The winter fair", "seo_description": "Stalls and\nmusic",
 			"field_about": "Stalls.\n\nMusic & tea <3", "field_code": "W-1", "field_price": "1 200,50", "field_date": "17.01.2027", "field_date:time": "19:00", "field_date:end_time": "1:30",
 			"field_day": "2027-01-18", "field_free": "no", "field_age": "adults", "field_city": "riga", "field_cities": "Riga, Tartu, Tartu",
-			"field_host": "Admin", "field_site": "example.com/fair", "field_site:title": "The fair", "field_email": "fair@example.com", "field_phone": "+371 20000000",
+			"field_host": "Admin", "field_site": "example.com/fair", "field_site:title": "The fair",
+			"field_place:lat": "56,9496", "field_place:lng": "24.1052", "field_place:address": "Dome square, 1", "field_stops": "56.95, 24.11", "field_email": "fair@example.com", "field_phone": "+371 20000000",
 			"field_photo": site + "/a.png, " + site + "/lost.png, " + site + "/show.php?id=5", "field_photo:alt": "Stalls, , Music", "field_doc": site + "/programme.txt",
 		})
 
@@ -279,7 +282,7 @@ func TestSaveItem(t *testing.T) {
 			if code != 200 {
 				t.Fatalf("its page: %d", code)
 			}
-			for _, want := range []string{"<p>Stalls.</p><p>Music &amp; tea &lt;3</p>", "<title>The winter fair", "Stalls and music", "1200.50 EUR", "19:00", "Adults", "Tartu", "https://example.com/fair", "The fair", "371 20000000</a>"} {
+			for _, want := range []string{"<p>Stalls.</p><p>Music &amp; tea &lt;3</p>", "<title>The winter fair", "Stalls and music", "1200.50 EUR", "19:00", "Adults", "Tartu", "https://example.com/fair", "The fair", "Dome square, 1", "56.95, 24.11", "371 20000000</a>"} {
 				if !strings.Contains(page, want) {
 					t.Errorf("its page has no %q", want)
 				}
@@ -358,13 +361,38 @@ func TestSaveItem(t *testing.T) {
 			if n := count(`SELECT COUNT(*) FROM node_revisions WHERE node_id = ?`, id); n != 2 {
 				t.Errorf("its versions: %d, want 2", n)
 			}
+			// A location: its address alone, several of them (a comma splits
+			// them, one before it doesn't), its point and the address goes
+			// with the old one; the same point written another way isn't a
+			// change.
+			run(t, false, func(ctx context.Context, imp *importer.Import, ct *importkit.ContentType) {
+				for _, c := range []struct {
+					values map[string]string
+					want   string
+				}{
+					{map[string]string{"field_place:address": "The square"}, "Place: Dome square, 1 - 56.9496, 24.1052 > The square - 56.9496, 24.1052"},
+					{map[string]string{"field_place": "N56.9496 E24.1052"}, ""},
+					{map[string]string{"field_stops": `56.95\, 24.11, 57\, 24`, "field_stops:address": "First, Second"}, "Stops: 56.95, 24.11 > First - 56.95, 24.11, Second - 57, 24"},
+					{map[string]string{"field_place": "57, 25"}, "Place: The square - 56.9496, 24.1052 > 57, 25"},
+				} {
+					res := save(t, ctx, imp, importkit.Item{Type: ct, ID: id, Values: one(c.values), ItemOptions: options})
+					if got := changes(res); got != c.want || (c.want == "") != (res.State == importkit.ItemSame) {
+						t.Errorf("%v: %s\n%s\nwant\n%s", c.values, res.State, got, c.want)
+					}
+				}
+				res := save(t, ctx, imp, importkit.Item{Type: ct, ID: id, Values: one(map[string]string{"field_place:lat": "north", "field_stops": "Riga"}), ItemOptions: options})
+				if got := told(res.Problems); res.State != importkit.ItemRefused || !strings.Contains(got, `field_place (Place): "north, 25" is not a latitude`) || !strings.Contains(got, `field_stops (Stops): "Riga" is not a latitude`) {
+					t.Errorf("not coordinates: %s\n%s", res.State, got)
+				}
+			})
 			// An empty value empties when asked to.
 			run(t, false, func(ctx context.Context, imp *importer.Import, ct *importkit.ContentType) {
 				emptying := options
 				emptying.ClearEmpty = true
-				res := save(t, ctx, imp, importkit.Item{Type: ct, ID: id, Values: one(map[string]string{"field_age": "", "field_cities": "", "field_photo": "", "field_date:end": "", "field_site": ""}), ItemOptions: emptying})
-				if got := changes(res); res.State != importkit.ItemChanged || !strings.Contains(got, "Age: Adults > ") || !strings.Contains(got, "Tour: Tartu, Riga, Cesis > ") || !strings.Contains(got, "Date: 2027-01-17 18:00 - 2027-01-18 01:30 > 2027-01-17 18:00") {
-					t.Errorf("%s: %s", res.State, got)
+				res := save(t, ctx, imp, importkit.Item{Type: ct, ID: id, Values: one(map[string]string{"field_age": "", "field_cities": "", "field_photo": "", "field_date:end": "", "field_site": "", "field_stops": "", "field_place:lat": "", "field_place:lng": ""}), ItemOptions: emptying})
+				if got := changes(res); res.State != importkit.ItemChanged || !strings.Contains(got, "Age: Adults > ") || !strings.Contains(got, "Tour: Tartu, Riga, Cesis > ") || !strings.Contains(got, "Date: 2027-01-17 18:00 - 2027-01-18 01:30 > 2027-01-17 18:00") ||
+					!strings.Contains(got, "Place: 57, 25 > \n") && !strings.HasSuffix(got, "Place: 57, 25 > ") || !strings.Contains(got, "Second - 57, 24 > ") {
+					t.Errorf("%s: %q", res.State, got)
 				}
 				res = save(t, ctx, imp, importkit.Item{Type: ct, ID: id, Values: one(map[string]string{"field_date": "", "title": ""}), ItemOptions: emptying})
 				if got := told(res.Problems); res.State != importkit.ItemRefused || !strings.Contains(got, "title (Title)") || !strings.Contains(got, "field_date (Date)") {

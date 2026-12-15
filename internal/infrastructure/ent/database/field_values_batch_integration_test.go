@@ -54,6 +54,8 @@ func TestFieldValuesForNodes(t *testing.T) {
 			{"field_mail", entity.FieldTypeEmail, map[string]any{}},
 			{"field_phone", entity.FieldTypePhone, map[string]any{}},
 			{"field_trailers", entity.FieldTypeLink, map[string]any{"multiple": true}},
+			{"field_place", entity.FieldTypeLocation, map[string]any{}},
+			{"field_offices", entity.FieldTypeLocation, map[string]any{"multiple": true}},
 		}
 		// Every field type is written and read back here - but a group (no
 		// value), taxonomy (TestMultiTermOrder) and blocks
@@ -110,6 +112,8 @@ func TestFieldValuesForNodes(t *testing.T) {
 			"field_show": entity.DateValue{Start: time.Date(2026, 11, 12, 16, 0, 0, 0, time.UTC),
 				End: time.Date(2026, 11, 12, 18, 30, 0, 0, time.UTC), WithTime: true},
 			"field_trailers": []entity.Link{{URL: "https://video.example/2"}, {URL: "https://video.example/1", Title: "One"}},
+			"field_place":    []entity.Location{{Lat: 59.938612, Lng: -0.1, Address: "Palace Square"}},
+			"field_offices":  []entity.Location{{Lat: -33.8568, Lng: 151.2153}, {Lat: 90, Lng: -180, Address: "The pole"}, {}},
 		}
 		byName := func(set map[string]any) map[int]any {
 			out := map[int]any{}

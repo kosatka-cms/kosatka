@@ -163,6 +163,8 @@ type (
 	ItemFile = entity.ItemFile
 	// ItemLink - a link field's value.
 	ItemLink = entity.ItemLink
+	// ItemLocation - a location field's value.
+	ItemLocation = entity.ItemLocation
 	// ItemUser - a user: the name and the profile's address.
 	ItemUser = entity.ItemUser
 	// ItemBlock - an item of a blocks field.
@@ -267,6 +269,7 @@ const (
 	FieldTypeTaxonomy = entity.FieldTypeTaxonomy
 	FieldTypeImage    = entity.FieldTypeImage
 	FieldTypeLink     = entity.FieldTypeLink
+	FieldTypeLocation = entity.FieldTypeLocation
 	// FieldTypeGroup - a group of fields: it holds no value.
 	FieldTypeGroup = entity.FieldTypeGroup
 )
@@ -277,6 +280,14 @@ type Link = entity.Link
 
 // Links - a link field's value as a FieldFormatter gets it: its links.
 func Links(v any) []Link { return entity.Links(v) }
+
+// Location - one value of a location field: its latitude and longitude in
+// degrees and its address (Text - the address, else the coordinates).
+type Location = entity.Location
+
+// Locations - a location field's value as a FieldFormatter gets it: its
+// locations.
+func Locations(v any) []Location { return entity.Locations(v) }
 
 // FieldLayout - how a field with several values shows them: all one after
 // another, the first large and the others small (FieldLayoutFeatured), or

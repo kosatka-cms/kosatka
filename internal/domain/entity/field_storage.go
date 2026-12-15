@@ -105,6 +105,11 @@ const (
 	// Shown as links, or by a module's FieldFormatter (a video player,
 	// say): the field instance's DetailFormatter, a View field's own.
 	FieldTypeLink ContentTypeFieldType = "link"
+	// FieldTypeLocation - points on the map with the addresses they show
+	// with (Location), stored in field_value_location in the editor's order
+	// whatever the cardinality. Shown as its address (its coordinates
+	// without one), or by a module's FieldFormatter (a map): as a link's.
+	FieldTypeLocation ContentTypeFieldType = "location"
 	// FieldTypeUser - site users (their IDs, []int in the editor's order
 	// whatever the cardinality, UserIDs), stored in field_value_user:
 	// authors, members, the people in charge. Shown as links to their

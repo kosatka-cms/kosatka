@@ -131,8 +131,7 @@ func (c *Controller) ContentTypeFieldsDetailDisplay(w http.ResponseWriter, r *ht
 	data["contentType"] = contentType
 	markFieldSetMenu(data, contentType.Embedded)
 	data["activeTab"] = "detail-display"
-	// linkFormatters - the modules' formatters a link field may show with.
-	data["linkFormatters"] = service.FieldFormatters(entity.FieldTypeLink)
+	addFieldFormatters(data)
 	// fields: for the "Parent group" select (every FieldTypeGroup field of
 	// this type).
 	data["fields"] = fields
@@ -405,7 +404,7 @@ func (c *Controller) ContentTypeFieldsDetailDisplayUpdate(w http.ResponseWriter,
 			http.Redirect(w, r, redirectBase+"?error=invalid", http.StatusSeeOther)
 			return
 		}
-		// A formatter only for a field of its type (unknown - links).
+		// A formatter only for a field of its type (unknown - the core's way).
 		if _, ok := service.FieldFormatterFor(field.FieldType, d.Formatter); !ok {
 			d.Formatter = ""
 		}

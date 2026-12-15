@@ -201,7 +201,7 @@ Adding a field takes two steps.
    - **Field label**.
    - **Type** - see the table below. It can't be changed later.
    - **Multiple values** - for `list`, `taxonomy`, `reference`, `image`,
-     `file`, `link`, `date` and `user` only.
+     `file`, `link`, `location`, `date` and `user` only.
    - **Required**.
    - Under *More*, optionally: **machine_name** (it always starts with
      `field_`; empty - generated from the label), **Group (form)** - a
@@ -230,6 +230,7 @@ type (with the types that already use them). Choose one, give it a
 | `image` | an image, with alt text | a file upload or the media library |
 | `file` | any file for download | a file upload or the media library |
 | `link` | one or more web addresses, with titles if the field has them | an address (and a title) per row |
+| `location` | one or more places on the Earth: the latitude and the longitude, with an address | the coordinates and the address per row |
 | `user` | one or more site users: authors, members, the people in charge | a search by name |
 | `email` | an e-mail address | an address input |
 | `phone` | a telephone number | a phone input |
@@ -418,6 +419,29 @@ an allowed site and has a title where one is required. On the content
 page the field is a line of links in the field card, unless a module
 shows it in its own way (see [The content page](#the-content-page)).
 
+**location**
+
+| Setting | What it does |
+|---|---|
+| Most locations | A field with several locations: how many a content item may have. Empty - no limit. |
+
+A location is a point: the latitude and the longitude in degrees, the
+latitude first - `59.9386, 30.3141`, the way map sites give them when
+you copy the coordinates of a place. `59.9386° N, 30.3141° E` and decimal
+commas (`59,9386; 30,3141`) are read too. Degrees with minutes and
+seconds (`59°56'19"`) aren't: copy the decimal form. The address is a
+line of text for people, up to 255 characters; leave it empty and the
+coordinates are shown in its place. The address isn't looked up, and
+nothing is sent anywhere: the point is where the coordinates say.
+
+In the content form each location is a row: the coordinates and the
+address under them. With several locations each row has ↑/↓ to change the
+order and ✕ to remove it, and *+ Add a location* adds a row (up to the
+limit). On the content page the field is a line of addresses in the field
+card, unless a module shows it in its own way - as a map, say (see
+[The content page](#the-content-page)). In [Views](./views.md) the field
+can be shown, and content with or without a location chosen.
+
 **user**
 
 | Setting | What it does |
@@ -477,10 +501,10 @@ can't be deleted.
 
 ### One or several values
 
-`list`, `taxonomy`, `reference`, `image`, `link`, `date` and `user`
-fields hold either one value or several. You choose when you create the
-field. To change it later, open the field's page and click *Change* next
-to *Number of values*:
+`list`, `taxonomy`, `reference`, `image`, `link`, `location`, `date` and
+`user` fields hold either one value or several. You choose when you
+create the field. To change it later, open the field's page and click
+*Change* next to *Number of values*:
 
 - **One → several** always works. Radio buttons become checkboxes.
 - **Several → one** works only when no content item has more than one
@@ -542,17 +566,18 @@ Drag rows to reorder, then click *Save*. For each field:
 | Show | Show the field on the page. New fields are shown. |
 | Show name | Print the field's label before its value. |
 | In article body | Text fields outside groups: a full-width block in the body of the page instead of a line in the compact field card. |
-| How to show | Image fields: the [image style](./files-and-images.md) to show it in on its page (without a style the image isn't shown) and *In lists* - in the type's cards (on term pages and in lists a theme template renders) and in a blocks field's items (*Original* - the image itself). A View's image field has a style of its own. Date fields with several dates: which of them (see the date field above). Link fields: as links, or in a module's way (a video player, say - the choice lists the enabled modules' ways), and how several values show: one after another, the first large and the others small, or only the first. Blocks fields: one after another, or cards in a grid. |
+| How to show | Image fields: the [image style](./files-and-images.md) to show it in on its page (without a style the image isn't shown) and *In lists* - in the type's cards (on term pages and in lists a theme template renders) and in a blocks field's items (*Original* - the image itself). A View's image field has a style of its own. Date fields with several dates: which of them (see the date field above). Link fields: as links, or in a module's way (a video player, say - the choice lists the enabled modules' ways), and how several values show: one after another, the first large and the others small, or only the first. Location fields: as addresses, or in a module's way (a map), all the locations or only the first. Blocks fields: one after another, or cards in a grid. |
 | Group | The page group the field is in. |
 
 The page is assembled in that order: a group becomes a card with a
 heading; a text field "in article body" becomes a full-width block; an
-image, a blocks field and a link field a module shows in its way each
-become a block of their own; the other non-empty fields are lines
-"Label: value" in one card. Terms are links to their term pages, a file
-is a download link with its size, links are links (several - a list). A
-module's way of showing works while the module is on; when it's off the
-field is links again, and uninstalling the module resets the choice.
+image, a blocks field and a link or location field a module shows in its
+way each become a block of their own; the other non-empty fields are
+lines "Label: value" in one card. Terms are links to their term pages, a
+file is a download link with its size, links are links, locations their
+addresses (several - a list). A module's way of showing works while the
+module is on; when it's off the field is links or addresses again, and
+uninstalling the module resets the choice.
 
 The first text field "in article body" (shown, not in a group) is the
 item's body: it gives cards their text and the page a fallback meta

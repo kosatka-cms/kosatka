@@ -166,6 +166,7 @@ func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicCon
 		{ID: 21, MachineName: "facts", FieldType: entity.FieldTypeGroup},
 		{ID: 22, MachineName: "keywords", FieldType: entity.FieldTypeTaxonomy, Config: multiple},
 		{ID: 23, MachineName: "budget", FieldType: entity.FieldTypeNumber},
+		{ID: 24, MachineName: "locations", FieldType: entity.FieldTypeLocation, Config: multiple},
 	}
 	author := entity.User{ID: 5, Username: "editor", Slug: "users/editor", Email: "editor@example.com", PasswordHash: "secret"}
 	node := func(id int, title string, status int) entity.Node {
@@ -195,6 +196,7 @@ func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicCon
 			17: 200,
 			18: []entity.Link{{URL: "https://example.org/trailer", Title: "Trailer"}, {URL: "/films/sea"}},
 			19: []int{5, 6},
+			24: []entity.Location{{Lat: 59.9386, Lng: 30.3141, Address: "Palace Square"}, {Lat: -33.8568, Lng: 151.2153}},
 			20: []entity.BlockItem{{ID: 9, Type: "quote", Fields: quoteFields, Values: map[int]any{50: "Hello"}}},
 		}},
 		8:  {Node: node(8, "Draft", 0), ContentType: film, Fields: fields, Values: map[int]any{}},
@@ -342,6 +344,18 @@ func TestContentRepresentationItem(t *testing.T) {
       {
         "url": "https://example.com/films/sea",
         "title": ""
+      }
+    ],
+    "locations": [
+      {
+        "lat": 59.9386,
+        "lng": 30.3141,
+        "address": "Palace Square"
+      },
+      {
+        "lat": -33.8568,
+        "lng": 151.2153,
+        "address": ""
       }
     ],
     "phone": "+1 555 0100",
@@ -544,7 +558,7 @@ func TestContentRepresentationExclude(t *testing.T) {
 		t.Errorf("meta description %q: made of the left out body", item.Meta.Description)
 	}
 	// The item as loaded keeps its fields.
-	if len(dcs[7].Fields) != 23 || len(dcs[7].Values[20].([]entity.BlockItem)[0].Fields) != 1 {
+	if len(dcs[7].Fields) != 24 || len(dcs[7].Values[20].([]entity.BlockItem)[0].Fields) != 1 {
 		t.Error("the loaded item changed")
 	}
 }

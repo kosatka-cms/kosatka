@@ -36,6 +36,7 @@ func TestRunViewEmptyFilters(t *testing.T) {
 		}
 		subtitle := storage("field_subtitle", entity.FieldTypeText, map[string]any{})
 		tags := storage("field_tags", entity.FieldTypeTaxonomy, map[string]any{"multiple": true})
+		places := storage("field_places", entity.FieldTypeLocation, map[string]any{"multiple": true})
 
 		voc, err := client.TaxonomyVocabulary.Create().SetName("Tags").SetSlug("tags").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 		if err != nil {
@@ -50,7 +51,8 @@ func TestRunViewEmptyFilters(t *testing.T) {
 			terms = append(terms, term.ID)
 		}
 
-		// Node 1: a subtitle and two tags; node 2: a subtitle; node 3: nothing.
+		// Node 1: a subtitle and two tags; node 2: a subtitle and two
+		// locations; node 3: nothing.
 		for i, slug := range []string{"one", "two", "three"} {
 			seedNode(t, db, i+1, "article", slug, "article/"+slug)
 		}
@@ -61,6 +63,12 @@ func TestRunViewEmptyFilters(t *testing.T) {
 		}
 		for _, term := range terms {
 			if err := client.FieldValueTaxonomyMulti.Create().SetNodeID(1).SetFieldID(tags.ID).SetTermID(term).Exec(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		for delta := range 2 {
+			if err := client.FieldValueLocation.Create().SetNodeID(2).SetFieldID(places.ID).SetDelta(delta).SetLat(0).SetLng(0).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -96,6 +104,8 @@ func TestRunViewEmptyFilters(t *testing.T) {
 			{subtitle, entity.ViewFilterOperatorEmpty, []int{3}},
 			{tags, entity.ViewFilterOperatorNotEmpty, []int{1}},
 			{tags, entity.ViewFilterOperatorEmpty, []int{2, 3}},
+			{places, entity.ViewFilterOperatorNotEmpty, []int{2}},
+			{places, entity.ViewFilterOperatorEmpty, []int{1, 3}},
 		} {
 			if got := run(tc.field, tc.op); !slices.Equal(got, tc.want) {
 				t.Errorf("%s %s: %v, want %v", tc.field.MachineName, tc.op, got, tc.want)

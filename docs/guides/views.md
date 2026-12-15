@@ -144,7 +144,7 @@ Field filters, by field type:
 | boolean | `eq`, `empty`, `not_empty` |
 | taxonomy | `eq`, `in`, `not_in` (terms are picked from a list), `empty`, `not_empty` |
 | list | `eq` (one of its options' values), `in`, `not_in` (several, comma-separated), `empty`, `not_empty` |
-| image | `empty`, `not_empty` |
+| image, location | `empty`, `not_empty` |
 | reference | contextual only: `referenced_by_current` - what the current item links to through this field; `related_to_current` - that, plus what links to the current item |
 | user | `is_profile_user` (contextual only) - content naming the page's user in this field: the profile's user of a profile tab, the user of a `%` address, on a content page its author; `empty`, `not_empty` |
 
@@ -361,10 +361,10 @@ has one and its title where it doesn't, add that text field with
 | *Image style* | the image style for an image field; an image without a style is not shown |
 | *Images* | an image field with several images: *The first* (the default) or *All*, a row of them |
 | *Several dates* | a date field with several dates: all (the past ones marked), only those not ended, the nearest and "N more", or the first |
-| *How to show*, *Several values* | a link field: as links or in a module's way (a video preview, say), and how several values show - one after another, the first large and the others small, or only the first; independent of the content page's choice |
+| *How to show*, *Several values* | a link field: as links or in a module's way (a video preview, say), and how several values show - one after another, the first large and the others small, or only the first; a location field: as addresses or in a module's way (a map), all or only the first; independent of the content page's choice |
 | *Date format* | a format from `/admin/config/date-formats`; empty - the field's own |
 | *Tag format* | taxonomy fields: `plain` (names), `linked` (links), `badges`; a term of a vocabulary without public term pages is never a link |
-| *Link* | *To the content*, or *To the original image* for an image; not for taxonomy, reference and link fields, which are links themselves |
+| *Link* | *To the content*, or *To the original image* for an image; not for taxonomy, reference and link fields, which are links themselves, nor for a location a module shows in its way |
 | *Custom CSS class* | a class on the field's wrapper |
 | *Trim text (characters)* | strips the HTML, leaves out the code blocks (`<pre>`) and cuts the text at a word boundary, with "…" |
 | *Rewrite HTML* | your markup around the value: `{{value}}` is the value, `{{field:<key>}}` another field of the row |

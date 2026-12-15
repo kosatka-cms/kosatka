@@ -40,9 +40,12 @@ type importStep struct {
 }
 
 // importPlace - where a column may go: Hint - what its cells have; Field -
-// it is a field's own (not a part of its value, nor of the item).
+// it is a field's own (not a part of its value, nor of the item); Fills -
+// the field's own place a part fills too: a location's latitude and
+// longitude are it in two columns.
 type importPlace struct {
 	Name, Label, Hint string
+	Fills             string
 	Field, Required   bool
 }
 
@@ -276,7 +279,11 @@ func newImportTable(ctx context.Context, t *importkit.TableColumns) importTable 
 		if importItemPart(target.Name) {
 			out.Item = append(out.Item, p)
 		} else {
-			p.Field = !strings.Contains(target.Name, ":")
+			field, part, _ := strings.Cut(target.Name, ":")
+			p.Field = part == ""
+			if part == importkit.PartLatitude || part == importkit.PartLongitude {
+				p.Fills = field
+			}
 			out.Fields = append(out.Fields, p)
 		}
 		places[p.Name] = p
@@ -284,7 +291,7 @@ func newImportTable(ctx context.Context, t *importkit.TableColumns) importTable 
 	filled := map[string]bool{}
 	var empty, missing []string
 	for _, col := range t.Columns {
-		filled[col.Target] = true
+		filled[col.Target], filled[places[col.Target].Fills] = true, true
 		out.Columns = append(out.Columns, importColumn{TableColumn: col, Hint: places[col.Target].Hint})
 	}
 	for _, p := range slices.Concat(out.Item, out.Fields) {
@@ -321,6 +328,10 @@ func importHint(ctx context.Context, t importkit.Target) string {
 	}
 	switch t.Kind {
 	case importkit.KindNumber:
+		if strings.Contains(t.Name, ":") {
+			// A location's latitude or longitude.
+			return i18n.T(ctx, "In degrees: 59.9386")
+		}
 		return i18n.T(ctx, "1200.50 or 1 200,50")
 	case importkit.KindDate:
 		return i18n.T(ctx, "17.01.2027 or 2027-01-17, with a time (19:30) or without")
@@ -345,6 +356,8 @@ func importHint(ctx context.Context, t importkit.Target) string {
 		return i18n.T(ctx, "Downloaded from its web address")
 	case importkit.KindLink:
 		return i18n.T(ctx, "A web address")
+	case importkit.KindLocation:
+		return i18n.T(ctx, "The latitude and the longitude: 59.9386, 30.3141")
 	}
 	return ""
 }

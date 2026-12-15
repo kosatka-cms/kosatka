@@ -493,13 +493,18 @@ func FitField(f *entity.ViewFieldDef, fieldType entity.ContentTypeFieldType) err
 	} else if f.TagFormat == "" {
 		f.TagFormat = entity.ViewTagFormatPlain
 	}
-	// A formatter - link fields only (the admin checks it is one of the
-	// type's); a layout - link and date fields.
-	if fieldType != entity.FieldTypeLink {
+	// A formatter - link and location fields only (one of another type
+	// shows nothing: service.FieldFormatterFor); a layout - those and date
+	// fields.
+	if fieldType != entity.FieldTypeLink && fieldType != entity.FieldTypeLocation {
 		f.Formatter = ""
+		if fieldType != entity.FieldTypeDate {
+			f.Layout = entity.FieldLayoutAll
+		}
 	}
-	if fieldType != entity.FieldTypeLink && fieldType != entity.FieldTypeDate {
-		f.Layout = entity.FieldLayoutAll
+	// A map isn't a link.
+	if fieldType == entity.FieldTypeLocation && f.Formatter != "" {
+		f.LinkTo = entity.ViewFieldLinkNone
 	}
 	return nil
 }

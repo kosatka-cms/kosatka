@@ -54,6 +54,17 @@ var revisionFieldTypes = map[entity.ContentTypeFieldType]revisionFieldType{
 		}
 		return out, nil
 	}},
+	entity.FieldTypeLocation: {items: func(_ context.Context, _ *NodeRevisionService, _ entity.FieldInstanceDef, v any) ([]RevisionItem, error) {
+		var out []RevisionItem
+		for _, l := range entity.Locations(v) {
+			text := l.Coordinates()
+			if l.Address != "" {
+				text = l.Address + " - " + text
+			}
+			out = append(out, RevisionItem{Text: text})
+		}
+		return out, nil
+	}},
 	entity.FieldTypeList: {items: func(_ context.Context, _ *NodeRevisionService, f entity.FieldInstanceDef, v any) ([]RevisionItem, error) {
 		var out []RevisionItem
 		for _, value := range listValues(v) {

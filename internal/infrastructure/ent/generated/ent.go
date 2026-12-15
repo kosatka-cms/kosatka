@@ -33,6 +33,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelocation"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluenumber"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereference"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereferencemulti"
@@ -169,6 +170,7 @@ func checkColumn(t, c string) error {
 			fieldvaluelink.Table:           fieldvaluelink.ValidColumn,
 			fieldvaluelist.Table:           fieldvaluelist.ValidColumn,
 			fieldvaluelistmulti.Table:      fieldvaluelistmulti.ValidColumn,
+			fieldvaluelocation.Table:       fieldvaluelocation.ValidColumn,
 			fieldvaluenumber.Table:         fieldvaluenumber.ValidColumn,
 			fieldvaluereference.Table:      fieldvaluereference.ValidColumn,
 			fieldvaluereferencemulti.Table: fieldvaluereferencemulti.ValidColumn,

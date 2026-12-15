@@ -40,6 +40,7 @@ var fieldTexts = map[entity.ContentTypeFieldType]fieldText{
 	entity.FieldTypeReference: referencesText,
 	entity.FieldTypeUser:      usersText,
 	entity.FieldTypeLink:      linksText,
+	entity.FieldTypeLocation:  locationsText,
 	entity.FieldTypeImage:     filesText,
 	entity.FieldTypeFile:      filesText,
 	entity.FieldTypeBlocks:    nil,
@@ -302,6 +303,16 @@ func linksText(_ context.Context, _ *itemTexts, f entity.FieldInstanceDef, v any
 		out[importkit.PartTitle] = titles
 	}
 	return out, nil
+}
+
+func locationsText(_ context.Context, _ *itemTexts, _ entity.FieldInstanceDef, v any) (map[string][]string, error) {
+	var points, addresses, lats, lngs []string
+	for _, l := range entity.Locations(v) {
+		lat, lng, _ := strings.Cut(l.Coordinates(), ", ")
+		points, addresses = append(points, l.Coordinates()), append(addresses, l.Address)
+		lats, lngs = append(lats, lat), append(lngs, lng)
+	}
+	return map[string][]string{"": points, importkit.PartAddress: addresses, importkit.PartLatitude: lats, importkit.PartLongitude: lngs}, nil
 }
 
 // filesText - the pictures or files by their web addresses, the pictures'

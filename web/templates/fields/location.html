@@ -1,0 +1,14 @@
+{{/* field_location - a location field's value (dict "Field"
+     <FieldInstanceDef> "Value" <[]entity.Location> "Formatter" <name>
+     "Layout" <entity.FieldLayout>; "InLink" true - it stands in a link
+     already: the locations' texts, no formatter's map): the module's
+     formatter when it's on (formatField), else the locations -
+     renderSuggestion "field_locations" <machine name>, the theme's
+     "field_locations_<machine name>" if defined, else
+     field_locations_default. */}}
+{{define "field_location"}}{{if .InLink}}{{range $i, $l := fieldLocations .Value .Layout}}{{if $i}}; {{end}}{{$l.Text}}{{end}}{{else}}{{$out := formatField .Field.FieldType .Formatter .Value .Layout}}{{if $out}}{{$out}}{{else}}{{renderSuggestion "field_locations" .Field.MachineName (fieldLocations .Value .Layout)}}{{end}}{{end}}{{end}}
+
+{{/* Default locations of a location field: . - them ([]entity.Location,
+     only the first for the "first" layout); one is its text, several a
+     list. Each shows its address, else its coordinates. */}}
+{{define "field_locations_default"}}{{if eq (len .) 1}}<span class="field-location">{{(index . 0).Text}}</span>{{else if .}}<ul class="field-locations">{{range .}}<li class="field-location">{{.Text}}</li>{{end}}</ul>{{end}}{{end}}

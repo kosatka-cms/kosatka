@@ -85,4 +85,11 @@
 <div class="field-link-line">{{if .Field.ShowLabel}}<span class="field-list">{{.Field.Label}}:</span>{{end}} {{template "field_link" (dict "Field" .Field "Value" .Value "Formatter" "" "Layout" .Field.DetailLayout)}}</div>
 {{end}}
 
+{{define "field_line_location"}}
+{{/* A location field in the compact flow: its addresses
+     (fields/location.html; a module's formatter gets a section of its
+     own, as a link's). */}}
+<div class="field-location-line">{{if .Field.ShowLabel}}<span class="field-list">{{.Field.Label}}:</span>{{end}} {{template "field_location" (dict "Field" .Field "Value" .Value "Formatter" "" "Layout" .Field.DetailLayout)}}</div>
+{{end}}
+
 {{define "field_line_default"}}{{end}}

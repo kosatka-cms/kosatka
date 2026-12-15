@@ -86,7 +86,7 @@
                         {{end}}
                     </td>
                     <td>
-                        {{renderSuggestion "field_display" (print .FieldType) (dict "Field" . "ImageStyles" $.imageStyles "LinkFormatters" $.linkFormatters)}}
+                        {{renderSuggestion "field_display" (print .FieldType) (dict "Field" . "ImageStyles" $.imageStyles "LinkFormatters" $.linkFormatters "LocationFormatters" $.locationFormatters)}}
                     </td>
                     <td>
                         {{if ne (print .FieldType) "group"}}
@@ -124,8 +124,9 @@
 
 {{/* field_display_<type> - how a field of a type shows on the content
      page, in its row of the "Display" tab (dict "Field" "ImageStyles"
-     "LinkFormatters"): an image's style, the layout of several dates, of
-     links (and their formatter), of blocks; field_display_default - none.
+     "LinkFormatters" "LocationFormatters"): an image's style, the layout
+     of several dates, of links and locations (and their formatter), of
+     blocks; field_display_default - none.
      ContentTypeFieldsDetailDisplayUpdate reads detail_image_style_<id>,
      list_image_style_<id>, detail_formatter_<id>, detail_layout_<id>. */}}
 {{define "field_display_image"}}{{$f := .Field}}
@@ -162,6 +163,10 @@
 
 {{define "field_display_link"}}
 {{template "field_formatter_controls" (dict "Formatters" .LinkFormatters "FormatterName" (printf "detail_formatter_%d" .Field.ID) "FormatterID" (printf "detail-formatter-%d" .Field.ID) "LayoutName" (printf "detail_layout_%d" .Field.ID) "LayoutID" (printf "detail-layout-%d" .Field.ID) "Formatter" .Field.DetailFormatter "Layout" .Field.DetailLayout "Small" true)}}
+{{end}}
+
+{{define "field_display_location"}}
+{{template "field_formatter_controls" (dict "Location" true "Formatters" .LocationFormatters "FormatterName" (printf "detail_formatter_%d" .Field.ID) "FormatterID" (printf "detail-formatter-%d" .Field.ID) "LayoutName" (printf "detail_layout_%d" .Field.ID) "LayoutID" (printf "detail-layout-%d" .Field.ID) "Formatter" .Field.DetailFormatter "Layout" .Field.DetailLayout "Small" true)}}
 {{end}}
 
 {{define "field_display_default"}}{{end}}

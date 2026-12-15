@@ -52,8 +52,8 @@ func (ViewFieldDef) Fields() []ent.Field {
 		// image_display - FieldTypeImage only: "" (the first image) or
 		// "all" (every image of a field with several).
 		field.String("image_display").MaxRuneLen(10).Optional(),
-		// formatter/layout - FieldTypeLink only: the formatter showing the
-		// field ("" - links) and how its several values show
+		// formatter/layout - FieldTypeLink and FieldTypeLocation only: the
+		// formatter showing the field ("" - the core's way) and how its several values show
 		// (entity.FieldLayout), like the instance's detail_formatter/detail_layout.
 		field.String("formatter").MaxRuneLen(64).Optional(),
 		field.String("layout").MaxRuneLen(16).Optional(),

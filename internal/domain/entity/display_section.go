@@ -11,11 +11,11 @@ package entity
 //   - Image: a single FieldTypeImage field as a full-width picture block.
 //   - Formatted: a single field a module's formatter shows
 //     (DetailFormatter, its module on) as a full-width block - a link
-//     field's videos, say.
+//     field's videos, a location field's map, say.
 //   - Blocks: a blocks field (FieldTypeBlocks) with blocks, each shown
 //     by its field set's display - whatever its page group.
 //   - none: a contiguous run of compact fields (text/number/date/bool/
-//     taxonomy/list/file/link) in Fields, rendered together in one
+//     taxonomy/list/file/link/location) in Fields, rendered together in one
 //     ".item-characteristic" card.
 type DisplaySection struct {
 	Group     *FieldInstanceDef

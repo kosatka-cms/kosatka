@@ -109,8 +109,9 @@ type FieldInstanceDef struct {
 	// the original. A View's field has its own (ViewFieldDef.ImageStyle).
 	DetailImageStyle string
 	ListImageStyle   string
-	// DetailFormatter - FieldTypeLink only: the FieldFormatter showing the
-	// field on the detail page ("" - links); DetailLayout - how its several
+	// DetailFormatter - FieldTypeLink and FieldTypeLocation only: the
+	// FieldFormatter showing the field on the detail page ("" - as the
+	// core does: links, addresses); DetailLayout - how its several
 	// values show there. A Views field has its own (ViewFieldDef.Formatter,
 	// on the synthetic instance's Config "formatter"/"layout").
 	DetailFormatter string
@@ -282,7 +283,7 @@ func (f FieldInstanceDef) showsValueOf(from FieldInstanceDef, v any) bool {
 		return !f.RichText()
 	case FieldTypeEmail, FieldTypePhone:
 		return from.FieldType == FieldTypeText
-	case FieldTypeNumber, FieldTypeBool, FieldTypeDate, FieldTypeList, FieldTypeLink:
+	case FieldTypeNumber, FieldTypeBool, FieldTypeDate, FieldTypeList, FieldTypeLink, FieldTypeLocation:
 		return false
 	}
 	return true
@@ -325,6 +326,8 @@ func isEmptyFieldValue(v any) bool {
 	case time.Time:
 		return val.IsZero()
 	case []Link:
+		return len(val) == 0
+	case []Location:
 		return len(val) == 0
 	default:
 		return false
@@ -561,9 +564,9 @@ func (f FieldInstanceDef) MaxUploadSizeBytes() int {
 	return 0
 }
 
-// MaxValues - how many images or links a FieldTypeImage/FieldTypeLink
-// field with several values holds at most (widget config "max_values"); 0 -
-// no limit.
+// MaxValues - how many images, links, locations (dates, users, files,
+// blocks) a field with several values holds at most (widget config
+// "max_values"); 0 - no limit.
 func (f FieldInstanceDef) MaxValues() int {
 	return intFromWidgetConfig(f.WidgetConfig, "max_values")
 }

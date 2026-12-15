@@ -61,6 +61,7 @@ fields:
   - {name: club_photo, type: image, settings: {multiple: true}}
   - {name: club_file, type: file}
   - {name: club_link, type: link, settings: {multiple: true, link_title: optional, allowed_hosts: [example.com, example.org]}}
+  - {name: club_place, type: location, settings: {multiple: true}}
   - {name: club_cook, type: user, settings: {user_roles: [moderator]}}
   - {name: club_steps, type: blocks, settings: {block_types: [cooking_step]}}
   - {name: club_group, type: group}
@@ -136,6 +137,7 @@ content_types:
       - {field: club_link, label: Links, sort_order: 15, formatter: club_player, layout: first}
       - {field: club_cook, label: Cook, sort_order: 16}
       - {field: club_steps, label: Steps, sort_order: 17}
+      - {field: club_place, label: Places, sort_order: 18, settings: {max_values: 3}}
   - {name: club_talk, label: Talk, enabled: true, publishing: published, comments: open}
 views:
   - name: dishes

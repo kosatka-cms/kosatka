@@ -94,6 +94,9 @@ func appendValue(list, v any) any {
 	case entity.Link:
 		l, _ := list.([]entity.Link)
 		return append(l, v)
+	case entity.Location:
+		l, _ := list.([]entity.Location)
+		return append(l, v)
 	case entity.DateValue:
 		l, _ := list.([]entity.DateValue)
 		return append(l, v)

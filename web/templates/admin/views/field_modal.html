@@ -90,14 +90,18 @@
                             <option value="all">{{t "All (a field with several images)"}}</option>
                         </select>
                     </div>
-                    {{/* formatter/layout - a link field: how it shows (links, or a module's
-                         formatter) and how its several values show (entity.FieldLayout). */}}
+                    {{/* formatter/layout - a link or location field: how it shows (links,
+                         addresses, or a module's formatter) and how its several values
+                         show (entity.FieldLayout). */}}
                     {{/* layout - a date field: how its several dates show. */}}
                     <div class="mb-3 d-none" id="field-dates-layout-wrap">
                         {{template "field_dates_layout_control" (dict "Name" "layout" "ID" "field-dates-layout")}}
                     </div>
                     <div class="mb-3 d-none" id="field-formatter-wrap">
                         {{template "field_formatter_controls" (dict "Formatters" .linkFormatters "FormatterName" "formatter" "FormatterID" "field-formatter" "LayoutName" "layout" "LayoutID" "field-layout")}}
+                    </div>
+                    <div class="mb-3 d-none" id="field-location-formatter-wrap">
+                        {{template "field_formatter_controls" (dict "Location" true "Formatters" .locationFormatters "FormatterName" "formatter" "FormatterID" "field-location-formatter" "LayoutName" "layout" "LayoutID" "field-location-layout")}}
                     </div>
                     {{/* date_format - date format for this field in the View (empty = the field's
                          own format, else the default). */}}

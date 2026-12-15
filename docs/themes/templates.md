@@ -152,6 +152,7 @@ a file of its own; it doesn't copy the whole page.
 | a date field's value | `field_date_<field>`, `field_date_default` | `fields/<name>.html` |
 | a yes/no field's value | `field_bool_<field>`, `field_bool_default` | `fields/<name>.html` |
 | a link field's links | `field_links_<field>`, `field_links_default` | `fields/<name>.html` |
+| a location field's locations | `field_locations_<field>`, `field_locations_default` | `fields/<name>.html` |
 | a date field's several dates | `field_dates_<field>`, `field_dates_default` | `fields/<name>.html` |
 | a user field's people | `field_users_<field>`, `field_users_default` | `fields/<name>.html` |
 | the content a reference field names | `field_references_<field>`, `field_references_default` | `fields/<name>.html` |
@@ -193,7 +194,7 @@ A teaser is a content item's card in the engine's term pages
 | `.MainImage`, `.ImageStyle` | the type's first image field's file and its image style in lists (`{{img (styledPicture .MainImage .ImageStyle) .Node.Title}}`) |
 | `.Image "<field>"`, `.Text "<field>"` | a field's image (or its default image), a text field's value |
 | `.Fields`, `.Labels` | the values of the text, number, date, yes/no, e-mail and phone fields, every field's label, by machine name |
-| `.Terms`, `.Lists`, `.Links` | a taxonomy field's terms, a list field's chosen options (each `.Value`, `.Label`, `.Index`), a link field's links (each `.URL`, `.Title`, `.Text`), by machine name |
+| `.Terms`, `.Lists`, `.Links`, `.Locations` | a taxonomy field's terms, a list field's chosen options (each `.Value`, `.Label`, `.Index`), a link field's links (each `.URL`, `.Title`, `.Text`), a location field's locations (each `.Lat`, `.Lng`, `.Address`, `.Text`), by machine name |
 | `.Nodes` | the content a reference field names - published, and open to the visitor - by machine name (each `.Title`, `.URL`…) |
 | `.Images`, `.Pictures` | an image field's file (the first), every file of it in order, by machine name |
 | `.DateFormats` | each date field's display format, for `fieldDate` |
@@ -344,8 +345,8 @@ without it); a phone - `field_phone_<field>` (`fieldPhone value`:
 value is a `bool`.
 
 A carousel View's slide is a link itself, so the templates of users,
-content, links, e-mails and phones aren't used in it: the values show as
-text (the names, the titles, the number), unless the View has a row
+content, links, locations, e-mails and phones aren't used in it: the
+values show as text (the names, the titles, the number), unless the View has a row
 template.
 
 An empty View field with a *Fallback field* shows the other field's value
@@ -399,7 +400,7 @@ defining it in a `fields/` file of its own. It gets the field's dict -
 `.Field`, `.Value`, `.Prefix` (a block's inputs': before every name) and
 the type's data (`.Options`, `.SelectedNodes`, `.Images`…) - and must
 keep the inputs' names (`field_<id>` after the prefix, and the type's
-own: `_url`, `_time`, `_keep`…), which the engine reads.
+own: `_url`, `_coordinates`, `_time`, `_keep`…), which the engine reads.
 
 A link field shown as links goes through `field_links_<field>` (default -
 `field_links_default`: one link, or a list of several); its value is
@@ -408,6 +409,12 @@ first"), each with `.URL`, `.Title` and `.Text` (the title, else the
 address). A field a module shows in its own way (a video player, say) is
 the module's markup; the module's own template, when it has one, is
 replaced the usual way.
+
+A location field shown as addresses goes through
+`field_locations_<field>` (default - `field_locations_default`,
+`fields/location.html`) in the same way: each location has `.Lat`,
+`.Lng`, `.Address`, `.Coordinates` ("59.9386, 30.3141") and `.Text` (the
+address, else the coordinates).
 
 ### View templates
 

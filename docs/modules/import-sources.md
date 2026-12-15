@@ -265,9 +265,12 @@ res, err := imp.SaveItem(ctx, importkit.Item{
 
 `Targets` lists where the values may go, with a label, the kind of the
 values and a list field's choices; a field that can't be filled from text
-(blocks) isn't there. `FindItems(ctx, ct, target, value)` finds the items
-with a value in a target that `Finds` - a product made by hand, by its
-code.
+(blocks) isn't there. A location field's own target takes the latitude
+and the longitude together (`59.9386, 30.3141`); `<field>:lat` and
+`<field>:lng` take them apart, and `<field>:address` the address.
+
+`FindItems(ctx, ct, target, value)` finds the items with a value in a
+target that `Finds` - a product made by hand, by its code.
 
 A source whose cells have several values gives `SaveItem` the whole cell
 and the sign between them (`ItemOptions.Separator`):

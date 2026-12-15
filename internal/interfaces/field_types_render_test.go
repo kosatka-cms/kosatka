@@ -33,6 +33,8 @@ func fieldTypeForm(ft entity.ContentTypeFieldType) (form.DynamicForm, bool) {
 		f.FieldValues[1] = "3"
 	case entity.FieldTypeLink:
 		f.FieldLinks = map[int][]entity.Link{1: {{URL: "https://example.com"}}}
+	case entity.FieldTypeLocation:
+		f.FieldLocations = map[int][]form.LocationInput{1: {{Coordinates: "59.9386, 30.3141"}}}
 	case entity.FieldTypeBlocks:
 		f.FieldBlocks = map[int][]form.BlockInput{1: {{Key: "n1", Item: entity.BlockItem{Type: "role"}}}}
 	default:
@@ -88,7 +90,8 @@ func TestFieldTypesOnPage(t *testing.T) {
 		entity.FieldTypeBool: true, entity.FieldTypeTaxonomy: 3, entity.FieldTypeImage: 4, entity.FieldTypeFile: 5,
 		entity.FieldTypeList: "a", entity.FieldTypeLink: []entity.Link{{URL: "https://example.com"}}, entity.FieldTypeUser: []int{6},
 		entity.FieldTypeEmail: "info@example.com", entity.FieldTypePhone: "+7 495 123-45-67",
-		entity.FieldTypeBlocks: []entity.BlockItem{{ID: 7, Type: "role"}},
+		entity.FieldTypeBlocks:   []entity.BlockItem{{ID: 7, Type: "role"}},
+		entity.FieldTypeLocation: []entity.Location{{Lat: 59.9386, Lng: 30.3141}},
 	}
 	for _, ft := range entity.FieldTypes {
 		if _, ok := pageFieldTypes[ft]; !ok {

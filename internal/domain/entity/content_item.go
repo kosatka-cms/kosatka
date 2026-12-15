@@ -26,6 +26,7 @@ import (
 //	image         ItemImage
 //	file          ItemFile
 //	link          ItemLink
+//	location      ItemLocation
 //	user          ItemUser
 //	blocks        []ItemBlock, whatever the field
 //
@@ -163,6 +164,14 @@ type ItemFile struct {
 type ItemLink struct {
 	URL   string `json:"url"`
 	Title string `json:"title"`
+}
+
+// ItemLocation - a location field's value: its latitude and longitude in
+// degrees and its address ("" - none).
+type ItemLocation struct {
+	Lat     float64 `json:"lat"`
+	Lng     float64 `json:"lng"`
+	Address string  `json:"address"`
 }
 
 // ItemUser - a user as content shows them: the name and the profile's

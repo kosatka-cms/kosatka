@@ -35,8 +35,9 @@ type ViewFieldDef struct {
 	TagFormat ViewTagFormat
 	// ImageDisplay - image fields only, see ViewImageDisplay.
 	ImageDisplay ViewImageDisplay
-	// Formatter, Layout - link fields only: the FieldFormatter showing
-	// the field ("" - links) and how its several values show, like
+	// Formatter, Layout - link and location fields only: the
+	// FieldFormatter showing the field ("" - as the core does: links,
+	// addresses) and how its several values show, like
 	// FieldInstanceDef.DetailFormatter/DetailLayout.
 	Formatter string
 	Layout    FieldLayout

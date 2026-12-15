@@ -29,6 +29,7 @@ const (
 	SchemaImageStyle    = "ImageStyle"
 	SchemaFile          = "File"
 	SchemaLink          = "Link"
+	SchemaLocation      = "Location"
 	SchemaUser          = "User"
 	SchemaMeta          = "Meta"
 	SchemaVocabulary    = "Vocabulary"
@@ -181,6 +182,7 @@ func init() {
 		entity.FieldTypeImage:     named(SchemaImage),
 		entity.FieldTypeFile:      named(SchemaFile),
 		entity.FieldTypeLink:      named(SchemaLink),
+		entity.FieldTypeLocation:  named(SchemaLocation),
 		entity.FieldTypeUser:      named(SchemaUser),
 		entity.FieldTypeBlocks: func(s schemaBuilder, f entity.FieldInstanceDef) map[string]any {
 			// Its field sets (any - none named) that are there.
@@ -223,6 +225,8 @@ func valueSchemas(to func(string) map[string]any) map[string]any {
 			"An image: url - the original."),
 		SchemaFile: described(object(map[string]any{"id": integer, "url": uri, "name": str, "size": described(integer, "Bytes."), "mime": str}), "A file."),
 		SchemaLink: object(map[string]any{"url": uri, "title": str}),
+		SchemaLocation: described(object(map[string]any{"lat": map[string]any{"type": "number"}, "lng": map[string]any{"type": "number"}, "address": str}),
+			"A point: its latitude and longitude in degrees, its address (empty - none)."),
 		SchemaUser: described(object(map[string]any{"id": integer, "name": str, "url": uri}), "An account: its name and its profile's address."),
 		SchemaMeta: described(object(map[string]any{"title": str, "description": str}), "The page's title and description, the SEO templates applied."),
 		SchemaVocabulary: described(object(map[string]any{"id": integer, "name": str, "description": str,

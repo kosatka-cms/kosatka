@@ -51,8 +51,10 @@ same table, under the same `field_id`.
 
 Values are in typed tables, `field_value_<kind>`: `node_id`, `field_id`
 and the value in a column of its type - text with its text format, a
-number, a date, a term's, a file's or another item's id. A field with
-several values uses the `_multi` table of its kind. Each table is read
+number, a date, a location's latitude and longitude, a term's, a file's
+or another item's id. A field with several values uses the `_multi` table
+of its kind (dates, links and locations have one table, the values in
+their `delta` order). Each table is read
 and written by one store (`ent/database/field_store_*.go`), registered
 for the field types it keeps (`registerFieldStorage`): adding a kind of
 value is a store, not a change of the repository.

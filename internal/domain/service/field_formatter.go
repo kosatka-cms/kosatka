@@ -9,10 +9,10 @@ import (
 )
 
 // FieldFormatter - a module's way of showing a field's value (a video
-// player for a link, say), chosen per field: on the content type's
+// player for a link, a map for a location, say), chosen per field: on the content type's
 // "Detail page" tab (entity.FieldInstanceDef.DetailFormatter) and per
 // View field (entity.ViewFieldDef.Formatter). A field whose formatter's
-// module is off shows as the core shows it (links).
+// module is off shows as the core shows it (links, addresses).
 type FieldFormatter struct {
 	// Name - the formatter's machine name, stored in the fields'
 	// settings; unique across modules.
@@ -21,12 +21,14 @@ type FieldFormatter struct {
 	Module string
 	// Label - in the formatter choice (an i18n.N string).
 	Label string
-	// FieldType - the type of the fields it shows (entity.FieldTypeLink).
+	// FieldType - the type of the fields it shows: entity.FieldTypeLink or
+	// entity.FieldTypeLocation.
 	FieldType entity.ContentTypeFieldType
 	// Render returns value shown in layout (entity.FieldLayoutFirst is
 	// applied before: the value holds the first only). value is the
-	// field's as stored (a link field's - []entity.Link); a part it can't
-	// show (a link to a site it doesn't know) it shows as the core does.
+	// field's as stored (a link field's - []entity.Link, a location
+	// field's - []entity.Location); a part it can't show (a link to a
+	// site it doesn't know) it shows as the core does.
 	// ctx carries the page's language. Called on every show: cheap, no
 	// network, data cached.
 	Render func(ctx context.Context, value any, layout entity.FieldLayout) template.HTML
@@ -102,10 +104,16 @@ func moduleFieldFormatters(module string) []string {
 }
 
 // FirstValue - value with only its first item when layout says so
-// (entity.FieldLayoutFirst), a link field's; otherwise value.
+// (entity.FieldLayoutFirst), a link or location field's; otherwise value.
 func FirstValue(value any, layout entity.FieldLayout) any {
-	if links := entity.Links(value); layout == entity.FieldLayoutFirst && len(links) > 1 {
-		return links[:1]
+	if layout != entity.FieldLayoutFirst {
+		return value
+	}
+	switch v := value.(type) {
+	case []entity.Link:
+		return v[:min(1, len(v))]
+	case []entity.Location:
+		return v[:min(1, len(v))]
 	}
 	return value
 }

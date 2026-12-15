@@ -415,6 +415,11 @@ func (c funcScope) fieldFuncs() template.FuncMap {
 		"fieldLinks": func(value any, layout any) []entity.Link {
 			return entity.Links(FirstValue(value, entity.ParseFieldLayout(fmt.Sprint(layout))))
 		},
+		// fieldLocations - a location field's locations to show in layout,
+		// as fieldLinks.
+		"fieldLocations": func(value any, layout any) []entity.Location {
+			return entity.Locations(FirstValue(value, entity.ParseFieldLayout(fmt.Sprint(layout))))
+		},
 		// humanFileSize formats a byte count as "245 KB"/"3.1 MB" (file field
 		// download links).
 		"humanFileSize": func(bytes int) string {

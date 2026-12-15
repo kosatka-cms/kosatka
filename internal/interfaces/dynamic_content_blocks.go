@@ -391,6 +391,9 @@ func (c *DynamicContentController) fieldInputDataOf(ctx context.Context, forms [
 		for id, links := range in.sent.FieldLinks {
 			values[id] = links
 		}
+		for id, inputs := range in.sent.FieldLocations {
+			values[id] = inputs
+		}
 		for _, field := range in.fields {
 			inputs, ok := in.sent.DateInputs[field.ID]
 			switch {

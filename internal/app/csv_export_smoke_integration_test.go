@@ -156,12 +156,12 @@ func TestCSVExport(t *testing.T) {
 		s.terms(exportTerms)
 		from, _ := testItemSite(t)
 		s.load([]string{"-publish", s.file("new.csv", strings.Join([]string{
-			"Title,Date,Date: end,Date: end time,About,Code,Price,Day,Free,Age,City,Tour,Host,Site,Site: link title,Email,Phone,Photo,Photo: alternative text,Programme,Sticky,Page title,Description (meta description),Creation date",
+			"Title,Date,Date: end,Date: end time,About,Code,Price,Day,Free,Age,City,Tour,Host,Site,Site: link title,Place,Place: address,Stops,Stops: address,Email,Phone,Photo,Photo: alternative text,Programme,Sticky,Page title,Description (meta description),Creation date",
 			`Winter fair,2027-01-17 19:00,2027-01-18,1:30,"Stalls.
 
-Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Riga, cities/new-town/market, cities/quay-east, cities/twin-2",admin,https://example.com/fair?a=1,The fair,fair@example.com,+371 20000000,"` + from + `/a.png, ` + from + `/b.png","Stalls, Music\, dance",` + from + `/programme.txt,yes,The winter fair,Stalls and music,2026-12-05 10:30`,
-			"=1+1 fair,2027-02-01,,,-5,'-1,1.125,,yes,Any,,,,,,,,,,,,,,",
-			"Spring fair,2027-04-01,,,,,0,,,,,,,,,,,,,,,,,",
+Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Riga, cities/new-town/market, cities/quay-east, cities/twin-2",admin,https://example.com/fair?a=1,The fair,"56.9496, 24.1052","Dome square, 1","56.95\, 24.11, 57\, 24","First\, east, ",fair@example.com,+371 20000000,"` + from + `/a.png, ` + from + `/b.png","Stalls, Music\, dance",` + from + `/programme.txt,yes,The winter fair,Stalls and music,2026-12-05 10:30`,
+			"=1+1 fair,2027-02-01,,,-5,'-1,1.125,,yes,Any,,,,,,,,,,,,,,,,,,",
+			"Spring fair,2027-04-01,,,,,0,,,,,,,,,,,,,,,,,,,,,",
 		}, "\n"))}, "added: 3")
 		// What the admin may save and a table can't: the items' references,
 		// a fair with no address of its own, one in the trash.
@@ -205,7 +205,8 @@ Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Rig
 			"Page title": "The winter fair", "Description (meta description)": "Stalls and music",
 			"About": "<p>Stalls.</p><p>Music, &#34;tea&#34; &amp; &lt;3</p>", "Code": "W-1", "Price": "1200.5", "Date": "2027-01-17 19:00", "Date: end": "2027-01-18 01:30", "Day": "2027-01-18",
 			"Free": "No", "Age": "Adults", "City": "Old town > Market", "Tour": `Riga, New town > Market, Quay\, east, cities/twin-2`, "Related": "", "Host": "admin",
-			"Site": "https://example.com/fair?a=1", "Site: link title": "The fair", "Email": "fair@example.com", "Phone": "'+371 20000000",
+			"Site": "https://example.com/fair?a=1", "Site: link title": "The fair", "Place": "56.9496, 24.1052", "Place: address": "Dome square, 1",
+			"Stops": `56.95\, 24.11, 57\, 24`, "Stops: address": `First\, east, `, "Email": "fair@example.com", "Phone": "'+371 20000000",
 			"Photo: alternative text": `Stalls, Music\, dance`,
 		} {
 			got, ok := rows["Winter fair"][column]
@@ -223,7 +224,7 @@ Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Rig
 		if f["Price"] != "1.13" || f["About"] != old || f["Code"] != "-1" || rows["Spring fair"]["Price"] != "0" {
 			t.Errorf("the numbers: %v", f)
 		}
-		if slices.Contains(columns, "Blocks") || slices.Contains(columns, "Date: time") {
+		if slices.Contains(columns, "Blocks") || slices.Contains(columns, "Date: time") || slices.Contains(columns, "Place: latitude") {
 			t.Errorf("the columns: %v", columns)
 		}
 

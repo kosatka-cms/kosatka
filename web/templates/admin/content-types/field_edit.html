@@ -323,6 +323,26 @@
     </section>
 {{end}}
 
+{{define "field_settings_location"}}
+    {{/* A location field: how many. */}}
+    {{if .field.Multiple}}
+    <section class="admin-settings-group">
+        <h2 class="admin-settings-title">{{t "Settings"}}</h2>
+        <div class="admin-settings-card">
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="max_values" class="admin-setting-label">{{t "Most locations"}}</label>
+                    <span class="admin-setting-help">{{t "Empty - no limit."}}</span>
+                </div>
+                <div class="admin-setting-control">
+                    <input type="number" id="max_values" name="max_values" class="form-control admin-max-xs" value="{{with .field.MaxValues}}{{.}}{{end}}" min="1">
+                </div>
+            </div>
+        </div>
+    </section>
+    {{end}}
+{{end}}
+
 {{define "field_settings_user"}}
     {{/* A user field: the roles whose users may be chosen (user_roles,
          the field's storage), how many. */}}
