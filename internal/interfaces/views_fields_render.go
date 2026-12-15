@@ -10,7 +10,7 @@ import (
 // contentListSources - what views.BuildContentList reads to build a
 // content View's list (its page, its preview, a contextual fragment).
 func (c *DynamicContentController) contentListSources() views.ContentListSources {
-	return views.ContentListSources{Types: c.contentTypeRepo, Terms: c.taxonomyService,
+	return views.ContentListSources{Types: c.contentTypeRepo, Terms: c.taxonomyService, TermCounts: c.taxonomyService,
 		Files: c.fileRepo, Comments: c.commentsService, Users: c.userService, Nodes: c.nodeRepo, Logger: c.logger}
 }
 

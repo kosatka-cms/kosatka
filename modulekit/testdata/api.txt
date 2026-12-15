@@ -1219,6 +1219,7 @@ package modulekit
 		field Fields map[string]any
 		field Labels map[string]string
 		field Terms map[string]internal/domain/entity.TaxonomyTerms
+		field TermOthers map[int]int
 		field Lists map[string]internal/domain/entity.ListItems
 		field Links map[string][]internal/domain/entity.Link
 		field Locations map[string][]internal/domain/entity.Location

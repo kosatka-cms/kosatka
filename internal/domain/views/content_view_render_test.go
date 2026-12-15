@@ -642,3 +642,85 @@ func TestBuildContentListTermsAndUsers(t *testing.T) {
 		}
 	})
 }
+
+// fakeTermCounts - how many items each term is on; asked - the terms of
+// each query.
+type fakeTermCounts struct {
+	counts map[int]int
+	asked  [][]int
+}
+
+func (f *fakeTermCounts) NodeCountsOfTerms(_ context.Context, ids []int) (map[int]int, error) {
+	f.asked = append(f.asked, ids)
+	return f.counts, nil
+}
+
+// TestBuildContentListTermOthers - a taxonomy field shown as "others"
+// gets how many other items each of its terms is on, from one query for
+// the list's terms: a public item is one of its term's, an unpublished
+// one isn't. A field in another format asks nothing.
+func TestBuildContentListTermOthers(t *testing.T) {
+	const house, tags = 30, 31
+	types := &fakeListTypes{
+		storages: map[int]entity.FieldStorageDef{
+			house: {ID: house, MachineName: "house", FieldType: entity.FieldTypeTaxonomy},
+			tags:  {ID: tags, MachineName: "tags", FieldType: entity.FieldTypeTaxonomy, Config: map[string]any{"multiple": true}},
+		},
+		terms: map[int]map[int][]int{
+			house: {1: {7}, 2: {7}, 3: {8}},
+			tags:  {1: {9}},
+		},
+	}
+	terms := fakeListTerms{7: {ID: 7, Name: "Elm Street 5"}, 8: {ID: 8, Name: "Oak Lane 2"}, 9: {ID: 9, Name: "Balcony"}}
+	nodes := entity.Nodes{{ID: 1, Status: 1}, {ID: 2, Status: 0}, {ID: 3, Status: 1}}
+	fields := func(format entity.ViewTagFormat) entity.ViewFieldDefs {
+		return entity.ViewFieldDefs{
+			{ID: 1, FieldStorageID: storageID(house), TagFormat: format, SortOrder: 10},
+			{ID: 2, FieldStorageID: storageID(tags), TagFormat: entity.ViewTagFormatLinked, SortOrder: 20},
+		}
+	}
+
+	counts := &fakeTermCounts{counts: map[int]int{7: 3, 8: 1}}
+	_, items, err := BuildContentList(t.Context(), ContentListSources{Types: types, Terms: terms, TermCounts: counts}, 1, fields(entity.ViewTagFormatOthers), nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(counts.asked) != "[[7 8]]" {
+		t.Errorf("asked %v, want the house field's terms in one query", counts.asked)
+	}
+	for i, want := range []map[int]int{{7: 2}, {7: 3}, {8: 0}} {
+		if fmt.Sprint(items[i].TermOthers) != fmt.Sprint(want) {
+			t.Errorf("item %d: others %v, want %v", i+1, items[i].TermOthers, want)
+		}
+	}
+
+	t.Run("another format asks nothing", func(t *testing.T) {
+		counts := &fakeTermCounts{}
+		_, items, err := BuildContentList(t.Context(), ContentListSources{Types: types, Terms: terms, TermCounts: counts}, 1, fields(entity.ViewTagFormatBadges), nodes)
+		if err != nil || len(counts.asked) != 0 || items[0].TermOthers != nil {
+			t.Errorf("asked %v, others %v, err %v, want nothing", counts.asked, items[0].TermOthers, err)
+		}
+	})
+
+	t.Run("a theme template's items", func(t *testing.T) {
+		counts := &fakeTermCounts{counts: map[int]int{7: 3}}
+		listFields := entity.FieldInstanceDefs{
+			{MachineName: "house", FieldType: entity.FieldTypeTaxonomy, Config: map[string]any{"tag_format": "others"}},
+			{MachineName: "tags", FieldType: entity.FieldTypeTaxonomy, Config: map[string]any{"tag_format": "linked"}},
+		}
+		items := []entity.TeaserItem{
+			{Node: entity.Node{ID: 1, Status: 1}, Terms: map[string]entity.TaxonomyTerms{"house": {{ID: 7}}, "tags": {{ID: 9}}}},
+			{Node: entity.Node{ID: 2}, Terms: map[string]entity.TaxonomyTerms{"house": {{ID: 7}}}},
+			{Node: entity.Node{ID: 3, Status: 1}},
+		}
+		if err := TermOthersOf(t.Context(), counts, listFields, items); err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprint(counts.asked) != "[[7]]" {
+			t.Errorf("asked %v, want [[7]]", counts.asked)
+		}
+		if items[0].TermOthers[7] != 2 || items[1].TermOthers[7] != 3 || items[2].TermOthers != nil || len(items[0].TermOthers) != 1 {
+			t.Errorf("others %v %v %v, want 2, 3 and none", items[0].TermOthers, items[1].TermOthers, items[2].TermOthers)
+		}
+	})
+}

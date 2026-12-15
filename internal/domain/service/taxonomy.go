@@ -38,6 +38,10 @@ type TaxonomyService interface {
 	NodeTermsByIDs(ctx context.Context, nodeIDs []int) (map[int]entity.TaxonomyTerms, error)
 	TermBySlug(ctx context.Context, slug string) (*entity.TaxonomyTerm, error)
 	CountNodesByTermID(ctx context.Context, termID int) (int, error)
+	// NodeCountsOfTerms - how many published materials the visitor of ctx
+	// may view each term is on (entity.TaxonomyRepository.
+	// NodeCountsOfTerms).
+	NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error)
 	// TagCloud - the tag cloud block's terms (tag_cloud.go).
 	TagCloud(ctx context.Context, vocabularyID, count, levels int) ([]entity.TagCloudTerm, error)
 	SearchTermsByName(ctx context.Context, vocabularyID int, query string, limit int) (entity.TaxonomyTerms, error)
@@ -128,6 +132,11 @@ func (s *DefaultTaxonomyService) CountNodesByTermID(ctx context.Context, termID 
 	}
 
 	return count, nil
+}
+
+// NodeCountsOfTerms - see TaxonomyService.
+func (s *DefaultTaxonomyService) NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error) {
+	return s.repository.NodeCountsOfTerms(ctx, termIDs)
 }
 
 // SearchTermsByName - at most limit terms of the vocabulary whose name

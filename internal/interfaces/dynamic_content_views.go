@@ -312,6 +312,9 @@ func (c *DynamicContentController) renderThemeViewList(ctx context.Context, name
 	if err != nil {
 		return "", true, fmt.Errorf("error building teaser items for theme view template %q: %w", name, err)
 	}
+	if err := views.TermOthersOf(ctx, c.taxonomyService, fields, items); err != nil {
+		return "", true, fmt.Errorf("error counting the terms' items for theme view template %q: %w", name, err)
+	}
 	return c.renderThemeView(ctx, name, withRequestContext(ctx, map[string]any{"items": items, "fields": fields, "total": total}), pager)
 }
 

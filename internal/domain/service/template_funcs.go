@@ -19,6 +19,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/imageurl"
 	"github.com/kosatka-cms/kosatka/internal/domain/themes"
 	"github.com/kosatka-cms/kosatka/internal/lib/dateformat"
+	"github.com/kosatka-cms/kosatka/internal/lib/numberformat"
 	"github.com/kosatka-cms/kosatka/internal/lib/photoswipe"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/sitetime"
@@ -400,6 +401,17 @@ func (c funcScope) fieldFuncs() template.FuncMap {
 			return newFieldEmail(field, value)
 		},
 		"fieldPhone": func(value any) FieldPhone { return newFieldPhone(value) },
+		// formatNumber - a number (a number field's value, div's result)
+		// in the page's language with decimals digits after the point (-1 -
+		// as many as it has: 96, 78.4): {{formatNumber (div $price $area)
+		// 0}}; "" - not a number.
+		"formatNumber": func(v any, decimals int) string {
+			n, ok := templateNumber(v)
+			if !ok {
+				return ""
+			}
+			return numberformat.Format(n, min(max(decimals, -1), 6), setLang())
+		},
 		// fieldTypeClass - a field type in a View item's wrapper class
 		// (item-field-<it>): the type, but "links" for a link field -
 		// item-field-link is the class of a field's value linked to the
@@ -678,6 +690,17 @@ var generalFuncs = template.FuncMap{
 	"add":            func(a, b int) int { return a + b },
 	"sub":            func(a, b int) int { return a - b },
 	"mul":            func(a, b int) int { return a * b },
+	// div - a / b of two numbers (number fields' values, integers) as a
+	// float64 for formatNumber: a price per metre; 0 - b is 0 or either
+	// isn't a number.
+	"div": func(a, b any) float64 {
+		x, okA := templateNumber(a)
+		y, okB := templateNumber(b)
+		if !okA || !okB || y == 0 {
+			return 0
+		}
+		return x / y
+	},
 	"displayHeight": func(displayW, origW, origH int) int {
 		if origW <= 0 || origH <= 0 {
 			return 0
@@ -772,4 +795,22 @@ func toInt(v any) int {
 		return int(n)
 	}
 	return 0
+}
+
+// templateNumber - v as a float64: a number field's value (float64), an
+// integer, a FieldNumber; false - not a number.
+func templateNumber(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case float32:
+		return float64(x), true
+	case int:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case FieldNumber:
+		return x.Value, x.Formatted != ""
+	}
+	return 0, false
 }

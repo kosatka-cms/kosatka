@@ -143,8 +143,10 @@ const (
 )
 
 // ViewTagFormat - how a taxonomy field renders: "plain" (comma-joined
-// names), "linked" (comma-joined links) or "badges" (linked pills). See
-// the dynamic_list_field_value block in dynamic/list.html.
+// names), "linked" (comma-joined links), "badges" (linked pills) or
+// "others" (each term linked with how many other items it is on - "3 more
+// flats in this house"). See the dynamic_list_field_value block in
+// dynamic/list.html.
 type ViewTagFormat string
 
 // The taxonomy fields' formats (ViewTagFormat).
@@ -152,6 +154,7 @@ const (
 	ViewTagFormatPlain  ViewTagFormat = "plain"
 	ViewTagFormatLinked ViewTagFormat = "linked"
 	ViewTagFormatBadges ViewTagFormat = "badges"
+	ViewTagFormatOthers ViewTagFormat = "others"
 )
 
 // ViewImageDisplay - which images of an image field a View shows: the

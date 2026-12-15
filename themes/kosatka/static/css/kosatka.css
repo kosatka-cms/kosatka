@@ -522,6 +522,13 @@ h1, h2, h3, h4,
     opacity: .6;
 }
 
+/* How many other items a term is on ("3 more"), after its chip. */
+.view-list-item .item-field-taxonomy > .item-field-value .item-term-others {
+    align-self: center;
+    color: var(--bs-secondary-color);
+    font-size: .8125rem;
+}
+
 /* A term field with its label: the label before the chips. */
 .view-list-item > .item-field-taxonomy:has(> .item-field-label) {
     display: flex;

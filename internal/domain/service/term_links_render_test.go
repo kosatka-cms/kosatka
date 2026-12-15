@@ -56,14 +56,16 @@ func TestNodePageTermLinks(t *testing.T) {
 	assertTermLinks(t, "factBoxFieldLine", buf.String(), `<a href="/tags/go">Go</a>, Internal</p>`)
 }
 
-// TestViewListTermLinks - the "linked" and "badges" tag formats of a
-// View's taxonomy field link only the terms with public pages.
+// TestViewListTermLinks - the "linked", "badges" and "others" tag formats
+// of a View's taxonomy field link only the terms with public pages;
+// "others" adds how many other items a term is on, when there are any.
 func TestViewListTermLinks(t *testing.T) {
 	zzChdirToProjectRoot(t)
 	svc := NewTemplateService(false)
 	for format, want := range map[string]string{
 		"linked": `<a href="/tags/go">Go</a>, Internal</span>`,
 		"badges": `<li class="taxonomy_term"><span>Internal</span></li>`,
+		"others": `<a href="/tags/go">Go</a> <span class="item-term-others">3 more</span>, Internal</span>`,
 	} {
 		field := entity.FieldInstanceDef{ID: 4, MachineName: "tags", FieldType: entity.FieldTypeTaxonomy,
 			Config: map[string]any{"tag_format": format}}
@@ -73,6 +75,10 @@ func TestViewListTermLinks(t *testing.T) {
 			Fields:             listFields,
 			Values:             map[int]any{4: "Go, Internal"},
 			TaxonomyFieldTerms: map[int]entity.TaxonomyTerms{4: linkTestTerms()},
+		}
+		if format == "others" {
+			terms := linkTestTerms()
+			item.TermOthers = map[int]int{terms[0].ID: 3, terms[1].ID: 0}
 		}
 		data := map[string]any{
 			"items":          []views.ContentListItem{item},

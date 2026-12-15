@@ -67,6 +67,10 @@ type ContentListItem struct {
 	// the public that the list's visitor may view, by field ID
 	// (dynamic/list.html links it; Values holds its titles).
 	ReferenceFieldNodes map[int]entity.Nodes
+	// TermOthers - how many other items each term of a taxonomy field
+	// shown as "others" (entity.ViewTagFormatOthers) is on, by term ID: the
+	// published ones the visitor may view, this one aside (TermOthersOf).
+	TermOthers map[int]int
 }
 
 // ListImage - one image of a View row's image field: its styled URL
@@ -98,6 +102,12 @@ type TermsLoader interface {
 	TermsByIDs(ctx context.Context, ids []int) (map[int]entity.TaxonomyTerm, error)
 }
 
+// TermCounter - how many published items the visitor of ctx may view
+// each term is on, by term ID (implemented by service.TaxonomyService).
+type TermCounter interface {
+	NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error)
+}
+
 // FileLoader - files by ID (implemented by FileRepository).
 type FileLoader interface {
 	ByIDs(ctx context.Context, ids []int) (map[int]entity.File, error)
@@ -113,13 +123,16 @@ type CommentCounter interface {
 // it would supply is left out (the styleguide builds a list with none).
 // Logger records the parts that fail and are left out.
 type ContentListSources struct {
-	Types    entity.ContentTypeRepository
-	Terms    TermsLoader
-	Files    FileLoader
-	Comments CommentCounter
-	Users    UsersLoader
-	Nodes    NodesLoader
-	Logger   *slog.Logger
+	Types entity.ContentTypeRepository
+	Terms TermsLoader
+	// TermCounts - how many items a term is on, for a taxonomy field shown
+	// as "others" (nil - such a field shows its terms alone).
+	TermCounts TermCounter
+	Files      FileLoader
+	Comments   CommentCounter
+	Users      UsersLoader
+	Nodes      NodesLoader
+	Logger     *slog.Logger
 }
 
 // BuildContentList builds a content View's list of nodes - the one way
@@ -453,6 +466,9 @@ type listBatch struct {
 	// terms.
 	termIDs   map[int]map[int][]int
 	termsByID map[int]entity.TaxonomyTerm
+	// termCounts - how many items each term of the fields shown as
+	// "others" is on.
+	termCounts map[int]int
 	// imageFiles - the image fields' files and their default images
 	// (imageDefaults: type → field storage → file).
 	imageFiles    map[int]entity.File
@@ -484,6 +500,21 @@ func (b *listBatch) load(ctx context.Context, src ContentListSources, nodes enti
 	var err error
 	if b.termIDs, b.termsByID, err = viewRowTerms(ctx, contentTypeRepo, src.Terms, nodes, taxonomyFields); err != nil {
 		return err
+	}
+	if src.TermCounts != nil {
+		var ids []int
+		for _, lf := range taxonomyFields {
+			if showsOthers(lf) {
+				for _, termIDs := range b.termIDs[lf.ID] {
+					ids = append(ids, termIDs...)
+				}
+			}
+		}
+		if len(ids) > 0 {
+			if b.termCounts, err = src.TermCounts.NodeCountsOfTerms(ctx, uniqueIDs(ids)); err != nil {
+				return fmt.Errorf("counting the items of a View's terms: %w", err)
+			}
+		}
 	}
 	if slices.ContainsFunc(b.fields, func(f entity.FieldInstanceDef) bool { return f.ID == contentViewBuiltinStatusID }) {
 		b.statusLabels = map[string]string{
@@ -621,6 +652,70 @@ func (b *listBatch) addTerms(it *ContentListItem, lf entity.FieldInstanceDef) {
 	}
 	it.TaxonomyFieldTerms[lf.ID] = ts
 	it.Values[lf.ID] = strings.Join(names, ", ")
+	if b.termCounts != nil && showsOthers(lf) {
+		for _, t := range ts {
+			if it.TermOthers == nil {
+				it.TermOthers = map[int]int{}
+			}
+			it.TermOthers[t.ID] = othersOf(b.termCounts[t.ID], it.Node)
+		}
+	}
+}
+
+// showsOthers - a taxonomy field shown with how many other items each of
+// its terms is on (entity.ViewTagFormatOthers).
+func showsOthers(lf entity.FieldInstanceDef) bool {
+	return lf.FieldType == entity.FieldTypeTaxonomy && lf.Config["tag_format"] == string(entity.ViewTagFormatOthers)
+}
+
+// othersOf - how many other items than n a term on count items is on: n
+// itself is one of them when it is public.
+func othersOf(count int, n entity.Node) int {
+	if n.IsPublic() && n.DeletedAt.IsZero() {
+		count--
+	}
+	return max(count, 0)
+}
+
+// TermOthersOf sets the TermOthers of items (a theme template's, entity.
+// TeaserItem) for the taxonomy fields among fields shown as "others": a
+// query for all of them; none such - nothing is asked.
+func TermOthersOf(ctx context.Context, counter TermCounter, fields entity.FieldInstanceDefs, items []entity.TeaserItem) error {
+	if counter == nil {
+		return nil
+	}
+	var names []string
+	for _, f := range fields {
+		if showsOthers(f) {
+			names = append(names, f.MachineName)
+		}
+	}
+	var ids []int
+	for _, it := range items {
+		for _, name := range names {
+			for _, t := range it.Terms[name] {
+				ids = append(ids, t.ID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	counts, err := counter.NodeCountsOfTerms(ctx, uniqueIDs(ids))
+	if err != nil {
+		return fmt.Errorf("counting the items of a View's terms: %w", err)
+	}
+	for i := range items {
+		for _, name := range names {
+			for _, t := range items[i].Terms[name] {
+				if items[i].TermOthers == nil {
+					items[i].TermOthers = map[int]int{}
+				}
+				items[i].TermOthers[t.ID] = othersOf(counts[t.ID], items[i].Node)
+			}
+		}
+	}
+	return nil
 }
 
 // addUsers adds user field lf's users to it, in the editor's order (its
