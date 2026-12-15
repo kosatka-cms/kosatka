@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/imageurl"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/pkg/httputil"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -53,9 +54,24 @@ type exposedFilterFormField struct {
 	// Checked - the ticked options of a checkboxes field (Value split).
 	Checked map[string]bool
 	// FoundOnly - Options are only those that find something
-	// (entity.ViewFilterDef.FoundOnly) and the chosen ones; they follow the
-	// other filters as they are chosen (app/90-views.js).
+	// (entity.ViewFilterDef.FoundOnly) and the chosen ones.
 	FoundOnly bool
+	// Counts - each of Options has its Count (entity.ViewFilterDef.
+	// OptionCounts).
+	Counts bool
+	// Range - of a number field showing its range (entity.ViewFilterDef.
+	// ShowRange): the smallest and the largest value among the items the
+	// filters on other fields find; nil - none of them has one.
+	Range *exposedFilterRange
+	// Follows - Options, their counts and Range follow the other filters
+	// as the visitor chooses them (entity.ViewFilterDef.Faceted): the
+	// script app/90-views.js asks for the form anew.
+	Follows bool
+}
+
+// exposedFilterRange - exposedFilterFormField.Range.
+type exposedFilterRange struct {
+	Min, Max float64
 }
 
 // choiceFilterField - an exposed filter on options: a select for eq (one
@@ -80,6 +96,14 @@ type exposedFilterOption struct {
 	// NotFound - of a FoundOnly field: chosen, though it finds nothing with
 	// the other filters.
 	NotFound bool
+	// Count - of a field with Counts: the items the option finds with the
+	// other filters as they are chosen; Empty - none (an option of a field
+	// that isn't FoundOnly, kept, shown as empty).
+	Count int
+	Empty bool
+	// Image - the option's picture: a term's, in the field
+	// entity.ViewFilterDef.OptionImageFieldStorageID; empty Src - none.
+	Image imageurl.Picture
 }
 
 // viewFiltersParam - the query parameter asking a View page for its
@@ -89,23 +113,20 @@ type exposedFilterOption struct {
 const viewFiltersParam = "_filters"
 
 // limitToFound leaves a choice field the options that find something
-// (values) and the chosen ones, marked when they don't. terms - the
-// vocabulary of a field by terms: a term whose parent is left out is
-// labelled as one of the top.
-func limitToFound(field *exposedFilterFormField, values []string, terms entity.TaxonomyTerms) {
-	found := make(map[string]bool, len(values))
-	for _, v := range values {
-		found[v] = true
-	}
-	kept := make([]exposedFilterOption, 0, len(values))
+// (counts: the items each value finds) and the chosen ones, marked when
+// they don't. terms - the vocabulary of a field by terms: a term whose
+// parent is left out is labelled as one of the top.
+func limitToFound(field *exposedFilterFormField, counts map[string]int, terms entity.TaxonomyTerms) {
+	kept := make([]exposedFilterOption, 0, len(counts))
 	for _, o := range field.Options {
-		if !found[o.Value] && o.Value != field.Value && !field.Checked[o.Value] {
+		found := counts[o.Value] > 0
+		if !found && o.Value != field.Value && !field.Checked[o.Value] {
 			continue
 		}
-		o.NotFound = !found[o.Value]
+		o.NotFound = !found
 		kept = append(kept, o)
 	}
-	field.Options, field.FoundOnly = kept, true
+	field.Options, field.FoundOnly, field.Follows = kept, true, true
 	if len(terms) == 0 {
 		return
 	}
@@ -120,6 +141,16 @@ func limitToFound(field *exposedFilterFormField, values []string, terms entity.T
 		if id, err := strconv.Atoi(o.Value); err == nil && labels[id] != "" {
 			kept[i].Label = labels[id]
 		}
+	}
+}
+
+// countOptions gives each option of a choice field the items it finds
+// (counts), marking those finding none.
+func countOptions(field *exposedFilterFormField, counts map[string]int) {
+	field.Counts, field.Follows = true, true
+	for i, o := range field.Options {
+		field.Options[i].Count = counts[o.Value]
+		field.Options[i].Empty = counts[o.Value] == 0
 	}
 }
 
@@ -282,8 +313,10 @@ func moduleChoiceFilter(f entity.ViewFilterDef) *entity.ViewModuleFilter {
 }
 
 // buildViewExposedFilterFields loads the field storages and taxonomy options
-// the exposed filters of cfg need and builds their public form controls, the
-// options of a filter offering only what is found limited to it (limitToFound).
+// the exposed filters of cfg need and builds their public form controls:
+// the options of a filter offering only what is found limited to it
+// (limitToFound), counted (countOptions) and with the terms' pictures
+// (addOptionImages), a number's range.
 // Shared by ViewPageFallback (query string) and ViewPreview (posted draft
 // values): the values are rc's.
 func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Context, cfg views.Config, rc views.RunContext) []exposedFilterFormField {
@@ -325,26 +358,76 @@ func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Cont
 		taxonomyOptions[fs.ID], taxonomyTerms[fs.ID] = opts, terms
 	}
 	fields := buildExposedFilterFields(ctx, filters.SortBySortOrder(), exposedFieldStorages, exposedFieldStorageLabels, taxonomyOptions, rc.QueryParams)
-	found, err := c.viewService.FoundFilterValues(ctx, cfg, rc)
+	defs := make(map[string]entity.ViewFilterDef, len(filters))
+	for _, f := range filters {
+		if f.Exposed {
+			defs[f.ExposedParam] = f
+		}
+	}
+	for i, field := range fields {
+		f := defs[field.Param]
+		fields[i].Follows = f.Faceted()
+		if f.OptionImageFieldStorageID != nil {
+			c.addOptionImages(ctx, &fields[i], f, taxonomyTerms[f.FieldStorageIDValue()])
+		}
+	}
+	facets, err := c.viewService.FilterFacets(ctx, cfg, rc)
 	if err != nil {
-		// Every option stays.
-		c.LogFailure(err, "error finding the values to offer in the exposed filters", "viewID", viewID)
+		// Every option stays, uncounted.
+		c.LogFailure(err, "error finding the facets of the exposed filters", "viewID", viewID)
 		return fields
 	}
 	for i, field := range fields {
-		values, ok := found[field.Param]
+		facet, ok := facets[field.Param]
 		if !ok {
 			continue
 		}
-		var terms entity.TaxonomyTerms
-		for _, f := range filters {
-			if f.Exposed && f.ExposedParam == field.Param {
-				terms = taxonomyTerms[f.FieldStorageIDValue()]
-			}
+		f := defs[field.Param]
+		if f.FoundOnly {
+			limitToFound(&fields[i], facet.Counts, taxonomyTerms[f.FieldStorageIDValue()])
 		}
-		limitToFound(&fields[i], values, terms)
+		if f.OptionCounts {
+			countOptions(&fields[i], facet.Counts)
+		}
+		if f.ShowRange && facet.HasRange {
+			fields[i].Range = &exposedFilterRange{Min: facet.Min, Max: facet.Max}
+		}
 	}
 	return fields
+}
+
+// addOptionImages gives the options of field, a choice of terms, the
+// terms' pictures in f's image field and style; a term without one has
+// none.
+func (c *DynamicContentController) addOptionImages(ctx context.Context, field *exposedFilterFormField, f entity.ViewFilterDef, terms entity.TaxonomyTerms) {
+	if len(terms) == 0 || c.termFields == nil {
+		return
+	}
+	image, err := c.contentTypeService.FieldStorageByID(ctx, *f.OptionImageFieldStorageID)
+	if err != nil {
+		c.LogFailure(err, "error loading the field of an exposed filter's pictures", "fieldStorageID", *f.OptionImageFieldStorageID)
+		return
+	}
+	withFields := slices.Clone(terms)
+	if err := c.termFields.Attach(ctx, withFields); err != nil {
+		c.LogFailure(err, "error loading the pictures of an exposed filter's terms", "fieldStorageID", image.ID)
+		return
+	}
+	pictures := make(map[string]imageurl.Picture, len(withFields))
+	for _, t := range withFields {
+		file := t.Image(image.MachineName)
+		if file.URI == "" {
+			continue
+		}
+		if f.OptionImageStyle == "" {
+			pictures[strconv.Itoa(t.ID)] = imageurl.OriginalPicture(file)
+		} else {
+			pictures[strconv.Itoa(t.ID)] = imageurl.StyledPicture(file, f.OptionImageStyle)
+		}
+	}
+	for i, o := range field.Options {
+		field.Options[i].Image = pictures[o.Value]
+	}
 }
 
 // viewFilterForm - the filters' form of a View page: its exposed filters,

@@ -2779,6 +2779,9 @@ var (
 		{Name: "exposed_param", Type: field.TypeString, Nullable: true, Size: 64},
 		{Name: "exposed_label", Type: field.TypeString, Nullable: true, Size: 255},
 		{Name: "found_only", Type: field.TypeBool, Default: false},
+		{Name: "option_counts", Type: field.TypeBool, Default: false},
+		{Name: "option_image_style", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "show_range", Type: field.TypeBool, Default: false},
 		{Name: "contextual", Type: field.TypeBool, Default: false},
 		{Name: "sort_order", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
@@ -2786,6 +2789,7 @@ var (
 		{Name: "view_display_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "field_storage_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "via_field_storage_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "option_image_field_storage_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// ViewFiltersTable holds the schema information for the "view_filters" table.
 	ViewFiltersTable = &schema.Table{
@@ -2795,38 +2799,49 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "view_filters_view_displays_view_display",
-				Columns:    []*schema.Column{ViewFiltersColumns[13]},
+				Columns:    []*schema.Column{ViewFiltersColumns[16]},
 				RefColumns: []*schema.Column{ViewDisplaysColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "view_filters_field_storages_field_storage",
-				Columns:    []*schema.Column{ViewFiltersColumns[14]},
+				Columns:    []*schema.Column{ViewFiltersColumns[17]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "view_filters_field_storages_via_field_storage",
-				Columns:    []*schema.Column{ViewFiltersColumns[15]},
+				Columns:    []*schema.Column{ViewFiltersColumns[18]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "view_filters_field_storages_option_image_field_storage",
+				Columns:    []*schema.Column{ViewFiltersColumns[19]},
+				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
+				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "idx_view_filters_view_sort",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[13], ViewFiltersColumns[10]},
+				Columns: []*schema.Column{ViewFiltersColumns[16], ViewFiltersColumns[13]},
 			},
 			{
 				Name:    "viewfilterdef_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[14]},
+				Columns: []*schema.Column{ViewFiltersColumns[17]},
 			},
 			{
 				Name:    "viewfilterdef_via_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[15]},
+				Columns: []*schema.Column{ViewFiltersColumns[18]},
+			},
+			{
+				Name:    "viewfilterdef_option_image_field_storage_id",
+				Unique:  false,
+				Columns: []*schema.Column{ViewFiltersColumns[19]},
 			},
 		},
 	}
@@ -3444,6 +3459,7 @@ func init() {
 	ViewFiltersTable.ForeignKeys[0].RefTable = ViewDisplaysTable
 	ViewFiltersTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	ViewFiltersTable.ForeignKeys[2].RefTable = FieldStoragesTable
+	ViewFiltersTable.ForeignKeys[3].RefTable = FieldStoragesTable
 	ViewFiltersTable.Annotation = &entsql.Annotation{
 		Table:     "view_filters",
 		Charset:   "utf8mb4",

@@ -120,14 +120,11 @@ type ViewQuery interface {
 	// glossaryFieldStorageID is set.
 	GlossaryForView(ctx context.Context, params ViewRunParams, glossaryFieldStorageID *int) (GlossaryData, error)
 
-	// FoundFilterValues - for each exposed filter offering only what is
-	// found (ViewFilterDef.FoundOnly), by its ExposedParam: the values its
-	// field has among the items the other filters find (its own value left
-	// out), each once, as the filter takes them - a term's ID, a list
-	// option's value, "true" or "false", a module's choice; empty - none.
-	// params as for RunView; of the sorts only what they leave out is read
-	// (the views of the last days), the page isn't.
-	FoundFilterValues(ctx context.Context, params ViewRunParams) (map[string][]string, error)
+	// FilterFacets - what each exposed filter following what is found
+	// (ViewFilterDef.FoundOnly, OptionCounts, ShowRange) is offered, by
+	// its ExposedParam: params as for RunView; of the sorts only what they
+	// leave out is read (the views of the last days), the page isn't.
+	FilterFacets(ctx context.Context, params ViewRunParams) (map[string]ViewFilterFacet, error)
 }
 
 // ViewRunParams - input for ViewQuery.RunView, assembled by the

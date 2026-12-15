@@ -20,13 +20,14 @@ import (
 // ViewFilterDefQuery is the builder for querying ViewFilterDef entities.
 type ViewFilterDefQuery struct {
 	config
-	ctx                 *QueryContext
-	order               []viewfilterdef.OrderOption
-	inters              []Interceptor
-	predicates          []predicate.ViewFilterDef
-	withViewDisplay     *ViewDisplayDefQuery
-	withFieldStorage    *FieldStorageDefQuery
-	withViaFieldStorage *FieldStorageDefQuery
+	ctx                         *QueryContext
+	order                       []viewfilterdef.OrderOption
+	inters                      []Interceptor
+	predicates                  []predicate.ViewFilterDef
+	withViewDisplay             *ViewDisplayDefQuery
+	withFieldStorage            *FieldStorageDefQuery
+	withViaFieldStorage         *FieldStorageDefQuery
+	withOptionImageFieldStorage *FieldStorageDefQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -122,6 +123,28 @@ func (_q *ViewFilterDefQuery) QueryViaFieldStorage() *FieldStorageDefQuery {
 			sqlgraph.From(viewfilterdef.Table, viewfilterdef.FieldID, selector),
 			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, viewfilterdef.ViaFieldStorageTable, viewfilterdef.ViaFieldStorageColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryOptionImageFieldStorage chains the current query on the "option_image_field_storage" edge.
+func (_q *ViewFilterDefQuery) QueryOptionImageFieldStorage() *FieldStorageDefQuery {
+	query := (&FieldStorageDefClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(viewfilterdef.Table, viewfilterdef.FieldID, selector),
+			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, viewfilterdef.OptionImageFieldStorageTable, viewfilterdef.OptionImageFieldStorageColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -316,14 +339,15 @@ func (_q *ViewFilterDefQuery) Clone() *ViewFilterDefQuery {
 		return nil
 	}
 	return &ViewFilterDefQuery{
-		config:              _q.config,
-		ctx:                 _q.ctx.Clone(),
-		order:               append([]viewfilterdef.OrderOption{}, _q.order...),
-		inters:              append([]Interceptor{}, _q.inters...),
-		predicates:          append([]predicate.ViewFilterDef{}, _q.predicates...),
-		withViewDisplay:     _q.withViewDisplay.Clone(),
-		withFieldStorage:    _q.withFieldStorage.Clone(),
-		withViaFieldStorage: _q.withViaFieldStorage.Clone(),
+		config:                      _q.config,
+		ctx:                         _q.ctx.Clone(),
+		order:                       append([]viewfilterdef.OrderOption{}, _q.order...),
+		inters:                      append([]Interceptor{}, _q.inters...),
+		predicates:                  append([]predicate.ViewFilterDef{}, _q.predicates...),
+		withViewDisplay:             _q.withViewDisplay.Clone(),
+		withFieldStorage:            _q.withFieldStorage.Clone(),
+		withViaFieldStorage:         _q.withViaFieldStorage.Clone(),
+		withOptionImageFieldStorage: _q.withOptionImageFieldStorage.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -360,6 +384,17 @@ func (_q *ViewFilterDefQuery) WithViaFieldStorage(opts ...func(*FieldStorageDefQ
 		opt(query)
 	}
 	_q.withViaFieldStorage = query
+	return _q
+}
+
+// WithOptionImageFieldStorage tells the query-builder to eager-load the nodes that are connected to
+// the "option_image_field_storage" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ViewFilterDefQuery) WithOptionImageFieldStorage(opts ...func(*FieldStorageDefQuery)) *ViewFilterDefQuery {
+	query := (&FieldStorageDefClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withOptionImageFieldStorage = query
 	return _q
 }
 
@@ -441,10 +476,11 @@ func (_q *ViewFilterDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	var (
 		nodes       = []*ViewFilterDef{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withViewDisplay != nil,
 			_q.withFieldStorage != nil,
 			_q.withViaFieldStorage != nil,
+			_q.withOptionImageFieldStorage != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -480,6 +516,12 @@ func (_q *ViewFilterDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	if query := _q.withViaFieldStorage; query != nil {
 		if err := _q.loadViaFieldStorage(ctx, query, nodes, nil,
 			func(n *ViewFilterDef, e *FieldStorageDef) { n.Edges.ViaFieldStorage = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withOptionImageFieldStorage; query != nil {
+		if err := _q.loadOptionImageFieldStorage(ctx, query, nodes, nil,
+			func(n *ViewFilterDef, e *FieldStorageDef) { n.Edges.OptionImageFieldStorage = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -579,6 +621,38 @@ func (_q *ViewFilterDefQuery) loadViaFieldStorage(ctx context.Context, query *Fi
 	}
 	return nil
 }
+func (_q *ViewFilterDefQuery) loadOptionImageFieldStorage(ctx context.Context, query *FieldStorageDefQuery, nodes []*ViewFilterDef, init func(*ViewFilterDef), assign func(*ViewFilterDef, *FieldStorageDef)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*ViewFilterDef)
+	for i := range nodes {
+		if nodes[i].OptionImageFieldStorageID == nil {
+			continue
+		}
+		fk := *nodes[i].OptionImageFieldStorageID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(fieldstoragedef.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "option_image_field_storage_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *ViewFilterDefQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -613,6 +687,9 @@ func (_q *ViewFilterDefQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withViaFieldStorage != nil {
 			_spec.Node.AddColumnOnce(viewfilterdef.FieldViaFieldStorageID)
+		}
+		if _q.withOptionImageFieldStorage != nil {
+			_spec.Node.AddColumnOnce(viewfilterdef.FieldOptionImageFieldStorageID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

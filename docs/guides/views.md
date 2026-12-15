@@ -235,6 +235,39 @@ a street once chosen leaves one district to choose from, and the visitor
 has to clear the street to see the others. Each such filter adds a few
 queries to the page.
 
+#### Counts, pictures and a range
+
+A filter on options can show how many items each option finds: *Show the
+number of items of each option* makes it "Oak 12" beside a checkbox and
+"Oak (12)" in a drop-down. The number is of the items the other filters
+find as the visitor sets them, the filter's own choice left out, so
+ticking one more wood doesn't change the woods' numbers. Without *Offer
+only options with results* an option that finds nothing stays, pale (the
+class `is-empty`) and still clickable; with it, such an option is left
+out.
+
+A filter on a vocabulary's terms can show each term's picture: *Pictures
+of the terms* names an image field of the vocabulary (see
+[Taxonomy](./taxonomy.md)) and an image style - a swatch of each wood,
+each maker's logo. A term without a picture shows its name alone. The
+engine's form shows the pictures beside the checkboxes (an `in` or
+`not_in` filter); a drop-down has no room for them, though a theme's
+form can show them (see [Templates](../themes/templates.md)).
+
+A number filter offered to visitors (`=`, `>=` or `<=`) can show the
+smallest and the largest value found: *Show the smallest and the largest
+value found* writes "80 - 4,500" beside its label. Those are of the items
+the other filters find, every filter on the same field left out, so a
+"price from - to" pair shows the same range whatever the visitor types
+into either box: switch it on for one of the two.
+
+The counts and the range follow the other filters as the visitor sets
+them, like the options with results, and count only what the visitor
+may see: what the View's own filters leave out (unpublished items, say)
+and the sections closed to the visitor aren't counted. An item counts
+once, whatever number of its components have a value. Each such filter
+adds a query or two to the page.
+
 Exposed filters work on a View's own page only: blocks, attachments,
 term pages, profile tabs and the front page feed show no form and read
 no parameters, so their exposed filters restrict nothing.

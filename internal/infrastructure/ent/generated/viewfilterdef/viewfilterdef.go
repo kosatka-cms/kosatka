@@ -34,6 +34,14 @@ const (
 	FieldExposedLabel = "exposed_label"
 	// FieldFoundOnly holds the string denoting the found_only field in the database.
 	FieldFoundOnly = "found_only"
+	// FieldOptionCounts holds the string denoting the option_counts field in the database.
+	FieldOptionCounts = "option_counts"
+	// FieldOptionImageFieldStorageID holds the string denoting the option_image_field_storage_id field in the database.
+	FieldOptionImageFieldStorageID = "option_image_field_storage_id"
+	// FieldOptionImageStyle holds the string denoting the option_image_style field in the database.
+	FieldOptionImageStyle = "option_image_style"
+	// FieldShowRange holds the string denoting the show_range field in the database.
+	FieldShowRange = "show_range"
 	// FieldContextual holds the string denoting the contextual field in the database.
 	FieldContextual = "contextual"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
@@ -48,6 +56,8 @@ const (
 	EdgeFieldStorage = "field_storage"
 	// EdgeViaFieldStorage holds the string denoting the via_field_storage edge name in mutations.
 	EdgeViaFieldStorage = "via_field_storage"
+	// EdgeOptionImageFieldStorage holds the string denoting the option_image_field_storage edge name in mutations.
+	EdgeOptionImageFieldStorage = "option_image_field_storage"
 	// Table holds the table name of the viewfilterdef in the database.
 	Table = "view_filters"
 	// ViewDisplayTable is the table that holds the view_display relation/edge.
@@ -71,6 +81,13 @@ const (
 	ViaFieldStorageInverseTable = "field_storages"
 	// ViaFieldStorageColumn is the table column denoting the via_field_storage relation/edge.
 	ViaFieldStorageColumn = "via_field_storage_id"
+	// OptionImageFieldStorageTable is the table that holds the option_image_field_storage relation/edge.
+	OptionImageFieldStorageTable = "view_filters"
+	// OptionImageFieldStorageInverseTable is the table name for the FieldStorageDef entity.
+	// It exists in this package in order to avoid circular dependency with the "fieldstoragedef" package.
+	OptionImageFieldStorageInverseTable = "field_storages"
+	// OptionImageFieldStorageColumn is the table column denoting the option_image_field_storage relation/edge.
+	OptionImageFieldStorageColumn = "option_image_field_storage_id"
 )
 
 // Columns holds all SQL columns for viewfilterdef fields.
@@ -87,6 +104,10 @@ var Columns = []string{
 	FieldExposedParam,
 	FieldExposedLabel,
 	FieldFoundOnly,
+	FieldOptionCounts,
+	FieldOptionImageFieldStorageID,
+	FieldOptionImageStyle,
+	FieldShowRange,
 	FieldContextual,
 	FieldSortOrder,
 	FieldCreatedAt,
@@ -118,6 +139,12 @@ var (
 	ExposedLabelValidator func(string) error
 	// DefaultFoundOnly holds the default value on creation for the "found_only" field.
 	DefaultFoundOnly bool
+	// DefaultOptionCounts holds the default value on creation for the "option_counts" field.
+	DefaultOptionCounts bool
+	// OptionImageStyleValidator is a validator for the "option_image_style" field. It is called by the builders before save.
+	OptionImageStyleValidator func(string) error
+	// DefaultShowRange holds the default value on creation for the "show_range" field.
+	DefaultShowRange bool
 	// DefaultContextual holds the default value on creation for the "contextual" field.
 	DefaultContextual bool
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
@@ -187,6 +214,26 @@ func ByFoundOnly(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFoundOnly, opts...).ToFunc()
 }
 
+// ByOptionCounts orders the results by the option_counts field.
+func ByOptionCounts(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOptionCounts, opts...).ToFunc()
+}
+
+// ByOptionImageFieldStorageID orders the results by the option_image_field_storage_id field.
+func ByOptionImageFieldStorageID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOptionImageFieldStorageID, opts...).ToFunc()
+}
+
+// ByOptionImageStyle orders the results by the option_image_style field.
+func ByOptionImageStyle(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOptionImageStyle, opts...).ToFunc()
+}
+
+// ByShowRange orders the results by the show_range field.
+func ByShowRange(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShowRange, opts...).ToFunc()
+}
+
 // ByContextual orders the results by the contextual field.
 func ByContextual(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContextual, opts...).ToFunc()
@@ -227,6 +274,13 @@ func ByViaFieldStorageField(field string, opts ...sql.OrderTermOption) OrderOpti
 		sqlgraph.OrderByNeighborTerms(s, newViaFieldStorageStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByOptionImageFieldStorageField orders the results by option_image_field_storage field.
+func ByOptionImageFieldStorageField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newOptionImageFieldStorageStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newViewDisplayStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -246,5 +300,12 @@ func newViaFieldStorageStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ViaFieldStorageInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ViaFieldStorageTable, ViaFieldStorageColumn),
+	)
+}
+func newOptionImageFieldStorageStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(OptionImageFieldStorageInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, OptionImageFieldStorageTable, OptionImageFieldStorageColumn),
 	)
 }

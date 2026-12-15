@@ -220,6 +220,74 @@ func (_u *ViewFilterDefUpdate) SetNillableFoundOnly(v *bool) *ViewFilterDefUpdat
 	return _u
 }
 
+// SetOptionCounts sets the "option_counts" field.
+func (_u *ViewFilterDefUpdate) SetOptionCounts(v bool) *ViewFilterDefUpdate {
+	_u.mutation.SetOptionCounts(v)
+	return _u
+}
+
+// SetNillableOptionCounts sets the "option_counts" field if the given value is not nil.
+func (_u *ViewFilterDefUpdate) SetNillableOptionCounts(v *bool) *ViewFilterDefUpdate {
+	if v != nil {
+		_u.SetOptionCounts(*v)
+	}
+	return _u
+}
+
+// SetOptionImageFieldStorageID sets the "option_image_field_storage_id" field.
+func (_u *ViewFilterDefUpdate) SetOptionImageFieldStorageID(v int) *ViewFilterDefUpdate {
+	_u.mutation.SetOptionImageFieldStorageID(v)
+	return _u
+}
+
+// SetNillableOptionImageFieldStorageID sets the "option_image_field_storage_id" field if the given value is not nil.
+func (_u *ViewFilterDefUpdate) SetNillableOptionImageFieldStorageID(v *int) *ViewFilterDefUpdate {
+	if v != nil {
+		_u.SetOptionImageFieldStorageID(*v)
+	}
+	return _u
+}
+
+// ClearOptionImageFieldStorageID clears the value of the "option_image_field_storage_id" field.
+func (_u *ViewFilterDefUpdate) ClearOptionImageFieldStorageID() *ViewFilterDefUpdate {
+	_u.mutation.ClearOptionImageFieldStorageID()
+	return _u
+}
+
+// SetOptionImageStyle sets the "option_image_style" field.
+func (_u *ViewFilterDefUpdate) SetOptionImageStyle(v string) *ViewFilterDefUpdate {
+	_u.mutation.SetOptionImageStyle(v)
+	return _u
+}
+
+// SetNillableOptionImageStyle sets the "option_image_style" field if the given value is not nil.
+func (_u *ViewFilterDefUpdate) SetNillableOptionImageStyle(v *string) *ViewFilterDefUpdate {
+	if v != nil {
+		_u.SetOptionImageStyle(*v)
+	}
+	return _u
+}
+
+// ClearOptionImageStyle clears the value of the "option_image_style" field.
+func (_u *ViewFilterDefUpdate) ClearOptionImageStyle() *ViewFilterDefUpdate {
+	_u.mutation.ClearOptionImageStyle()
+	return _u
+}
+
+// SetShowRange sets the "show_range" field.
+func (_u *ViewFilterDefUpdate) SetShowRange(v bool) *ViewFilterDefUpdate {
+	_u.mutation.SetShowRange(v)
+	return _u
+}
+
+// SetNillableShowRange sets the "show_range" field if the given value is not nil.
+func (_u *ViewFilterDefUpdate) SetNillableShowRange(v *bool) *ViewFilterDefUpdate {
+	if v != nil {
+		_u.SetShowRange(*v)
+	}
+	return _u
+}
+
 // SetContextual sets the "contextual" field.
 func (_u *ViewFilterDefUpdate) SetContextual(v bool) *ViewFilterDefUpdate {
 	_u.mutation.SetContextual(v)
@@ -298,6 +366,11 @@ func (_u *ViewFilterDefUpdate) SetViaFieldStorage(v *FieldStorageDef) *ViewFilte
 	return _u.SetViaFieldStorageID(v.ID)
 }
 
+// SetOptionImageFieldStorage sets the "option_image_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewFilterDefUpdate) SetOptionImageFieldStorage(v *FieldStorageDef) *ViewFilterDefUpdate {
+	return _u.SetOptionImageFieldStorageID(v.ID)
+}
+
 // Mutation returns the ViewFilterDefMutation object of the builder.
 func (_u *ViewFilterDefUpdate) Mutation() *ViewFilterDefMutation {
 	return _u.mutation
@@ -318,6 +391,12 @@ func (_u *ViewFilterDefUpdate) ClearFieldStorage() *ViewFilterDefUpdate {
 // ClearViaFieldStorage clears the "via_field_storage" edge to the FieldStorageDef entity.
 func (_u *ViewFilterDefUpdate) ClearViaFieldStorage() *ViewFilterDefUpdate {
 	_u.mutation.ClearViaFieldStorage()
+	return _u
+}
+
+// ClearOptionImageFieldStorage clears the "option_image_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewFilterDefUpdate) ClearOptionImageFieldStorage() *ViewFilterDefUpdate {
+	_u.mutation.ClearOptionImageFieldStorage()
 	return _u
 }
 
@@ -368,6 +447,11 @@ func (_u *ViewFilterDefUpdate) check() error {
 	if v, ok := _u.mutation.ExposedLabel(); ok {
 		if err := viewfilterdef.ExposedLabelValidator(v); err != nil {
 			return &ValidationError{Name: "exposed_label", err: fmt.Errorf(`generated: validator failed for field "ViewFilterDef.exposed_label": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OptionImageStyle(); ok {
+		if err := viewfilterdef.OptionImageStyleValidator(v); err != nil {
+			return &ValidationError{Name: "option_image_style", err: fmt.Errorf(`generated: validator failed for field "ViewFilterDef.option_image_style": %w`, err)}
 		}
 	}
 	if _u.mutation.ViewDisplayCleared() && len(_u.mutation.ViewDisplayIDs()) > 0 {
@@ -423,6 +507,18 @@ func (_u *ViewFilterDefUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.FoundOnly(); ok {
 		_spec.SetField(viewfilterdef.FieldFoundOnly, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OptionCounts(); ok {
+		_spec.SetField(viewfilterdef.FieldOptionCounts, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OptionImageStyle(); ok {
+		_spec.SetField(viewfilterdef.FieldOptionImageStyle, field.TypeString, value)
+	}
+	if _u.mutation.OptionImageStyleCleared() {
+		_spec.ClearField(viewfilterdef.FieldOptionImageStyle, field.TypeString)
+	}
+	if value, ok := _u.mutation.ShowRange(); ok {
+		_spec.SetField(viewfilterdef.FieldShowRange, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)
@@ -516,6 +612,35 @@ func (_u *ViewFilterDefUpdate) sqlSave(ctx context.Context) (_node int, err erro
 			Inverse: false,
 			Table:   viewfilterdef.ViaFieldStorageTable,
 			Columns: []string{viewfilterdef.ViaFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.OptionImageFieldStorageCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewfilterdef.OptionImageFieldStorageTable,
+			Columns: []string{viewfilterdef.OptionImageFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.OptionImageFieldStorageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewfilterdef.OptionImageFieldStorageTable,
+			Columns: []string{viewfilterdef.OptionImageFieldStorageColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
@@ -736,6 +861,74 @@ func (_u *ViewFilterDefUpdateOne) SetNillableFoundOnly(v *bool) *ViewFilterDefUp
 	return _u
 }
 
+// SetOptionCounts sets the "option_counts" field.
+func (_u *ViewFilterDefUpdateOne) SetOptionCounts(v bool) *ViewFilterDefUpdateOne {
+	_u.mutation.SetOptionCounts(v)
+	return _u
+}
+
+// SetNillableOptionCounts sets the "option_counts" field if the given value is not nil.
+func (_u *ViewFilterDefUpdateOne) SetNillableOptionCounts(v *bool) *ViewFilterDefUpdateOne {
+	if v != nil {
+		_u.SetOptionCounts(*v)
+	}
+	return _u
+}
+
+// SetOptionImageFieldStorageID sets the "option_image_field_storage_id" field.
+func (_u *ViewFilterDefUpdateOne) SetOptionImageFieldStorageID(v int) *ViewFilterDefUpdateOne {
+	_u.mutation.SetOptionImageFieldStorageID(v)
+	return _u
+}
+
+// SetNillableOptionImageFieldStorageID sets the "option_image_field_storage_id" field if the given value is not nil.
+func (_u *ViewFilterDefUpdateOne) SetNillableOptionImageFieldStorageID(v *int) *ViewFilterDefUpdateOne {
+	if v != nil {
+		_u.SetOptionImageFieldStorageID(*v)
+	}
+	return _u
+}
+
+// ClearOptionImageFieldStorageID clears the value of the "option_image_field_storage_id" field.
+func (_u *ViewFilterDefUpdateOne) ClearOptionImageFieldStorageID() *ViewFilterDefUpdateOne {
+	_u.mutation.ClearOptionImageFieldStorageID()
+	return _u
+}
+
+// SetOptionImageStyle sets the "option_image_style" field.
+func (_u *ViewFilterDefUpdateOne) SetOptionImageStyle(v string) *ViewFilterDefUpdateOne {
+	_u.mutation.SetOptionImageStyle(v)
+	return _u
+}
+
+// SetNillableOptionImageStyle sets the "option_image_style" field if the given value is not nil.
+func (_u *ViewFilterDefUpdateOne) SetNillableOptionImageStyle(v *string) *ViewFilterDefUpdateOne {
+	if v != nil {
+		_u.SetOptionImageStyle(*v)
+	}
+	return _u
+}
+
+// ClearOptionImageStyle clears the value of the "option_image_style" field.
+func (_u *ViewFilterDefUpdateOne) ClearOptionImageStyle() *ViewFilterDefUpdateOne {
+	_u.mutation.ClearOptionImageStyle()
+	return _u
+}
+
+// SetShowRange sets the "show_range" field.
+func (_u *ViewFilterDefUpdateOne) SetShowRange(v bool) *ViewFilterDefUpdateOne {
+	_u.mutation.SetShowRange(v)
+	return _u
+}
+
+// SetNillableShowRange sets the "show_range" field if the given value is not nil.
+func (_u *ViewFilterDefUpdateOne) SetNillableShowRange(v *bool) *ViewFilterDefUpdateOne {
+	if v != nil {
+		_u.SetShowRange(*v)
+	}
+	return _u
+}
+
 // SetContextual sets the "contextual" field.
 func (_u *ViewFilterDefUpdateOne) SetContextual(v bool) *ViewFilterDefUpdateOne {
 	_u.mutation.SetContextual(v)
@@ -814,6 +1007,11 @@ func (_u *ViewFilterDefUpdateOne) SetViaFieldStorage(v *FieldStorageDef) *ViewFi
 	return _u.SetViaFieldStorageID(v.ID)
 }
 
+// SetOptionImageFieldStorage sets the "option_image_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewFilterDefUpdateOne) SetOptionImageFieldStorage(v *FieldStorageDef) *ViewFilterDefUpdateOne {
+	return _u.SetOptionImageFieldStorageID(v.ID)
+}
+
 // Mutation returns the ViewFilterDefMutation object of the builder.
 func (_u *ViewFilterDefUpdateOne) Mutation() *ViewFilterDefMutation {
 	return _u.mutation
@@ -834,6 +1032,12 @@ func (_u *ViewFilterDefUpdateOne) ClearFieldStorage() *ViewFilterDefUpdateOne {
 // ClearViaFieldStorage clears the "via_field_storage" edge to the FieldStorageDef entity.
 func (_u *ViewFilterDefUpdateOne) ClearViaFieldStorage() *ViewFilterDefUpdateOne {
 	_u.mutation.ClearViaFieldStorage()
+	return _u
+}
+
+// ClearOptionImageFieldStorage clears the "option_image_field_storage" edge to the FieldStorageDef entity.
+func (_u *ViewFilterDefUpdateOne) ClearOptionImageFieldStorage() *ViewFilterDefUpdateOne {
+	_u.mutation.ClearOptionImageFieldStorage()
 	return _u
 }
 
@@ -897,6 +1101,11 @@ func (_u *ViewFilterDefUpdateOne) check() error {
 	if v, ok := _u.mutation.ExposedLabel(); ok {
 		if err := viewfilterdef.ExposedLabelValidator(v); err != nil {
 			return &ValidationError{Name: "exposed_label", err: fmt.Errorf(`generated: validator failed for field "ViewFilterDef.exposed_label": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OptionImageStyle(); ok {
+		if err := viewfilterdef.OptionImageStyleValidator(v); err != nil {
+			return &ValidationError{Name: "option_image_style", err: fmt.Errorf(`generated: validator failed for field "ViewFilterDef.option_image_style": %w`, err)}
 		}
 	}
 	if _u.mutation.ViewDisplayCleared() && len(_u.mutation.ViewDisplayIDs()) > 0 {
@@ -969,6 +1178,18 @@ func (_u *ViewFilterDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewFilte
 	}
 	if value, ok := _u.mutation.FoundOnly(); ok {
 		_spec.SetField(viewfilterdef.FieldFoundOnly, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OptionCounts(); ok {
+		_spec.SetField(viewfilterdef.FieldOptionCounts, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OptionImageStyle(); ok {
+		_spec.SetField(viewfilterdef.FieldOptionImageStyle, field.TypeString, value)
+	}
+	if _u.mutation.OptionImageStyleCleared() {
+		_spec.ClearField(viewfilterdef.FieldOptionImageStyle, field.TypeString)
+	}
+	if value, ok := _u.mutation.ShowRange(); ok {
+		_spec.SetField(viewfilterdef.FieldShowRange, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)
@@ -1062,6 +1283,35 @@ func (_u *ViewFilterDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewFilte
 			Inverse: false,
 			Table:   viewfilterdef.ViaFieldStorageTable,
 			Columns: []string{viewfilterdef.ViaFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.OptionImageFieldStorageCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewfilterdef.OptionImageFieldStorageTable,
+			Columns: []string{viewfilterdef.OptionImageFieldStorageColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.OptionImageFieldStorageIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   viewfilterdef.OptionImageFieldStorageTable,
+			Columns: []string{viewfilterdef.OptionImageFieldStorageColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(fieldstoragedef.FieldID, field.TypeInt),

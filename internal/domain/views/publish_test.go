@@ -288,9 +288,9 @@ func (r *fakeViewRepo) RunCommentView(_ context.Context, params entity.ViewRunPa
 func (r *fakeViewRepo) GlossaryForView(context.Context, entity.ViewRunParams, *int) (entity.GlossaryData, error) {
 	return nil, errors.New("not implemented")
 }
-func (r *fakeViewRepo) FoundFilterValues(_ context.Context, params entity.ViewRunParams) (map[string][]string, error) {
+func (r *fakeViewRepo) FilterFacets(_ context.Context, params entity.ViewRunParams) (map[string]entity.ViewFilterFacet, error) {
 	r.runs = append(r.runs, params)
-	return map[string][]string{}, nil
+	return map[string]entity.ViewFilterFacet{}, nil
 }
 
 // fakeUnitOfWork simulates rollback on error, to prove all of

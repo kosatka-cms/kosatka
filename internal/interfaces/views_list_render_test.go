@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/imageurl"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/pkg/pagination"
@@ -699,7 +700,7 @@ func TestFoundFiltersRender(t *testing.T) {
 	}
 	district := choiceFilterField("District", "district", entity.ViewFilterOperatorEq, "1", []exposedFilterOption{{Value: "1", Label: "Center"}})
 	street := choiceFilterField("Street", "street", entity.ViewFilterOperatorEq, "8", []exposedFilterOption{{Value: "7", Label: "Lake"}, {Value: "8", Label: "Mill"}, {Value: "9", Label: "Pine"}})
-	limitToFound(&street, []string{"7"}, nil)
+	limitToFound(&street, map[string]int{"7": 2}, nil)
 	near := choiceFilterField("Near", "near", entity.ViewFilterOperatorIn, "5", []exposedFilterOption{{Value: "4", Label: "Park"}, {Value: "5", Label: "Metro"}})
 	limitToFound(&near, nil, nil)
 	none := choiceFilterField("Rooms", "rooms", entity.ViewFilterOperatorIn, "", []exposedFilterOption{{Value: "1", Label: "One"}})
@@ -724,6 +725,55 @@ func TestFoundFiltersRender(t *testing.T) {
 	}
 	if out := render(district); strings.Contains(out, "data-found") {
 		t.Errorf("a form of plain filters:\n%s", out)
+	}
+}
+
+// TestFilterFacetsRender - a filter counting its options shows the count
+// beside each one (in a select's option text), an option finding none is
+// pale, a term's picture is beside its box, a number's range is under its
+// box; such fields follow the form (data-follows), and with them the form
+// names the page to ask, though none offers only what is found.
+func TestFilterFacetsRender(t *testing.T) {
+	ts := service.NewTemplateService(false)
+	render := func(fields ...exposedFilterFormField) string {
+		t.Helper()
+		var buf bytes.Buffer
+		if err := ts.RenderNamed(&buf, "view_exposed_filters", map[string]any{"viewURLPath": "furniture", "exposedFilters": fields}, "dynamic/list.html"); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Fields(buf.String()), " ")
+	}
+	counts := map[string]int{"1": 5}
+	wood := choiceFilterField("Wood", "wood", entity.ViewFilterOperatorIn, "", []exposedFilterOption{
+		{Value: "1", Label: "Oak", Image: imageurl.Picture{Src: "/files/styles/swatch/oak.jpg", Width: 32, Height: 32}},
+		{Value: "2", Label: "Ash"},
+	})
+	countOptions(&wood, counts)
+	maker := choiceFilterField("Maker", "maker", entity.ViewFilterOperatorEq, "", []exposedFilterOption{{Value: "1", Label: "Birch &amp; Co"}, {Value: "2", Label: "Pine"}})
+	countOptions(&maker, counts)
+	price := exposedFilterFormField{Label: "Price from", Param: "price_from", Kind: exposedFilterKindText, InputType: "number", Follows: true, Range: &exposedFilterRange{Min: 120, Max: 4500.5}}
+	width := exposedFilterFormField{Label: "Width", Param: "width", Kind: exposedFilterKindText, InputType: "number", Follows: true}
+
+	out := render(wood, maker, price, width)
+	for _, want := range []string{
+		`data-found-filters="/furniture"`,
+		`data-follows="wood"`, `data-follows="maker"`, `data-follows="price_from"`, `data-follows="width"`,
+		`<img src="/files/styles/swatch/oak.jpg" width="32" height="32" alt="" loading="lazy" decoding="async" class="view-filter-image">Oak <span class="view-filter-count">5</span>`,
+		`<div class="form-check form-check-inline is-empty">`, `Ash <span class="view-filter-count">0</span>`,
+		`>Birch &amp;amp; Co (5)</option>`, `class="is-empty">Pine (0)</option>`,
+		`<span class="form-text view-filter-range">120 - 4,500.5</span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in:\n%s", want, out)
+		}
+	}
+	for _, not := range []string{"data-found-only", "data-not-found"} {
+		if strings.Contains(out, not) {
+			t.Errorf("%s in:\n%s", not, out)
+		}
+	}
+	if strings.Count(out, "view-filter-range") != 1 {
+		t.Errorf("a range of a number none has:\n%s", out)
 	}
 }
 

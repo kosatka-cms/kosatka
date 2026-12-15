@@ -68,8 +68,12 @@ node's key, a View. A set may use the starter's fields (`field_body`,
 
 A filter is fixed (`value`; `relative: true` - a relative date), exposed
 to visitors (`exposed`: the query parameter, `exposed_label`;
-`found_only: true` - offering only the options that find something) or
-`contextual`. A fixed taxonomy filter names its terms, a reference filter
+`found_only: true` - offering only the options that find something;
+`option_counts: true` - with the number of items of each;
+`option_image` - an image storage among the fields of the filter's
+vocabulary, its terms' pictures shown beside them, `option_image_style`
+- their image style; `show_range: true` - a number's smallest and
+largest value found) or `contextual`. A fixed taxonomy filter names its terms, a reference filter
 the nodes' keys, `shares_terms_with_current` and `similar_to_current_node`
 their vocabulary (empty - every one):
 

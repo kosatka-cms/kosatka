@@ -299,7 +299,8 @@ func FilterBuiltinOperators(b entity.ViewFilterBuiltinField) []entity.ViewFilter
 
 // OffersChoice - f, a filter by a field of type ft ("" - by a builtin),
 // offers visitors a choice among options, so it can offer only those that
-// find something (entity.ViewFilterDef.FoundOnly): exposed, by a
+// find something and count them (entity.ViewFilterDef.FoundOnly,
+// OptionCounts): exposed, by a
 // vocabulary's terms, a list's options, yes or no, or a module's choice.
 func OffersChoice(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
 	if !f.Exposed {
@@ -315,6 +316,27 @@ func OffersChoice(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
 	case "":
 		mf, ok := ModuleFilter(string(f.BuiltinField))
 		return ok && mf.Choice() && (one || several)
+	}
+	return false
+}
+
+// OffersImages - f, a filter by a field of type ft, offers a vocabulary's
+// terms, so its options can show the terms' pictures (entity.
+// ViewFilterDef.OptionImageFieldStorageID).
+func OffersImages(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
+	return ft == entity.FieldTypeTaxonomy && OffersChoice(f, ft)
+}
+
+// ShowsRange - f, a filter by a field of type ft, is an exposed number
+// filter (=, >= or <=), so it can show the smallest and the largest value
+// found (entity.ViewFilterDef.ShowRange).
+func ShowsRange(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
+	if !f.Exposed || ft != entity.FieldTypeNumber {
+		return false
+	}
+	switch f.Operator {
+	case entity.ViewFilterOperatorEq, entity.ViewFilterOperatorGte, entity.ViewFilterOperatorLte:
+		return true
 	}
 	return false
 }

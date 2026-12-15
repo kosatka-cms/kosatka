@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -165,6 +166,7 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["fieldBuiltinFields"] = cat.fieldBuiltins
 	data["fieldBuiltinLabels"] = views.FieldBuiltinLabels(ctx)
 	data["imageStyles"] = cat.imageStyles
+	data["termImageFields"] = cat.termImageFields
 	addFieldFormatters(data)
 	data["tagFormats"] = viewTagFormats
 	data["tagFormatLabels"] = viewTagFormatLabels(ctx)
@@ -254,6 +256,11 @@ type viewCatalog struct {
 	taxonomyFieldTerms map[int]entity.TaxonomyTerms
 	taxonomyTermLabels map[int]string
 	imageStyles        entity.ImageStyleDefs
+	// termImageFields - of every taxonomy field, its vocabulary's image
+	// fields as JSON ([{"id": storage, "label": ...}]), for the filter
+	// modal's choice of the options' pictures; a vocabulary without one -
+	// absent.
+	termImageFields map[int]string
 	// componentFilters - the fields of the components fields' sets: filters in
 	// the components ("Cast › Actor").
 	componentFilters []componentFilterOption
@@ -290,6 +297,9 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 	if cat.imageStyles, err = c.imageStyleService.ImageStyles(ctx); err != nil {
 		c.LogFailure(err, "error loading image styles for view page", "viewID", view.ID)
 	}
+	if cat.termImageFields, err = c.termImageFields(ctx, cat.allStorages); err != nil {
+		c.LogFailure(err, "error loading the vocabularies' image fields for view page", "viewID", view.ID)
+	}
 	cat.fieldLabels = c.resolveFieldStorageLabels(ctx, cat.allStorages)
 
 	// A field only the components' sets have is no node's own.
@@ -311,6 +321,48 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 		slices.SortFunc(*opts, byLabel)
 	}
 	return cat, nil
+}
+
+// termImageFields - viewCatalog.termImageFields of storages.
+func (c *Controller) termImageFields(ctx context.Context, storages entity.FieldStorageDefs) (map[int]string, error) {
+	sets, err := c.contentTypeService.VocabularyFieldSets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	type imageField struct {
+		ID    int    `json:"id"`
+		Label string `json:"label"`
+	}
+	byVocabulary := map[int]string{}
+	for vid, set := range sets {
+		fields, err := c.contentTypeService.FieldsByContentTypeID(ctx, set.ID)
+		if err != nil {
+			return nil, err
+		}
+		var images []imageField
+		for _, f := range fields.SortBySortOrder() {
+			if f.FieldType == entity.FieldTypeImage {
+				images = append(images, imageField{ID: f.FieldStorageID, Label: f.Label})
+			}
+		}
+		if len(images) > 0 {
+			raw, err := json.Marshal(images)
+			if err != nil {
+				return nil, err
+			}
+			byVocabulary[vid] = string(raw)
+		}
+	}
+	out := map[int]string{}
+	for _, fs := range storages {
+		if fs.FieldType != entity.FieldTypeTaxonomy {
+			continue
+		}
+		if images, ok := byVocabulary[fs.VocabularyID()]; ok {
+			out[fs.ID] = images
+		}
+	}
+	return out, nil
 }
 
 // addCatalogStorage adds field storage fs to the pickers it fits:

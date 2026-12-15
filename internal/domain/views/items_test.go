@@ -331,34 +331,54 @@ func TestOffersChoice(t *testing.T) {
 	}
 }
 
-// TestFitFilterFoundOnly - offering only what finds something is kept by a
-// filter with a choice and dropped by any other, whatever the form sent.
-func TestFitFilterFoundOnly(t *testing.T) {
-	street, note := 1, 2
+// TestFitFilterFacets - what a filter's form control offers beside its
+// options is kept where it fits and dropped elsewhere, whatever the form
+// sent: only the options with results and their counts by a filter with a
+// choice, the terms' pictures by one of terms (an image field), the range
+// by a number filter offered to visitors.
+func TestFitFilterFacets(t *testing.T) {
+	street, note, picture, price := 1, 2, 3, 4
 	repo := newFakeViewRepo()
 	s := newTestViewService(repo)
 	s.contentTypeRepo = &fakeListTypes{storages: map[int]entity.FieldStorageDef{
-		street: {ID: street, MachineName: "street", FieldType: entity.FieldTypeTaxonomy},
-		note:   {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+		street:  {ID: street, MachineName: "street", FieldType: entity.FieldTypeTaxonomy},
+		note:    {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+		picture: {ID: picture, MachineName: "picture", FieldType: entity.FieldTypeImage},
+		price:   {ID: price, MachineName: "price", FieldType: entity.FieldTypeNumber},
 	}}
+	type kept struct {
+		found, counts, image, ranged bool
+	}
 	for _, c := range []struct {
-		name string
-		f    entity.ViewFilterDef
-		want bool
+		name  string
+		f     entity.ViewFilterDef
+		image int
+		want  kept
 	}{
-		{"a street offered", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Exposed: true, ExposedParam: "street"}, true},
-		{"a street fixed", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Value: "3"}, false},
-		{"a text", entity.ViewFilterDef{FieldStorageID: &note, Operator: entity.ViewFilterOperatorContains, Exposed: true, ExposedParam: "q"}, false},
-		{"a builtin", entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Value: "1"}, false},
+		{"a street offered", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Exposed: true, ExposedParam: "street"}, picture, kept{true, true, true, false}},
+		{"streets offered, a text as their picture", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorIn, Exposed: true, ExposedParam: "streets"}, note, kept{true, true, false, false}},
+		{"streets offered, a field there isn't", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorNotIn, Exposed: true, ExposedParam: "not_street"}, 99, kept{true, true, false, false}},
+		{"a street fixed", entity.ViewFilterDef{FieldStorageID: &street, Operator: entity.ViewFilterOperatorEq, Value: "3"}, picture, kept{}},
+		{"a price offered", entity.ViewFilterDef{FieldStorageID: &price, Operator: entity.ViewFilterOperatorGte, Exposed: true, ExposedParam: "from"}, picture, kept{ranged: true}},
+		{"a price fixed", entity.ViewFilterDef{FieldStorageID: &price, Operator: entity.ViewFilterOperatorLte, Value: "100"}, 0, kept{}},
+		{"a text", entity.ViewFilterDef{FieldStorageID: &note, Operator: entity.ViewFilterOperatorContains, Exposed: true, ExposedParam: "q"}, picture, kept{}},
+		{"a builtin", entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Value: "1"}, 0, kept{}},
 	} {
-		c.f.FoundOnly = true
+		c.f.FoundOnly, c.f.OptionCounts, c.f.ShowRange, c.f.OptionImageStyle = true, true, true, "swatch"
+		if c.image != 0 {
+			c.f.OptionImageFieldStorageID = &c.image
+		}
 		got, err := s.CreateFilter(t.Context(), c.f)
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
 		}
-		if got.FoundOnly != c.want {
-			t.Errorf("%s: %v, want %v", c.name, got.FoundOnly, c.want)
+		have := kept{got.FoundOnly, got.OptionCounts, got.OptionImageFieldStorageID != nil, got.ShowRange}
+		if have != c.want {
+			t.Errorf("%s: %+v, want %+v", c.name, have, c.want)
+		}
+		if style := got.OptionImageStyle; (style == "swatch") != c.want.image {
+			t.Errorf("%s: the pictures' style %q", c.name, style)
 		}
 	}
 }

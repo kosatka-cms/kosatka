@@ -220,15 +220,45 @@ func TestLimitToFound(t *testing.T) {
 		{"nothing found", entity.ViewFilterOperatorIn, "", []string{}, []exposedFilterOption{}},
 	} {
 		field := choiceFilterField("Street", "street", c.op, c.value, options())
-		limitToFound(&field, c.values, terms)
-		if !field.FoundOnly || !slices.Equal(field.Options, c.want) {
+		limitToFound(&field, foundOnce(c.values...), terms)
+		if !field.FoundOnly || !field.Follows || !slices.Equal(field.Options, c.want) {
 			t.Errorf("%s: %+v, want %+v", c.name, field.Options, c.want)
 		}
 	}
 	// A list's options have no hierarchy.
 	field := choiceFilterField("Rooms", "rooms", entity.ViewFilterOperatorEq, "", []exposedFilterOption{{Value: "1", Label: "One"}, {Value: "2", Label: "Two"}})
-	limitToFound(&field, []string{"2"}, nil)
+	limitToFound(&field, foundOnce("2"), nil)
 	if want := []exposedFilterOption{{Value: "2", Label: "Two"}}; !slices.Equal(field.Options, want) {
 		t.Errorf("a list: %+v, want %+v", field.Options, want)
+	}
+}
+
+// foundOnce - the counts of values, each finding one item.
+func foundOnce(values ...string) map[string]int {
+	out := map[string]int{}
+	for _, v := range values {
+		out[v] = 1
+	}
+	return out
+}
+
+// TestCountOptions - each option gets the number of items it finds, those
+// finding none marked empty, kept; with only the options with results too,
+// those are left, the chosen one finding none marked as not found as well.
+func TestCountOptions(t *testing.T) {
+	options := []exposedFilterOption{{Value: "oak", Label: "Oak"}, {Value: "ash", Label: "Ash"}, {Value: "elm", Label: "Elm"}}
+	counts := map[string]int{"oak": 5, "elm": 2}
+	field := choiceFilterField("Wood", "wood", entity.ViewFilterOperatorIn, "", slices.Clone(options))
+	countOptions(&field, counts)
+	want := []exposedFilterOption{{Value: "oak", Label: "Oak", Count: 5}, {Value: "ash", Label: "Ash", Empty: true}, {Value: "elm", Label: "Elm", Count: 2}}
+	if !field.Counts || !field.Follows || field.FoundOnly || !slices.Equal(field.Options, want) {
+		t.Errorf("counted: %+v", field)
+	}
+	field = choiceFilterField("Wood", "wood", entity.ViewFilterOperatorIn, "ash", slices.Clone(options))
+	limitToFound(&field, counts, nil)
+	countOptions(&field, counts)
+	want = []exposedFilterOption{{Value: "oak", Label: "Oak", Count: 5}, {Value: "ash", Label: "Ash", NotFound: true, Empty: true}, {Value: "elm", Label: "Elm", Count: 2}}
+	if !slices.Equal(field.Options, want) {
+		t.Errorf("counted, only with results: %+v, want %+v", field.Options, want)
 	}
 }

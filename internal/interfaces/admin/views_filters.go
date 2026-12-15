@@ -178,7 +178,13 @@ func filterFromForm(r *http.Request, displayID int, old *entity.ViewFilterDef) (
 		ExposedParam:      strings.TrimSpace(r.FormValue("exposed_param")),
 		ExposedLabel:      strings.TrimSpace(r.FormValue("exposed_label")),
 		FoundOnly:         r.FormValue("found_only") == "1",
+		OptionCounts:      r.FormValue("option_counts") == "1",
+		OptionImageStyle:  strings.TrimSpace(r.FormValue("option_image_style")),
+		ShowRange:         r.FormValue("show_range") == "1",
 		Contextual:        r.FormValue("contextual") == "1",
+	}
+	if id, err := strconv.Atoi(r.FormValue("option_image_field_storage_id")); err == nil && id > 0 {
+		f.OptionImageFieldStorageID = &id
 	}
 	// A field's operator reading the current page makes the filter
 	// contextual: the form has no box for it there.
