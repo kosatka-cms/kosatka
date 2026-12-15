@@ -58,10 +58,10 @@ node's key, a View. A set may use the starter's fields (`field_body`,
 | `text_formats` | text formats beside the site's *Basic HTML* (`basic_html`) and *Plain text* (`plain_text`), which a field names in its `text_formats`: `name` (a machine name), `label`, `allowed_tags` (space-separated; never `script` or `style`), `allow_class` (the `class` attribute on them), `rich_editor` with its TinyMCE `plugins` and `toolbar` (empty - the editor's own), `weight` - a field's first format by weight is the one its texts are saved in, the set's content too. Who may use it beyond the administrators - `permissions` (`use_text_format_<name>`) |
 | `vocabularies` | `name` (a machine name), `label`, `path` (where its term pages go), `terms` - names, or `{name, description}` |
 | `field_storages` | `name`, `type` (`text`, `number`, `bool`, `date`, `taxonomy`, `list`, `reference`, `image`, `file`, `link`, `location`…), `multiple`; a taxonomy's `vocabulary`, a reference's `target` (content types), a list's `options` (`{value, label}`), any other setting of the type in `config` |
-| `content_types` | as in `starter.yaml`, plus `path` (its items' addresses: `<path>/<title>`) and `show_view_count`; `preview: false` - its form without *Preview*; a field may be `required`, have a `date_format` |
+| `content_types` | as in `starter.yaml`, plus `path` (its items' addresses: `<path>/<title>`) and `show_view_count`; `preview: false` - its form without *Preview*; a field may be `required`, have a `date_format`, a `formatter` and a `layout` - how a link's or a location's values show on the page (a module's way, `maps_map` - on a map; `list`, `inline`) |
 | `nodes` | the content, see below |
 | `views` | Views of content: `name`, `label`, `display_type` (`page` with a `path`, `block`, `attachment` with `attach_types` and an `attach_title`, `term` with `term_vocabularies`, `user_tab` - a profile tab, with `tab_path` and `tab_access`: `all` or `owner`), `style` (`list`, `grid` with `grid_columns`, `table`, `carousel`), `theme_template` (a template of the site's theme rendering the list, `views/<name>.html`), `page_size`, `skip` (the first N items left out), `each_date` (a date storage of the set: an item is listed at each of its dates), `pager`, `total` (the number of items found above the list), `header` (HTML above the list), `group_by` (a field) with `group_date_format`; `fields`, `filters`, `sorts` on a field storage (`storage`) or a built-in field (`builtin`: the names the Views editor uses, e.g. `title`, `created_at`, `view_count` for a field, `views` for a sort; an unknown one stops the load; a module's criterion by its key, `ratings.weighted`, with its settings in `params`) |
-| `blocks` | placed in a theme's `region` with a `title` (`show_title`) and a `weight` (0 - its place in the list, times ten): a View of the set (`view`), a plugin block (`plugin`: `search_form`, `last_comments`, `tag_cloud` with its `vocabulary`…; `config`) or a text block (`body`); on every page, the front page only (`visibility: homepage`), the pages of content `types` or the pages of some addresses (`pages: [/program, /halls/*, <front>]`, as in the block's settings) - one of the three |
+| `blocks` | placed in a theme's `region` with a `title` (`show_title`) and a `weight` (0 - its place in the list, times ten): a View of the set (`view`), a plugin block (`plugin`: `search_form`, `last_comments`, `tag_cloud` with its `vocabulary`…; `config`) or a text block (`body`); a setting naming what the set made is written `view:<name>` (the View), `field:<storage>`, `node:<key>` or `vocabulary:<name>`, and stored by its ID; on every page, the front page only (`visibility: homepage`), the pages of content `types` or the pages of some addresses (`pages: [/program, /halls/*, <front>]`, as in the block's settings) - one of the three |
 | `menus` | `name`, `label`, `region`, `links` - to an address (`url`), a node (`node`: its key), a View page (`view`) or a term (`term`: `vocabulary/term`). Links to a menu the site has (the starter's `main`) go after its own |
 | `permissions` | what roles may beyond the starter's, by role name: `user: [create blog content, edit own blog content, use_text_format_basic_html]` |
 | `modules` | the modules' demo content, by module name - see below |
@@ -70,7 +70,23 @@ A filter is fixed (`value`; `relative: true` - a relative date), exposed
 to visitors (`exposed`: the query parameter, `exposed_label`;
 `found_only: true` - offering only the options that find something) or
 `contextual`. A fixed taxonomy filter names its terms, a reference filter
-the nodes' keys.
+the nodes' keys, `shares_terms_with_current` and `similar_to_current_node`
+their vocabulary (empty - every one):
+
+```yaml
+views:
+  - name: same_house
+    display_type: attachment
+    attach_types: [listing]
+    filters:
+      - {builtin: shares_terms_with_current, operator: eq, value: houses, contextual: true}
+
+blocks:
+  - region: sidebar
+    plugin: view_map
+    title: On the map
+    config: {target: "view:listings", location: "field:field_where", height: "600"}
+```
 
 ## Content
 
@@ -115,6 +131,7 @@ the set's users). Its `fields`, by the storage's type:
 | date | `2006-01-02`, `2006-01-02 15:04`, or relative to the install in days, years or hours: `+10d`, `-2y`, `+3d 19:00`, `+5h` - a release calendar stays in the future; with an end - `{start, end}`, see [below](#dates-and-periods) (several - a list) |
 | taxonomy | a term's name (several - a list) |
 | list | an option's value (several - a list) |
+| e-mail, phone | the address, the number as text (`"+1 555 010 0199"`) |
 | reference | a node's key (several - a list) |
 | image | a generated picture's number (several - a list), `{picture, alt}`, or a picture of the set's own: `{file, alt}` - a `.jpg`, `.png` or `.webp` by its path in the set's directory (a theme's `demo/`), copied into the site's files |
 | file | a document of the set's own: `{file, name}` - by its path in the set's directory, of a format a file field allows by default (`.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.zip`, `.txt`), copied into the site's files; `name` - the name its link shows (the file's by default). A number, as for an image, is a generated picture |

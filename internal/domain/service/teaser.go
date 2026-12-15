@@ -215,6 +215,11 @@ func (t *teaserBatch) loadType(ctx context.Context, def entity.ContentTypeDef, i
 		}
 	}
 	var scalar, images entity.FieldInstanceDefs
+	defs := make(map[string]entity.FieldInstanceDef, len(fields))
+	for _, f := range fields {
+		defs[f.MachineName] = f
+	}
+	t.each(ids, func(item *entity.TeaserItem) { item.Defs = defs })
 	for _, f := range fields {
 		t.each(ids, func(item *entity.TeaserItem) { item.Labels[f.MachineName] = f.Label })
 		switch f.FieldType {

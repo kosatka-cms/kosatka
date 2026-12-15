@@ -5,8 +5,10 @@ package app
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -442,6 +444,8 @@ func TestInstallDemoSet(t *testing.T) {
 			"a text in it":           {1, `SELECT COUNT(*) FROM field_value_text v JOIN text_formats f ON f.id = v.text_format_id JOIN nodes n ON n.id = v.node_id WHERE n.title = ? AND f.machine_name = ? AND v.value LIKE ?`, []any{"A walled garden", "notes_html", "%<pre><code class=\"language-text\">%"}},
 			"the set's own picture":  {1, `SELECT COUNT(*) FROM files WHERE uri LIKE ? AND mime_type = ? AND width = ? AND height = ? AND alt = ?`, []any{"public://%/demo/river-cover-0.png", "image/png", 8, 6, "The river at dusk"}},
 			"a location":             {1, `SELECT COUNT(*) FROM field_value_location WHERE delta = ? AND lng > ? AND address = ?`, []any{1, 151, "The far gate"}},
+			"a phone and an e-mail":  {2, `SELECT COUNT(*) FROM field_value_text WHERE value IN (?, ?)`, []any{"+1 555 010 0199", "gate@example.com"}},
+			"a field's formatter":    {1, `SELECT COUNT(*) FROM field_instances WHERE detail_formatter = ? AND detail_layout = ?`, []any{"maps_map", "list"}},
 			"the set's own document": {1, `SELECT COUNT(*) FROM files WHERE uri LIKE ? AND mime_type = ? AND original_filename = ? AND size_bytes > ?`, []any{"public://%/demo/river-notes-0.pdf", "application/pdf", "Field notes.pdf", 0}},
 			"a gallery's pictures":   {2, `SELECT COUNT(*) FROM gallery_items gi JOIN galleries g ON g.id = gi.gallery_id WHERE g.title = ?`, []any{"Photos"}},
 			"its own one":            {1, `SELECT COUNT(*) FROM files WHERE uri LIKE ? AND mime_type = ? AND alt = ?`, []any{"public://galleries/%/demo-2.png", "image/png", "The river"}},
@@ -449,6 +453,34 @@ func TestInstallDemoSet(t *testing.T) {
 			if got := count(c.query, c.args...); got != c.n {
 				t.Errorf("%s: %d, want %d", what, got, c.n)
 			}
+		}
+		// What the set names by name is stored by ID: a contextual filter's
+		// vocabulary, a plugin block's settings.
+		id := func(query string, args ...any) string {
+			t.Helper()
+			var n int
+			if err := db.DB.QueryRow(db.Dialect.Rebind(query), args...).Scan(&n); err != nil {
+				t.Fatalf("%s: %v", query, err)
+			}
+			return strconv.Itoa(n)
+		}
+		tags := id(`SELECT id FROM taxonomy_vocabulary WHERE slug = ?`, "tags")
+		if got := count(`SELECT COUNT(*) FROM view_filters f JOIN view_displays d ON d.id = f.view_display_id WHERE d.machine_name = ? AND f.builtin_field = ? AND f.value = ?`, "same_tags", "shares_terms_with_current", tags); got != 1 {
+			t.Errorf("the filter's vocabulary: %d, want 1 (vocabulary %s)", got, tags)
+		}
+		named, err := client.BlockPlacementDef.Query().Where(blockplacementdef.Title("Named")).Only(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]string{
+			"list":       id(`SELECT id FROM view_displays WHERE machine_name = ?`, "latest"),
+			"field":      id(`SELECT id FROM field_storages WHERE machine_name = ?`, "field_place"),
+			"node":       id(`SELECT id FROM nodes WHERE title = ?`, "A walled garden"),
+			"vocabulary": tags,
+			"plain":      "as it is",
+		}
+		if !maps.Equal(named.PluginConfig, want) {
+			t.Errorf("the plugin's settings: %v, want %v", named.PluginConfig, want)
 		}
 		// The set's times are the site's: 10:00 in Berlin in May.
 		walks, err := client.FieldValueDate.Query().Where(fieldvaluedate.EndValueNotNil()).Order(generated.Asc(fieldvaluedate.FieldDelta)).All(ctx)

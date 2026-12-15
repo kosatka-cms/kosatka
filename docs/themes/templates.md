@@ -194,6 +194,7 @@ A teaser is a content item's card in the engine's term pages
 | `.MainImage`, `.ImageStyle` | the type's first image field's file and its image style in lists (`{{img (styledPicture .MainImage .ImageStyle) .Node.Title}}`) |
 | `.Image "<field>"`, `.Text "<field>"` | a field's image (or its default image), a text field's value |
 | `.Fields`, `.Labels` | the values of the text, number, date, yes/no, e-mail and phone fields, every field's label, by machine name |
+| `.Defs` | the type's fields with their settings, by machine name: a number's units for `fieldNumber` (`{{(fieldNumber (index .Defs "field_price") (index .Fields "field_price")).Formatted}}`), a list's options |
 | `.Terms`, `.Lists`, `.Links`, `.Locations` | a taxonomy field's terms, a list field's chosen options (each `.Value`, `.Label`, `.Index`), a link field's links (each `.URL`, `.Title`, `.Text`), a location field's locations (each `.Lat`, `.Lng`, `.Address`, `.Text`), by machine name |
 | `.Nodes` | the content a reference field names - published, and open to the visitor - by machine name (each `.Title`, `.URL`…) |
 | `.Images`, `.Pictures` | an image field's file (the first), every file of it in order, by machine name |
