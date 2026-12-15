@@ -57,7 +57,8 @@ values with the record):
 
 | Owner | Columns |
 |---|---|
-| A content item or a component (a node) | `node_id`: the node of the same number as the record |
+| A content item | `node_id`: the node of the same number as the record |
+| A component of a components field | `component_parent_id`: the item's record it stands in, and `content_type_id`: its field set |
 | A term | `term_id`, and `content_type_id`: the vocabulary's field set |
 
 A node's record is of its number, so code that reads or saves a node's
@@ -66,21 +67,17 @@ values passes the node's ID as the record's. The node's create hook
 number: the nodes take their numbers from `field_records`. A node
 inserted with SQL of your own has no record, and its number may be one
 the hook gives later: insert nodes through the client (a test that
-inserts them with SQL calls `testdb.NodeRecords`). The column
-`component_parent_id`, a record inside another record, isn't used yet.
+inserts them with SQL calls `testdb.NodeRecords`). A component is no
+node: its place in the item's field is a `field_value_component` row
+(`item_id` - its record), and its record goes with the item's (its
+values with it).
 
 ## Rows every query leaves out
 
-The `Node` schema's interceptor (`schema/node_records.go`) adds its
+The `Node` schema's interceptor (`schema/node_interceptors.go`) adds its
 conditions to every node query - lists, search, counts, feeds and edge
 queries alike - so a new query has none to forget. It leaves out:
 
-- The components: nodes of a field set holding a components field's
-  items, but no content of their own (`parent_id` set to the node
-  holding them). Code that works on them (reading and saving them, or
-  every node of a type: a field set's nodes are components) runs its
-  query with `schema.WithFieldRecords(ctx)`. Hand-written SQL that counts
-  or lists content adds `parent_id IS NULL` itself.
 - The content in the trash (`deleted_at` set). The trash's own pages,
   restoring and deleting for good run with `entity.WithTrashed(ctx)`.
 - What the request's visitor may not view: the types closed to them and

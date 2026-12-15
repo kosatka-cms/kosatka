@@ -52,9 +52,6 @@ func (Node) Fields() []ent.Field {
 		// the scheduled publishing; NULL - none.
 		field.Time("publish_on").SchemaType(mysqlType("datetime")).Optional().Nillable(),
 		field.Time("unpublish_on").SchemaType(mysqlType("datetime")).Optional().Nillable(),
-		// parent_id - entity.Node.ParentID: an item of a components field, the
-		// node holding it (deleted with it); NULL - content of its own.
-		field.Int("parent_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
 		// deleted_at / deleted_by - entity.Node.DeletedAt, DeletedBy: the
 		// node is in the trash since then, put there by that user; NULL -
 		// not in the trash.
@@ -82,8 +79,6 @@ func (Node) Edges() []ent.Edge {
 		// preview_links - the node's links for viewing it unpublished
 		// (entity.PreviewLink), gone with it.
 		edge.To("preview_links", PreviewLink.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
-		// A components field's items (parent_id): deleted with their node.
-		edge.To("block_items", Node.Type).Annotations(entsql.OnDelete(entsql.Cascade)).From("parent").Field("parent_id").Unique(),
 	}
 }
 
@@ -97,7 +92,6 @@ func (Node) Indexes() []ent.Index {
 		index.Fields("promote", "status", "sticky", "created_at").StorageKey("idx_nodes_promote_status_sticky_created"),
 		index.Fields("publish_on").StorageKey("idx_nodes_publish_on"),
 		index.Fields("unpublish_on").StorageKey("idx_nodes_unpublish_on"),
-		index.Fields("parent_id").StorageKey("idx_nodes_parent"),
 		index.Fields("deleted_at").StorageKey("idx_nodes_deleted_at"),
 		index.Fields("langcode").StorageKey("idx_nodes_langcode"),
 		// Foreign key columns: PostgreSQL doesn't index them itself (MySQL

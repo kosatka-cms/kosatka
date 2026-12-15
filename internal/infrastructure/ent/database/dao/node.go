@@ -24,9 +24,6 @@ func ToNodeEntity(n *generated.Node) entity.Node {
 		UpdatedAt:    n.UpdatedAt,
 	}
 
-	if n.ParentID != nil {
-		node.ParentID = *n.ParentID
-	}
 	if n.PublishOn != nil {
 		node.PublishOn = *n.PublishOn
 	}

@@ -10,9 +10,9 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/breadcrumbruledef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/seorule"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewdisplaydef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfielddef"
@@ -341,7 +341,7 @@ func (r ContentTypeRepository) DeleteField(ctx context.Context, id int) error {
 			return fmt.Errorf("loading the components of field %d: %w", storageID, err)
 		}
 		if len(items) > 0 {
-			if _, err := client.Node.Delete().Where(node.IDIn(items...)).Exec(ctx); err != nil {
+			if _, err := client.FieldRecord.Delete().Where(fieldrecord.IDIn(items...)).Exec(ctx); err != nil {
 				return fmt.Errorf("deleting the components of field %d: %w", storageID, err)
 			}
 		}

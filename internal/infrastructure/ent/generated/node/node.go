@@ -39,8 +39,6 @@ const (
 	FieldPublishOn = "publish_on"
 	// FieldUnpublishOn holds the string denoting the unpublish_on field in the database.
 	FieldUnpublishOn = "unpublish_on"
-	// FieldParentID holds the string denoting the parent_id field in the database.
-	FieldParentID = "parent_id"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
@@ -67,10 +65,6 @@ const (
 	EdgePageSeo = "page_seo"
 	// EdgePreviewLinks holds the string denoting the preview_links edge name in mutations.
 	EdgePreviewLinks = "preview_links"
-	// EdgeParent holds the string denoting the parent edge name in mutations.
-	EdgeParent = "parent"
-	// EdgeBlockItems holds the string denoting the block_items edge name in mutations.
-	EdgeBlockItems = "block_items"
 	// Table holds the table name of the node in the database.
 	Table = "nodes"
 	// UsersTable is the table that holds the users relation/edge.
@@ -122,14 +116,6 @@ const (
 	PreviewLinksInverseTable = "preview_links"
 	// PreviewLinksColumn is the table column denoting the preview_links relation/edge.
 	PreviewLinksColumn = "nid"
-	// ParentTable is the table that holds the parent relation/edge.
-	ParentTable = "nodes"
-	// ParentColumn is the table column denoting the parent relation/edge.
-	ParentColumn = "parent_id"
-	// BlockItemsTable is the table that holds the block_items relation/edge.
-	BlockItemsTable = "nodes"
-	// BlockItemsColumn is the table column denoting the block_items relation/edge.
-	BlockItemsColumn = "parent_id"
 )
 
 // Columns holds all SQL columns for node fields.
@@ -147,7 +133,6 @@ var Columns = []string{
 	FieldViewRoles,
 	FieldPublishOn,
 	FieldUnpublishOn,
-	FieldParentID,
 	FieldDeletedAt,
 	FieldDeletedBy,
 	FieldLangcode,
@@ -274,11 +259,6 @@ func ByUnpublishOn(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUnpublishOn, opts...).ToFunc()
 }
 
-// ByParentID orders the results by the parent_id field.
-func ByParentID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldParentID, opts...).ToFunc()
-}
-
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
@@ -385,27 +365,6 @@ func ByPreviewLinks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newPreviewLinksStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByParentField orders the results by parent field.
-func ByParentField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newParentStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByBlockItemsCount orders the results by block_items count.
-func ByBlockItemsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newBlockItemsStep(), opts...)
-	}
-}
-
-// ByBlockItems orders the results by block_items terms.
-func ByBlockItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newBlockItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
 func newUsersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -453,19 +412,5 @@ func newPreviewLinksStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PreviewLinksInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, PreviewLinksTable, PreviewLinksColumn),
-	)
-}
-func newParentStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(Table, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ParentTable, ParentColumn),
-	)
-}
-func newBlockItemsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(Table, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, BlockItemsTable, BlockItemsColumn),
 	)
 }

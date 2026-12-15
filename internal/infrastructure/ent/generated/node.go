@@ -44,8 +44,6 @@ type Node struct {
 	PublishOn *time.Time `json:"publish_on,omitempty"`
 	// UnpublishOn holds the value of the "unpublish_on" field.
 	UnpublishOn *time.Time `json:"unpublish_on,omitempty"`
-	// ParentID holds the value of the "parent_id" field.
-	ParentID *int `json:"parent_id,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -80,13 +78,9 @@ type NodeEdges struct {
 	PageSeo *PageSeo `json:"page_seo,omitempty"`
 	// PreviewLinks holds the value of the preview_links edge.
 	PreviewLinks []*PreviewLink `json:"preview_links,omitempty"`
-	// Parent holds the value of the parent edge.
-	Parent *Node `json:"parent,omitempty"`
-	// BlockItems holds the value of the block_items edge.
-	BlockItems []*Node `json:"block_items,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [7]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -158,26 +152,6 @@ func (e NodeEdges) PreviewLinksOrErr() ([]*PreviewLink, error) {
 	return nil, &NotLoadedError{edge: "preview_links"}
 }
 
-// ParentOrErr returns the Parent value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e NodeEdges) ParentOrErr() (*Node, error) {
-	if e.Parent != nil {
-		return e.Parent, nil
-	} else if e.loadedTypes[7] {
-		return nil, &NotFoundError{label: node.Label}
-	}
-	return nil, &NotLoadedError{edge: "parent"}
-}
-
-// BlockItemsOrErr returns the BlockItems value or an error if the edge
-// was not loaded in eager-loading.
-func (e NodeEdges) BlockItemsOrErr() ([]*Node, error) {
-	if e.loadedTypes[8] {
-		return e.BlockItems, nil
-	}
-	return nil, &NotLoadedError{edge: "block_items"}
-}
-
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Node) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -185,7 +159,7 @@ func (*Node) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case node.FieldPathAuto, node.FieldPromote, node.FieldSticky:
 			values[i] = new(sql.NullBool)
-		case node.FieldID, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldDeletedBy, node.FieldCreatedBy:
+		case node.FieldID, node.FieldStatus, node.FieldOnModeration, node.FieldDeletedBy, node.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case node.FieldType, node.FieldTitle, node.FieldSlug, node.FieldCommentMode, node.FieldViewRoles, node.FieldLangcode:
 			values[i] = new(sql.NullString)
@@ -286,13 +260,6 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 				_m.UnpublishOn = new(time.Time)
 				*_m.UnpublishOn = value.Time
 			}
-		case node.FieldParentID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field parent_id", values[i])
-			} else if value.Valid {
-				_m.ParentID = new(int)
-				*_m.ParentID = int(value.Int64)
-			}
 		case node.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -379,16 +346,6 @@ func (_m *Node) QueryPreviewLinks() *PreviewLinkQuery {
 	return NewNodeClient(_m.config).QueryPreviewLinks(_m)
 }
 
-// QueryParent queries the "parent" edge of the Node entity.
-func (_m *Node) QueryParent() *NodeQuery {
-	return NewNodeClient(_m.config).QueryParent(_m)
-}
-
-// QueryBlockItems queries the "block_items" edge of the Node entity.
-func (_m *Node) QueryBlockItems() *NodeQuery {
-	return NewNodeClient(_m.config).QueryBlockItems(_m)
-}
-
 // Update returns a builder for updating this Node.
 // Note that you need to call Node.Unwrap() before calling this method if this Node
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -450,11 +407,6 @@ func (_m *Node) String() string {
 	if v := _m.UnpublishOn; v != nil {
 		builder.WriteString("unpublish_on=")
 		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.ParentID; v != nil {
-		builder.WriteString("parent_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {

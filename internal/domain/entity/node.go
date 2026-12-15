@@ -52,9 +52,6 @@ type Node struct {
 	// or unpublishes the node (ScheduledPublishing); zero - not scheduled.
 	PublishOn   time.Time
 	UnpublishOn time.Time
-	// ParentID - an item of a components field (FieldTypeComponents): the node
-	// holding it; 0 - content of its own.
-	ParentID int
 	// ViewRoles - the roles who may view the item, of those its type is
 	// for (ContentTypeDef.ViewRoles); none - whoever may view its type.
 	// Its author, who may edit it and who may view every content see it
@@ -245,8 +242,9 @@ type NodesRepository interface {
 	// ListForFeed - the materials a feed takes (see FeedNodeFilter).
 	ListForFeed(ctx context.Context, filter FeedNodeFilter) (Nodes, error)
 
-	// CountByType counts all nodes of the given type (any status); guards
-	// deleting/renaming a content type that still has nodes.
+	// CountByType counts all the items of the given type (any status) -
+	// a field set's: its components; guards deleting/renaming a content
+	// type that still has them.
 	CountByType(ctx context.Context, nodeType string) (int, error)
 	// PathBatch - up to limit nodes of nodeType after afterID (by ID),
 	// for rebuilding their addresses: ID, type, title, slug, created,

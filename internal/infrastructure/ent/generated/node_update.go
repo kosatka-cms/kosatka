@@ -235,26 +235,6 @@ func (_u *NodeUpdate) ClearUnpublishOn() *NodeUpdate {
 	return _u
 }
 
-// SetParentID sets the "parent_id" field.
-func (_u *NodeUpdate) SetParentID(v int) *NodeUpdate {
-	_u.mutation.SetParentID(v)
-	return _u
-}
-
-// SetNillableParentID sets the "parent_id" field if the given value is not nil.
-func (_u *NodeUpdate) SetNillableParentID(v *int) *NodeUpdate {
-	if v != nil {
-		_u.SetParentID(*v)
-	}
-	return _u
-}
-
-// ClearParentID clears the value of the "parent_id" field.
-func (_u *NodeUpdate) ClearParentID() *NodeUpdate {
-	_u.mutation.ClearParentID()
-	return _u
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *NodeUpdate) SetDeletedAt(v time.Time) *NodeUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -473,26 +453,6 @@ func (_u *NodeUpdate) AddPreviewLinks(v ...*PreviewLink) *NodeUpdate {
 	return _u.AddPreviewLinkIDs(ids...)
 }
 
-// SetParent sets the "parent" edge to the Node entity.
-func (_u *NodeUpdate) SetParent(v *Node) *NodeUpdate {
-	return _u.SetParentID(v.ID)
-}
-
-// AddBlockItemIDs adds the "block_items" edge to the Node entity by IDs.
-func (_u *NodeUpdate) AddBlockItemIDs(ids ...int) *NodeUpdate {
-	_u.mutation.AddBlockItemIDs(ids...)
-	return _u
-}
-
-// AddBlockItems adds the "block_items" edges to the Node entity.
-func (_u *NodeUpdate) AddBlockItems(v ...*Node) *NodeUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddBlockItemIDs(ids...)
-}
-
 // Mutation returns the NodeMutation object of the builder.
 func (_u *NodeUpdate) Mutation() *NodeMutation {
 	return _u.mutation
@@ -598,33 +558,6 @@ func (_u *NodeUpdate) RemovePreviewLinks(v ...*PreviewLink) *NodeUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemovePreviewLinkIDs(ids...)
-}
-
-// ClearParent clears the "parent" edge to the Node entity.
-func (_u *NodeUpdate) ClearParent() *NodeUpdate {
-	_u.mutation.ClearParent()
-	return _u
-}
-
-// ClearBlockItems clears all "block_items" edges to the Node entity.
-func (_u *NodeUpdate) ClearBlockItems() *NodeUpdate {
-	_u.mutation.ClearBlockItems()
-	return _u
-}
-
-// RemoveBlockItemIDs removes the "block_items" edge to Node entities by IDs.
-func (_u *NodeUpdate) RemoveBlockItemIDs(ids ...int) *NodeUpdate {
-	_u.mutation.RemoveBlockItemIDs(ids...)
-	return _u
-}
-
-// RemoveBlockItems removes "block_items" edges to Node entities.
-func (_u *NodeUpdate) RemoveBlockItems(v ...*Node) *NodeUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveBlockItemIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1058,80 +991,6 @@ func (_u *NodeUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ParentCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   node.ParentTable,
-			Columns: []string{node.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ParentIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   node.ParentTable,
-			Columns: []string{node.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.BlockItemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedBlockItemsIDs(); len(nodes) > 0 && !_u.mutation.BlockItemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.BlockItemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{node.Label}
@@ -1349,26 +1208,6 @@ func (_u *NodeUpdateOne) SetNillableUnpublishOn(v *time.Time) *NodeUpdateOne {
 // ClearUnpublishOn clears the value of the "unpublish_on" field.
 func (_u *NodeUpdateOne) ClearUnpublishOn() *NodeUpdateOne {
 	_u.mutation.ClearUnpublishOn()
-	return _u
-}
-
-// SetParentID sets the "parent_id" field.
-func (_u *NodeUpdateOne) SetParentID(v int) *NodeUpdateOne {
-	_u.mutation.SetParentID(v)
-	return _u
-}
-
-// SetNillableParentID sets the "parent_id" field if the given value is not nil.
-func (_u *NodeUpdateOne) SetNillableParentID(v *int) *NodeUpdateOne {
-	if v != nil {
-		_u.SetParentID(*v)
-	}
-	return _u
-}
-
-// ClearParentID clears the value of the "parent_id" field.
-func (_u *NodeUpdateOne) ClearParentID() *NodeUpdateOne {
-	_u.mutation.ClearParentID()
 	return _u
 }
 
@@ -1590,26 +1429,6 @@ func (_u *NodeUpdateOne) AddPreviewLinks(v ...*PreviewLink) *NodeUpdateOne {
 	return _u.AddPreviewLinkIDs(ids...)
 }
 
-// SetParent sets the "parent" edge to the Node entity.
-func (_u *NodeUpdateOne) SetParent(v *Node) *NodeUpdateOne {
-	return _u.SetParentID(v.ID)
-}
-
-// AddBlockItemIDs adds the "block_items" edge to the Node entity by IDs.
-func (_u *NodeUpdateOne) AddBlockItemIDs(ids ...int) *NodeUpdateOne {
-	_u.mutation.AddBlockItemIDs(ids...)
-	return _u
-}
-
-// AddBlockItems adds the "block_items" edges to the Node entity.
-func (_u *NodeUpdateOne) AddBlockItems(v ...*Node) *NodeUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddBlockItemIDs(ids...)
-}
-
 // Mutation returns the NodeMutation object of the builder.
 func (_u *NodeUpdateOne) Mutation() *NodeMutation {
 	return _u.mutation
@@ -1715,33 +1534,6 @@ func (_u *NodeUpdateOne) RemovePreviewLinks(v ...*PreviewLink) *NodeUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemovePreviewLinkIDs(ids...)
-}
-
-// ClearParent clears the "parent" edge to the Node entity.
-func (_u *NodeUpdateOne) ClearParent() *NodeUpdateOne {
-	_u.mutation.ClearParent()
-	return _u
-}
-
-// ClearBlockItems clears all "block_items" edges to the Node entity.
-func (_u *NodeUpdateOne) ClearBlockItems() *NodeUpdateOne {
-	_u.mutation.ClearBlockItems()
-	return _u
-}
-
-// RemoveBlockItemIDs removes the "block_items" edge to Node entities by IDs.
-func (_u *NodeUpdateOne) RemoveBlockItemIDs(ids ...int) *NodeUpdateOne {
-	_u.mutation.RemoveBlockItemIDs(ids...)
-	return _u
-}
-
-// RemoveBlockItems removes "block_items" edges to Node entities.
-func (_u *NodeUpdateOne) RemoveBlockItems(v ...*Node) *NodeUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveBlockItemIDs(ids...)
 }
 
 // Where appends a list predicates to the NodeUpdate builder.
@@ -2198,80 +1990,6 @@ func (_u *NodeUpdateOne) sqlSave(ctx context.Context) (_node *Node, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(previewlink.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ParentCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   node.ParentTable,
-			Columns: []string{node.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ParentIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   node.ParentTable,
-			Columns: []string{node.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.BlockItemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedBlockItemsIDs(); len(nodes) > 0 && !_u.mutation.BlockItemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.BlockItemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

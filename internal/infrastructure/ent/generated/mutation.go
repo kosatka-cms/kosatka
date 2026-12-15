@@ -36951,11 +36951,6 @@ type NodeMutation struct {
 	preview_links           map[int]struct{}
 	removedpreview_links    map[int]struct{}
 	clearedpreview_links    bool
-	parent                  *int
-	clearedparent           bool
-	block_items             map[int]struct{}
-	removedblock_items      map[int]struct{}
-	clearedblock_items      bool
 	done                    bool
 	oldValue                func(context.Context) (*Node, error)
 	predicates              []predicate.Node
@@ -37576,55 +37571,6 @@ func (m *NodeMutation) ResetUnpublishOn() {
 	delete(m.clearedFields, node.FieldUnpublishOn)
 }
 
-// SetParentID sets the "parent_id" field.
-func (m *NodeMutation) SetParentID(i int) {
-	m.parent = &i
-}
-
-// ParentID returns the value of the "parent_id" field in the mutation.
-func (m *NodeMutation) ParentID() (r int, exists bool) {
-	v := m.parent
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParentID returns the old "parent_id" field's value of the Node entity.
-// If the Node object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *NodeMutation) OldParentID(ctx context.Context) (v *int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParentID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParentID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParentID: %w", err)
-	}
-	return oldValue.ParentID, nil
-}
-
-// ClearParentID clears the value of the "parent_id" field.
-func (m *NodeMutation) ClearParentID() {
-	m.parent = nil
-	m.clearedFields[node.FieldParentID] = struct{}{}
-}
-
-// ParentIDCleared returns if the "parent_id" field was cleared in this mutation.
-func (m *NodeMutation) ParentIDCleared() bool {
-	_, ok := m.clearedFields[node.FieldParentID]
-	return ok
-}
-
-// ResetParentID resets all changes to the "parent_id" field.
-func (m *NodeMutation) ResetParentID() {
-	m.parent = nil
-	delete(m.clearedFields, node.FieldParentID)
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (m *NodeMutation) SetDeletedAt(t time.Time) {
 	m.deleted_at = &t
@@ -38235,87 +38181,6 @@ func (m *NodeMutation) ResetPreviewLinks() {
 	m.removedpreview_links = nil
 }
 
-// ClearParent clears the "parent" edge to the Node entity.
-func (m *NodeMutation) ClearParent() {
-	m.clearedparent = true
-	m.clearedFields[node.FieldParentID] = struct{}{}
-}
-
-// ParentCleared reports if the "parent" edge to the Node entity was cleared.
-func (m *NodeMutation) ParentCleared() bool {
-	return m.ParentIDCleared() || m.clearedparent
-}
-
-// ParentIDs returns the "parent" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ParentID instead. It exists only for internal usage by the builders.
-func (m *NodeMutation) ParentIDs() (ids []int) {
-	if id := m.parent; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetParent resets all changes to the "parent" edge.
-func (m *NodeMutation) ResetParent() {
-	m.parent = nil
-	m.clearedparent = false
-}
-
-// AddBlockItemIDs adds the "block_items" edge to the Node entity by ids.
-func (m *NodeMutation) AddBlockItemIDs(ids ...int) {
-	if m.block_items == nil {
-		m.block_items = make(map[int]struct{})
-	}
-	for i := range ids {
-		m.block_items[ids[i]] = struct{}{}
-	}
-}
-
-// ClearBlockItems clears the "block_items" edge to the Node entity.
-func (m *NodeMutation) ClearBlockItems() {
-	m.clearedblock_items = true
-}
-
-// BlockItemsCleared reports if the "block_items" edge to the Node entity was cleared.
-func (m *NodeMutation) BlockItemsCleared() bool {
-	return m.clearedblock_items
-}
-
-// RemoveBlockItemIDs removes the "block_items" edge to the Node entity by IDs.
-func (m *NodeMutation) RemoveBlockItemIDs(ids ...int) {
-	if m.removedblock_items == nil {
-		m.removedblock_items = make(map[int]struct{})
-	}
-	for i := range ids {
-		delete(m.block_items, ids[i])
-		m.removedblock_items[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedBlockItems returns the removed IDs of the "block_items" edge to the Node entity.
-func (m *NodeMutation) RemovedBlockItemsIDs() (ids []int) {
-	for id := range m.removedblock_items {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// BlockItemsIDs returns the "block_items" edge IDs in the mutation.
-func (m *NodeMutation) BlockItemsIDs() (ids []int) {
-	for id := range m.block_items {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetBlockItems resets all changes to the "block_items" edge.
-func (m *NodeMutation) ResetBlockItems() {
-	m.block_items = nil
-	m.clearedblock_items = false
-	m.removedblock_items = nil
-}
-
 // Where appends a list predicates to the NodeMutation builder.
 func (m *NodeMutation) Where(ps ...predicate.Node) {
 	m.predicates = append(m.predicates, ps...)
@@ -38350,7 +38215,7 @@ func (m *NodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *NodeMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 18)
 	if m._type != nil {
 		fields = append(fields, node.FieldType)
 	}
@@ -38386,9 +38251,6 @@ func (m *NodeMutation) Fields() []string {
 	}
 	if m.unpublish_on != nil {
 		fields = append(fields, node.FieldUnpublishOn)
-	}
-	if m.parent != nil {
-		fields = append(fields, node.FieldParentID)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, node.FieldDeletedAt)
@@ -38440,8 +38302,6 @@ func (m *NodeMutation) Field(name string) (ent.Value, bool) {
 		return m.PublishOn()
 	case node.FieldUnpublishOn:
 		return m.UnpublishOn()
-	case node.FieldParentID:
-		return m.ParentID()
 	case node.FieldDeletedAt:
 		return m.DeletedAt()
 	case node.FieldDeletedBy:
@@ -38487,8 +38347,6 @@ func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldPublishOn(ctx)
 	case node.FieldUnpublishOn:
 		return m.OldUnpublishOn(ctx)
-	case node.FieldParentID:
-		return m.OldParentID(ctx)
 	case node.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case node.FieldDeletedBy:
@@ -38593,13 +38451,6 @@ func (m *NodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUnpublishOn(v)
-		return nil
-	case node.FieldParentID:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParentID(v)
 		return nil
 	case node.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -38721,9 +38572,6 @@ func (m *NodeMutation) ClearedFields() []string {
 	if m.FieldCleared(node.FieldUnpublishOn) {
 		fields = append(fields, node.FieldUnpublishOn)
 	}
-	if m.FieldCleared(node.FieldParentID) {
-		fields = append(fields, node.FieldParentID)
-	}
 	if m.FieldCleared(node.FieldDeletedAt) {
 		fields = append(fields, node.FieldDeletedAt)
 	}
@@ -38755,9 +38603,6 @@ func (m *NodeMutation) ClearField(name string) error {
 		return nil
 	case node.FieldUnpublishOn:
 		m.ClearUnpublishOn()
-		return nil
-	case node.FieldParentID:
-		m.ClearParentID()
 		return nil
 	case node.FieldDeletedAt:
 		m.ClearDeletedAt()
@@ -38812,9 +38657,6 @@ func (m *NodeMutation) ResetField(name string) error {
 	case node.FieldUnpublishOn:
 		m.ResetUnpublishOn()
 		return nil
-	case node.FieldParentID:
-		m.ResetParentID()
-		return nil
 	case node.FieldDeletedAt:
 		m.ResetDeletedAt()
 		return nil
@@ -38839,7 +38681,7 @@ func (m *NodeMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *NodeMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 7)
 	if m.users != nil {
 		edges = append(edges, node.EdgeUsers)
 	}
@@ -38860,12 +38702,6 @@ func (m *NodeMutation) AddedEdges() []string {
 	}
 	if m.preview_links != nil {
 		edges = append(edges, node.EdgePreviewLinks)
-	}
-	if m.parent != nil {
-		edges = append(edges, node.EdgeParent)
-	}
-	if m.block_items != nil {
-		edges = append(edges, node.EdgeBlockItems)
 	}
 	return edges
 }
@@ -38910,23 +38746,13 @@ func (m *NodeMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case node.EdgeParent:
-		if id := m.parent; id != nil {
-			return []ent.Value{*id}
-		}
-	case node.EdgeBlockItems:
-		ids := make([]ent.Value, 0, len(m.block_items))
-		for id := range m.block_items {
-			ids = append(ids, id)
-		}
-		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *NodeMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 7)
 	if m.removedtaxonomy_indices != nil {
 		edges = append(edges, node.EdgeTaxonomyIndices)
 	}
@@ -38938,9 +38764,6 @@ func (m *NodeMutation) RemovedEdges() []string {
 	}
 	if m.removedpreview_links != nil {
 		edges = append(edges, node.EdgePreviewLinks)
-	}
-	if m.removedblock_items != nil {
-		edges = append(edges, node.EdgeBlockItems)
 	}
 	return edges
 }
@@ -38973,19 +38796,13 @@ func (m *NodeMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case node.EdgeBlockItems:
-		ids := make([]ent.Value, 0, len(m.removedblock_items))
-		for id := range m.removedblock_items {
-			ids = append(ids, id)
-		}
-		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *NodeMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 7)
 	if m.clearedusers {
 		edges = append(edges, node.EdgeUsers)
 	}
@@ -39006,12 +38823,6 @@ func (m *NodeMutation) ClearedEdges() []string {
 	}
 	if m.clearedpreview_links {
 		edges = append(edges, node.EdgePreviewLinks)
-	}
-	if m.clearedparent {
-		edges = append(edges, node.EdgeParent)
-	}
-	if m.clearedblock_items {
-		edges = append(edges, node.EdgeBlockItems)
 	}
 	return edges
 }
@@ -39034,10 +38845,6 @@ func (m *NodeMutation) EdgeCleared(name string) bool {
 		return m.clearedpage_seo
 	case node.EdgePreviewLinks:
 		return m.clearedpreview_links
-	case node.EdgeParent:
-		return m.clearedparent
-	case node.EdgeBlockItems:
-		return m.clearedblock_items
 	}
 	return false
 }
@@ -39054,9 +38861,6 @@ func (m *NodeMutation) ClearEdge(name string) error {
 		return nil
 	case node.EdgePageSeo:
 		m.ClearPageSeo()
-		return nil
-	case node.EdgeParent:
-		m.ClearParent()
 		return nil
 	}
 	return fmt.Errorf("unknown Node unique edge %s", name)
@@ -39086,12 +38890,6 @@ func (m *NodeMutation) ResetEdge(name string) error {
 		return nil
 	case node.EdgePreviewLinks:
 		m.ResetPreviewLinks()
-		return nil
-	case node.EdgeParent:
-		m.ResetParent()
-		return nil
-	case node.EdgeBlockItems:
-		m.ResetBlockItems()
 		return nil
 	}
 	return fmt.Errorf("unknown Node edge %s", name)

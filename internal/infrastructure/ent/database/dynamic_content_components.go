@@ -6,20 +6,47 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 )
+
+// A component is a field record of its own (FieldRecord): standing in
+// its content item's record (component_parent_id - of the item's node's
+// number), its field set named (content_type_id), its values of its
+// number; field_value_component has its place in the item's field. It
+// goes with the item - its record's cascade.
 
 // componentSet - a field set as its items are read and saved: the type and
 // its fields.
 type componentSet struct {
 	def    entity.ContentTypeDef
 	fields entity.FieldInstanceDefs
+}
+
+// componentTypes - the field set (its machine name) of each of ids that
+// is a component's record; another is left out.
+func componentTypes(ctx context.Context, client *generated.Client, ids []int) (map[int]string, error) {
+	rows, err := client.FieldRecord.Query().
+		Where(fieldrecord.IDIn(ids...), fieldrecord.ComponentParentIDNotNil()).
+		Select(fieldrecord.FieldID, fieldrecord.FieldContentTypeID).
+		WithContentType(func(q *generated.ContentTypeDefQuery) {
+			q.Select(contenttypedef.FieldID, contenttypedef.FieldMachineName)
+		}).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int]string, len(rows))
+	for _, row := range rows {
+		if set := row.Edges.ContentType; set != nil {
+			out[row.ID] = set.MachineName
+		}
+	}
+	return out, nil
 }
 
 // componentSets - the field sets named, read once per call; a name that
@@ -61,7 +88,6 @@ func (r DynamicContentRepository) loadComponents(ctx context.Context, client *ge
 // node ID): every node's items read together, a query for the items'
 // sets and two per set.
 func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *generated.Client, valuesByNode map[int]map[int]any) error {
-	ctx = schema.WithFieldRecords(ctx)
 	var ids []int
 	for _, values := range valuesByNode {
 		for _, f := range r.fields {
@@ -73,13 +99,9 @@ func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := client.Node.Query().Where(node.IDIn(ids...)).Select(node.FieldID, node.FieldType).All(ctx)
+	typeOf, err := componentTypes(ctx, client, ids)
 	if err != nil {
 		return fmt.Errorf("loading the components: %w", err)
-	}
-	typeOf := make(map[int]string, len(rows))
-	for _, row := range rows {
-		typeOf[row.ID] = row.Type
 	}
 	sets, err := r.componentSets(ctx, slices.Collect(maps.Values(typeOf)))
 	if err != nil {
@@ -87,7 +109,9 @@ func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *
 	}
 	bySet := map[string][]int{}
 	for _, id := range ids {
-		bySet[typeOf[id]] = append(bySet[typeOf[id]], id)
+		if name, ok := typeOf[id]; ok {
+			bySet[name] = append(bySet[name], id)
+		}
 	}
 	setValues := map[int]map[int]any{}
 	setFormats := map[int]map[int]int{}
@@ -138,12 +162,11 @@ func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *
 // their node parent (its ID set): an item of the field's own (its ID and
 // set those of one of the parent's items of that field) updated, any
 // other created, the field's items left out deleted; a new item of a set
-// the field doesn't take (any more) is dropped - an own one is kept. The values returned have each components field's item IDs
-// in order (SetFieldValues writes them). An item's values are its set's
-// fields' - by their instance IDs, or its Snapshot's (a reverted
-// revision).
+// the field doesn't take (any more) is dropped - an own one is kept. The
+// values returned have each components field's item IDs in order
+// (SetFieldValues writes them). An item's values are its set's fields' -
+// by their instance IDs, or its Snapshot's (a reverted revision).
 func (r DynamicContentRepository) saveComponents(ctx context.Context, client *generated.Client, parent entity.Node, values map[int]any) (map[int]any, error) {
-	ctx = schema.WithFieldRecords(ctx)
 	out := values
 	cloned := false
 	for _, f := range r.fields {
@@ -164,12 +187,8 @@ func (r DynamicContentRepository) saveComponents(ctx context.Context, client *ge
 		}
 		ownTypes := map[int]string{}
 		if len(own) > 0 {
-			rows, err := client.Node.Query().Where(node.IDIn(own...)).Select(node.FieldID, node.FieldType).All(ctx)
-			if err != nil {
+			if ownTypes, err = componentTypes(ctx, client, own); err != nil {
 				return nil, fmt.Errorf("loading the components of field %s (node %d): %w", f.MachineName, parent.ID, err)
-			}
-			for _, row := range rows {
-				ownTypes[row.ID] = row.Type
 			}
 		}
 		sets, err := r.componentSets(ctx, append(f.ComponentTypes(), slices.Collect(maps.Values(ownTypes))...))
@@ -197,7 +216,7 @@ func (r DynamicContentRepository) saveComponents(ctx context.Context, client *ge
 		}
 		if len(stale) > 0 {
 			// Their values, their row in the field go with them (cascade).
-			if _, err := client.Node.Delete().Where(node.IDIn(stale...), node.ParentID(parent.ID)).Exec(ctx); err != nil {
+			if _, err := client.FieldRecord.Delete().Where(fieldrecord.IDIn(stale...), fieldrecord.ComponentParentID(parent.ID)).Exec(ctx); err != nil {
 				return nil, fmt.Errorf("deleting the components %v of node %d: %w", stale, parent.ID, err)
 			}
 		}
@@ -206,41 +225,27 @@ func (r DynamicContentRepository) saveComponents(ctx context.Context, client *ge
 	return out, nil
 }
 
-// saveComponent saves item of set with parent: its node updated (own -
-// one of the parent's) or created, then its values; its ID.
+// saveComponent saves item of set with parent: its record created
+// unless own (one of the parent's), standing in the parent's - of the
+// parent node's number - then its values; its ID. A component's words
+// aren't the search's: it has no page of its own.
 func (r DynamicContentRepository) saveComponent(ctx context.Context, client *generated.Client, parent entity.Node, set componentSet, item entity.Component, own bool) (int, error) {
 	values, formats := item.Values, item.TextFormats
 	if item.Snapshot != nil {
 		values, formats = item.Snapshot.Values(set.fields)
 	}
-	title := entity.Component{Fields: set.fields, Values: values}.Summary()
-	if title == "" {
-		title = set.def.Label
-	}
-	now := time.Now()
 	id := item.ID
-	if own {
-		if err := client.Node.UpdateOneID(id).SetTitle(title).SetUpdatedAt(now).Exec(ctx); err != nil {
-			return 0, fmt.Errorf("updating component %d: %w", id, err)
-		}
-	} else {
-		// No author: the item is its parent's (a user's content is
-		// counted, reassigned and deleted by its parents).
-		row, err := client.Node.Create().
-			SetType(set.def.MachineName).
-			SetTitle(title).
-			SetStatus(1).
-			SetCommentMode(string(entity.CommentModeClosed)).
-			SetParentID(parent.ID).
-			SetCreatedAt(now).
-			SetUpdatedAt(now).
+	if !own {
+		rec, err := client.FieldRecord.Create().
+			SetComponentParentID(parent.ID).
+			SetContentTypeID(set.def.ID).
 			Save(ctx)
 		if err != nil {
 			return 0, fmt.Errorf("creating a component of %s (node %d): %w", set.def.MachineName, parent.ID, err)
 		}
-		id = row.ID
+		id = rec.ID
 	}
-	if err := r.types.SetFieldValues(ctx, id, set.fields, values, formats); err != nil {
+	if _, err := writeFieldValues(ctx, client, id, set.fields, values, formats); err != nil {
 		return 0, fmt.Errorf("saving the values of component %d: %w", id, err)
 	}
 	return id, nil

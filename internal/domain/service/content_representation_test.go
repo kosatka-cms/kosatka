@@ -135,12 +135,12 @@ func (reprImages) ProcessImages(s string) string {
 
 // representationFixture - a film with a field of every type, the content,
 // terms, files and users they name; item 8 is a draft, 9 a components
-// field's item, 10 a module's type's, 11 hidden from the visitor.
+// field's item (a field record, no node), 10 a module's type's, 11 hidden
+// from the visitor.
 func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicContent) {
 	multiple := map[string]any{"multiple": true}
 	defaultImage := 105
 	film := entity.ContentTypeDef{ID: 1, MachineName: "film", Label: "Film"}
-	quote := entity.ContentTypeDef{ID: 2, MachineName: "quote", Embedded: true}
 	quoteFields := entity.FieldInstanceDefs{{ID: 50, MachineName: "said", FieldType: entity.FieldTypeText}}
 	fields := entity.FieldInstanceDefs{
 		{ID: 1, MachineName: "body", FieldType: entity.FieldTypeText, WidgetConfig: map[string]any{"widget": "wysiwyg"}, RendersInBody: true, ShowOnDetail: true},
@@ -200,7 +200,6 @@ func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicCon
 			20: []entity.Component{{ID: 9, Type: "quote", Fields: quoteFields, Values: map[int]any{50: "Hello"}}},
 		}},
 		8:  {Node: node(8, "Draft", 0), ContentType: film, Fields: fields, Values: map[int]any{}},
-		9:  {Node: entity.Node{ID: 9, Type: "quote", ParentID: 7}, ContentType: quote, Fields: quoteFields},
 		11: {Node: node(11, "Hidden", 1), ContentType: film, Fields: fields, Values: map[int]any{}},
 		12: {Node: node(12, "Sea", 1), ContentType: film, Fields: fields, Values: map[int]any{}},
 	}

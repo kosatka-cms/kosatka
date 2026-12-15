@@ -20,10 +20,9 @@ import (
 // with it (its values with it):
 //   - a content item (node_id): its node, of the same number - a node
 //     takes its number from here (the Node's hook), so its record's
-//     values are those of node_id = record_id; a component, a node of
-//     its field set for now, too;
-//   - a component (component_parent_id): the record it stands in - not
-//     used yet;
+//     values are those of node_id = record_id;
+//   - a component (component_parent_id): the record it stands in, a
+//     content item's (field_value_component has its place there);
 //   - a term (term_id): its vocabulary's fields.
 //
 // A component's and a term's record name their field set

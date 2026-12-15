@@ -12,7 +12,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
@@ -27,7 +26,6 @@ import (
 func TestTermRecords(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
-		withRecords := schema.WithFieldRecords(ctx)
 		termRecords := func() int {
 			n, err := entClient(db).FieldRecord.Query().Where(fieldrecord.TermIDNotNil()).Count(ctx)
 			if err != nil {
@@ -115,7 +113,7 @@ func TestTermRecords(t *testing.T) {
 		}
 
 		// No content.
-		if _, err := client.Node.Get(withRecords, record); !generated.IsNotFound(err) {
+		if _, err := client.Node.Get(entity.WithAllNodeTypes(ctx), record); !generated.IsNotFound(err) {
 			t.Errorf("a node of the record's number (error %v)", err)
 		}
 		nodes := database.NewNodeRepository(client)

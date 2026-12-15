@@ -11,6 +11,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/dao"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetext"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/nodecounter"
@@ -18,7 +19,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyindex"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 )
 
 // NewNodeRepository - the node repository on client.
@@ -67,7 +67,6 @@ func (r NodeRepository) ByID(ctx context.Context, nodeID int) (*entity.Node, err
 			node.FieldStatus,
 			node.FieldOnModeration,
 			node.FieldCommentMode,
-			node.FieldParentID,
 			node.FieldViewRoles,
 			node.FieldDeletedAt,
 			node.FieldDeletedBy,
@@ -184,7 +183,6 @@ func (r NodeRepository) BySlug(ctx context.Context, slug string) (*entity.Node, 
 			node.FieldStatus,
 			node.FieldOnModeration,
 			node.FieldCommentMode,
-			node.FieldParentID,
 			node.FieldViewRoles,
 			node.FieldDeletedAt,
 			node.FieldDeletedBy,
@@ -284,20 +282,30 @@ func (r NodeRepository) UpsertPageSEO(ctx context.Context, nodeID int, metaTitle
 	return err
 }
 
-// CountByType counts all nodes of the given type (any status, the trash
-// too), used to guard deleting or renaming a content type that still has
-// nodes.
+// CountByType counts all the items of the given type (any status, the
+// trash too) - a field set's: its components (a vocabulary's terms
+// aside) - used to guard deleting or renaming a content type that still
+// has them.
 func (r NodeRepository) CountByType(ctx context.Context, nodeType string) (int, error) {
 	client := GetClient(ctx, r.client)
-	return client.Node.Query().Where(node.TypeEQ(nodeType)).Count(everyNode(ctx))
+	nodes, err := client.Node.Query().Where(node.TypeEQ(nodeType)).Count(everyNode(ctx))
+	if err != nil {
+		return 0, err
+	}
+	components, err := client.FieldRecord.Query().
+		Where(fieldrecord.ComponentParentIDNotNil(), fieldrecord.HasContentTypeWith(contenttypedef.MachineName(nodeType))).
+		Count(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("counting the components of %s: %w", nodeType, err)
+	}
+	return nodes + components, nil
 }
 
-// everyNode - ctx whose node queries see every node: the components (a
-// field set's nodes), the trash, the types the visitor may not view. For
-// what must not leave a node behind (the guards and cleanups of a
-// deletion).
+// everyNode - ctx whose node queries see every node: the trash, the
+// types the visitor may not view. For what must not leave a node behind
+// (the guards and cleanups of a deletion).
 func everyNode(ctx context.Context) context.Context {
-	return schema.WithFieldRecords(entity.WithAllNodeTypes(ctx))
+	return entity.WithAllNodeTypes(ctx)
 }
 
 // PathBatch - see entity.NodesRepository.PathBatch.
