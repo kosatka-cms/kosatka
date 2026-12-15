@@ -126,7 +126,7 @@
      page, in its row of the "Display" tab (dict "Field" "ImageStyles"
      "LinkFormatters" "LocationFormatters"): an image's style, the layout
      of several dates, of links and locations (and their formatter), of
-     blocks; field_display_default - none.
+     components; field_display_default - none.
      ContentTypeFieldsDetailDisplayUpdate reads detail_image_style_<id>,
      list_image_style_<id>, detail_formatter_<id>, detail_layout_<id>. */}}
 {{define "field_display_image"}}{{$f := .Field}}
@@ -152,10 +152,10 @@
 {{template "field_dates_layout_control" (dict "Name" (printf "detail_layout_%d" .Field.ID) "ID" (printf "detail-layout-%d" .Field.ID) "Layout" .Field.DetailLayout "Small" true)}}
 {{end}}{{end}}
 
-{{/* A blocks field's items: one after another, or cards in a grid
-     (entity.FieldLayoutGrid); each shows by its field set's display. */}}
-{{define "field_display_blocks"}}
-<select name="detail_layout_{{.Field.ID}}" class="form-select form-select-sm admin-min-sm" aria-label="{{t "Blocks"}}">
+{{/* A components field's components: one after another, or cards in a
+     grid (entity.FieldLayoutGrid); each shows by its field set's display. */}}
+{{define "field_display_components"}}
+<select name="detail_layout_{{.Field.ID}}" class="form-select form-select-sm admin-min-sm" aria-label="{{t "Components"}}">
     <option value=""{{if eq (print .Field.DetailLayout) ""}} selected{{end}}>{{t "One after another"}}</option>
     <option value="grid"{{if eq (print .Field.DetailLayout) "grid"}} selected{{end}}>{{t "Cards in a grid"}}</option>
 </select>

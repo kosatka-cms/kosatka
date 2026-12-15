@@ -97,7 +97,7 @@ func (a *API) document(ctx context.Context, base string, rd reader) (map[string]
 	schemas["Field"] = object(map[string]any{
 		"name":     described(str(), "The machine name: the field's key in a content item's fields."),
 		"label":    str(),
-		"type":     described(str(), "The field type: text, number, date, bool, taxonomy, reference, image, file, list, link, user, email, phone or blocks."),
+		"type":     described(str(), "The field type: text, number, date, bool, taxonomy, reference, image, file, list, link, user, email, phone or components."),
 		"multiple": described(map[string]any{"type": "boolean"}, "Whether the value is a list."),
 		"html":     described(map[string]any{"type": "boolean"}, "A text with HTML: its value is a Text object, not a string."),
 	}, []string{"html"})

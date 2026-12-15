@@ -20,25 +20,25 @@ import (
 // s.problem. An empty value empties the field.
 type itemField func(ctx context.Context, s *itemSave, f entity.FieldInstanceDef) error
 
-// itemFields - how each field type is read from text; blocks and a group
+// itemFields - how each field type is read from text; components and a group
 // aren't. Every field type is here (TestFieldTypesImported).
 var itemFields = map[entity.ContentTypeFieldType]itemField{
-	entity.FieldTypeText:      readText,
-	entity.FieldTypeNumber:    readNumber,
-	entity.FieldTypeEmail:     readPlain,
-	entity.FieldTypePhone:     readPlain,
-	entity.FieldTypeDate:      readDates,
-	entity.FieldTypeBool:      readBool,
-	entity.FieldTypeList:      readList,
-	entity.FieldTypeTaxonomy:  readTerms,
-	entity.FieldTypeReference: readReferences,
-	entity.FieldTypeUser:      readUsers,
-	entity.FieldTypeLink:      readLinks,
-	entity.FieldTypeLocation:  readLocations,
-	entity.FieldTypeImage:     readFiles,
-	entity.FieldTypeFile:      readFiles,
-	entity.FieldTypeBlocks:    nil,
-	entity.FieldTypeGroup:     nil,
+	entity.FieldTypeText:       readText,
+	entity.FieldTypeNumber:     readNumber,
+	entity.FieldTypeEmail:      readPlain,
+	entity.FieldTypePhone:      readPlain,
+	entity.FieldTypeDate:       readDates,
+	entity.FieldTypeBool:       readBool,
+	entity.FieldTypeList:       readList,
+	entity.FieldTypeTaxonomy:   readTerms,
+	entity.FieldTypeReference:  readReferences,
+	entity.FieldTypeUser:       readUsers,
+	entity.FieldTypeLink:       readLinks,
+	entity.FieldTypeLocation:   readLocations,
+	entity.FieldTypeImage:      readFiles,
+	entity.FieldTypeFile:       readFiles,
+	entity.FieldTypeComponents: nil,
+	entity.FieldTypeGroup:      nil,
 }
 
 // readPlain - an email address, a phone number: as typed.

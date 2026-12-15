@@ -25,3 +25,7 @@ var KeepNodePageReferences = keepNodePageReferences
 
 // KeepLiveViewsLive - keepLiveViewsLive for the external tests.
 var KeepLiveViewsLive = keepLiveViewsLive
+
+// RenameBlocksField - renameBlocksField for the external tests
+// (update_core_components_integration_test.go).
+var RenameBlocksField = renameBlocksField

@@ -176,13 +176,13 @@ ended when one of its dates is, ended when all are. A View block keeps
 its list until its next refresh ([Caching](#caching)), so an event can
 stay in a "not ended" block for up to 15 minutes after it ends.
 
-**Fields of blocks.** The picker's *Fields of blocks* lists the fields
-of the field sets of every blocks field, as *Cast › Actor*. Such a filter
-keeps the content with a block that matches: *Cast › Actor* with
-`related_to_current` (contextual), in a block on an actor's page, lists
-the films the actor plays in; *Cast › Character* `contains` "doctor" -
-the films with such a role. `empty` and `not_in` keep the content with
-no block that has it. A field only field sets have isn't in the shared
+**Fields of components.** The picker's *Fields of components* lists the
+fields of the field sets of every components field, as *Cast › Actor*.
+Such a filter keeps the content with a component that matches: *Cast ›
+Actor* with `related_to_current` (contextual), in a block on an actor's
+page, lists the films the actor plays in; *Cast › Character* `contains`
+"doctor" - the films with such a role. `empty` and `not_in` keep the
+content with no component that has it. A field only field sets have isn't in the shared
 catalog: no content item has it itself. See
 [Field sets](./content-types.md#field-sets).
 
@@ -343,7 +343,7 @@ field's *Label*) and `Link to edit the content` (an "Edit" link to its
 form; shown to everyone who sees the list, the form opens only for who
 may edit the item - for a list of one's own content or an editors'
 list). Any field of the catalog can be added, except groups, files and
-blocks fields.
+components fields.
 
 A list of a user's own content with drafts - a *Profile tab* visible to
 the *Profile owner and administrators*, the contextual `created_by`

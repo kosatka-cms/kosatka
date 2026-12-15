@@ -19,42 +19,42 @@ import (
 	"github.com/kosatka-cms/kosatka/pkg/sitetime"
 )
 
-// A blocks field (entity.FieldTypeBlocks) in the content form: its blocks
-// in order - field_<id>_blocks, one input per block holding its key; a
-// block's inputs are named as a node's (field_<set field id>…, text_format_…,
-// delete_field_…) after its prefix field_<id>_<key>_ (blockInputPrefix),
-// with its set (…type) and, a saved one, its ID (…id). A new block's key
-// is made by the browser (fieldBlocks in app.js).
+// A components field (entity.FieldTypeComponents) in the content form: its components
+// in order - field_<id>_components, one input per component holding its key; a
+// component's inputs are named as a node's (field_<set field id>…, text_format_…,
+// delete_field_…) after its prefix field_<id>_<key>_ (componentInputPrefix),
+// with its set (…type) and, a saved one, its ID (…id). A new component's key
+// is made by the browser (fieldComponents in app.js).
 
-// blockKeyRe - a block's key in the form.
-var blockKeyRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
+// componentKeyRe - a component's key in the form.
+var componentKeyRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
 
-// blockInputPrefix - the prefix of the inputs of the block key of the
-// blocks field fieldID.
-func blockInputPrefix(fieldID int, key string) string {
+// componentInputPrefix - the prefix of the inputs of the component key of the
+// components field fieldID.
+func componentInputPrefix(fieldID int, key string) string {
 	return fmt.Sprintf("field_%d_%s_", fieldID, key)
 }
 
-// newBlockKey - the key of a new block's template: the browser puts the
-// block's own in its place.
-const newBlockKey = "__KEY__"
+// newComponentKey - the key of a new component's template: the browser puts the
+// component's own in its place.
+const newComponentKey = "__KEY__"
 
-// blockSetForm - a field set as the content form uses it.
-type blockSetForm struct {
+// componentSetForm - a field set as the content form uses it.
+type componentSetForm struct {
 	Def    entity.ContentTypeDef
 	Fields entity.FieldInstanceDefs
 }
 
-// blockSetsOf - the field sets of the blocks field f, in its order; a
+// componentSetsOf - the field sets of the components field f, in its order; a
 // name that isn't a field set (any more) is left out.
-func (c *DynamicContentController) blockSetsOf(ctx context.Context, f entity.FieldInstanceDef) ([]blockSetForm, error) {
-	return c.blockSetsNamed(ctx, f.BlockTypes())
+func (c *DynamicContentController) componentSetsOf(ctx context.Context, f entity.FieldInstanceDef) ([]componentSetForm, error) {
+	return c.componentSetsNamed(ctx, f.ComponentTypes())
 }
 
-// blockSetsNamed - the field sets of names, in their order, each once; a
+// componentSetsNamed - the field sets of names, in their order, each once; a
 // name that isn't a field set (any more) is left out.
-func (c *DynamicContentController) blockSetsNamed(ctx context.Context, names []string) ([]blockSetForm, error) {
-	var out []blockSetForm
+func (c *DynamicContentController) componentSetsNamed(ctx context.Context, names []string) ([]componentSetForm, error) {
+	var out []componentSetForm
 	seen := map[string]bool{}
 	for _, name := range names {
 		if seen[name] {
@@ -69,14 +69,14 @@ func (c *DynamicContentController) blockSetsNamed(ctx context.Context, names []s
 			return nil, fmt.Errorf("loading the field set %q: %w", name, err)
 		}
 		if def.Embedded {
-			out = append(out, blockSetForm{Def: *def, Fields: fields})
+			out = append(out, componentSetForm{Def: *def, Fields: fields})
 		}
 	}
 	return out, nil
 }
 
 // prefixedRequest - r with only its form values and files named prefix…,
-// the prefix cut off: a block's inputs as a node's, for the field
+// the prefix cut off: a component's inputs as a node's, for the field
 // resolvers of the content form.
 func prefixedRequest(r *http.Request, prefix string) *http.Request {
 	pick := func(in url.Values) url.Values {
@@ -102,94 +102,94 @@ func prefixedRequest(r *http.Request, prefix string) *http.Request {
 	return sub
 }
 
-// resolveBlocks fills f.FieldBlocks with a blocks field's blocks as
-// submitted, each resolved as a node's fields are (resolveBlockForm: its
+// resolveComponents fills f.FieldComponents with a components field's components as
+// submitted, each resolved as a node's fields are (resolveComponentForm: its
 // uploads saved, its terms, links, dates…; its saved values - fr.saved's
-// blocks - carried forward where the form doesn't resend them), and
-// f.BlockErrors with what's wrong with them. A new block left empty is
+// components - carried forward where the form doesn't resend them), and
+// f.ComponentErrors with what's wrong with them. A new component left empty is
 // dropped; one of a set the field doesn't take, or with a malformed key,
 // is ignored - a saved one of a set taken out of the field stays.
-func resolveBlocks(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
+func resolveComponents(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
 	c, r := fr.c, fr.r
 	ctx := r.Context()
-	initBlocks(f)
-	saved := map[int]entity.BlockItem{}
-	// The field's sets, and those of its saved blocks (a set taken out of
-	// the field: its blocks stay till removed).
-	names := field.BlockTypes()
-	for _, item := range entity.BlockItems(fr.saved[field.ID]) {
+	initComponents(f)
+	saved := map[int]entity.Component{}
+	// The field's sets, and those of its saved components (a set taken out of
+	// the field: its components stay till removed).
+	names := field.ComponentTypes()
+	for _, item := range entity.Components(fr.saved[field.ID]) {
 		saved[item.ID] = item
 		names = append(names, item.Type)
 	}
-	sets, err := c.blockSetsNamed(ctx, names)
+	sets, err := c.componentSetsNamed(ctx, names)
 	if err != nil {
 		return err
 	}
-	for _, key := range r.Form[fmt.Sprintf("field_%d_blocks", field.ID)] {
-		if !blockKeyRe.MatchString(key) {
+	for _, key := range r.Form[fmt.Sprintf("field_%d_components", field.ID)] {
+		if !componentKeyRe.MatchString(key) {
 			continue
 		}
-		prefix := blockInputPrefix(field.ID, key)
+		prefix := componentInputPrefix(field.ID, key)
 		typ := r.FormValue(prefix + "type")
-		// Its own saved values: a block of this field, of this set.
+		// Its own saved values: a component of this field, of this set.
 		id, _ := strconv.Atoi(r.FormValue(prefix + "id"))
 		own, ok := saved[id]
 		if !ok || own.Type != typ {
-			id, own = 0, entity.BlockItem{}
+			id, own = 0, entity.Component{}
 		}
-		var set *blockSetForm
+		var set *componentSetForm
 		for i := range sets {
 			if sets[i].Def.MachineName == typ {
 				set = &sets[i]
 			}
 		}
-		if set == nil || (id == 0 && !slices.Contains(field.BlockTypes(), typ)) {
+		if set == nil || (id == 0 && !slices.Contains(field.ComponentTypes(), typ)) {
 			continue
 		}
 		sub := prefixedRequest(r, prefix)
-		bf, err := c.resolveBlockForm(sub, *set, own.Values, f.SettingsAllowed)
+		bf, err := c.resolveComponentForm(sub, *set, own.Values, f.SettingsAllowed)
 		if err != nil {
 			return err
 		}
 		values, formats := bf.Values(set.Fields)
 		// Its new tags aren't values yet (writeFormChanges makes them).
-		if id == 0 && blockEmpty(values) && len(newTags(set.Fields, *bf)) == 0 {
+		if id == 0 && componentEmpty(values) && len(newTags(set.Fields, *bf)) == 0 {
 			continue
 		}
-		n := len(f.FieldBlocks[field.ID]) + 1
+		n := len(f.FieldComponents[field.ID]) + 1
 		errs := bf.ValidateFields(ctx, set.Fields)
 		c.validateUserFields(ctx, set.Fields, bf, errs)
 		for name, msg := range errs {
-			f.BlockErrors[prefix+name] = i18n.T(ctx, "@field, block @n: @error", "@field", field.Label, "@n", strconv.Itoa(n), "@error", msg)
+			f.ComponentErrors[prefix+name] = i18n.T(ctx, "@field, component @n: @error", "@field", field.Label, "@n", strconv.Itoa(n), "@error", msg)
 		}
-		f.FieldBlocks[field.ID] = append(f.FieldBlocks[field.ID], form.BlockInput{
+		f.FieldComponents[field.ID] = append(f.FieldComponents[field.ID], form.ComponentInput{
 			Key:  key,
-			Item: entity.BlockItem{ID: id, Type: typ, Fields: set.Fields, Values: values, TextFormats: formats},
+			Item: entity.Component{ID: id, Type: typ, Fields: set.Fields, Values: values, TextFormats: formats},
 			Form: bf,
 		})
 	}
 	return nil
 }
 
-// keepBlocks - a hidden blocks field's saved blocks.
-func keepBlocks(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
-	initBlocks(f)
-	for _, item := range entity.BlockItems(fr.saved[field.ID]) {
-		f.FieldBlocks[field.ID] = append(f.FieldBlocks[field.ID], form.BlockInput{Key: "e" + strconv.Itoa(item.ID), Item: item})
+// keepComponents - a hidden components field's saved components.
+func keepComponents(fr *formRequest, field entity.FieldInstanceDef, f *form.DynamicForm) error {
+	initComponents(f)
+	for _, item := range entity.Components(fr.saved[field.ID]) {
+		f.FieldComponents[field.ID] = append(f.FieldComponents[field.ID], form.ComponentInput{Key: "e" + strconv.Itoa(item.ID), Item: item})
 	}
 	return nil
 }
 
-func initBlocks(f *form.DynamicForm) {
-	if f.FieldBlocks == nil {
-		f.FieldBlocks, f.BlockErrors = map[int][]form.BlockInput{}, map[string]string{}
+func initComponents(f *form.DynamicForm) {
+	if f.FieldComponents == nil {
+		f.FieldComponents, f.ComponentErrors = map[int][]form.ComponentInput{}, map[string]string{}
 	}
 }
 
-// resolveBlockForm - a block's form: its fields' inputs in r (a
+// resolveComponentForm - a component's form: its fields' inputs in r (a
 // prefixedRequest) resolved as a node's are (resolveFormFields), saved -
-// its saved values (nil for a new block).
-func (c *DynamicContentController) resolveBlockForm(r *http.Request, set blockSetForm, saved map[int]any, settingsAllowed bool) (*form.DynamicForm, error) {
+// its saved values (nil for a new component).
+func (c *DynamicContentController) resolveComponentForm(r *http.Request, set componentSetForm, saved map[int]any, settingsAllowed bool) (*form.DynamicForm, error) {
 	ids := make([]int, len(set.Fields))
 	for i, f := range set.Fields {
 		ids[i] = f.ID
@@ -202,8 +202,8 @@ func (c *DynamicContentController) resolveBlockForm(r *http.Request, set blockSe
 	return bf, nil
 }
 
-// blockEmpty - a block's values hold nothing (an unticked box aside).
-func blockEmpty(values map[int]any) bool {
+// componentEmpty - a component's values hold nothing (an unticked box aside).
+func componentEmpty(values map[int]any) bool {
 	for _, v := range values {
 		if b, ok := v.(bool); ok && !b {
 			continue
@@ -213,11 +213,11 @@ func blockEmpty(values map[int]any) bool {
 	return true
 }
 
-// blockItemForm - a block of a blocks field in the content form: its key
-// (its inputs' prefix, blockInputPrefix), its saved ID (0 - new), its set
+// componentForm - a component of a components field in the content form: its key
+// (its inputs' prefix, componentInputPrefix), its saved ID (0 - new), its set
 // and fields, its summary (the heading of its folded card) and what its
 // inputs show (fieldInputData).
-type blockItemForm struct {
+type componentForm struct {
 	Key     string
 	ID      int
 	Set     entity.ContentTypeDef
@@ -226,58 +226,58 @@ type blockItemForm struct {
 	Inputs  map[string]any
 }
 
-// Prefix - the prefix of the block's inputs' names.
-func (b blockItemForm) Prefix(fieldID int) string { return blockInputPrefix(fieldID, b.Key) }
+// Prefix - the prefix of the component's inputs' names.
+func (b componentForm) Prefix(fieldID int) string { return componentInputPrefix(fieldID, b.Key) }
 
-// blocksFieldForm - a blocks field in the content form: its blocks, and a
-// new block of each of its sets (the templates of "Add").
-type blocksFieldForm struct {
-	Items []blockItemForm
-	New   []blockItemForm
+// componentsFieldForm - a components field in the content form: its components, and a
+// new component of each of its sets (the templates of "Add").
+type componentsFieldForm struct {
+	Items []componentForm
+	New   []componentForm
 }
 
-// blockFieldForms - the blocks fields of the content form by field ID:
-// the blocks submitted (f's, a form shown again) or saved (values, the
-// node's); what the blocks' inputs show is read for all of a field's
-// blocks at once (fieldInputDataOf).
-func (c *DynamicContentController) blockFieldForms(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any, f form.DynamicForm) map[int]blocksFieldForm {
-	out := map[int]blocksFieldForm{}
+// componentFieldForms - the components fields of the content form by field ID:
+// the components submitted (f's, a form shown again) or saved (values, the
+// node's); what the components' inputs show is read for all of a field's
+// components at once (fieldInputDataOf).
+func (c *DynamicContentController) componentFieldForms(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any, f form.DynamicForm) map[int]componentsFieldForm {
+	out := map[int]componentsFieldForm{}
 	for _, field := range fields {
-		if field.FieldType != entity.FieldTypeBlocks {
+		if field.FieldType != entity.FieldTypeComponents {
 			continue
 		}
-		sets, err := c.blockSetsOf(ctx, field)
+		sets, err := c.componentSetsOf(ctx, field)
 		if err != nil {
-			c.LogFailure(err, "error loading the field sets of a blocks field", "fieldID", field.ID)
+			c.LogFailure(err, "error loading the field sets of a components field", "fieldID", field.ID)
 			continue
 		}
-		var bf blocksFieldForm
+		var bf componentsFieldForm
 		var inputs []fieldInput
 		for _, set := range sets {
-			bf.New = append(bf.New, blockItemForm{Key: newBlockKey, Set: set.Def, Fields: set.Fields})
+			bf.New = append(bf.New, componentForm{Key: newComponentKey, Set: set.Def, Fields: set.Fields})
 			inputs = append(inputs, fieldInput{fields: set.Fields})
 		}
-		// A saved block of a set taken out of the field is shown still.
+		// A saved component of a set taken out of the field is shown still.
 		var names []string
-		for _, item := range entity.BlockItems(values[field.ID]) {
+		for _, item := range entity.Components(values[field.ID]) {
 			names = append(names, item.Type)
 		}
-		for _, in := range f.FieldBlocks[field.ID] {
+		for _, in := range f.FieldComponents[field.ID] {
 			names = append(names, in.Item.Type)
 		}
-		others, err := c.blockSetsNamed(ctx, names)
+		others, err := c.componentSetsNamed(ctx, names)
 		if err != nil {
-			c.LogFailure(err, "error loading the field sets of a blocks field", "fieldID", field.ID)
+			c.LogFailure(err, "error loading the field sets of a components field", "fieldID", field.ID)
 		}
-		setOf := func(name string) (blockSetForm, bool) {
+		setOf := func(name string) (componentSetForm, bool) {
 			for _, s := range append(sets, others...) {
 				if s.Def.MachineName == name {
 					return s, true
 				}
 			}
-			return blockSetForm{}, false
+			return componentSetForm{}, false
 		}
-		add := func(key string, item entity.BlockItem, sent *form.DynamicForm) {
+		add := func(key string, item entity.Component, sent *form.DynamicForm) {
 			set, ok := setOf(item.Type)
 			if !ok {
 				return
@@ -286,16 +286,16 @@ func (c *DynamicContentController) blockFieldForms(ctx context.Context, fields e
 			if sent != nil {
 				shown = *sent
 			}
-			summary := entity.BlockItem{Fields: set.Fields, Values: item.Values}.Summary()
-			bf.Items = append(bf.Items, blockItemForm{Key: key, ID: item.ID, Set: set.Def, Fields: set.Fields, Summary: summary})
+			summary := entity.Component{Fields: set.Fields, Values: item.Values}.Summary()
+			bf.Items = append(bf.Items, componentForm{Key: key, ID: item.ID, Set: set.Def, Fields: set.Fields, Summary: summary})
 			inputs = append(inputs, fieldInput{fields: set.Fields, saved: item.Values, textFormats: item.TextFormats, sent: shown})
 		}
-		if sent, ok := f.FieldBlocks[field.ID]; ok {
+		if sent, ok := f.FieldComponents[field.ID]; ok {
 			for _, in := range sent {
 				add(in.Key, in.Item, in.Form)
 			}
 		} else {
-			for _, item := range entity.BlockItems(values[field.ID]) {
+			for _, item := range entity.Components(values[field.ID]) {
 				add("e"+strconv.Itoa(item.ID), item, nil)
 			}
 		}
@@ -311,11 +311,11 @@ func (c *DynamicContentController) blockFieldForms(ctx context.Context, fields e
 	return out
 }
 
-// blockSetFields - the fields of the sets of blocks (their text formats
+// componentSetFields - the fields of the sets of components (their text formats
 // need the formats' list).
-func blockSetFields(blocks map[int]blocksFieldForm) entity.FieldInstanceDefs {
+func componentSetFields(components map[int]componentsFieldForm) entity.FieldInstanceDefs {
 	var out entity.FieldInstanceDefs
-	for _, bf := range blocks {
+	for _, bf := range components {
 		for _, b := range bf.New {
 			out = append(out, b.Fields...)
 		}
@@ -323,7 +323,7 @@ func blockSetFields(blocks map[int]blocksFieldForm) entity.FieldInstanceDefs {
 	return out
 }
 
-// fieldInput - the fields of a form (a node's or a block's) and what
+// fieldInput - the fields of a form (a node's or a component's) and what
 // their inputs show: the saved values, their text formats, the form as
 // sent.
 type fieldInput struct {
@@ -345,8 +345,8 @@ func (c *DynamicContentController) fieldInputData(ctx context.Context, fields en
 // ones, textFormats theirs; a submitted form's links and dates with a
 // time or an end as sent), the image and file fields' files, the terms,
 // nodes and users chosen (tagPickers - the pickers' tags as JSON), the
-// vocabularies' terms, the text formats chosen; blockFields empty (a
-// block's - pageData puts the page's). The files, terms, nodes and users
+// vocabularies' terms, the text formats chosen; componentFields empty (a
+// component's - pageData puts the page's). The files, terms, nodes and users
 // of all the forms are read at once (keyFields), a vocabulary once.
 func (c *DynamicContentController) fieldInputDataOf(ctx context.Context, forms []fieldInput) []map[string]any {
 	sets := make([]entity.FieldInstanceDefs, len(forms))
@@ -386,7 +386,7 @@ func (c *DynamicContentController) fieldInputDataOf(ctx context.Context, forms [
 
 	out := make([]map[string]any, len(forms))
 	for i, in := range forms {
-		data := map[string]any{"blockFields": map[int]blocksFieldForm{}}
+		data := map[string]any{"componentFields": map[int]componentsFieldForm{}}
 		values := displayValues(in.fields, in.saved, sitetime.FromContext(ctx))
 		for id, links := range in.sent.FieldLinks {
 			values[id] = links
@@ -450,7 +450,7 @@ func (c *DynamicContentController) fieldInputDataOf(ctx context.Context, forms [
 	return out
 }
 
-// keyedFields - the fields of several forms or blocks (sets of fields
+// keyedFields - the fields of several forms or components (sets of fields
 // with their values) as one: each set's fields under keys of their own
 // (keys: set → field ID → key), so a field helper (imageFieldItems,
 // taxonomyFieldTerms, referenceFieldNodes…) resolves all of them in one
@@ -576,32 +576,32 @@ func tagPickers(fields entity.FieldInstanceDefs, terms map[int]entity.TaxonomyTe
 	return out
 }
 
-// blockView - a block on its node's page: its section of the page shows
+// componentView - a component on its node's page: its section of the page shows
 // it by its set's display (Sections, node_sections), or a theme's
-// component_<set> (fields/blocks.html). Ctx - what node_sections reads
-// (the block's values as "item", its terms, files, users), and the
-// block's values and terms by machine name (fieldValues, fieldTerms) for
+// component_<set> (fields/components.html). Ctx - what node_sections reads
+// (the component's values as "item", its terms, files, users), and the
+// component's values and terms by machine name (fieldValues, fieldTerms) for
 // a theme's own layout.
-type blockView struct {
+type componentView struct {
 	ID       int
 	Type     string
 	Sections entity.DisplaySections
 	Ctx      map[string]any
 }
 
-// blockViews - the blocks of the blocks fields among fields (values -
+// componentViews - the components of the components fields among fields (values -
 // the node's), by field ID; their files, terms, content and users are
-// read for all of a field's blocks at once (keyFields).
-func (c *DynamicContentController) blockViews(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int][]blockView {
-	out := map[int][]blockView{}
+// read for all of a field's components at once (keyFields).
+func (c *DynamicContentController) componentViews(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int][]componentView {
+	out := map[int][]componentView{}
 	for _, field := range fields {
-		if field.FieldType != entity.FieldTypeBlocks {
+		if field.FieldType != entity.FieldTypeComponents {
 			continue
 		}
-		var items []entity.BlockItem
+		var items []entity.Component
 		var sets []entity.FieldInstanceDefs
 		var setValues []map[int]any
-		for _, item := range entity.BlockItems(values[field.ID]) {
+		for _, item := range entity.Components(values[field.ID]) {
 			if item.ID == 0 || item.Fields == nil {
 				continue
 			}
@@ -617,7 +617,7 @@ func (c *DynamicContentController) blockViews(ctx context.Context, fields entity
 			return f.DetailImageStyle
 		}))
 		terms := splitKeyed(k, c.taxonomyFieldTerms(ctx, k.fields, k.values))
-		// The content the block names (an actor, say): the public only.
+		// The content the component names (an actor, say): the public only.
 		references := splitKeyed(k, c.publicReferenceNodes(ctx, k.fields, k.values))
 		files := splitKeyed(k, c.fileFieldLinks(ctx, k.fields, k.values))
 		fileItems := splitKeyed(k, c.fileFieldItems(ctx, k.fields, k.values))
@@ -637,7 +637,7 @@ func (c *DynamicContentController) blockViews(ctx context.Context, fields entity
 					fieldTerms[f.MachineName] = ts
 				}
 			}
-			out[field.ID] = append(out[field.ID], blockView{
+			out[field.ID] = append(out[field.ID], componentView{
 				ID:       item.ID,
 				Type:     item.Type,
 				Sections: displaySectionsOf(sets[i], dc, terms[i], imageFieldURLs, references[i]),

@@ -377,8 +377,8 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 	if views.IsModuleKey(f.Builtin) {
 		return nil
 	}
-	if f.In != "" && !c.inBlocks(f.In, f.Field) {
-		p.add(i18n.Errorf("@row: the blocks of \"@blocks\" have no field \"@name\"", "@row", what, "@blocks", f.In, "@name", f.Field))
+	if f.In != "" && !c.inComponents(f.In, f.Field) {
+		p.add(i18n.Errorf("@row: the components of \"@components\" have no field \"@name\"", "@row", what, "@components", f.In, "@name", f.Field))
 	}
 	if err := views.CheckFilter(def, typ); err != nil {
 		p.add(i18n.Errorf("@name: @error", "@name", what, "@error", err))
@@ -413,14 +413,14 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 	return nil
 }
 
-// inBlocks - a field set of the blocks field named blocks has the field.
-func (c *comparison) inBlocks(blocks, field string) bool {
-	if t, ok := c.availableField(blocks); !ok || t != entity.FieldTypeBlocks {
+// inComponents - a field set of the components field named components has the field.
+func (c *comparison) inComponents(components, field string) bool {
+	if t, ok := c.availableField(components); !ok || t != entity.FieldTypeComponents {
 		return false
 	}
-	sets := c.here.storages[blocks].BlockTypes()
-	if e, ok := c.in[entryKey{KindField, blocks}]; ok && c.brought(KindField, blocks) {
-		sets = names(e.value.(*Field).Settings, "block_types")
+	sets := c.here.storages[components].ComponentTypes()
+	if e, ok := c.in[entryKey{KindField, components}]; ok && c.brought(KindField, components) {
+		sets = names(e.value.(*Field).Settings, "component_types")
 	}
 	return slices.ContainsFunc(sets, func(set string) bool {
 		return slices.ContainsFunc(c.fieldsOf(set), func(f entity.FieldInstanceDef) bool { return f.MachineName == field })

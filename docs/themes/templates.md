@@ -159,7 +159,7 @@ a file of its own; it doesn't copy the whole page.
 | a number field's value | `field_number_<field>`, `field_number_default` | `fields/<name>.html` |
 | a list field's chosen options | `field_list_<field>`, `field_list_default` | `fields/<name>.html` |
 | an e-mail, a phone | `field_email_<field>`, `field_phone_<field>` (and `_default`) | `fields/<name>.html` |
-| a block of a blocks field | `component_<field set>`, `component_node`, `component_default` | `component/<field set>.html` |
+| a component of a components field | `component_<field set>`, `component_node`, `component_default` | `component/<field set>.html` |
 | a field's input in the content form | `field_input_<field type>`, `field_input_default` (empty) | `fields/<name>.html` |
 | a field's "Label: value" line on the content page | `field_line_<field type>`, `field_line_default` (empty) | `fields/<name>.html` |
 | a menu block in a region | `menu_block_<region>` (none - the engine's menu markup) | `header.html` or another loaded file |
@@ -238,7 +238,7 @@ Data on a content page:
 |---|---|
 | `.item.Node` | the item (as in teasers) |
 | `.contentType` | its content type (`.Label`, `.ShowSubmitted`…) |
-| `.displaySections` | the fields shown on the page, in display order, grouped into sections; `.displaySections.Without "<field>"` leaves fields out |
+| `.displaySections` | the fields shown on the page, in display order, grouped into sections - each has one of `.Group`, `.Body`, `.Image`, `.Formatted`, `.Components` (a components field) or else its `.Fields`; `.displaySections.Without "<field>"` leaves fields out |
 | `.fieldValues` | every field's value by machine name |
 | `.fieldFormats` | a text value's text format (its ID) by machine name, for `processText` |
 | `.fieldTerms` | a taxonomy field's terms by machine name (each `.Name`, `.Slug`, `.HasPublicPage`) |
@@ -366,22 +366,24 @@ theme colours the options in their order with CSS alone (badges, say:
 `.list-value-1` purple, `.list-value-2` green…) and hides the separators
 of badges.
 
-A blocks field's blocks go through `field_blocks` (`fields/blocks.html`:
-one after another, or `field-blocks-view--grid`), each block through
+A components field is a `.dynamic-field-components` section of the
+page; its components go through `field_components`
+(`fields/components.html`: one after another, or
+`field-components-view--grid`), each component through
 `component_<field set>` - `component/role.html` with
 `{{define "component_role"}}`, say; without one, `component_default`
-shows the block's fields as the set's *Display* tab says, in a
-`<div class="component component--<field set>">`. The block's value has
-`.Type` (its set), `.ID`, `.Sections` and `.Ctx` - its values and terms
-by machine name in `.Ctx.fieldValues`, `.Ctx.fieldTerms`, and what
-`node_sections` takes: `{{template "node_sections" (dict "Ctx" .Ctx
-"Sections" .Sections "Block" true)}}` lays its fields out as the
-engine does (`"Block" true` - without the modules' links).
+shows the component's fields as the set's *Display* tab says, in a
+`<div class="component component--<field set>">`. The component's value
+has `.Type` (its set), `.ID`, `.Sections` and `.Ctx` - its values and
+terms by machine name in `.Ctx.fieldValues`, `.Ctx.fieldTerms`, and
+what `node_sections` takes: `{{template "node_sections" (dict "Ctx" .Ctx
+"Sections" .Sections "Component" true)}}` lays its fields out as the
+engine does (`"Component" true` - without the modules' links).
 
 ```html
 {{define "component_role"}}
 <figure class="role">
-  {{template "node_sections" (dict "Ctx" .Ctx "Sections" .Sections "Block" true)}}
+  {{template "node_sections" (dict "Ctx" .Ctx "Sections" .Sections "Component" true)}}
   <figcaption>{{index .Ctx.fieldValues "field_character"}}</figcaption>
 </figure>
 {{end}}

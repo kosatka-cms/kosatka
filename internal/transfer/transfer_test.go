@@ -296,6 +296,25 @@ vocabularies:
 	}
 }
 
+// TestParseOldComponentsField - a components field in a file of an
+// engine before 0.2.6 (type "blocks", block_types) reads as one of now.
+func TestParseOldComponentsField(t *testing.T) {
+	f, err := Parse([]byte(`format: kosatka-settings
+version: 1
+sections: [content_types]
+fields:
+  - {name: club_steps, type: blocks, settings: {block_types: [cooking_step], max_values: 3}}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := f.Fields[0]
+	want := Field{Name: "club_steps", Type: entity.FieldTypeComponents, Settings: map[string]any{"component_types": []any{"cooking_step"}, "max_values": 3}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%+v, want %+v", got, want)
+	}
+}
+
 // TestDifferences - a thing's keys that differ, a nested one by its path;
 // what is in it is compared apart.
 func TestDifferences(t *testing.T) {

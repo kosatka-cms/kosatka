@@ -2,7 +2,7 @@
 
 {{define "page_meta"}}
 {{if .contentType.Embedded}}
-<span class="admin-page-meta"><a href="/admin/config/field-sets">{{t "Field set"}}</a> · <code>{{.contentType.MachineName}}</code>{{if ge .contentCount 0}} · {{plural .contentCount "@count block" "@count blocks"}}{{end}}</span>
+<span class="admin-page-meta"><a href="/admin/config/field-sets">{{t "Field set"}}</a> · <code>{{.contentType.MachineName}}</code>{{if ge .contentCount 0}} · {{plural .contentCount "@count component" "@count components"}}{{end}}</span>
 {{else}}
 <span class="admin-page-meta">{{t "Content type"}} · <code>{{.contentType.MachineName}}</code>{{if ge .contentCount 0}} · <a href="/admin/content?type={{.contentType.MachineName}}">{{plural .contentCount "@count content item" "@count content items"}}</a>{{end}}</span>
 {{end}}
@@ -40,7 +40,7 @@
             <div class="admin-setting">
                 <div class="admin-setting-text">
                     <label for="label" class="admin-setting-label">{{t "Name"}}</label>
-                    <span class="admin-setting-help">{{if .contentType.Embedded}}{{t "The set's name on the button adding its block in the content form. Its machine name can't be changed after creation."}}{{else}}{{t "The type's name in the \"Create content\" menu and in lists. Its machine name can't be changed after creation."}}{{end}}</span>
+                    <span class="admin-setting-help">{{if .contentType.Embedded}}{{t "The set's name on the button adding its component in the content form. Its machine name can't be changed after creation."}}{{else}}{{t "The type's name in the \"Create content\" menu and in lists. Its machine name can't be changed after creation."}}{{end}}</span>
                 </div>
                 <div class="admin-setting-control"><input type="text" id="label" name="label" class="form-control" value="{{.contentType.Label}}" required></div>
             </div>
@@ -51,8 +51,8 @@
                 </div>
                 <div class="admin-setting-control"><textarea id="description" name="description" class="form-control" rows="2">{{.contentType.Description}}</textarea></div>
             </div>
-            {{/* A field set: its name and description only - its blocks have
-                 no page, address or publishing of their own. */}}
+            {{/* A field set: its name and description only - its components
+                 have no page, address or publishing of their own. */}}
             {{if not .contentType.Embedded}}
             <div class="admin-setting">
                 <div class="admin-setting-text">

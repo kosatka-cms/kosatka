@@ -63,7 +63,7 @@ func TestFilterFromFormContextual(t *testing.T) {
 	}{
 		{"field:3", "same_as_current", "", true},
 		{"field:3", "is_profile_user", "", true},
-		{"block:4:3", "related_to_current", "", true},
+		{"component:4:3", "related_to_current", "", true},
 		{"field:3", "eq", "1", false},
 		{"builtin:created_by", "eq", "1", true},
 		{"builtin:created_by", "eq", "", false},

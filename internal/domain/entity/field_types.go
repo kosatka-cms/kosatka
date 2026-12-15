@@ -9,7 +9,7 @@ import "encoding/json"
 var FieldTypes = []ContentTypeFieldType{
 	FieldTypeText, FieldTypeNumber, FieldTypeDate, FieldTypeBool, FieldTypeTaxonomy, FieldTypeReference,
 	FieldTypeImage, FieldTypeFile, FieldTypeList, FieldTypeLink, FieldTypeLocation, FieldTypeUser, FieldTypeEmail,
-	FieldTypePhone, FieldTypeBlocks, FieldTypeGroup,
+	FieldTypePhone, FieldTypeComponents, FieldTypeGroup,
 }
 
 // fieldTypeDef - what the domain knows of a field type: whether a field
@@ -39,8 +39,8 @@ var fieldTypeDefs = map[ContentTypeFieldType]fieldTypeDef{
 	FieldTypeLocation: {multiple: true, decode: decodeAs[[]Location]},
 	FieldTypeUser:     {multiple: true, decode: decodeAs[[]int]},
 	// Items with their Snapshot: resolved with their sets' fields.
-	FieldTypeBlocks: {decode: decodeAs[[]BlockItem]},
-	FieldTypeGroup:  {},
+	FieldTypeComponents: {decode: decodeAs[[]Component]},
+	FieldTypeGroup:      {},
 }
 
 // AllowsMultiple - the field type can hold several values per node

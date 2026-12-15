@@ -1,0 +1,20 @@
+{{/* field_components - a components field's components on its node's page (dict
+     "Field" <its FieldInstanceDef> "Components" <its components, componentView>): one
+     after another, or cards in a grid (DetailLayout "grid"); each a
+     theme's component_<set> (component/<set>.html), else component_default.
+     The class of a component: "component component--<set>". */}}
+{{define "field_components"}}
+<div class="field-components-view{{if eq (print .Field.DetailLayout) "grid"}} field-components-view--grid{{end}}">
+    {{range .Components}}{{renderSuggestion "component" .Type .}}{{end}}
+</div>
+{{end}}
+
+{{/* component_default - a component by its field set's display: its fields'
+     sections (node_sections, its own Ctx). A theme's component_<set> gets
+     the same componentView: .Type, .ID, .Sections, .Ctx (its values and terms
+     by machine name - .Ctx.fieldValues, .Ctx.fieldTerms). */}}
+{{define "component_default"}}
+<div class="component component--{{.Type}}">
+    {{template "node_sections" (dict "Ctx" .Ctx "Sections" .Sections "Component" true)}}
+</div>
+{{end}}

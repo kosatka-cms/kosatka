@@ -18,28 +18,28 @@ import (
 // taxonomy's and the menus' (entity.ItemVocabulary, ItemTaxonomyTerm,
 // ItemMenu, ItemMenuTree…); a content type's item is
 // ContentSchemaPrefix+its machine name, a field set's item
-// BlockSchemaPrefix+its.
+// ComponentSchemaPrefix+its.
 const (
-	SchemaText          = "Text"
-	SchemaDate          = "Date"
-	SchemaOption        = "Option"
-	SchemaTerm          = "Term"
-	SchemaReference     = "Reference"
-	SchemaImage         = "Image"
-	SchemaImageStyle    = "ImageStyle"
-	SchemaFile          = "File"
-	SchemaLink          = "Link"
-	SchemaLocation      = "Location"
-	SchemaUser          = "User"
-	SchemaMeta          = "Meta"
-	SchemaVocabulary    = "Vocabulary"
-	SchemaTaxonomyTerm  = "TaxonomyTerm"
-	SchemaMenu          = "Menu"
-	SchemaMenuTree      = "MenuTree"
-	SchemaMenuLink      = "MenuLink"
-	SchemaMenuTarget    = "MenuTarget"
-	ContentSchemaPrefix = "Content."
-	BlockSchemaPrefix   = "Block."
+	SchemaText            = "Text"
+	SchemaDate            = "Date"
+	SchemaOption          = "Option"
+	SchemaTerm            = "Term"
+	SchemaReference       = "Reference"
+	SchemaImage           = "Image"
+	SchemaImageStyle      = "ImageStyle"
+	SchemaFile            = "File"
+	SchemaLink            = "Link"
+	SchemaLocation        = "Location"
+	SchemaUser            = "User"
+	SchemaMeta            = "Meta"
+	SchemaVocabulary      = "Vocabulary"
+	SchemaTaxonomyTerm    = "TaxonomyTerm"
+	SchemaMenu            = "Menu"
+	SchemaMenuTree        = "MenuTree"
+	SchemaMenuLink        = "MenuLink"
+	SchemaMenuTarget      = "MenuTarget"
+	ContentSchemaPrefix   = "Content."
+	ComponentSchemaPrefix = "Component."
 )
 
 // SchemaType - a content type or a field set (Def.Embedded) and the
@@ -62,13 +62,13 @@ func ContentSchemas(types, sets []SchemaType, ref string) map[string]any {
 		out[ContentSchemaPrefix+t.Def.MachineName] = s.item(t)
 	}
 	for _, set := range sets {
-		out[BlockSchemaPrefix+set.Def.MachineName] = s.block(set)
+		out[ComponentSchemaPrefix+set.Def.MachineName] = s.component(set)
 	}
 	return out
 }
 
 // schemaBuilder - the schemas of one document: how a schema is named
-// (ref) and the field sets there are (a blocks field's items).
+// (ref) and the field sets there are (a components field's items).
 type schemaBuilder struct {
 	ref  string
 	sets []string
@@ -109,9 +109,9 @@ func (s schemaBuilder) item(t SchemaType) map[string]any {
 	return out
 }
 
-// block - an item of a blocks field of the field set set
-// (entity.ItemBlock).
-func (s schemaBuilder) block(set SchemaType) map[string]any {
+// component - an item of a components field of the field set set
+// (entity.ItemComponent).
+func (s schemaBuilder) component(set SchemaType) map[string]any {
 	out := object(map[string]any{
 		"id":     map[string]any{"type": "integer"},
 		"type":   map[string]any{"const": set.Def.MachineName},
@@ -184,12 +184,12 @@ func init() {
 		entity.FieldTypeLink:      named(SchemaLink),
 		entity.FieldTypeLocation:  named(SchemaLocation),
 		entity.FieldTypeUser:      named(SchemaUser),
-		entity.FieldTypeBlocks: func(s schemaBuilder, f entity.FieldInstanceDef) map[string]any {
+		entity.FieldTypeComponents: func(s schemaBuilder, f entity.FieldInstanceDef) map[string]any {
 			// Its field sets (any - none named) that are there.
 			var of []any
 			for _, set := range s.sets {
-				if allowed := f.BlockTypes(); len(allowed) == 0 || slices.Contains(allowed, set) {
-					of = append(of, s.to(BlockSchemaPrefix+set))
+				if allowed := f.ComponentTypes(); len(allowed) == 0 || slices.Contains(allowed, set) {
+					of = append(of, s.to(ComponentSchemaPrefix+set))
 				}
 			}
 			switch len(of) {

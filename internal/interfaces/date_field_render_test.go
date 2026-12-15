@@ -46,7 +46,7 @@ func TestDateRangeInForm(t *testing.T) {
 			"formSections": buildFormSections(entity.FieldInstanceDefs{field}), "values": map[int]any{field.ID: value}, "timeZone": "Europe/Moscow",
 		}
 		for _, k := range []string{"taxonomyOptions", "taxonomyHierarchyLabels", "multiTaxonomyFieldTerms", "referenceFieldNodes",
-			"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "blockFields"} {
+			"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "componentFields"} {
 			data[k] = map[int]any{}
 		}
 		return renderNodeEdit(t, data)
@@ -135,7 +135,7 @@ func TestDateListInForm(t *testing.T) {
 		"values":       map[int]any{7: []form.DateInput{{Date: "2026-11-12", Time: "19:00"}, {Date: "2026-11-14"}}},
 	}
 	for _, k := range []string{"taxonomyOptions", "taxonomyHierarchyLabels", "multiTaxonomyFieldTerms", "referenceFieldNodes",
-		"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "blockFields"} {
+		"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "componentFields"} {
 		data[k] = map[int]any{}
 	}
 	out := renderNodeEdit(t, data)

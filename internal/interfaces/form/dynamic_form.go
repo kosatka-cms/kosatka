@@ -112,20 +112,20 @@ type DynamicForm struct {
 	// file was ticked for deleting (the tick shown again).
 	SentFiles   map[int]int
 	FileDeletes map[int]bool
-	// FieldBlocks - the blocks fields' items as submitted (a hidden
-	// field's - the node's), keyed by FieldInstanceDef.ID; BlockErrors -
+	// FieldComponents - the components fields' items as submitted (a hidden
+	// field's - the node's), keyed by FieldInstanceDef.ID; ComponentErrors -
 	// what's wrong with their values, by input name (Validate reports
-	// them). Set by resolveBlocks (keepBlocks - a hidden field's).
-	FieldBlocks map[int][]BlockInput
-	BlockErrors map[string]string
+	// them). Set by resolveComponents (keepComponents - a hidden field's).
+	FieldComponents map[int][]ComponentInput
+	ComponentErrors map[string]string
 }
 
-// BlockInput - a block of a blocks field as submitted: its key in the
+// ComponentInput - a component of a components field as submitted: its key in the
 // form (its inputs' names' part), its item (its values resolved) and its
 // own form (shown again: its links and dates as sent).
-type BlockInput struct {
+type ComponentInput struct {
 	Key  string
-	Item entity.BlockItem
+	Item entity.Component
 	Form *DynamicForm
 }
 
@@ -223,12 +223,12 @@ func (f *DynamicForm) Validate(ctx context.Context, fields entity.FieldInstanceD
 		errors["unpublish_on"] = i18n.T(ctx, "The unpublishing must come after the publishing.")
 	}
 	maps.Copy(errors, f.ValidateFields(ctx, fields))
-	maps.Copy(errors, f.BlockErrors)
+	maps.Copy(errors, f.ComponentErrors)
 	return errors
 }
 
 // ValidateFields checks the values of fields (Validate without the
-// node's own ones: a block's).
+// node's own ones: a component's).
 func (f *DynamicForm) ValidateFields(ctx context.Context, fields entity.FieldInstanceDefs) map[string]string {
 	errors := make(map[string]string)
 	for _, field := range fields {

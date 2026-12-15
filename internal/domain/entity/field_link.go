@@ -142,7 +142,7 @@ const (
 	FieldLayoutNearest  FieldLayout = "nearest"
 )
 
-// FieldLayoutGrid - a blocks field's items as cards in a grid (the
+// FieldLayoutGrid - a components field's items as cards in a grid (the
 // others' - one after another).
 const FieldLayoutGrid FieldLayout = "grid"
 

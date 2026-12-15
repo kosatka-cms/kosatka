@@ -16,7 +16,7 @@ import (
 )
 
 // formFieldType - how the content form takes a field type's value
-// (a node's fields' and a block's): resolve - what the request gives the
+// (a node's fields' and a component's): resolve - what the request gives the
 // field beyond its raw value (ParseDynamicForm: uploads, rows, tags, a
 // text's format…), into f; hidden - a field hidden in the form: its saved
 // value kept (the request has none; nil - nothing to keep). The resolved
@@ -91,7 +91,7 @@ func (fr *formRequest) author() *entity.User {
 
 // resolveFormFields fills f with what the request r gives fields beyond
 // their raw values - a hidden one keeps its saved value (saved, the
-// edited node's or block's; nil on create) - through each field type's
+// edited node's or component's; nil on create) - through each field type's
 // formFieldType. Files are filed under contentType.
 func (c *DynamicContentController) resolveFormFields(r *http.Request, contentType string, fields entity.FieldInstanceDefs, saved map[int]any, f *form.DynamicForm) error {
 	fr := &formRequest{c: c, r: r, contentType: contentType, saved: saved}
@@ -130,9 +130,9 @@ var formFieldTypes = map[entity.ContentTypeFieldType]formFieldType{
 }
 
 func init() {
-	// Blocks resolve their own fields through formFieldTypes: set after it
+	// Components resolve their own fields through formFieldTypes: set after it
 	// (an initialization cycle in its literal).
-	formFieldTypes[entity.FieldTypeBlocks] = formFieldType{resolve: resolveBlocks, hidden: keepBlocks}
+	formFieldTypes[entity.FieldTypeComponents] = formFieldType{resolve: resolveComponents, hidden: keepComponents}
 }
 
 // --- Texts ---
@@ -331,8 +331,8 @@ func setFileAlt(f *form.DynamicForm, fileID int, alt string) {
 // writeFormChanges writes what reading the form f only noted, once it is
 // valid and the content is being saved (ctx - the save's transaction): the
 // images' alt texts and the taxonomy fields' new terms (by userID), in f
-// and in its blocks; the new terms' IDs replace their "new:" tags in f
-// (and the blocks' values), as the content's values are read from it.
+// and in its components; the new terms' IDs replace their "new:" tags in f
+// (and the components' values), as the content's values are read from it.
 func (c *DynamicContentController) writeFormChanges(ctx context.Context, f *form.DynamicForm, fields entity.FieldInstanceDefs, userID int) error {
 	for fileID, alt := range f.FileAlts {
 		if err := c.fileRepo.UpdateAlt(ctx, fileID, alt); err != nil {
@@ -348,16 +348,16 @@ func (c *DynamicContentController) writeFormChanges(ctx context.Context, f *form
 				return fmt.Errorf("creating the new terms of field %d: %w", field.ID, err)
 			}
 			f.FieldValues[field.ID] = joinIDs(ids)
-		case field.FieldType == entity.FieldTypeBlocks:
-			for i := range f.FieldBlocks[field.ID] {
-				block := &f.FieldBlocks[field.ID][i]
-				if block.Form == nil {
+		case field.FieldType == entity.FieldTypeComponents:
+			for i := range f.FieldComponents[field.ID] {
+				component := &f.FieldComponents[field.ID][i]
+				if component.Form == nil {
 					continue
 				}
-				if err := c.writeFormChanges(ctx, block.Form, block.Item.Fields, userID); err != nil {
+				if err := c.writeFormChanges(ctx, component.Form, component.Item.Fields, userID); err != nil {
 					return err
 				}
-				block.Item.Values, block.Item.TextFormats = block.Form.Values(block.Item.Fields)
+				component.Item.Values, component.Item.TextFormats = component.Form.Values(component.Item.Fields)
 			}
 		}
 	}

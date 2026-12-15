@@ -113,7 +113,7 @@ preview, and keep it on the server that renders the preview.
 | *Reading without a token* | Anyone reads the API as a guest: the published content guests may view. Off by default: every request needs a token |
 | *Rate of a token, requests a minute* | Of each token without a rate of its own. 120 by default |
 | *Rate without a token, requests a minute* | Of each address reading without a token. 60 by default |
-| *Fields not given* | Fields the API never gives, to anyone, by content type. The field sets are listed too: their fields are those of blocks fields' items |
+| *Fields not given* | Fields the API never gives, to anyone, by content type. The field sets are listed too: their fields are those of components fields' components |
 
 A rate is from 1 to 100 000 requests a minute. Half of a minute's
 requests may come at once; after that they are allowed evenly. The
@@ -335,7 +335,7 @@ Both give the content item:
 | link | `{"url", "title"}`, `url` absolute |
 | location | `{"lat", "lng", "address"}`: degrees, and the address - an empty string without one |
 | user | `{"id", "name", "url"}`: the name and the profile, nothing else of the account |
-| blocks | A list of `{"id", "type", "fields"}`: `type` is the field set, `fields` as an item's |
+| components | A list of `{"id", "type", "fields"}`: `type` is the field set, `fields` as an item's |
 
 ### Taxonomy and menus
 
@@ -432,8 +432,8 @@ with `curl -H "Authorization: Bearer kapi_…" -o api.json
 https://example.com/api/v1/openapi.json`, then `npx openapi-typescript
 api.json -o api.d.ts`), or import it into an API client. The
 schemas are named `Content.<type>` (an item of the type), `Content`
-(an item of any type, told apart by `type`), `Block.<field set>` (an
-item of a blocks field), `Text`, `Image`, `User`… for the values, and
+(an item of any type, told apart by `type`), `Component.<field set>` (a
+component of a components field), `Text`, `Image`, `User`… for the values, and
 `Vocabulary`, `TaxonomyTerm`, `Menu`, `MenuTree`, `MenuLink` for the
 taxonomy and the menus.
 

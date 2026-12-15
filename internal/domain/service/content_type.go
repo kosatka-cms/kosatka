@@ -38,9 +38,9 @@ var (
 	// ErrFieldCardinalityFixed - SetFieldMultiple got a field type that
 	// holds one value only (entity.ContentTypeFieldType.AllowsMultiple).
 	ErrFieldCardinalityFixed = errors.New("this field type holds one value only")
-	// ErrBlocksInFieldSet - a blocks field can't be put in a field set:
-	// blocks aren't nested.
-	ErrBlocksInFieldSet = errors.New("a field set can't have a blocks field")
+	// ErrComponentsInFieldSet - a components field can't be put in a field set:
+	// components aren't nested.
+	ErrComponentsInFieldSet = errors.New("a field set can't have a components field")
 )
 
 // contentTypeMachineNameRe - a content type's machine name: it becomes
@@ -54,7 +54,7 @@ type ContentTypeService interface {
 	// ContentTypes - the content types, not the field sets (FieldSets).
 	ContentTypes(ctx context.Context) (entity.ContentTypeDefs, error)
 	// FieldSets - the field sets (ContentTypeDef.Embedded): the types of
-	// the blocks fields' items.
+	// the components fields' items.
 	FieldSets(ctx context.Context) (entity.ContentTypeDefs, error)
 	ContentTypeByID(ctx context.Context, id int) (*entity.ContentTypeDef, error)
 	ContentTypeByMachineName(ctx context.Context, machineName string) (*entity.ContentTypeDef, error)
@@ -276,7 +276,7 @@ func (s *DefaultContentTypeService) FieldByID(ctx context.Context, id int) (*ent
 // ErrContentTypeDuplicate), so the admin can attach the existing field
 // instead.
 func (s *DefaultContentTypeService) CreateField(ctx context.Context, f entity.FieldInstanceDef) (*entity.FieldInstanceDef, error) {
-	if err := s.checkBlocksPlace(ctx, f.ContentTypeID, f.FieldType); err != nil {
+	if err := s.checkComponentsPlace(ctx, f.ContentTypeID, f.FieldType); err != nil {
 		return nil, err
 	}
 	var created *entity.FieldInstanceDef
@@ -302,7 +302,7 @@ func (s *DefaultContentTypeService) AttachExistingField(ctx context.Context, con
 	if err != nil {
 		return nil, fmt.Errorf("loading the field to attach (id %v): %w", fieldStorageID, err)
 	}
-	if err := s.checkBlocksPlace(ctx, contentTypeID, storage.FieldType); err != nil {
+	if err := s.checkComponentsPlace(ctx, contentTypeID, storage.FieldType); err != nil {
 		return nil, err
 	}
 	created, err := s.repository.AttachExistingField(ctx, contentTypeID, fieldStorageID, label, required, sortOrder)
@@ -315,10 +315,10 @@ func (s *DefaultContentTypeService) AttachExistingField(ctx context.Context, con
 	return created, nil
 }
 
-// checkBlocksPlace - ErrBlocksInFieldSet for a blocks field in a field
+// checkComponentsPlace - ErrComponentsInFieldSet for a components field in a field
 // set (the content type contentTypeID is Embedded).
-func (s *DefaultContentTypeService) checkBlocksPlace(ctx context.Context, contentTypeID int, ft entity.ContentTypeFieldType) error {
-	if ft != entity.FieldTypeBlocks {
+func (s *DefaultContentTypeService) checkComponentsPlace(ctx context.Context, contentTypeID int, ft entity.ContentTypeFieldType) error {
+	if ft != entity.FieldTypeComponents {
 		return nil
 	}
 	ct, err := s.repository.ContentTypeByID(ctx, contentTypeID)
@@ -326,7 +326,7 @@ func (s *DefaultContentTypeService) checkBlocksPlace(ctx context.Context, conten
 		return fmt.Errorf("loading the content type (id %v): %w", contentTypeID, err)
 	}
 	if ct.Embedded {
-		return ErrBlocksInFieldSet
+		return ErrComponentsInFieldSet
 	}
 	return nil
 }

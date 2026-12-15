@@ -36,7 +36,7 @@ func (c *Controller) ContentTypeList(w http.ResponseWriter, r *http.Request) {
 }
 
 // FieldSetList renders GET /admin/config/field-sets - the field sets
-// (ContentTypeDef.Embedded): the content types of the blocks fields'
+// (ContentTypeDef.Embedded): the content types of the components fields'
 // items, made and listed like the content types.
 func (c *Controller) FieldSetList(w http.ResponseWriter, r *http.Request) {
 	c.renderTypesList(w, r, true)

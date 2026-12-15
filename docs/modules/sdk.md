@@ -258,7 +258,7 @@ if modulekit.IsNotFound(err) {
   `ErrEntityNotFound`, as a missing one. So is an item not published
   (a draft, on moderation) unless `opts.Unpublished` asks for it, even
   for a visitor who may view it - a preview's option; `Nodes` leaves it out. So is a
-  blocks field's item (it has no page of its own) and an item of a
+  components field's component (it has no page of its own) and an item of a
   module's own node type (a forum topic): only content types' items are
   represented.
 - **Texts as on the page.** A field with HTML is rendered as its page
@@ -272,7 +272,7 @@ if modulekit.IsNotFound(err) {
   signed-in visitor only. An image field's default picture is the
   page's, not data: an empty field is empty.
 - **Fields left out.** `Exclude` names, by type - a content type's
-  machine name, or a field set's (the type of a blocks field's items) -
+  machine name, or a field set's (the type of a components field's components) -
   the fields never given: they aren't in `Fields`, aren't rendered, what
   they name isn't read, and an excluded body doesn't make the meta
   description.
@@ -300,7 +300,7 @@ nil:
 | link | `ItemLink` (`URL` - absolute, `Title`) |
 | location | `ItemLocation` (`Lat`, `Lng` - degrees, `Address`) |
 | user | `ItemUser` (`ID`, `Name`, `URL` - the profile) |
-| blocks | `[]ItemBlock` (`ID`, `Type` - the field set, `Fields` - as an item's), whatever the field |
+| components | `[]ItemComponent` (`ID`, `Type` - the field set, `Fields` - as an item's), whatever the field |
 
 A group field holds no value and isn't in `Fields`;
 `FieldInstanceDef.ManyValues()` tells whether a field's value is a list.
@@ -317,7 +317,7 @@ the content types `types` and of the field sets `sets` (each a
 value objects they use (`Text`, `Date`, `Option`, `Term`, `Reference`,
 `Image`, `ImageStyle`, `File`, `Link`, `Location`, `User`, `Meta`), by name. A
 content type's item is `Content.<type>`, a field set's
-`Block.<set>`; each field is typed by its field type, a list or
+`Component.<set>`; each field is typed by its field type, a list or
 nullable as `ManyValues` says. The taxonomy's and the menus' are there
 too: `SchemaVocabulary`, `SchemaTaxonomyTerm`, `SchemaMenu`,
 `SchemaMenuTree`, `SchemaMenuLink`, `SchemaMenuTarget`. A schema names another as `ref` and its

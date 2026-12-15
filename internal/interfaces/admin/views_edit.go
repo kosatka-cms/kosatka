@@ -147,7 +147,7 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["sortBuiltinLabels"] = translatedLabelMap(ctx, sortBuiltinLabels)
 	data["filters"] = filters
 	data["filterFieldOptions"] = cat.filterOptions
-	data["blockFilterOptions"] = cat.blockFilters
+	data["componentFilterOptions"] = cat.componentFilters
 	data["fieldLabels"] = cat.fieldLabels
 	data["operators"] = viewFilterOperators
 	data["builtinFields"] = cat.filterBuiltins
@@ -245,7 +245,7 @@ type viewCatalog struct {
 	allStorages, sortOptions, filterOptions, fieldOptions, glossaryOptions, eachDateOptions entity.FieldStorageDefs
 	storageTypes                                                                            map[int]entity.ContentTypeFieldType
 	fieldLabels                                                                             map[int]string
-	// filterTargetOperators - "field:<id>"/"builtin:<name>"/"block:…" ->
+	// filterTargetOperators - "field:<id>"/"builtin:<name>"/"component:…" ->
 	// the data-operators string for admin_views.js.
 	filterTargetOperators map[string]string
 	// taxonomyFieldTerms - the terms of every filterable taxonomy field's
@@ -254,9 +254,9 @@ type viewCatalog struct {
 	taxonomyFieldTerms map[int]entity.TaxonomyTerms
 	taxonomyTermLabels map[int]string
 	imageStyles        entity.ImageStyleDefs
-	// blockFilters - the fields of the blocks fields' sets: filters in
-	// the blocks ("Cast › Actor").
-	blockFilters []blockFilterOption
+	// componentFilters - the fields of the components fields' sets: filters in
+	// the components ("Cast › Actor").
+	componentFilters []componentFilterOption
 }
 
 // viewCatalogFor - view's viewCatalog; an error - one it can't do
@@ -292,12 +292,12 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 	}
 	cat.fieldLabels = c.resolveFieldStorageLabels(ctx, cat.allStorages)
 
-	// A field only the blocks' sets have is no node's own.
+	// A field only the components' sets have is no node's own.
 	var setOnly map[int]bool
-	if cat.blockFilters, setOnly, err = c.blockFilterOptions(ctx, cat.allStorages, cat.fieldLabels); err != nil {
-		c.LogFailure(err, "error loading the blocks fields' sets for view page", "viewID", view.ID)
+	if cat.componentFilters, setOnly, err = c.componentFilterOptions(ctx, cat.allStorages, cat.fieldLabels); err != nil {
+		c.LogFailure(err, "error loading the components fields' sets for view page", "viewID", view.ID)
 	}
-	for _, o := range cat.blockFilters {
+	for _, o := range cat.componentFilters {
 		cat.filterTargetOperators[o.Target] = o.Operators
 	}
 	notOwn := func(fs entity.FieldStorageDef) bool { return setOnly[fs.ID] }

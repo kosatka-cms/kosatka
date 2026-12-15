@@ -30,6 +30,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
@@ -131,6 +132,8 @@ type Client struct {
 	FieldValueBlock *FieldValueBlockClient
 	// FieldValueBool is the client for interacting with the FieldValueBool builders.
 	FieldValueBool *FieldValueBoolClient
+	// FieldValueComponent is the client for interacting with the FieldValueComponent builders.
+	FieldValueComponent *FieldValueComponentClient
 	// FieldValueDate is the client for interacting with the FieldValueDate builders.
 	FieldValueDate *FieldValueDateClient
 	// FieldValueFile is the client for interacting with the FieldValueFile builders.
@@ -281,6 +284,7 @@ func (c *Client) init() {
 	c.FieldStorageDef = NewFieldStorageDefClient(c.config)
 	c.FieldValueBlock = NewFieldValueBlockClient(c.config)
 	c.FieldValueBool = NewFieldValueBoolClient(c.config)
+	c.FieldValueComponent = NewFieldValueComponentClient(c.config)
 	c.FieldValueDate = NewFieldValueDateClient(c.config)
 	c.FieldValueFile = NewFieldValueFileClient(c.config)
 	c.FieldValueFileMulti = NewFieldValueFileMultiClient(c.config)
@@ -450,6 +454,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		FieldStorageDef:          NewFieldStorageDefClient(cfg),
 		FieldValueBlock:          NewFieldValueBlockClient(cfg),
 		FieldValueBool:           NewFieldValueBoolClient(cfg),
+		FieldValueComponent:      NewFieldValueComponentClient(cfg),
 		FieldValueDate:           NewFieldValueDateClient(cfg),
 		FieldValueFile:           NewFieldValueFileClient(cfg),
 		FieldValueFileMulti:      NewFieldValueFileMultiClient(cfg),
@@ -546,6 +551,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		FieldStorageDef:          NewFieldStorageDefClient(cfg),
 		FieldValueBlock:          NewFieldValueBlockClient(cfg),
 		FieldValueBool:           NewFieldValueBoolClient(cfg),
+		FieldValueComponent:      NewFieldValueComponentClient(cfg),
 		FieldValueDate:           NewFieldValueDateClient(cfg),
 		FieldValueFile:           NewFieldValueFileClient(cfg),
 		FieldValueFileMulti:      NewFieldValueFileMultiClient(cfg),
@@ -640,8 +646,8 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AccountSettings, c.BlockDef, c.BlockPlacementDef, c.BlockedBot, c.BlockedIP,
 		c.BreadcrumbRuleDef, c.CaptchaSettings, c.Comment, c.CommentSettings,
 		c.ContentTypeDef, c.DateFormat, c.FieldInstanceDef, c.FieldStorageDef,
-		c.FieldValueBlock, c.FieldValueBool, c.FieldValueDate, c.FieldValueFile,
-		c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
+		c.FieldValueBlock, c.FieldValueBool, c.FieldValueComponent, c.FieldValueDate,
+		c.FieldValueFile, c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
 		c.FieldValueListMulti, c.FieldValueLocation, c.FieldValueNumber,
 		c.FieldValueReference, c.FieldValueReferenceMulti, c.FieldValueTaxonomy,
 		c.FieldValueTaxonomyMulti, c.FieldValueText, c.FieldValueUser, c.File,
@@ -668,8 +674,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AccountSettings, c.BlockDef, c.BlockPlacementDef, c.BlockedBot, c.BlockedIP,
 		c.BreadcrumbRuleDef, c.CaptchaSettings, c.Comment, c.CommentSettings,
 		c.ContentTypeDef, c.DateFormat, c.FieldInstanceDef, c.FieldStorageDef,
-		c.FieldValueBlock, c.FieldValueBool, c.FieldValueDate, c.FieldValueFile,
-		c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
+		c.FieldValueBlock, c.FieldValueBool, c.FieldValueComponent, c.FieldValueDate,
+		c.FieldValueFile, c.FieldValueFileMulti, c.FieldValueLink, c.FieldValueList,
 		c.FieldValueListMulti, c.FieldValueLocation, c.FieldValueNumber,
 		c.FieldValueReference, c.FieldValueReferenceMulti, c.FieldValueTaxonomy,
 		c.FieldValueTaxonomyMulti, c.FieldValueText, c.FieldValueUser, c.File,
@@ -722,6 +728,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.FieldValueBlock.mutate(ctx, m)
 	case *FieldValueBoolMutation:
 		return c.FieldValueBool.mutate(ctx, m)
+	case *FieldValueComponentMutation:
+		return c.FieldValueComponent.mutate(ctx, m)
 	case *FieldValueDateMutation:
 		return c.FieldValueDate.mutate(ctx, m)
 	case *FieldValueFileMutation:
@@ -3196,6 +3204,187 @@ func (c *FieldValueBoolClient) mutate(ctx context.Context, m *FieldValueBoolMuta
 		return (&FieldValueBoolDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generated: unknown FieldValueBool mutation op: %q", m.Op())
+	}
+}
+
+// FieldValueComponentClient is a client for the FieldValueComponent schema.
+type FieldValueComponentClient struct {
+	config
+}
+
+// NewFieldValueComponentClient returns a client for the FieldValueComponent from the given config.
+func NewFieldValueComponentClient(c config) *FieldValueComponentClient {
+	return &FieldValueComponentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `fieldvaluecomponent.Hooks(f(g(h())))`.
+func (c *FieldValueComponentClient) Use(hooks ...Hook) {
+	c.hooks.FieldValueComponent = append(c.hooks.FieldValueComponent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `fieldvaluecomponent.Intercept(f(g(h())))`.
+func (c *FieldValueComponentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.FieldValueComponent = append(c.inters.FieldValueComponent, interceptors...)
+}
+
+// Create returns a builder for creating a FieldValueComponent entity.
+func (c *FieldValueComponentClient) Create() *FieldValueComponentCreate {
+	mutation := newFieldValueComponentMutation(c.config, OpCreate)
+	return &FieldValueComponentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of FieldValueComponent entities.
+func (c *FieldValueComponentClient) CreateBulk(builders ...*FieldValueComponentCreate) *FieldValueComponentCreateBulk {
+	return &FieldValueComponentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FieldValueComponentClient) MapCreateBulk(slice any, setFunc func(*FieldValueComponentCreate, int)) *FieldValueComponentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FieldValueComponentCreateBulk{err: fmt.Errorf("calling to FieldValueComponentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FieldValueComponentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FieldValueComponentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for FieldValueComponent.
+func (c *FieldValueComponentClient) Update() *FieldValueComponentUpdate {
+	mutation := newFieldValueComponentMutation(c.config, OpUpdate)
+	return &FieldValueComponentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FieldValueComponentClient) UpdateOne(_m *FieldValueComponent) *FieldValueComponentUpdateOne {
+	mutation := newFieldValueComponentMutation(c.config, OpUpdateOne, withFieldValueComponent(_m))
+	return &FieldValueComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FieldValueComponentClient) UpdateOneID(id int) *FieldValueComponentUpdateOne {
+	mutation := newFieldValueComponentMutation(c.config, OpUpdateOne, withFieldValueComponentID(id))
+	return &FieldValueComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for FieldValueComponent.
+func (c *FieldValueComponentClient) Delete() *FieldValueComponentDelete {
+	mutation := newFieldValueComponentMutation(c.config, OpDelete)
+	return &FieldValueComponentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FieldValueComponentClient) DeleteOne(_m *FieldValueComponent) *FieldValueComponentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FieldValueComponentClient) DeleteOneID(id int) *FieldValueComponentDeleteOne {
+	builder := c.Delete().Where(fieldvaluecomponent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FieldValueComponentDeleteOne{builder}
+}
+
+// Query returns a query builder for FieldValueComponent.
+func (c *FieldValueComponentClient) Query() *FieldValueComponentQuery {
+	return &FieldValueComponentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFieldValueComponent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a FieldValueComponent entity by its id.
+func (c *FieldValueComponentClient) Get(ctx context.Context, id int) (*FieldValueComponent, error) {
+	return c.Query().Where(fieldvaluecomponent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FieldValueComponentClient) GetX(ctx context.Context, id int) *FieldValueComponent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryNode queries the node edge of a FieldValueComponent.
+func (c *FieldValueComponentClient) QueryNode(_m *FieldValueComponent) *NodeQuery {
+	query := (&NodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, id),
+			sqlgraph.To(node.Table, node.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.NodeTable, fieldvaluecomponent.NodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFieldStorage queries the field_storage edge of a FieldValueComponent.
+func (c *FieldValueComponentClient) QueryFieldStorage(_m *FieldValueComponent) *FieldStorageDefQuery {
+	query := (&FieldStorageDefClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, id),
+			sqlgraph.To(fieldstoragedef.Table, fieldstoragedef.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.FieldStorageTable, fieldvaluecomponent.FieldStorageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryItem queries the item edge of a FieldValueComponent.
+func (c *FieldValueComponentClient) QueryItem(_m *FieldValueComponent) *NodeQuery {
+	query := (&NodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, id),
+			sqlgraph.To(node.Table, node.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.ItemTable, fieldvaluecomponent.ItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *FieldValueComponentClient) Hooks() []Hook {
+	return c.hooks.FieldValueComponent
+}
+
+// Interceptors returns the client interceptors.
+func (c *FieldValueComponentClient) Interceptors() []Interceptor {
+	return c.inters.FieldValueComponent
+}
+
+func (c *FieldValueComponentClient) mutate(ctx context.Context, m *FieldValueComponentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FieldValueComponentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FieldValueComponentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FieldValueComponentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FieldValueComponentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generated: unknown FieldValueComponent mutation op: %q", m.Op())
 	}
 }
 
@@ -12845,15 +13034,15 @@ type (
 		AccountSettings, BlockDef, BlockPlacementDef, BlockedBot, BlockedIP,
 		BreadcrumbRuleDef, CaptchaSettings, Comment, CommentSettings, ContentTypeDef,
 		DateFormat, FieldInstanceDef, FieldStorageDef, FieldValueBlock, FieldValueBool,
-		FieldValueDate, FieldValueFile, FieldValueFileMulti, FieldValueLink,
-		FieldValueList, FieldValueListMulti, FieldValueLocation, FieldValueNumber,
-		FieldValueReference, FieldValueReferenceMulti, FieldValueTaxonomy,
-		FieldValueTaxonomyMulti, FieldValueText, FieldValueUser, File, ImageStyle,
-		ImportItem, IntegrationSettings, InterfacePack, InterfaceString, MailLog,
-		MailSettings, MailTemplate, MailTransportSetting, MaintenanceSettings, MenuDef,
-		MenuLinkDef, Module, Node, NodeCounter, NodeRevision, NodeViewDay,
-		OAuthSettings, PageSeo, PreviewLink, Redirect, Role, SearchSettings,
-		SearchType, SearchWord, SeoRule, SeoTemplate, SiteInformation,
+		FieldValueComponent, FieldValueDate, FieldValueFile, FieldValueFileMulti,
+		FieldValueLink, FieldValueList, FieldValueListMulti, FieldValueLocation,
+		FieldValueNumber, FieldValueReference, FieldValueReferenceMulti,
+		FieldValueTaxonomy, FieldValueTaxonomyMulti, FieldValueText, FieldValueUser,
+		File, ImageStyle, ImportItem, IntegrationSettings, InterfacePack,
+		InterfaceString, MailLog, MailSettings, MailTemplate, MailTransportSetting,
+		MaintenanceSettings, MenuDef, MenuLinkDef, Module, Node, NodeCounter,
+		NodeRevision, NodeViewDay, OAuthSettings, PageSeo, PreviewLink, Redirect, Role,
+		SearchSettings, SearchType, SearchWord, SeoRule, SeoTemplate, SiteInformation,
 		StatisticsSettings, TaxonomyIndex, TaxonomyTermData, TaxonomyVocabulary,
 		TextFormatDef, ThemeSettings, UploadSettings, User, UserAuthToken, UserField,
 		UserFieldValue, UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View,
@@ -12863,15 +13052,15 @@ type (
 		AccountSettings, BlockDef, BlockPlacementDef, BlockedBot, BlockedIP,
 		BreadcrumbRuleDef, CaptchaSettings, Comment, CommentSettings, ContentTypeDef,
 		DateFormat, FieldInstanceDef, FieldStorageDef, FieldValueBlock, FieldValueBool,
-		FieldValueDate, FieldValueFile, FieldValueFileMulti, FieldValueLink,
-		FieldValueList, FieldValueListMulti, FieldValueLocation, FieldValueNumber,
-		FieldValueReference, FieldValueReferenceMulti, FieldValueTaxonomy,
-		FieldValueTaxonomyMulti, FieldValueText, FieldValueUser, File, ImageStyle,
-		ImportItem, IntegrationSettings, InterfacePack, InterfaceString, MailLog,
-		MailSettings, MailTemplate, MailTransportSetting, MaintenanceSettings, MenuDef,
-		MenuLinkDef, Module, Node, NodeCounter, NodeRevision, NodeViewDay,
-		OAuthSettings, PageSeo, PreviewLink, Redirect, Role, SearchSettings,
-		SearchType, SearchWord, SeoRule, SeoTemplate, SiteInformation,
+		FieldValueComponent, FieldValueDate, FieldValueFile, FieldValueFileMulti,
+		FieldValueLink, FieldValueList, FieldValueListMulti, FieldValueLocation,
+		FieldValueNumber, FieldValueReference, FieldValueReferenceMulti,
+		FieldValueTaxonomy, FieldValueTaxonomyMulti, FieldValueText, FieldValueUser,
+		File, ImageStyle, ImportItem, IntegrationSettings, InterfacePack,
+		InterfaceString, MailLog, MailSettings, MailTemplate, MailTransportSetting,
+		MaintenanceSettings, MenuDef, MenuLinkDef, Module, Node, NodeCounter,
+		NodeRevision, NodeViewDay, OAuthSettings, PageSeo, PreviewLink, Redirect, Role,
+		SearchSettings, SearchType, SearchWord, SeoRule, SeoTemplate, SiteInformation,
 		StatisticsSettings, TaxonomyIndex, TaxonomyTermData, TaxonomyVocabulary,
 		TextFormatDef, ThemeSettings, UploadSettings, User, UserAuthToken, UserField,
 		UserFieldValue, UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View,

@@ -56,9 +56,9 @@ var viewFieldTypes = map[entity.ContentTypeFieldType]viewFieldType{
 	entity.FieldTypeLocation: {operators: presenceOperators, shown: true},
 	// File: a download link of the content page only.
 	entity.FieldTypeFile: {},
-	// Blocks: shown on the content page; its sets' fields are filtered
+	// Components: shown on the content page; its sets' fields are filtered
 	// instead (ViewFilterDef.ViaFieldStorageID).
-	entity.FieldTypeBlocks: {},
+	entity.FieldTypeComponents: {},
 	// Group: no value.
 	entity.FieldTypeGroup: {},
 }

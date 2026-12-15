@@ -108,7 +108,7 @@ func TestLocationFieldInForm(t *testing.T) {
 			"dc": &entity.DynamicContent{}, "node": &entity.Node{}, "form": form.DynamicForm{Title: "Firm"},
 			"formSections": buildFormSections(entity.FieldInstanceDefs{field}),
 		}
-		for k, v := range blockInputs(map[int]any{}) {
+		for k, v := range componentInputs(map[int]any{}) {
 			data[k] = v
 		}
 		data["values"] = map[int]any{field.ID: value}

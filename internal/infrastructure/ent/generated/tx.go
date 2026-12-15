@@ -44,6 +44,8 @@ type Tx struct {
 	FieldValueBlock *FieldValueBlockClient
 	// FieldValueBool is the client for interacting with the FieldValueBool builders.
 	FieldValueBool *FieldValueBoolClient
+	// FieldValueComponent is the client for interacting with the FieldValueComponent builders.
+	FieldValueComponent *FieldValueComponentClient
 	// FieldValueDate is the client for interacting with the FieldValueDate builders.
 	FieldValueDate *FieldValueDateClient
 	// FieldValueFile is the client for interacting with the FieldValueFile builders.
@@ -314,6 +316,7 @@ func (tx *Tx) init() {
 	tx.FieldStorageDef = NewFieldStorageDefClient(tx.config)
 	tx.FieldValueBlock = NewFieldValueBlockClient(tx.config)
 	tx.FieldValueBool = NewFieldValueBoolClient(tx.config)
+	tx.FieldValueComponent = NewFieldValueComponentClient(tx.config)
 	tx.FieldValueDate = NewFieldValueDateClient(tx.config)
 	tx.FieldValueFile = NewFieldValueFileClient(tx.config)
 	tx.FieldValueFileMulti = NewFieldValueFileMultiClient(tx.config)

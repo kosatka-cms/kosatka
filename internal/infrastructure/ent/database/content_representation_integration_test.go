@@ -20,7 +20,7 @@ import (
 )
 
 // filmsFixture - a field set "role" (a text field) and a type "film" with
-// a blocks field of it, a text and a reference field; the films'
+// a components field of it, a text and a reference field; the films'
 // repository, the factory of every type's and the films' fields by name.
 func filmsFixture(ctx context.Context, t *testing.T, client *generated.Client) (*database.DynamicContentRepository, func(entity.ContentTypeDef, entity.FieldInstanceDefs) entity.DynamicContentRepository, map[string]entity.FieldInstanceDef, entity.FieldInstanceDefs) {
 	t.Helper()
@@ -47,7 +47,7 @@ func filmsFixture(ctx context.Context, t *testing.T, client *generated.Client) (
 	}
 	role, film := typeOf("role", true), typeOf("film", false)
 	attach(role, "field_character", entity.FieldTypeText, map[string]any{})
-	attach(film, "field_cast", entity.FieldTypeBlocks, map[string]any{"block_types": []any{"role"}})
+	attach(film, "field_cast", entity.FieldTypeComponents, map[string]any{"component_types": []any{"role"}})
 	attach(film, "field_tagline", entity.FieldTypeText, map[string]any{})
 	attach(film, "field_related", entity.FieldTypeReference, map[string]any{"multiple": true})
 	roleFields, err := types.FieldsByContentTypeID(ctx, role)
@@ -91,7 +91,7 @@ func films(ctx context.Context, t *testing.T, db testdb.DB, repo *database.Dynam
 	create("Stalker", 1, nil, map[int]any{
 		fields["field_tagline"].ID: "The zone",
 		fields["field_related"].ID: []int{ids["Mirror"], ids["Solaris"]},
-		fields["field_cast"].ID: []entity.BlockItem{
+		fields["field_cast"].ID: []entity.Component{
 			{Type: "role", Fields: roleFields, Values: map[int]any{roleFields[0].ID: "Stalker"}},
 			{Type: "role", Fields: roleFields, Values: map[int]any{roleFields[0].ID: "Writer"}},
 		},
@@ -103,7 +103,7 @@ func films(ctx context.Context, t *testing.T, db testdb.DB, repo *database.Dynam
 }
 
 // ByNodeIDs reads several items of the type as ByNodeID reads each, their
-// blocks too; a missing one, another type's, one in the trash - absent.
+// components too; a missing one, another type's, one in the trash - absent.
 func TestDynamicContentByNodeIDs(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
@@ -134,14 +134,14 @@ func TestDynamicContentByNodeIDs(t *testing.T) {
 				t.Errorf("%s: batch %+v\nwant %+v", title, batch, one)
 			}
 		}
-		if cast := entity.BlockItems(got[ids["Stalker"]].Values[fields["field_cast"].ID]); len(cast) != 2 || cast[1].Values[roleFields[0].ID] != "Writer" {
+		if cast := entity.Components(got[ids["Stalker"]].Values[fields["field_cast"].ID]); len(cast) != 2 || cast[1].Values[roleFields[0].ID] != "Writer" {
 			t.Errorf("Stalker's cast: %+v", cast)
 		}
 	})
 }
 
 // The content representation on the store: a guest gets a published item
-// with its blocks and the published content it names; a draft, an item
+// with its components and the published content it names; a draft, an item
 // for some roles only, one in the trash - not found; by its address too;
 // several read together as each alone.
 func TestContentRepresentationStore(t *testing.T) {
@@ -175,7 +175,7 @@ func TestContentRepresentationStore(t *testing.T) {
 		if len(related) != 1 || related[0].Title != "Solaris" {
 			t.Errorf("Stalker's related films: %+v, want Solaris only (Mirror is a draft)", related)
 		}
-		cast, _ := stalker.Fields["field_cast"].([]entity.ItemBlock)
+		cast, _ := stalker.Fields["field_cast"].([]entity.ItemComponent)
 		if len(cast) != 2 || cast[0].Type != "role" || cast[1].Fields["field_character"] != "Writer" {
 			t.Errorf("Stalker's cast: %+v", cast)
 		}

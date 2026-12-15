@@ -70,7 +70,7 @@ func (viewAuth) CanViewNode(_ context.Context, n *entity.Node, _ *entity.User) b
 // TestNodeIDRedirect - /node/<id> goes to the node's own address (the
 // query kept) for whoever may view it, temporarily; a hidden node's
 // address isn't given away (a guest is sent to sign in); another path,
-// an unknown node or a blocks field's item is the caller's 404.
+// an unknown node or a components field's item is the caller's 404.
 func TestNodeIDRedirect(t *testing.T) {
 	nodes := func(_ context.Context, id int) (*entity.Node, error) {
 		switch id {

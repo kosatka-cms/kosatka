@@ -65,7 +65,7 @@ func TestUserContentRepositories(t *testing.T) {
 }
 
 // TestNodesWithFile - the items whose file fields (one or several values)
-// hold a file; a blocks field's item counts as its node.
+// hold a file; a components field's item counts as its node.
 func TestNodesWithFile(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()

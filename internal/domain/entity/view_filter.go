@@ -139,9 +139,9 @@ type ViewFilterDef struct {
 	// FieldStorageID nil means this filter reads BuiltinField instead
 	// of a generic field.
 	FieldStorageID *int
-	// ViaFieldStorageID - a blocks field (FieldTypeBlocks): FieldStorageID
-	// is a field of its blocks' sets, and the filter keeps the nodes with
-	// a block that matches; nil - the node's own field.
+	// ViaFieldStorageID - a components field (FieldTypeComponents): FieldStorageID
+	// is a field of its components' sets, and the filter keeps the nodes
+	// with a component that matches; nil - the node's own field.
 	ViaFieldStorageID *int
 	BuiltinField      ViewFilterBuiltinField
 	Operator          ViewFilterOperator
@@ -248,12 +248,12 @@ func (f ViewFilterDef) ViaFieldStorageIDValue() int {
 }
 
 // Target - the filter's target as the admin's picker names it:
-// "field:<storage>", "block:<blocks field>:<storage>" (ViaFieldStorageID)
+// "field:<storage>", "component:<components field>:<storage>" (ViaFieldStorageID)
 // or "builtin:<name>".
 func (f ViewFilterDef) Target() string {
 	switch {
 	case f.FieldStorageID != nil && f.ViaFieldStorageID != nil:
-		return fmt.Sprintf("block:%d:%d", *f.ViaFieldStorageID, *f.FieldStorageID)
+		return fmt.Sprintf("component:%d:%d", *f.ViaFieldStorageID, *f.FieldStorageID)
 	case f.FieldStorageID != nil:
 		return fmt.Sprintf("field:%d", *f.FieldStorageID)
 	}

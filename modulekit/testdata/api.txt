@@ -234,7 +234,6 @@ package modulekit
 		method VisibilityContentTypes() []string
 		method VisibleToRoles(roles []string) bool
 	const modulekit.BlockPlacementPlugin internal/domain/entity.BlockPlacementType
-	const modulekit.BlockSchemaPrefix untyped string
 	const modulekit.BlockVisibilityAll internal/domain/entity.BlockVisibilityScope
 	type BreadcrumbItem = internal/domain/entity.BreadcrumbItem
 		field URL string
@@ -295,6 +294,7 @@ package modulekit
 		method OnCommentUnpublished(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnCommentUpdated(module string, fn func(ctx context.Context, c modulekit.Comment) error)
 		method OnNodeCommentsChanged(module string, fn func(ctx context.Context, nodeID int) error)
+	const modulekit.ComponentSchemaPrefix untyped string
 	type ContentChange = internal/domain/service.ContentChange
 		field Kind string
 		field Node internal/domain/entity.Node
@@ -547,7 +547,7 @@ package modulekit
 		method AllowedValuesText() string
 		method AllowsLibrary() bool
 		method AllowsUpload() bool
-		method BlockTypes() []string
+		method ComponentTypes() []string
 		method DateEnd() internal/domain/entity.DatePart
 		method DateList() bool
 		method DateRangeFull() bool
@@ -614,7 +614,7 @@ package modulekit
 		field Config map[string]any
 		field CreatedAt time.Time
 		field UpdatedAt time.Time
-		method BlockTypes() []string
+		method ComponentTypes() []string
 		method HasExplicitMaxLen() bool
 		method MaxLen() int
 		method Multiple() bool
@@ -705,7 +705,7 @@ package modulekit
 	func modulekit.IsDuplicateKey(err error) bool
 	func modulekit.IsNotFound(err error) bool
 	func modulekit.IsValidCommentMode(s string) bool
-	type ItemBlock = internal/domain/entity.ItemBlock
+	type ItemComponent = internal/domain/entity.ItemComponent
 		field ID int
 		field Type string
 		field Fields map[string]any

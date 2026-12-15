@@ -15,26 +15,26 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
-// A blocks field's items are nodes (parent_id set) but not content of
+// A components field's items are nodes (parent_id set) but not content of
 // their own: no page, list, search, count or feed has them. Every node
 // query leaves them out - with no condition of its own to forget - save
-// one run with WithBlocks (the code reading and saving the items, or
+// one run with WithComponents (the code reading and saving the items, or
 // handling all the nodes of a type).
 
-// withBlocksKey - the context value of WithBlocks.
-type withBlocksKey struct{}
+// withComponentsKey - the context value of WithComponents.
+type withComponentsKey struct{}
 
-// WithBlocks - ctx whose node queries keep the blocks fields' items.
-func WithBlocks(ctx context.Context) context.Context {
-	return context.WithValue(ctx, withBlocksKey{}, true)
+// WithComponents - ctx whose node queries keep the components fields' items.
+func WithComponents(ctx context.Context) context.Context {
+	return context.WithValue(ctx, withComponentsKey{}, true)
 }
 
-// Interceptors of the Node: the items left out (WithBlocks - kept), and
+// Interceptors of the Node: the items left out (WithComponents - kept), and
 // the content in the trash or ctx's visitor may not view (LiveNodes).
 func (Node) Interceptors() []ent.Interceptor {
 	return []ent.Interceptor{
 		intercept.TraverseNode(func(ctx context.Context, q *gen.NodeQuery) error {
-			if keep, _ := ctx.Value(withBlocksKey{}).(bool); !keep {
+			if keep, _ := ctx.Value(withComponentsKey{}).(bool); !keep {
 				q.Where(node.ParentIDIsNil())
 			}
 			q.Where(LiveNodes(ctx)...)

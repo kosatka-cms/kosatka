@@ -10,9 +10,11 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// FieldValueBlock - values of a "blocks" field: one row per item (a node of
-// a field set, its parent the node holding the field) in the editor's order
-// (delta); a deleted item's row goes with it.
+// FieldValueBlock - the table "components" fields kept their values in
+// while they were "blocks" fields (field_value_component now). Nothing
+// reads or writes it: kept one release so the rows an older binary writes
+// before the restart are copied too (the migrations' copyComponentRows)
+// before the next one drops it.
 type FieldValueBlock struct {
 	ent.Schema
 }

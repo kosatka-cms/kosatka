@@ -85,11 +85,11 @@ func (c *Controller) ContentTypeFieldList(w http.ResponseWriter, r *http.Request
 		formEligible = append(formEligible, f)
 	}
 	data["orderedFields"] = nestGroupMembersForAdminForm(formEligible.SortBySortOrder())
-	// A field set's fields: no blocks in it (ErrBlocksInFieldSet).
+	// A field set's fields: no components in it (ErrComponentsInFieldSet).
 	fieldTypes := contentTypeFieldTypes
 	if contentType.Embedded {
-		fieldTypes = slices.DeleteFunc(slices.Clone(fieldTypes), func(t entity.ContentTypeFieldType) bool { return t == entity.FieldTypeBlocks })
-		availableFieldStorages = slices.DeleteFunc(availableFieldStorages, func(s entity.FieldStorageDef) bool { return s.FieldType == entity.FieldTypeBlocks })
+		fieldTypes = slices.DeleteFunc(slices.Clone(fieldTypes), func(t entity.ContentTypeFieldType) bool { return t == entity.FieldTypeComponents })
+		availableFieldStorages = slices.DeleteFunc(availableFieldStorages, func(s entity.FieldStorageDef) bool { return s.FieldType == entity.FieldTypeComponents })
 	}
 	data["fieldTypes"] = fieldTypes
 	data["vocabularyNames"] = vocabularyNames
@@ -291,8 +291,8 @@ func (c *Controller) ContentTypeFieldAttach(w http.ResponseWriter, r *http.Reque
 			http.Redirect(w, r, redirectBase+"?error=already-attached#fields-attach", http.StatusSeeOther)
 			return
 		}
-		if errors.Is(err, service.ErrBlocksInFieldSet) {
-			http.Redirect(w, r, redirectBase+"?error=blocks-in-field-set#fields-attach", http.StatusSeeOther)
+		if errors.Is(err, service.ErrComponentsInFieldSet) {
+			http.Redirect(w, r, redirectBase+"?error=components-in-field-set#fields-attach", http.StatusSeeOther)
 			return
 		}
 		c.LogFailure(err, "error attaching existing field", "contentTypeID", id, "fieldStorageID", fieldStorageID)

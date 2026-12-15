@@ -23,6 +23,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
@@ -547,6 +548,33 @@ func (f TraverseFieldValueBool) Traverse(ctx context.Context, q generated.Query)
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generated.FieldValueBoolQuery", q)
+}
+
+// The FieldValueComponentFunc type is an adapter to allow the use of ordinary function as a Querier.
+type FieldValueComponentFunc func(context.Context, *generated.FieldValueComponentQuery) (generated.Value, error)
+
+// Query calls f(ctx, q).
+func (f FieldValueComponentFunc) Query(ctx context.Context, q generated.Query) (generated.Value, error) {
+	if q, ok := q.(*generated.FieldValueComponentQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generated.FieldValueComponentQuery", q)
+}
+
+// The TraverseFieldValueComponent type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseFieldValueComponent func(context.Context, *generated.FieldValueComponentQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseFieldValueComponent) Intercept(next generated.Querier) generated.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseFieldValueComponent) Traverse(ctx context.Context, q generated.Query) error {
+	if q, ok := q.(*generated.FieldValueComponentQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generated.FieldValueComponentQuery", q)
 }
 
 // The FieldValueDateFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2256,6 +2284,8 @@ func NewQuery(q generated.Query) (Query, error) {
 		return &query[*generated.FieldValueBlockQuery, predicate.FieldValueBlock, fieldvalueblock.OrderOption]{typ: generated.TypeFieldValueBlock, tq: q}, nil
 	case *generated.FieldValueBoolQuery:
 		return &query[*generated.FieldValueBoolQuery, predicate.FieldValueBool, fieldvaluebool.OrderOption]{typ: generated.TypeFieldValueBool, tq: q}, nil
+	case *generated.FieldValueComponentQuery:
+		return &query[*generated.FieldValueComponentQuery, predicate.FieldValueComponent, fieldvaluecomponent.OrderOption]{typ: generated.TypeFieldValueComponent, tq: q}, nil
 	case *generated.FieldValueDateQuery:
 		return &query[*generated.FieldValueDateQuery, predicate.FieldValueDate, fieldvaluedate.OrderOption]{typ: generated.TypeFieldValueDate, tq: q}, nil
 	case *generated.FieldValueFileQuery:

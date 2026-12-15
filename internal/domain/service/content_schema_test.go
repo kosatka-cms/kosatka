@@ -37,7 +37,7 @@ func TestContentSchemasDescribeTheContent(t *testing.T) {
 	quoteFields := entity.FieldInstanceDefs{{ID: 50, MachineName: "said", FieldType: entity.FieldTypeText}}
 	const ref = "#/components/schemas/"
 	schemas := ContentSchemas([]SchemaType{{Def: film.ContentType, Fields: film.Fields}}, []SchemaType{{Def: quote, Fields: quoteFields}}, ref)
-	for _, name := range []string{"Content.film", "Block.quote", SchemaText, SchemaImage, SchemaUser} {
+	for _, name := range []string{"Content.film", "Component.quote", SchemaText, SchemaImage, SchemaUser} {
 		if schemas[name] == nil {
 			t.Fatalf("no schema %s: %v", name, slices.Collect(mapKeys(schemas)))
 		}

@@ -40,7 +40,7 @@ type RepresentOptions struct {
 	// default); a content item is in its own.
 	Lang string
 	// Exclude - the fields left out, by type: a content type's machine
-	// name, or a field set's (the type of a blocks field's items) - the
+	// name, or a field set's (the type of a components field's items) - the
 	// machine names of its fields that aren't given. A field left out
 	// isn't rendered, nor what it names read, nor does it make the
 	// item's meta description.
@@ -48,7 +48,7 @@ type RepresentOptions struct {
 }
 
 // without - the fields of type typ and their values without those opts
-// leave out (Exclude), the items of its blocks fields' too; fields and
+// leave out (Exclude), the items of its components fields' too; fields and
 // values as they are when it leaves out none.
 func (o RepresentOptions) without(typ string, fields entity.FieldInstanceDefs, values map[int]any) (entity.FieldInstanceDefs, map[int]any) {
 	if len(o.Exclude) == 0 {
@@ -65,8 +65,8 @@ func (o RepresentOptions) without(typ string, fields entity.FieldInstanceDefs, v
 		if !ok {
 			continue
 		}
-		if items, isItems := v.([]entity.BlockItem); isItems && f.FieldType == entity.FieldTypeBlocks {
-			kept := make([]entity.BlockItem, len(items))
+		if items, isItems := v.([]entity.Component); isItems && f.FieldType == entity.FieldTypeComponents {
+			kept := make([]entity.Component, len(items))
 			for i, b := range items {
 				b.Fields, b.Values = o.without(b.Type, b.Fields, b.Values)
 				kept[i] = b
@@ -145,7 +145,7 @@ func NewContentRepresentation(d ContentRepresentationDeps) *ContentRepresentatio
 func (s *ContentRepresentation) SetSEO(seo *SEOService) { s.d.SEO = seo }
 
 // Node - content item id as opts' visitor sees it. One they may not view,
-// one not published without opts.Unpublished, a blocks field's item, a
+// one not published without opts.Unpublished, a components field's item, a
 // module's own type's (a forum topic: not a content type's) -
 // entity.ErrEntityNotFound, as a missing one.
 func (s *ContentRepresentation) Node(ctx context.Context, id int, opts RepresentOptions) (entity.ContentItem, error) {
@@ -339,7 +339,7 @@ func (s *ContentRepresentation) represent(ctx context.Context, dcs []*entity.Dyn
 	for i, dc := range dcs {
 		given[i] = *dc
 		given[i].Fields, given[i].Values = opts.without(string(dc.Node.Type), dc.Fields, dc.Values)
-		sets = append(sets, FieldValueSetsWithBlocks(FieldValueSet{Fields: given[i].Fields, Values: given[i].Values})...)
+		sets = append(sets, FieldValueSetsWithComponents(FieldValueSet{Fields: given[i].Fields, Values: given[i].Values})...)
 	}
 	refs, err := LoadFieldRefs(ctx, s.d.Refs, RefAll, sets...)
 	if err != nil {
@@ -478,7 +478,7 @@ func (r *itemRepresenter) fields(fields entity.FieldInstanceDefs, values map[int
 
 // representFieldTypes - each field type's value as data (see
 // entity.ContentItem); nil - none (a group). Every field type is here
-// (TestContentRepresentationFieldTypes). Set in init: a blocks field's
+// (TestContentRepresentationFieldTypes). Set in init: a components field's
 // items are fields again.
 var representFieldTypes map[entity.ContentTypeFieldType]func(r *itemRepresenter, f entity.FieldInstanceDef, v any, formatID int) any
 
@@ -605,12 +605,12 @@ func init() {
 			}
 			return cardinality(f, users)
 		},
-		entity.FieldTypeBlocks: func(r *itemRepresenter, _ entity.FieldInstanceDef, v any, _ int) any {
-			blocks := []entity.ItemBlock{}
-			for _, b := range entity.BlockItems(v) {
-				blocks = append(blocks, entity.ItemBlock{ID: b.ID, Type: b.Type, Fields: r.fields(b.Fields, b.Values, b.TextFormats)})
+		entity.FieldTypeComponents: func(r *itemRepresenter, _ entity.FieldInstanceDef, v any, _ int) any {
+			components := []entity.ItemComponent{}
+			for _, b := range entity.Components(v) {
+				components = append(components, entity.ItemComponent{ID: b.ID, Type: b.Type, Fields: r.fields(b.Fields, b.Values, b.TextFormats)})
 			}
-			return blocks
+			return components
 		},
 		entity.FieldTypeGroup: nil,
 	}

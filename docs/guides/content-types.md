@@ -188,8 +188,8 @@ are the same everywhere it's attached; changing them affects every type
 that uses it. The shared settings are a text's max length, a number's
 kind, limits and units, an e-mail's hiding, a date's time and end, list
 values, the vocabulary, the target type and mutual reference, a link's
-title and allowed sites, a user field's roles and a blocks field's field
-sets. The label, required flag, widget, text formats, display and date
+title and allowed sites, a user field's roles and a components field's
+field sets. The label, required flag, widget, text formats, display and date
 formats, the most values, the default image or file and the upload
 settings are set per type.
 
@@ -234,7 +234,7 @@ type (with the types that already use them). Choose one, give it a
 | `user` | one or more site users: authors, members, the people in charge | a search by name |
 | `email` | an e-mail address | an address input |
 | `phone` | a telephone number | a phone input |
-| `blocks` | blocks of a field set, as many as needed, in order: the cast of a film, the parts of a page | a card per block with the set's fields |
+| `components` | components made of a field set, as many as needed, in order: the cast of a film, the parts of a page | a card per component with the set's fields |
 | `group` | nothing - a section with a heading | - |
 
 ### Field settings
@@ -460,25 +460,29 @@ To list the content a user is named in on their profile, make a View
 *Profile tab* with the field's `is_profile_user` contextual filter (see
 [Views](./views.md)).
 
-**blocks**
+**components**
 
 | Setting | What it does |
 |---|---|
-| Field sets | The sets the blocks may be of (see [Field sets](#field-sets)): one - all the blocks alike (the roles of a film); several - content made of blocks of each, in any order (a text, a quote, a gallery). For every type the field is attached to. |
-| Most blocks | How many blocks a content item may have. Empty - no limit. |
+| Field sets | The sets the components may be of (see [Field sets](#field-sets)): one - all the components alike (the roles of a film); several - content made of components of each, in any order (a text, a quote, a gallery). For every type the field is attached to. |
+| Most components | How many components a content item may have. Empty - no limit. |
 
-In the content form each block is a card with the set's fields: its
-heading shows the set and the block's first texts, ↑/↓ change the
-order, ✕ removes the block, *+ Add:* with the set's name adds one (up
-to the limit; with several sets - *+ Add:* and a button per set). A
-saved block's card is folded; click its heading to open it. A new block
-left empty isn't saved. On the content page the blocks follow one
-another, or stand as cards in a grid - the field's *How to show* on the
-*Display: detail page* tab; each block shows its fields as the set's own
-*Display: detail page* tab says (a reference field of a block shows as
-links to the content). A set taken out of the field keeps the blocks
-already made of it: they stay in the content and its form until removed,
-but no new ones are added.
+In the content form each component is a card with the set's fields: its
+heading shows the set and the component's first texts, ↑/↓ change the
+order, ✕ removes the component, *+ Add:* with the set's name adds one
+(up to the limit; with several sets - *+ Add:* and a button per set). A
+saved component's card is folded; click its heading to open it. A new
+component left empty isn't saved. On the content page the components
+follow one another, or stand as cards in a grid - the field's *How to
+show* on the *Display: detail page* tab; each component shows its fields
+as the set's own *Display: detail page* tab says (a reference field of a
+component shows as links to the content). A set taken out of the field
+keeps the components already made of it: they stay in the content and
+its form until removed, but no new ones are added.
+
+Before 0.2.6 this field type was called `blocks`: a site updated to
+0.2.6 has its fields renamed, and a settings file of an older engine
+(`type: blocks`, `block_types`) is read as one of now.
 
 **group** - *Available in the form* and *Available on the detail page*;
 see [Form order and groups](#form-order-and-groups).
@@ -488,18 +492,18 @@ see [Form order and groups](#form-order-and-groups).
 A field set (*Structure → Field sets*, `/admin/config/field-sets`) is a
 few fields that go into content together, as many times as needed: a
 role in a film (an actor, a character, a photo), a step of a project, a
-block of a page. Add one with a name and a machine name; its *Fields*
+section of a page. Add one with a name and a machine name; its *Fields*
 tab opens. Its *Fields* and *Display: detail page* tabs work as a content
-type's, with any field type but `blocks` (blocks aren't nested). Then
-add a `blocks` field to a content type and choose the set on the field's
-page.
+type's, with any field type but `components` (components aren't nested).
+Then add a `components` field to a content type and choose the set on
+the field's page.
 
-A block belongs to the content item it's in. It has no page or address
-of its own, isn't listed, searched or put in the sitemap, and goes when
-the item is deleted or the block is removed from it. Its history is the
-item's: comparing two revisions shows the blocks, and bringing back a
-revision brings back its blocks. A field set with blocks in some content
-can't be deleted.
+A component belongs to the content item it's in. It has no page or
+address of its own, isn't listed, searched or put in the sitemap, and
+goes when the item is deleted or the component is removed from it. Its
+history is the item's: comparing two revisions shows the components, and
+bringing back a revision brings back its components. A field set with
+components in some content can't be deleted.
 
 ### One or several values
 
@@ -568,12 +572,12 @@ Drag rows to reorder, then click *Save*. For each field:
 | Show | Show the field on the page. New fields are shown. |
 | Show name | Print the field's label before its value. |
 | In article body | Text fields outside groups: a full-width block in the body of the page instead of a line in the compact field card. |
-| How to show | Image fields: the [image style](./files-and-images.md) to show it in on its page (without a style the image isn't shown) and *In lists* - in the type's cards (on term pages and in lists a theme template renders) and in a blocks field's items (*Original* - the image itself). A View's image field has a style of its own. Date fields with several dates: which of them (see the date field above). Link fields: as links, or in a module's way (a video player, say - the choice lists the enabled modules' ways), and how several values show: one after another, the first large and the others small, or only the first. Location fields: as addresses, or in a module's way (a map), all the locations or only the first. Blocks fields: one after another, or cards in a grid. |
+| How to show | Image fields: the [image style](./files-and-images.md) to show it in on its page (without a style the image isn't shown) and *In lists* - in the type's cards (on term pages and in lists a theme template renders) and in a components field's components (*Original* - the image itself). A View's image field has a style of its own. Date fields with several dates: which of them (see the date field above). Link fields: as links, or in a module's way (a video player, say - the choice lists the enabled modules' ways), and how several values show: one after another, the first large and the others small, or only the first. Location fields: as addresses, or in a module's way (a map), all the locations or only the first. Components fields: one after another, or cards in a grid. |
 | Group | The page group the field is in. |
 
 The page is assembled in that order: a group becomes a card with a
 heading; a text field "in article body" becomes a full-width block; an
-image, a blocks field and a link or location field a module shows in its
+image, a components field and a link or location field a module shows in its
 way each become a block of their own; the other non-empty fields are
 lines "Label: value" in one card. Terms are links to their term pages, a
 file is a download link with its size, links are links, locations their
@@ -642,7 +646,7 @@ out.
 *Make a copy* among a content item's actions (for those with the *Make
 copies of content* permission who may edit the item and create content
 of its type) makes a new item of the same type: the
-same field values - the blocks of a blocks field copied too, the files
+same field values - the components of a components field copied too, the files
 shared - the same flags, comment mode and *Access*, titled *Copy of …*,
 unpublished, by you, with an address of its own. The site asks first,
 so a stray click makes nothing. Then the copy's form opens: change what
@@ -665,7 +669,7 @@ visual editors' text, choices; files to upload aren't kept.
 
 *Preview* under *Save* in a content item's form opens, in a new tab, the
 item's page as it will look once the form is saved: the theme, the
-fields, the blocks - from what is typed now, nothing saved. The form
+fields, the components - from what is typed now, nothing saved. The form
 stays as it was in its own tab: change something and preview again, then
 save. Under the site's header the page has a strip, *Preview - not
 saved*, with *Close* for the tab.

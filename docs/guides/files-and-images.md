@@ -247,8 +247,8 @@ keeps a file something else still uses.
 The field's *Where files come from* setting decides what the form
 offers: *Upload or the media library* (the default), *Upload only*, or
 *The media library only* - the files the site already has, for example a
-set of approved pictures. The picker isn't offered in a blocks field's
-items.
+set of approved pictures. The picker isn't offered in a components field's
+components.
 
 The tiles are shown in the engine's *Media library* image style
 (320×240); if it's deleted, the originals are shown instead.

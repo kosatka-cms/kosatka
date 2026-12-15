@@ -156,16 +156,16 @@ func (r *UserContentRepository) NodeIDs(ctx context.Context, userID int, limit i
 		IDs(ctx)
 }
 
-// NodeFileIDs - the files of the nodes' file fields (their blocks'
+// NodeFileIDs - the files of the nodes' file fields (their components'
 // too: deleted with them) and the ones the modules attach to them.
 func (r *UserContentRepository) NodeFileIDs(ctx context.Context, nodeIDs []int) ([]int, error) {
 	if len(nodeIDs) == 0 {
 		return nil, nil
 	}
 	client := GetClient(ctx, r.client)
-	items, err := client.Node.Query().Where(node.ParentIDIn(nodeIDs...)).IDs(schema.WithBlocks(ctx))
+	items, err := client.Node.Query().Where(node.ParentIDIn(nodeIDs...)).IDs(schema.WithComponents(ctx))
 	if err != nil {
-		return nil, fmt.Errorf("loading the blocks of nodes: %w", err)
+		return nil, fmt.Errorf("loading the components of nodes: %w", err)
 	}
 	nodeIDs = append(slices.Clone(nodeIDs), items...)
 	moduleFiles, err := r.moduleNodeFileIDs(ctx, nodeIDs)
@@ -188,7 +188,7 @@ func (r *UserContentRepository) NodeFileIDs(ctx context.Context, nodeIDs []int) 
 }
 
 // NodesWithFile - the content items whose file fields hold the file: a
-// blocks field's item counts as its node.
+// components field's item counts as its node.
 func (r *UserContentRepository) NodesWithFile(ctx context.Context, fileID int) ([]int, error) {
 	client := GetClient(ctx, r.client)
 	single, err := client.FieldValueFile.Query().
@@ -208,7 +208,7 @@ func (r *UserContentRepository) NodesWithFile(ctx context.Context, fileID int) (
 		return nil, nil
 	}
 	nodes, err := client.Node.Query().Where(node.IDIn(ids...)).
-		Select(node.FieldID, node.FieldParentID).All(schema.WithBlocks(ctx))
+		Select(node.FieldID, node.FieldParentID).All(schema.WithComponents(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("the nodes with file %d: %w", fileID, err)
 	}

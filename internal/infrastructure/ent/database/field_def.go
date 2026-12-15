@@ -11,7 +11,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/breadcrumbruledef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/seorule"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewdisplaydef"
@@ -332,17 +332,17 @@ func (r ContentTypeRepository) DeleteField(ctx context.Context, id int) error {
 		return fmt.Errorf("ContentTypeRepository.DeleteField: %w", err)
 	}
 
-	// A blocks field's blocks go with it (their rows in the field too).
-	if fieldType == entity.FieldTypeBlocks && len(nodeIDs) > 0 {
-		items, err := client.FieldValueBlock.Query().
-			Where(fieldvalueblock.FieldIDEQ(storageID), fieldvalueblock.NodeIDIn(nodeIDs...)).
-			Select(fieldvalueblock.FieldItemID).Ints(ctx)
+	// A components field's components go with it (their rows in the field too).
+	if fieldType == entity.FieldTypeComponents && len(nodeIDs) > 0 {
+		items, err := client.FieldValueComponent.Query().
+			Where(fieldvaluecomponent.FieldIDEQ(storageID), fieldvaluecomponent.NodeIDIn(nodeIDs...)).
+			Select(fieldvaluecomponent.FieldItemID).Ints(ctx)
 		if err != nil {
-			return fmt.Errorf("loading the blocks of field %d: %w", storageID, err)
+			return fmt.Errorf("loading the components of field %d: %w", storageID, err)
 		}
 		if len(items) > 0 {
 			if _, err := client.Node.Delete().Where(node.IDIn(items...)).Exec(ctx); err != nil {
-				return fmt.Errorf("deleting the blocks of field %d: %w", storageID, err)
+				return fmt.Errorf("deleting the components of field %d: %w", storageID, err)
 			}
 		}
 	}
@@ -431,7 +431,7 @@ func (r ContentTypeRepository) CountFieldValues(ctx context.Context, contentType
 	if err != nil {
 		return 0, notFoundAs(err, "content type with id %d", contentTypeID)
 	}
-	nodeIDs, err := client.Node.Query().Where(node.Type(ct.MachineName)).IDs(schema.WithBlocks(ctx))
+	nodeIDs, err := client.Node.Query().Where(node.Type(ct.MachineName)).IDs(schema.WithComponents(ctx))
 	if err != nil {
 		return 0, fmt.Errorf("ContentTypeRepository.CountFieldValues: %w", err)
 	}

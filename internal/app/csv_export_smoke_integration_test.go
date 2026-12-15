@@ -193,7 +193,7 @@ Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Rig
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"Rows: 3, columns: ", `Not in the table: "Blocks" (blocks aren't a text).`} {
+		for _, want := range []string{"Rows: 3, columns: ", `Not in the table: "Components" (components aren't a text).`} {
 			if !strings.Contains(told, want) {
 				t.Errorf("told nothing of %q:\n%s", want, told)
 			}
@@ -224,7 +224,7 @@ Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Rig
 		if f["Price"] != "1.13" || f["About"] != old || f["Code"] != "-1" || rows["Spring fair"]["Price"] != "0" {
 			t.Errorf("the numbers: %v", f)
 		}
-		if slices.Contains(columns, "Blocks") || slices.Contains(columns, "Date: time") || slices.Contains(columns, "Place: latitude") {
+		if slices.Contains(columns, "Components") || slices.Contains(columns, "Date: time") || slices.Contains(columns, "Place: latitude") {
 			t.Errorf("the columns: %v", columns)
 		}
 

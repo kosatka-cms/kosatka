@@ -33,7 +33,7 @@ func (ViewFilterDef) Fields() []ent.Field {
 		// a generic field.
 		field.Int("field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// via_field_storage_id - entity.ViewFilterDef.ViaFieldStorageID: a
-		// blocks field whose blocks the field is filtered in; NULL - the
+		// components field whose components the field is filtered in; NULL - the
 		// node's own field.
 		field.Int("via_field_storage_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// builtin_field - entity.ViewFilterBuiltinField, meaningful only when

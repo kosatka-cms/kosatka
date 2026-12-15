@@ -328,6 +328,22 @@ func Parse(data []byte) (*File, error) {
 	return f, f.check()
 }
 
+// oldComponentsField - a components field as an engine before 0.2.6
+// wrote it, type "blocks" and the setting block_types, made one of now.
+func oldComponentsField(fl *Field) {
+	if fl.Type == "blocks" {
+		fl.Type = entity.FieldTypeComponents
+	}
+	sets, ok := fl.Settings["block_types"]
+	if !ok || fl.Type != entity.FieldTypeComponents {
+		return
+	}
+	delete(fl.Settings, "block_types")
+	if _, set := fl.Settings["component_types"]; !set {
+		fl.Settings["component_types"] = sets
+	}
+}
+
 // clone - the file again, to change it.
 func (f *File) clone() (*File, error) {
 	data, err := yaml.Marshal(f)
@@ -375,6 +391,7 @@ func (f *File) normalize() {
 	}
 	for i := range f.Fields {
 		trim(&f.Fields[i].Name)
+		oldComponentsField(&f.Fields[i])
 		canonSettings(f.Fields[i].Settings)
 	}
 	for i := range f.ContentTypes {

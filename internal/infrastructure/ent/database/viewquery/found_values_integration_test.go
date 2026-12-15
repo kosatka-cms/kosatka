@@ -18,7 +18,7 @@ import (
 // TestFoundFilterValues - the values offered by the filters offering only
 // what is found: those of the items the other filters find, its own value
 // left out; of a field with several values, of a yes or no, of a field in
-// the items' blocks and of a module's choice too. The filters that aren't
+// the items' components and of a module's choice too. The filters that aren't
 // so are left out, and what the list never shows (an unpublished item by
 // the status filter, another author's by the context) offers nothing.
 func TestFoundFilterValues(t *testing.T) {
@@ -55,7 +55,7 @@ func TestFoundFilterValues(t *testing.T) {
 		rooms := storage("rooms", entity.FieldTypeList, map[string]any{})
 		extras := storage("extras", entity.FieldTypeList, map[string]any{"multiple": true})
 		lift := storage("lift", entity.FieldTypeBool, map[string]any{})
-		parts := storage("parts", entity.FieldTypeBlocks, map[string]any{"block_types": []any{"room"}})
+		parts := storage("parts", entity.FieldTypeComponents, map[string]any{"component_types": []any{"room"}})
 		floor := storage("floor", entity.FieldTypeList, map[string]any{})
 
 		flat := func(id int, title, districtName, streetName, roomCount string, extra []string, hasLift bool, nearTo ...string) {
@@ -91,15 +91,15 @@ func TestFoundFilterValues(t *testing.T) {
 		}{100: {1, "low"}, 101: {3, "high"}} {
 			_, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, status, parent_id) VALUES (?, 'room', 'room', 1, ?)`), id, of.flat)
 			check(err)
-			check(client.FieldValueBlock.Create().SetNodeID(of.flat).SetFieldID(parts).SetItemID(id).SetDelta(0).Exec(ctx))
+			check(client.FieldValueComponent.Create().SetNodeID(of.flat).SetFieldID(parts).SetItemID(id).SetDelta(0).Exec(ctx))
 			check(client.FieldValueList.Create().SetNodeID(id).SetFieldID(floor).SetValue(of.floor).Exec(ctx))
 		}
 
 		exposed := func(field int, op entity.ViewFilterOperator, param string, foundOnly bool) entity.ViewFilterDef {
 			return entity.ViewFilterDef{FieldStorageID: &field, Operator: op, Exposed: true, ExposedParam: param, FoundOnly: foundOnly}
 		}
-		inBlocks := exposed(floor, entity.ViewFilterOperatorEq, "floor", true)
-		inBlocks.ViaFieldStorageID = &parts
+		inComponents := exposed(floor, entity.ViewFilterOperatorEq, "floor", true)
+		inComponents.ViaFieldStorageID = &parts
 		filters := entity.ViewFilterDefs{
 			{BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Value: "1"},
 			{BuiltinField: entity.ViewFilterBuiltinContentType, Operator: entity.ViewFilterOperatorEq, Value: "flat"},
@@ -109,7 +109,7 @@ func TestFoundFilterValues(t *testing.T) {
 			exposed(extras, entity.ViewFilterOperatorIn, "extras", true),
 			exposed(near, entity.ViewFilterOperatorIn, "near", true),
 			exposed(lift, entity.ViewFilterOperatorEq, "lift", true),
-			inBlocks,
+			inComponents,
 		}
 		state := entity.ViewModuleFilter{Module: "flow", Key: "flow.state",
 			Options: func(context.Context) ([]entity.ViewModuleOption, error) { return nil, nil },

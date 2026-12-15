@@ -28,7 +28,7 @@ import (
 //	link          ItemLink
 //	location      ItemLocation
 //	user          ItemUser
-//	blocks        []ItemBlock, whatever the field
+//	components        []ItemComponent, whatever the field
 //
 // A group holds no value: it isn't there.
 
@@ -182,17 +182,17 @@ type ItemUser struct {
 	URL  string `json:"url"`
 }
 
-// ItemBlock - an item of a blocks field: its field set (Type) and its
+// ItemComponent - an item of a components field: its field set (Type) and its
 // values (as ContentItem.Fields).
-type ItemBlock struct {
+type ItemComponent struct {
 	ID     int            `json:"id"`
 	Type   string         `json:"type"`
 	Fields map[string]any `json:"fields"`
 }
 
 // ManyValues - whether the field's value in ContentItem.Fields is a list
-// (empty - none): a blocks field's always, another's when it holds
+// (empty - none): a components field's always, another's when it holds
 // several; else it is one value, or null. A group has none.
 func (f FieldInstanceDef) ManyValues() bool {
-	return f.FieldType == FieldTypeBlocks || (f.FieldType.AllowsMultiple() && f.Multiple())
+	return f.FieldType == FieldTypeComponents || (f.FieldType.AllowsMultiple() && f.Multiple())
 }

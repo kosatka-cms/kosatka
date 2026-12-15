@@ -43,7 +43,7 @@ func contentStatuses(statuses []entity.ContentStatus) predicate.Node {
 
 // ContentIDs - the IDs of the content items q names, in its order, and
 // how many there are in all (its Limit and Offset aside): published, not
-// on moderation, of q.Types (none - none at all), not a blocks field's
+// on moderation, of q.Types (none - none at all), not a components field's
 // items; the node queries' interceptor leaves out the trash and what
 // ctx's visitor may not view (entity.WithContentVisitor), from the count
 // too.

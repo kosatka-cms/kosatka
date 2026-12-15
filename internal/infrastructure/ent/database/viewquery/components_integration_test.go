@@ -13,11 +13,11 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
-// TestRunViewBlocksFilters - filters in a blocks field's blocks: the
-// films with a block naming the current actor (a reference, contextual),
-// with a block whose character contains a text, with no block of a
-// character at all; the blocks themselves never listed.
-func TestRunViewBlocksFilters(t *testing.T) {
+// TestRunViewComponentsFilters - filters in a components field's components: the
+// films with a component naming the current actor (a reference, contextual),
+// with a component whose character contains a text, with no component of a
+// character at all; the components themselves never listed.
+func TestRunViewComponentsFilters(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
 		seedUser(t, db)
@@ -31,7 +31,7 @@ func TestRunViewBlocksFilters(t *testing.T) {
 			}
 			return entity.FieldStorageDef{ID: st.ID, MachineName: name, FieldType: ft, Config: config}
 		}
-		cast := storage("field_cast", entity.FieldTypeBlocks, map[string]any{"block_types": []any{"role"}})
+		cast := storage("field_cast", entity.FieldTypeComponents, map[string]any{"component_types": []any{"role"}})
 		actor := storage("field_actor", entity.FieldTypeReference, map[string]any{})
 		character := storage("field_character", entity.FieldTypeText, map[string]any{})
 
@@ -39,12 +39,12 @@ func TestRunViewBlocksFilters(t *testing.T) {
 		for id, title := range map[int]string{1: "Actor One", 2: "Actor Two", 10: "Stalker", 11: "Solaris", 12: "Mirror"} {
 			seedNode(t, db, id, "film", title, "x/"+title)
 		}
-		block := func(id, film, delta, actorID int, name string) {
+		component := func(id, film, delta, actorID int, name string) {
 			t.Helper()
 			if _, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, status, parent_id) VALUES (?, 'role', ?, 1, ?)`), id, name, film); err != nil {
 				t.Fatal(err)
 			}
-			if err := client.FieldValueBlock.Create().SetNodeID(film).SetFieldID(cast.ID).SetItemID(id).SetDelta(delta).Exec(ctx); err != nil {
+			if err := client.FieldValueComponent.Create().SetNodeID(film).SetFieldID(cast.ID).SetItemID(id).SetDelta(delta).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 			if err := client.FieldValueReference.Create().SetNodeID(id).SetFieldID(actor.ID).SetTargetNodeID(actorID).Exec(ctx); err != nil {
@@ -54,9 +54,9 @@ func TestRunViewBlocksFilters(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		block(100, 10, 0, 1, "Stalker")
-		block(101, 10, 1, 2, "Writer")
-		block(102, 11, 0, 2, "Professor")
+		component(100, 10, 0, 1, "Stalker")
+		component(101, 10, 1, 2, "Writer")
+		component(102, 11, 0, 2, "Professor")
 
 		repo := viewquery.New(client)
 		storages := map[int]entity.FieldStorageDef{actor.ID: actor, character.ID: character, cast.ID: cast}
@@ -87,7 +87,7 @@ func TestRunViewBlocksFilters(t *testing.T) {
 		}
 		empty := entity.ViewFilterDef{FieldStorageID: &characterID, ViaFieldStorageID: &via, Operator: entity.ViewFilterOperatorEmpty}
 		if got := run(empty, 0); !slices.Equal(got, []int{1, 2, 12}) {
-			t.Errorf("no character: %v, want [1 2 12] (the blocks never)", got)
+			t.Errorf("no character: %v, want [1 2 12] (the components never)", got)
 		}
 	})
 }

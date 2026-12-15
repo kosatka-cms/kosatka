@@ -35,8 +35,8 @@ func fieldTypeForm(ft entity.ContentTypeFieldType) (form.DynamicForm, bool) {
 		f.FieldLinks = map[int][]entity.Link{1: {{URL: "https://example.com"}}}
 	case entity.FieldTypeLocation:
 		f.FieldLocations = map[int][]form.LocationInput{1: {{Coordinates: "59.9386, 30.3141"}}}
-	case entity.FieldTypeBlocks:
-		f.FieldBlocks = map[int][]form.BlockInput{1: {{Key: "n1", Item: entity.BlockItem{Type: "role"}}}}
+	case entity.FieldTypeComponents:
+		f.FieldComponents = map[int][]form.ComponentInput{1: {{Key: "n1", Item: entity.Component{Type: "role"}}}}
 	default:
 		return f, false
 	}
@@ -70,7 +70,7 @@ func TestFieldTypesInForm(t *testing.T) {
 			"dc": &entity.DynamicContent{}, "node": &entity.Node{}, "form": form.DynamicForm{Title: "T"}, "timeZone": "UTC",
 			"formSections": buildFormSections(entity.FieldInstanceDefs{field}),
 		}
-		for k, v := range blockInputs(map[int]any{}) {
+		for k, v := range componentInputs(map[int]any{}) {
 			data[k] = v
 		}
 		if out := renderNodeEdit(t, data); !strings.Contains(out, `id="field_1"`) {
@@ -80,7 +80,7 @@ func TestFieldTypesInForm(t *testing.T) {
 }
 
 // TestFieldTypesOnPage - a value of every field type but group and
-// reference (Views show a node page's references; a block's - its page)
+// reference (Views show a node page's references; a component's - its page)
 // shows on the content page, with the field's label.
 func TestFieldTypesOnPage(t *testing.T) {
 	root, _ := filepath.Abs(filepath.Join("..", ".."))
@@ -90,8 +90,8 @@ func TestFieldTypesOnPage(t *testing.T) {
 		entity.FieldTypeBool: true, entity.FieldTypeTaxonomy: 3, entity.FieldTypeImage: 4, entity.FieldTypeFile: 5,
 		entity.FieldTypeList: "a", entity.FieldTypeLink: []entity.Link{{URL: "https://example.com"}}, entity.FieldTypeUser: []int{6},
 		entity.FieldTypeEmail: "info@example.com", entity.FieldTypePhone: "+7 495 123-45-67",
-		entity.FieldTypeBlocks:   []entity.BlockItem{{ID: 7, Type: "role"}},
-		entity.FieldTypeLocation: []entity.Location{{Lat: 59.9386, Lng: 30.3141}},
+		entity.FieldTypeComponents: []entity.Component{{ID: 7, Type: "role"}},
+		entity.FieldTypeLocation:   []entity.Location{{Lat: 59.9386, Lng: 30.3141}},
 	}
 	for _, ft := range entity.FieldTypes {
 		if _, ok := pageFieldTypes[ft]; !ok {
@@ -118,7 +118,7 @@ func TestFieldTypesOnPage(t *testing.T) {
 			"item": dc, "taxonomyFieldTerms": terms, "imageFieldURLs": images, "imageFieldAlts": map[int]string{},
 			"imageFieldItems": map[int][]imageItem{}, "fileFieldLinks": map[int]fileLinkInfo{1: {URI: "/f.pdf", Name: "f.pdf"}},
 			"userFieldUsers": map[int][]entity.User{1: {{ID: 6, Username: "anna_k", Slug: "anna_k"}}}, "referenceFieldNodes": map[int]entity.Nodes{},
-			"blockViews": map[int][]blockView{1: {{ID: 7, Type: "role", Ctx: map[string]any{}}}},
+			"componentViews": map[int][]componentView{1: {{ID: 7, Type: "role", Ctx: map[string]any{}}}},
 		}
 		var buf strings.Builder
 		ts := service.NewTemplateService(false).(*service.DefaultTemplateService)

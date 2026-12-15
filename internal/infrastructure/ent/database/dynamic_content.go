@@ -68,7 +68,7 @@ func (r DynamicContentRepository) Create(ctx context.Context, e *entity.DynamicC
 			return fmt.Errorf("creating the node: %w", err)
 		}
 		n.ID = row.ID
-		values, err := r.saveBlockItems(ctx, client, n, e.Values)
+		values, err := r.saveComponents(ctx, client, n, e.Values)
 		if err != nil {
 			return err
 		}
@@ -97,7 +97,7 @@ func (r DynamicContentRepository) Update(ctx context.Context, e *entity.DynamicC
 	err := NewUnitOfWork(r.client).Do(ctx, func(ctx context.Context) error {
 		client := GetClient(ctx, r.client)
 		n := e.Node
-		values, err := r.saveBlockItems(ctx, client, n, e.Values)
+		values, err := r.saveComponents(ctx, client, n, e.Values)
 		if err != nil {
 			return err
 		}
@@ -170,7 +170,7 @@ func (r DynamicContentRepository) load(ctx context.Context, client *generated.Cl
 	if err != nil {
 		return nil, err
 	}
-	if err := r.loadBlockItems(ctx, client, values); err != nil {
+	if err := r.loadComponents(ctx, client, values); err != nil {
 		return nil, err
 	}
 	tags, err := r.taxonomy.NodeTermsByID(ctx, nodeID)
@@ -221,7 +221,7 @@ func (r DynamicContentRepository) ByNodeIDs(ctx context.Context, nodeIDs []int) 
 	if err != nil {
 		return nil, err
 	}
-	if err := r.loadBlockItemsOf(ctx, client, values); err != nil {
+	if err := r.loadComponentsOf(ctx, client, values); err != nil {
 		return nil, err
 	}
 	tags, err := r.taxonomy.NodeTermsByIDs(ctx, ids)
@@ -263,7 +263,7 @@ func NewDynamicContentRepositoryFactory(
 	}
 }
 
-// stringOrNil - s, nil for "" (a NULL column: a block item has no slug).
+// stringOrNil - s, nil for "" (a NULL column: a component has no slug).
 func stringOrNil(s string) *string {
 	if s == "" {
 		return nil

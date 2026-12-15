@@ -754,7 +754,7 @@ func (s *NodeRevisionService) Revert(ctx context.Context, nodeID, revID int, use
 		if dropped, err = s.dropMissing(ctx, fields, values); err != nil {
 			return err
 		}
-		if err := s.revertBlocks(ctx, fields, values, &dropped); err != nil {
+		if err := s.revertComponents(ctx, fields, values, &dropped); err != nil {
 			return err
 		}
 		if err := s.baseline(ctx, nodeID); err != nil {
@@ -782,17 +782,17 @@ func (s *NodeRevisionService) Revert(ctx context.Context, nodeID, revID int, use
 	return dropped, err
 }
 
-// revertBlocks makes the blocks fields' items in values (a revision's:
+// revertComponents makes the components fields' items in values (a revision's:
 // their Snapshot) new ones of their sets as the sets are now, without
 // what no longer exists (dropMissing, counted in dropped); an item of a
 // set that's gone is left out.
-func (s *NodeRevisionService) revertBlocks(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any, dropped *int) error {
+func (s *NodeRevisionService) revertComponents(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any, dropped *int) error {
 	for _, f := range fields {
-		if f.FieldType != entity.FieldTypeBlocks {
+		if f.FieldType != entity.FieldTypeComponents {
 			continue
 		}
-		var items []entity.BlockItem
-		for _, item := range entity.BlockItems(values[f.ID]) {
+		var items []entity.Component
+		for _, item := range entity.Components(values[f.ID]) {
 			if item.Snapshot == nil {
 				continue
 			}
@@ -810,7 +810,7 @@ func (s *NodeRevisionService) revertBlocks(ctx context.Context, fields entity.Fi
 				return err
 			}
 			*dropped += n
-			items = append(items, entity.BlockItem{Type: item.Type, Fields: setFields, Values: iv, TextFormats: formats})
+			items = append(items, entity.Component{Type: item.Type, Fields: setFields, Values: iv, TextFormats: formats})
 		}
 		values[f.ID] = items
 	}

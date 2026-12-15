@@ -27,6 +27,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
@@ -164,6 +165,7 @@ func checkColumn(t, c string) error {
 			fieldstoragedef.Table:          fieldstoragedef.ValidColumn,
 			fieldvalueblock.Table:          fieldvalueblock.ValidColumn,
 			fieldvaluebool.Table:           fieldvaluebool.ValidColumn,
+			fieldvaluecomponent.Table:      fieldvaluecomponent.ValidColumn,
 			fieldvaluedate.Table:           fieldvaluedate.ValidColumn,
 			fieldvaluefile.Table:           fieldvaluefile.ValidColumn,
 			fieldvaluefilemulti.Table:      fieldvaluefilemulti.ValidColumn,

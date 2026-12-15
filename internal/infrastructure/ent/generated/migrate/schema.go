@@ -580,6 +580,57 @@ var (
 			},
 		},
 	}
+	// FieldValueComponentColumns holds the columns for the "field_value_component" table.
+	FieldValueComponentColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "delta", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
+		{Name: "node_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "field_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "item_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+	}
+	// FieldValueComponentTable holds the schema information for the "field_value_component" table.
+	FieldValueComponentTable = &schema.Table{
+		Name:       "field_value_component",
+		Columns:    FieldValueComponentColumns,
+		PrimaryKey: []*schema.Column{FieldValueComponentColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "field_value_component_nodes_node",
+				Columns:    []*schema.Column{FieldValueComponentColumns[2]},
+				RefColumns: []*schema.Column{NodesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "field_value_component_field_storages_field_storage",
+				Columns:    []*schema.Column{FieldValueComponentColumns[3]},
+				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "field_value_component_nodes_item",
+				Columns:    []*schema.Column{FieldValueComponentColumns[4]},
+				RefColumns: []*schema.Column{NodesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_field_value_component_field",
+				Unique:  false,
+				Columns: []*schema.Column{FieldValueComponentColumns[3]},
+			},
+			{
+				Name:    "idx_field_value_component_node",
+				Unique:  false,
+				Columns: []*schema.Column{FieldValueComponentColumns[2], FieldValueComponentColumns[3], FieldValueComponentColumns[1]},
+			},
+			{
+				Name:    "uk_field_value_component_item",
+				Unique:  true,
+				Columns: []*schema.Column{FieldValueComponentColumns[4]},
+			},
+		},
+	}
 	// FieldValueDateColumns holds the columns for the "field_value_date" table.
 	FieldValueDateColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
@@ -2776,6 +2827,7 @@ var (
 		FieldStoragesTable,
 		FieldValueBlockTable,
 		FieldValueBoolTable,
+		FieldValueComponentTable,
 		FieldValueDateTable,
 		FieldValueFileTable,
 		FieldValueFileMultiTable,
@@ -2932,6 +2984,14 @@ func init() {
 	FieldValueBoolTable.ForeignKeys[1].RefTable = FieldStoragesTable
 	FieldValueBoolTable.Annotation = &entsql.Annotation{
 		Table:     "field_value_bool",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_unicode_ci",
+	}
+	FieldValueComponentTable.ForeignKeys[0].RefTable = NodesTable
+	FieldValueComponentTable.ForeignKeys[1].RefTable = FieldStoragesTable
+	FieldValueComponentTable.ForeignKeys[2].RefTable = NodesTable
+	FieldValueComponentTable.Annotation = &entsql.Annotation{
+		Table:     "field_value_component",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
