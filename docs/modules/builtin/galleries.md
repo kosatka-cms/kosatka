@@ -13,7 +13,7 @@ own, and open in the site's lightbox.
 A new site doesn't get the module unless you ask for it: it isn't one of
 the standard modules. Enable it on the **Modules** page, or install the
 site with it: the standard ones plus this one,
-`-modules action_log,csv_import,forms,not_found_log,private_messages,subscriptions,video_embed,wordpress_import,galleries`,
+`-modules action_log,csv_import,forms,maps,not_found_log,private_messages,subscriptions,video_embed,wordpress_import,galleries`,
 or `-modules all`. See [Using modules](../using-modules.md). With
 `-demo` too, the newest demo article gets a gallery of six pictures.
 

@@ -14,25 +14,28 @@ import (
 
 // TestModuleAssetsExist - every asset a module registers has its source
 // in its own directory (internal/modules/<module>/static/) or in
-// web/static/modules/<module>/.
+// web/static/modules/<module>/; a library the module ships minified
+// (static/<library>/<file>.min.js) is its own source.
 func TestModuleAssetsExist(t *testing.T) {
 	web := filepath.Join("..", "..", "..", "web", "static", "modules")
 	own := filepath.Join("..", "..", "..", "internal", "modules")
-	exists := func(module, file string) error {
-		if _, err := os.Stat(filepath.Join(own, module, "static", file)); err == nil {
-			return nil
+	exists := func(module, file, ext string) error {
+		for _, name := range []string{file + "." + ext, file + ".min." + ext} {
+			if _, err := os.Stat(filepath.Join(own, module, "static", name)); err == nil {
+				return nil
+			}
 		}
-		_, err := os.Stat(filepath.Join(web, module, file))
+		_, err := os.Stat(filepath.Join(web, module, file+"."+ext))
 		return err
 	}
 	for _, m := range entity.Modules {
 		for _, f := range m.CSS {
-			if err := exists(m.Name, f+".css"); err != nil {
+			if err := exists(m.Name, f, "css"); err != nil {
 				t.Errorf("module %s: CSS %q: %v", m.Name, f, err)
 			}
 		}
 		for _, f := range m.JS {
-			if err := exists(m.Name, f+".js"); err != nil {
+			if err := exists(m.Name, f, "js"); err != nil {
 				t.Errorf("module %s: JS %q: %v", m.Name, f, err)
 			}
 		}

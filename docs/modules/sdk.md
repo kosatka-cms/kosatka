@@ -172,6 +172,15 @@ The core's rows an install or data step changes go through
 - **Content as data:** `Content` - a content item and its fields' values
   as plain data, as a visitor sees them on the site (see
   [Content as data](#content-as-data)).
+- **Views:** `Views` - the site's Views as a module reads them:
+  `Views(ctx)` lists the displays; `Found(ctx, id, query, limit)` - what a
+  display finds as visitors see it (its published version), the exposed
+  filters, sort and glossary letter taken from `query`
+  (`modulekit.ViewQuery(r.URL.Query())` - a page's address as a list
+  reads it), the first `limit` items, each once (a display showing an item
+  on each of its dates), and how many it finds in all. A disabled display,
+  a View's *Default* and a comments' View aren't found
+  (`ErrEntityNotFound`). A map of what a list finds, say.
 - **Files:** `Files`, `FileUpload`, `UploadSettings`, `ImageStyles`.
 - **Users and mail:** `Users` (by id, or the active users of some roles -
   `UsersWithRoles(ctx, roleIDs)`: whom to tell what a role should do),
@@ -378,6 +387,7 @@ sets the one of its kind (a site has one workflow, one translator), and
 | `AddSitemapPaths(module, fn)` | Its pages in the sitemap |
 | `AddTextFilter(f)` | Processing of HTML text when it's shown, on for the text formats that tick it (`TextFilter{Name, Module, Label, Description, Apply}`): `Apply(ctx, html)` returns the text to show; `ctx` carries the page's language. It runs on every show, so it should be cheap: no network, cached data. `EditorButton` and `EditorPlugin` (the module's script registering the button as a TinyMCE plugin, `static/<name>.js`) add a button to those formats' editors |
 | `AddFieldFormatter(f)` | A way of showing a link or location field (`FieldFormatter{Name, Module, Label, FieldType, Render}`), chosen per field on the content type's *Display: detail page* tab and per View field. `Render(ctx, value, layout)` returns the HTML: `value` is the field's as stored (a link field's - `Links(value)`, a location field's - `Locations(value)`), `layout` how several values show (`FieldLayoutAll`, `FieldLayoutFeatured` - the first large, the others small; for `FieldLayoutFirst` the value holds the first only). A part it can't show (a link to a site it doesn't know) it shows as the core does. It runs on every show: cheap, no network. `Hosts(ctx)` - its sites, offered as a link field's allowed ones; `EditorScript` - its script (`static/<name>.js`) the content form loads for the fields it shows (a preview of a pasted link, say): a link's row is `[data-field-link]`, a location's `[data-field-location]` with its inputs `[data-field-location-coordinates]` and `[data-field-location-address]`. Off with its module, a field shows as links or addresses; uninstalling the module resets the fields' choice |
+| `AddFieldScript(s)` | A script the content form loads for every field of a type, whatever shows it on the page: `FieldScript{Module, FieldType, Script}` (`static/<Script>.js`), while the module is on. A location field's widget is `[data-field-locations]`, its rows `[data-field-location]` (a map to pick the point on, say) |
 | `RecordAction(ctx, a)` | Records what the module did for the action log: `Action{Type, Object, Changes}` - the type (one the module registered), what it was done to (`ActionObject{Kind, ID, Label, Subtype, URL}`: the name at the time, so the log keeps it after a delete; `URL` - none for a deleted one) and what changed (`ActionChange{Field, From, To}`, shown as people read them). Who did it - the request's user and address - comes from `ctx`. Without the *Action log* module it costs nothing |
 | `RecordNodeCreated(ctx, n)`, `RecordNodeSaved(ctx, before, after)` | For a content type the module saves with its own code (its own form): the log's *Content created*, and what a save changed of the item - published or unpublished, a new author, a new address - as the core's content form records them; the content's listeners (`OnContentChanged`) are told of the save too. Call them after the save, with the item as stored (reloaded), so the author's name, the address and the publishing are the real ones. Deleting through `NodeDeleter` is recorded and told already |
 | `NodeActionObject(n)` | The content item `n` as an action's `Object`: an action of the module on it (a form's submissions deleted) shows in the item's log too |
@@ -502,7 +512,11 @@ neither offered nor applied; uninstalling it deletes them from the Views.
   `RenderOrFail`, `RenderNotFound`, `RenderForbidden`,
   `RenderBadRequest`, `RenderLoadFailure`, `LogFailure`,
   `GetCurrentUser`, `AuthService()` (`HasPermission`, `CanEditNode`…),
-  breadcrumb helpers (`SetPathTrail`, `SetNodeSubpageTrail`…).
+  breadcrumb helpers (`SetPathTrail`, `SetNodeSubpageTrail`…),
+  `PluginPlacement(r, id)` - a placement of a block by its ID as the
+  request's user sees it (false: no such placement of a module's block,
+  its module off, or not shown to the user's roles), for an address
+  serving a block's data to its script.
 - CSRF: the site checks the token of every state-changing request to a
   module's routes too (the `csrf_token` field or the `X-CSRF-Token`
   header): a handler doesn't check it again. The page's script adds it
@@ -598,6 +612,15 @@ neither offered nor applied; uninstalling it deletes them from the Views.
   message as given (a form's notice); `UserStatusActive`.
 - Content types: `ContentTypes.NodeTypeLabels(ctx)` - every type's label
   by machine name, the modules' content types too;
+  `ContentTypes.FieldStorages(ctx)` - every field of the site (its
+  machine name, type and settings), and their labels by
+  `FieldInstanceLabelsByFieldStorageIDs`; `FieldValuesForNodes(ctx, ids,
+  fields)` - the values of those fields of many items at once (by item,
+  then by field);
+  `FieldValueText(ctx, field, value)` - a number, list, text or location
+  value as a line of plain text, as the item's page shows it (a number
+  with its prefix, suffix and decimals in the request's language), for a
+  marker's or a badge's label;
   `NodeTypesByLabel(labels)` - those types sorted by label, for a "Type"
   filter.
 - The core's data types: `User`, `Node`, `ContentTypeDef`,
@@ -920,7 +943,7 @@ core, the engine's modules and the modules the test binary imports
 installed, their install steps too. `testkit.DB` has `DB` (`*sql.DB`)
 and `Dialect`. `testkit.Deps(db)` is what `Wire` gets on a site, the
 core's repositories and services on that database (`NodeRepo`, `Users`,
-`Files`, `ContentTypes`, `ImageStyles`, `Taxonomy`, `Comments`, `DB`,
-`Logger`; the other fields are nil): build the module from it as its
+`Files`, `ContentTypes`, `ImageStyles`, `Taxonomy`, `Comments`,
+`Views`, `DB`, `Logger`; the other fields are nil): build the module from it as its
 `Wire` does. `testkit.Comments(d)` - its comments as a test writes them
 (`Create`, `Delete`: each change tells the modules' hooks).

@@ -173,16 +173,21 @@ func (c *DynamicContentController) validateUserFields(ctx context.Context, field
 
 // fieldEditorScripts - the addresses of the scripts the formatters showing
 // fields on the detail page give their editing (FieldFormatter.
-// EditorScript), each once: the content form loads them.
+// EditorScript) and of the modules' scripts for the fields' types
+// (service.FieldScript), each once: the content form loads them.
 func fieldEditorScripts(fields entity.FieldInstanceDefs) []string {
 	var out []string
-	for _, field := range fields {
-		f, ok := service.FieldFormatterFor(field.FieldType, field.DetailFormatter)
-		if !ok || f.EditorScript == "" {
-			continue
-		}
-		if src := assets.ModuleURL(f.Module, f.EditorScript, "js"); !slices.Contains(out, src) {
+	add := func(module, script string) {
+		if src := assets.ModuleURL(module, script, "js"); !slices.Contains(out, src) {
 			out = append(out, src)
+		}
+	}
+	for _, field := range fields {
+		if f, ok := service.FieldFormatterFor(field.FieldType, field.DetailFormatter); ok && f.EditorScript != "" {
+			add(f.Module, f.EditorScript)
+		}
+		for _, s := range service.FieldScripts(field.FieldType) {
+			add(s.Module, s.Script)
 		}
 	}
 	return out

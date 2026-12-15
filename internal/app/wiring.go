@@ -701,6 +701,7 @@ func (s *wiring) wireModules() {
 		Taxonomy:        s.taxonomyService,
 		Teasers:         s.teaserBuilder,
 		Content:         s.contentRepresentation,
+		Views:           s.viewService,
 		ImageStyles:     s.imageStyleAdminService,
 		Comments:        s.commentsService,
 		FileUpload:      s.fileUploadService,

@@ -60,6 +60,8 @@ type Deps struct {
 	Files        FileRepository
 	Users        UserRepository
 	Mail         Mailer
+	// Views - the content Views: what a display finds.
+	Views ViewReader
 	// Content - the content as data: what the content API gives
 	// (ContentRepresenter).
 	Content ContentRepresenter

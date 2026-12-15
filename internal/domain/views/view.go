@@ -159,6 +159,15 @@ type Service interface {
 	// letter isn't counted: the filters' form leaves it. nil - cfg has no
 	// such filter.
 	FoundFilterValues(ctx context.Context, cfg Config, rc RunContext) (map[string][]string, error)
+	// Found - what the content display id finds for ctx's visitor, as
+	// visitors see it (PublishedConfig): its exposed filters, its sort and
+	// its glossary letter from query, its contextual filters without a
+	// context; at most limit items from its first (SkipItems as on its
+	// pages), each once (one shown on each of its dates - at the first),
+	// and how many it finds in all (its pager's count). A disabled display,
+	// a comment View's, a View's Default - entity.ErrEntityNotFound. What a
+	// module shows of a whole list, say on a map (modulekit.ViewReader).
+	Found(ctx context.Context, id int, query map[string]string, limit int) (entity.Nodes, int, error)
 
 	// RunView - the display's results as visitors see them
 	// (PublishedConfig, RunConfig).

@@ -82,6 +82,7 @@ package modulekit
 	func modulekit.AddDashboardBlock(b modulekit.DashboardBlock)
 	func modulekit.AddEmbedKind(k modulekit.EmbedKind)
 	func modulekit.AddFieldFormatter(f modulekit.FieldFormatter)
+	func modulekit.AddFieldScript(s modulekit.FieldScript)
 	func modulekit.AddFileStorage(d modulekit.FileStorage)
 	func modulekit.AddFormSection(s modulekit.FormSection)
 	func modulekit.AddJob(module string, j modulekit.Job)
@@ -162,6 +163,7 @@ package modulekit
 		method MayViewRevisions(ctx context.Context, node *internal/domain/entity.Node, user *internal/domain/entity.User) bool
 		method NodeRepo() internal/domain/entity.NodesRepository
 		method PathID(r *net/http.Request) (int, bool)
+		method PluginPlacement(r *net/http.Request, id int) (internal/domain/entity.BlockPlacementDef, bool)
 		method RenderBadForm(w net/http.ResponseWriter, r *net/http.Request)
 		method RenderBadRequest(w net/http.ResponseWriter, r *net/http.Request, message string)
 		method RenderExpiredForm(w net/http.ResponseWriter, r *net/http.Request)
@@ -388,8 +390,11 @@ package modulekit
 	type ContentTypeService interface
 		method ContentTypeByMachineName(ctx context.Context, machineName string) (*modulekit.ContentTypeDef, error)
 		method ContentTypes(ctx context.Context) (modulekit.ContentTypeDefs, error)
+		method FieldInstanceLabelsByFieldStorageIDs(ctx context.Context, ids []int) (map[int]string, error)
 		method FieldSets(ctx context.Context) (modulekit.ContentTypeDefs, error)
+		method FieldStorages(ctx context.Context) (modulekit.FieldStorageDefs, error)
 		method FieldValues(ctx context.Context, nodeID int, fields modulekit.FieldInstanceDefs) (map[int]any, error)
+		method FieldValuesForNodes(ctx context.Context, nodeIDs []int, fields modulekit.FieldInstanceDefs) (map[int]map[int]any, error)
 		method FieldsByContentTypeID(ctx context.Context, contentTypeID int) (modulekit.FieldInstanceDefs, error)
 		method NodeTypeLabels(ctx context.Context) map[string]string
 		method SetFieldValues(ctx context.Context, nodeID int, fields modulekit.FieldInstanceDefs, values map[int]any, textFormats map[int]int) error
@@ -447,6 +452,7 @@ package modulekit
 		field Files modulekit.FileRepository
 		field Users modulekit.UserRepository
 		field Mail modulekit.Mailer
+		field Views modulekit.ViewReader
 		field Content modulekit.ContentRepresenter
 		field UploadSettings modulekit.UploadSettingsRepository
 		field Redirects modulekit.RedirectService
@@ -596,10 +602,30 @@ package modulekit
 	const modulekit.FieldLayoutAll internal/domain/entity.FieldLayout
 	const modulekit.FieldLayoutFeatured internal/domain/entity.FieldLayout
 	const modulekit.FieldLayoutFirst internal/domain/entity.FieldLayout
+	type FieldScript = internal/domain/service.FieldScript
+		field Module string
+		field FieldType internal/domain/entity.ContentTypeFieldType
+		field Script string
+	type FieldStorageDef = internal/domain/entity.FieldStorageDef
+		field ID int
+		field MachineName string
+		field FieldType internal/domain/entity.ContentTypeFieldType
+		field Config map[string]any
+		field CreatedAt time.Time
+		field UpdatedAt time.Time
+		method BlockTypes() []string
+		method HasExplicitMaxLen() bool
+		method MaxLen() int
+		method Multiple() bool
+		method TargetContentType() string
+		method VocabularyID() int
+	type FieldStorageDefs = internal/domain/entity.FieldStorageDefs
 	const modulekit.FieldTypeGroup internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeImage internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeLink internal/domain/entity.ContentTypeFieldType
+	const modulekit.FieldTypeList internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeLocation internal/domain/entity.ContentTypeFieldType
+	const modulekit.FieldTypeNumber internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeTaxonomy internal/domain/entity.ContentTypeFieldType
 	const modulekit.FieldTypeText internal/domain/entity.ContentTypeFieldType
 	type FieldUploadPolicy = internal/domain/entity.FieldUploadPolicy
@@ -609,6 +635,7 @@ package modulekit
 		field MaxHeight int
 		field MinWidth int
 		field MinHeight int
+	func modulekit.FieldValueText(ctx context.Context, field modulekit.FieldInstanceDef, value any) string
 	type File = internal/domain/entity.File
 		field ID int
 		field URI string
@@ -999,6 +1026,7 @@ package modulekit
 	type PluginBlockTarget = internal/domain/entity.PluginBlockTarget
 		field Value string
 		field Label string
+	const modulekit.PluginBlockTargetKey untyped string
 	func modulekit.PrivateFiles() pkg/filestore.Store
 	type ProfileTab = internal/interfaces.ProfileTab
 		field Module string
@@ -1368,6 +1396,7 @@ package modulekit
 		method TermVocabularyIDs() []int
 		method ViewIDValue() int
 		method WithSettingsOf(from internal/domain/entity.ViewDisplayDef) internal/domain/entity.ViewDisplayDef
+	type ViewDisplayDefs = internal/domain/entity.ViewDisplayDefs
 	type ViewField = internal/domain/entity.ViewModuleField
 		field Module string
 		field Key string
@@ -1394,6 +1423,10 @@ package modulekit
 		field Max int
 		field Options []internal/domain/entity.PluginBlockTarget
 		method Check(value string) bool
+	func modulekit.ViewQuery(q net/url.Values) map[string]string
+	type ViewReader interface
+		method Found(ctx context.Context, id int, query map[string]string, limit int) (modulekit.Nodes, int, error)
+		method Views(ctx context.Context) (modulekit.ViewDisplayDefs, error)
 	type ViewSort = internal/domain/entity.ViewModuleSort
 		field Module string
 		field Key string

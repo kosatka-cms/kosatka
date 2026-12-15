@@ -1,0 +1,10 @@
+{{/* maps_field - a location field shown as a map (the module's formatter
+     "Map", Service.fieldRender): .Map - its points on one map, .Locations
+     - listed under it, each its address (coordinates without one). A
+     theme may have its own (templates/maps/field.html). */}}
+{{define "maps_field"}}
+<div class="maps-field">
+{{template "maps_map" .}}
+<ul class="maps-field-places">{{range .Locations}}<li>{{.Text}}</li>{{end}}</ul>
+</div>
+{{end}}

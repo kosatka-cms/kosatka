@@ -119,6 +119,35 @@ func (s *DefaultService) FoundFilterValues(ctx context.Context, cfg Config, rc R
 	return entity.Wrapped(values, err, "the values the view's filters find (viewID %v)", cfg.View.ID)
 }
 
+// Found - see Service.Found.
+func (s *DefaultService) Found(ctx context.Context, id int, query map[string]string, limit int) (entity.Nodes, int, error) {
+	view, err := s.ViewByID(ctx, id)
+	if err != nil {
+		return nil, 0, err
+	}
+	if view.IsDefault || view.IsComment() || view.Status != 1 {
+		return nil, 0, fmt.Errorf("finding with a display that isn't shown (viewID %v): %w", id, entity.ErrEntityNotFound)
+	}
+	cfg, err := s.publishedConfig(ctx, *view, false)
+	if err != nil {
+		return nil, 0, err
+	}
+	cfg.View.PageSize = max(limit, 1)
+	nodes, total, err := s.RunConfig(ctx, cfg, RunContext{QueryParams: query, Page: 1})
+	if err != nil {
+		return nil, 0, err
+	}
+	seen := make(map[int]bool, len(nodes))
+	once := nodes[:0:0]
+	for _, n := range nodes {
+		if !seen[n.ID] {
+			seen[n.ID] = true
+			once = append(once, n)
+		}
+	}
+	return once, total, nil
+}
+
 // runPublished - a run of view as visitors see it (PublishedConfig, no
 // fields).
 func (s *DefaultService) runPublished(ctx context.Context, view entity.ViewDisplayDef, rc RunContext) (entity.Nodes, int, error) {

@@ -33,7 +33,7 @@ const (
 	exposedFilterKindSelect exposedFilterKind = "select" // <select>, single-value
 	// exposedFilterKindCheckboxes - a checkbox per option, several may be
 	// ticked: an in/not_in filter (the values come comma-joined,
-	// queryFilterValues).
+	// QueryFilterValues).
 	exposedFilterKindCheckboxes exposedFilterKind = "checkboxes"
 	// exposedFilterKindSort - the visitors' choice of the exposed sort
 	// criteria: a select with no "All" (one of them always applies).
@@ -147,7 +147,7 @@ func exposedSortField(ctx context.Context, sorts entity.ViewSortDefs, chosen str
 //
 // A choice filter (taxonomy, a list's options, a module's choices) is a
 // select for eq and checkboxes for in/not_in (their repeated parameter
-// comes comma-joined, queryFilterValues). Filters without a meaningful
+// comes comma-joined, QueryFilterValues). Filters without a meaningful
 // public control are omitted:
 //   - empty/not_empty operators (no value to enter);
 //   - field types without a control (image, reference, group) and
@@ -435,7 +435,7 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 
 	page := c.GetPageNumber(r)
 	isAjax := r.Header.Get("X-Requested-With") == "XMLHttpRequest"
-	queryParams := queryFilterValues(r.URL.Query())
+	queryParams := QueryFilterValues(r.URL.Query())
 
 	rc := views.RunContext{QueryParams: queryParams, Page: page, CreatedByID: contextUserID}
 	if queryParams[viewFiltersParam] != "" {
@@ -613,7 +613,7 @@ func (c *DynamicContentController) renderCommentViewPage(w http.ResponseWriter, 
 	ctx := r.Context()
 
 	page := c.GetPageNumber(r)
-	queryParams := queryFilterValues(r.URL.Query())
+	queryParams := QueryFilterValues(r.URL.Query())
 
 	cfg, err := c.viewService.PublishedConfig(ctx, *display)
 	if err != nil {
@@ -675,11 +675,11 @@ func isChoiceOperator(op entity.ViewFilterOperator) bool {
 	return op == entity.ViewFilterOperatorEq || op == entity.ViewFilterOperatorIn || op == entity.ViewFilterOperatorNotIn
 }
 
-// queryFilterValues - each query parameter's value (a View's exposed
+// QueryFilterValues - each query parameter's value (a View's exposed
 // filters, its contextual arguments, the glossary letter); a parameter
 // repeated - ticked checkboxes of an in filter - its non-empty values
 // joined with ",", the form the filters and the pager take.
-func queryFilterValues(q url.Values) map[string]string {
+func QueryFilterValues(q url.Values) map[string]string {
 	values := make(map[string]string, len(q))
 	for k, vs := range q {
 		var kept []string

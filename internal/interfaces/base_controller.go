@@ -551,6 +551,28 @@ func (c *BaseController) sidebarDataFor(ctx context.Context) service.SidebarData
 	return c.cacheService.SidebarDataFor(ctx)
 }
 
+// PluginPlacement - the plugin block placement id as the blocks' cache
+// has it (published), for a module's endpoint serving its placed block:
+// false - none such, its module is off, or the roles of r's visitor
+// don't see it. The page showing the block decided the rest of where it
+// shows; the endpoint is public, so the roles are checked again.
+func (c *BaseController) PluginPlacement(r *http.Request, id int) (entity.BlockPlacementDef, bool) {
+	for _, items := range c.sidebarDataFor(r.Context()).BlockPlacements {
+		for _, item := range items {
+			p := item.Placement
+			if p.ID != id {
+				continue
+			}
+			user, _ := c.GetCurrentUser(r)
+			if p.PluginID == nil || !service.PluginBlockEnabled(*p.PluginID) || !p.VisibleToRoles(entity.UserRoleNames(user)) {
+				return entity.BlockPlacementDef{}, false
+			}
+			return p, true
+		}
+	}
+	return entity.BlockPlacementDef{}, false
+}
+
 // viewBlockContentFor - the View blocks' content for r's time zone
 // (service.CacheService.ViewBlockContentFor).
 func (c *BaseController) viewBlockContentFor(r *http.Request, data service.SidebarData) map[int]template.HTML {

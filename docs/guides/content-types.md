@@ -437,8 +437,10 @@ nothing is sent anywhere: the point is where the coordinates say.
 In the content form each location is a row: the coordinates and the
 address under them. With several locations each row has ↑/↓ to change the
 order and ✕ to remove it, and *+ Add a location* adds a row (up to the
-limit). On the content page the field is a line of addresses in the field
-card, unless a module shows it in its own way - as a map, say (see
+limit). With the [Maps](../modules/builtin/maps.md) module on, a map
+under the rows puts the point where you click. On the content page the
+field is a line of addresses in the field card, unless a module shows it
+in its own way - as a map, say (see
 [The content page](#the-content-page)). In [Views](./views.md) the field
 can be shown, and content with or without a location chosen.
 

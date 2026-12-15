@@ -23,6 +23,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/modules/forms"
 	"github.com/kosatka-cms/kosatka/internal/modules/galleries"
 	"github.com/kosatka-cms/kosatka/internal/modules/languages"
+	"github.com/kosatka-cms/kosatka/internal/modules/maps"
 	"github.com/kosatka-cms/kosatka/internal/modules/ratings"
 	videoembed "github.com/kosatka-cms/kosatka/internal/modules/video_embed"
 	"github.com/kosatka-cms/kosatka/internal/modules/webhooks"
@@ -66,6 +67,7 @@ func TestAdminMenuPathsAreRoutes(t *testing.T) {
 	galleries.RegisterAdminRoutes(mux, &galleries.GalleryController{}, pass)
 	ratings.RegisterAdminRoutes(mux, &ratings.Controller{}, pass)
 	videoembed.RegisterRoutes(mux, nil, &videoembed.Controller{}, pass)
+	maps.RegisterRoutes(mux, nil, &maps.Controller{}, pass)
 	actionlog.RegisterRoutes(mux, &actionlog.Controller{}, pass)
 	languages.RegisterRoutes(mux, &languages.Controller{}, pass)
 	complaints.RegisterRoutes(mux, &complaints.Controller{}, nil, pass, pass)

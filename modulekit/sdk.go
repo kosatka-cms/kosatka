@@ -92,6 +92,11 @@ type (
 	FieldInstanceDef = entity.FieldInstanceDef
 	// FieldInstanceDefs - a content type's fields.
 	FieldInstanceDefs = entity.FieldInstanceDefs
+	// FieldStorageDef - a field of the site's catalogue, which content
+	// types use (ContentTypeService.FieldStorages).
+	FieldStorageDef = entity.FieldStorageDef
+	// FieldStorageDefs - the site's catalogue of fields.
+	FieldStorageDefs = entity.FieldStorageDefs
 	// File - an uploaded file (an image).
 	File = entity.File
 	// Picture - an image's <img> (the template function img): its
@@ -103,6 +108,8 @@ type (
 	TeaserItem = entity.TeaserItem
 	// ViewDisplayDef - a View's display.
 	ViewDisplayDef = entity.ViewDisplayDef
+	// ViewDisplayDefs - a site's View displays (ViewReader.Views).
+	ViewDisplayDefs = entity.ViewDisplayDefs
 	// FeedNodeFilter - the materials a feed takes (NodesRepository.ListForFeed).
 	FeedNodeFilter = entity.FeedNodeFilter
 	// FieldUploadPolicy - what an upload may be (extensions, size).
@@ -266,6 +273,8 @@ func ContentSchemas(types, sets []SchemaType, ref string) map[string]any {
 // The field types a module looks for (ContentTypeFieldType).
 const (
 	FieldTypeText     = entity.FieldTypeText
+	FieldTypeNumber   = entity.FieldTypeNumber
+	FieldTypeList     = entity.FieldTypeList
 	FieldTypeTaxonomy = entity.FieldTypeTaxonomy
 	FieldTypeImage    = entity.FieldTypeImage
 	FieldTypeLink     = entity.FieldTypeLink
@@ -479,6 +488,10 @@ const (
 	PluginBlockSettingNumber = entity.PluginBlockSettingNumber
 	PluginBlockSettingSelect = entity.PluginBlockSettingSelect
 	PluginBlockSettingText   = entity.PluginBlockSettingText
+	// PluginBlockTargetKey - the placement's setting holding what the
+	// block shows (SetPluginBlockTargets):
+	// BlockPlacement.PluginSetting(PluginBlockTargetKey).
+	PluginBlockTargetKey = entity.PluginBlockTargetKey
 )
 
 // SetPluginBlockSettings sets the settings of the module's plugin block id,
@@ -751,6 +764,29 @@ type FieldFormatter = service.FieldFormatter
 // AddFieldFormatter registers the module's field formatter. Called once,
 // from Wire.
 func AddFieldFormatter(f FieldFormatter) { service.RegisterFieldFormatter(f) }
+
+// FieldScript - a module's script for the content form's fields of a
+// type, loaded while the module is on whatever shows a field on its page
+// (picking a location's point on a map, say): Module, FieldType, Script -
+// its static/<Script>.js.
+type FieldScript = service.FieldScript
+
+// AddFieldScript registers the module's field script. Called once, from
+// Wire.
+func AddFieldScript(s FieldScript) { service.RegisterFieldScript(s) }
+
+// FieldValueText - a value of a field as a line of plain text, as its
+// page shows it: a number by the field's settings (decimals, prefix,
+// suffix) in ctx's language, a list's choices by their labels, a text
+// without its markup, locations by their addresses; "" for the other
+// types. An item's value in a word or two: a map marker's label, say.
+func FieldValueText(ctx context.Context, field FieldInstanceDef, value any) string {
+	return service.FieldValueText(ctx, field, value)
+}
+
+// ViewQuery - a page's query as a View reads it (ViewReader.Found): each
+// parameter's value, the ticked checkboxes of a filter joined with ",".
+func ViewQuery(q url.Values) map[string]string { return interfaces.QueryFilterValues(q) }
 
 // AddAdminMenuCount sets the number the module shows by the admin menu
 // item at path (its own, its manifest's AdminMenu, or the core's - shown
