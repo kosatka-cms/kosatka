@@ -367,9 +367,9 @@ the list as it is, indented by `depth`.
 ```json
 {"data": [
   {"id": 30, "vocabulary": 2, "name": "Ocean", "description": "<p>…</p>",
-   "url": "https://example.com/tags/ocean", "path": "/tags/ocean", "parent": null, "depth": 0, "weight": 0},
+   "url": "https://example.com/tags/ocean", "path": "/tags/ocean", "parent": null, "depth": 0, "weight": 0, "fields": {}},
   {"id": 31, "vocabulary": 2, "name": "Whales", "description": "",
-   "url": "https://example.com/tags/whales", "path": "/tags/whales", "parent": 30, "depth": 1, "weight": 0}
+   "url": "https://example.com/tags/whales", "path": "/tags/whales", "parent": 30, "depth": 1, "weight": 0, "fields": {}}
  ],
  "meta": {"limit": 100, "offset": 0, "count": 2, "total": 2},
  "links": {"next": null, "prev": null}}
@@ -378,6 +378,18 @@ the list as it is, indented by `depth`.
 `description` is HTML with absolute addresses, or `""`. `url` and `path`
 are the term's page, `null` when its vocabulary's terms have none.
 `parent` is `null` for a root term; `depth` is 0 for it.
+
+`fields` holds the term's values of its vocabulary's
+[fields](../../guides/taxonomy.md#term-fields) by their machine names,
+each as a content item's field of its type
+([the table above](#get-apiv1contentby-pathpath)), an empty one `null`;
+`{}` for a vocabulary without fields. A field's value is the same in
+every `langcode`.
+
+```json
+{"id": 40, "vocabulary": 5, "name": "Oakwood", "…": "…",
+ "fields": {"country": "Sweden", "logo": {"id": 120, "url": "https://example.com/uploads/logos/oakwood.png", "…": "…"}}}
+```
 
 ### GET /api/v1/terms/{id}
 

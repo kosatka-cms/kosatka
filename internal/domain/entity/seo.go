@@ -38,8 +38,8 @@ type SEOTemplate struct {
 	Scope               string
 	TitleTemplate       string
 	DescriptionTemplate string
-	// ImageTemplate - node scopes only: the og:image, e.g.
-	// [node:field:<image field>].
+	// ImageTemplate - the og:image, e.g. [node:field:<image field>], on a
+	// term scope [term:field:<image field>].
 	ImageTemplate string
 	// SchemaType - node scopes only: the schema.org type of the pages'
 	// JSON-LD (SchemaTypes); "" - the default scope's, SchemaNone - none.

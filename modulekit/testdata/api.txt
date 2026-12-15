@@ -778,6 +778,7 @@ package modulekit
 		field Parent *int
 		field Depth int
 		field Weight int
+		field Fields map[string]any
 	type ItemTerm = internal/domain/entity.ItemTerm
 		field ID int
 		field Name string
@@ -1193,7 +1194,10 @@ package modulekit
 		field CreatedBy internal/domain/entity.User
 		field CreatedAt time.Time
 		field UpdatedAt time.Time
+		field TermFields internal/domain/entity.TermFields
 		method HasPublicPage() bool
+		method Image(machineName string) internal/domain/entity.File
+		method Text(machineName string) string
 	type TaxonomyTerms = internal/domain/entity.TaxonomyTerms
 		method BuildDepths() map[int]int
 		method BuildHierarchy() map[int]string

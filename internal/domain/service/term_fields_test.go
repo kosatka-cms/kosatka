@@ -23,8 +23,8 @@ func TestVocabularySetName(t *testing.T) {
 		{entity.TaxonomyVocabulary{ID: 3, Slug: long}, ("vocabulary_" + long)[:64]},
 		{entity.TaxonomyVocabulary{ID: 3, Slug: strings.Repeat("a", 52) + "-b"}, "vocabulary_" + strings.Repeat("a", 52)},
 	} {
-		if got := vocabularySetName(tc.v); got != tc.want {
-			t.Errorf("vocabularySetName(%q) = %q, want %q", tc.v.Slug, got, tc.want)
+		if got := VocabularySetName(tc.v); got != tc.want {
+			t.Errorf("VocabularySetName(%q) = %q, want %q", tc.v.Slug, got, tc.want)
 		}
 	}
 }

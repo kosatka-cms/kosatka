@@ -170,10 +170,7 @@ func (s *SEOService) Apply(ctx context.Context, dc entity.DynamicContent, p enti
 		}
 	}
 	if imageTpl := s.imageTemplateFor(ctx, dc); imageTpl != "" {
-		if uri := strings.TrimSpace(s.Render(ctx, imageTpl, dc)); uri != "" {
-			if strings.HasPrefix(uri, "/") {
-				uri = strings.TrimSuffix(entity.NewSystemSettings().Domain, "/") + uri
-			}
+		if uri := absoluteImageURI(s.Render(ctx, imageTpl, dc)); uri != "" {
 			p.OGImage = uri
 		}
 	}
@@ -199,24 +196,29 @@ func (s *SEOService) imageTemplateFor(ctx context.Context, dc entity.DynamicCont
 	return tpl[entity.SEOTemplateDefaultScope].ImageTemplate
 }
 
-// ApplyTerm puts the templated title and description of a taxonomy term
-// page onto p: the vocabulary's template, else the term pages' default
-// (per part); a template rendering empty leaves p's value. Tokens:
-// [term:name], [term:title] (PageTitle, else Name), [term:description],
-// [site:name].
+// ApplyTerm puts the templated title, description and picture (og:image)
+// of a taxonomy term page onto p: the vocabulary's template, else the
+// term pages' default (per part); a template rendering empty leaves p's
+// value. Tokens: [term:name], [term:title] (PageTitle, else Name),
+// [term:description], [term:field:<field>] (the term's TermFields: a
+// text, date or number as [node:field:…], an image - its original
+// file's path), [site:name].
 func (s *SEOService) ApplyTerm(ctx context.Context, term entity.TaxonomyTerm, p entity.PageSEO) entity.PageSEO {
 	tpl, err := s.Templates(ctx)
 	if err != nil {
 		LogFallback(s.logger, err, "error loading seo templates")
 		return p
 	}
-	var titleTpl, descTpl string
+	var titleTpl, descTpl, imageTpl string
 	for _, l := range []entity.SEOTemplate{tpl[entity.SEOTemplateVocabularyScope(term.Vocabulary.ID)], tpl[entity.SEOTemplateTermScope]} {
 		if titleTpl == "" {
 			titleTpl = l.TitleTemplate
 		}
 		if descTpl == "" {
 			descTpl = l.DescriptionTemplate
+		}
+		if imageTpl == "" {
+			imageTpl = l.ImageTemplate
 		}
 	}
 	resolve := func(token string) string { return s.termToken(ctx, token, term) }
@@ -231,7 +233,23 @@ func (s *SEOService) ApplyTerm(ctx context.Context, term entity.TaxonomyTerm, p 
 			p.Description = d
 		}
 	}
+	if imageTpl != "" {
+		out, _ := renderSEOTemplate(imageTpl, resolve)
+		if uri := absoluteImageURI(out); uri != "" {
+			p.OGImage = uri
+		}
+	}
 	return p
+}
+
+// absoluteImageURI - an og:image template's result: an address on the
+// site made absolute ("" - none).
+func absoluteImageURI(uri string) string {
+	uri = strings.TrimSpace(uri)
+	if strings.HasPrefix(uri, "/") {
+		uri = strings.TrimSuffix(entity.NewSystemSettings().Domain, "/") + uri
+	}
+	return uri
 }
 
 // termToken - one token's value for a term page.
@@ -250,6 +268,13 @@ func (s *SEOService) termToken(ctx context.Context, token string, term entity.Ta
 		if s.siteName != nil {
 			return s.siteName(ctx)
 		}
+	}
+	if rest, found := strings.CutPrefix(token, "term:field:"); found {
+		name, modifier, _ := strings.Cut(rest, ":")
+		if file, ok := term.Images[name]; ok {
+			return imageurl.Original(file).URI
+		}
+		return s.valueToken(ctx, term.Fields[name], modifier)
 	}
 	return ""
 }
@@ -409,31 +434,37 @@ func (s *SEOService) fieldToken(ctx context.Context, dc entity.DynamicContent, m
 		if f.FieldType == entity.FieldTypeImage {
 			return s.imageURI(ctx, value)
 		}
-		switch v := value.(type) {
-		case string:
-			return strings.TrimSpace(v)
-		case time.Time:
-			if v.IsZero() {
-				return ""
-			}
-			if modifier == "year" {
-				return strconv.Itoa(v.Year())
-			}
-			if modifier == "iso" {
-				return schemaTime(v)
-			}
-			if modifier != "" && s.dateFormats != nil {
-				if pattern, ok := s.dateFormats.Lookup(ctx, modifier); ok {
-					return dateformat.Format(v, pattern, i18n.FromContext(ctx))
-				}
-			}
-			return v.Format("02.01.2006")
-		case float64:
-			return strconv.FormatFloat(v, 'f', -1, 64)
-		case int:
-			return strconv.Itoa(v)
+		return s.valueToken(ctx, value, modifier)
+	}
+	return ""
+}
+
+// valueToken - a text, date or number field's value as fieldToken gives
+// it ("" - another).
+func (s *SEOService) valueToken(ctx context.Context, value any, modifier string) string {
+	switch v := value.(type) {
+	case string:
+		return strings.TrimSpace(v)
+	case time.Time:
+		if v.IsZero() {
+			return ""
 		}
-		return ""
+		if modifier == "year" {
+			return strconv.Itoa(v.Year())
+		}
+		if modifier == "iso" {
+			return schemaTime(v)
+		}
+		if modifier != "" && s.dateFormats != nil {
+			if pattern, ok := s.dateFormats.Lookup(ctx, modifier); ok {
+				return dateformat.Format(v, pattern, i18n.FromContext(ctx))
+			}
+		}
+		return v.Format("02.01.2006")
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	case int:
+		return strconv.Itoa(v)
 	}
 	return ""
 }

@@ -57,6 +57,7 @@ type TeaserBuilder struct {
 	comments     teaserCommentCounter
 	files        teaserFileLoader
 	nodes        teaserNodeLoader
+	termFields   *TermFieldReader
 }
 
 // SetFiles gives teaser items their image fields' files (wiring); nil -
@@ -69,6 +70,12 @@ func (b *TeaserBuilder) SetFiles(f teaserFileLoader) {
 // (wiring); nil - TeaserItem.Nodes stays empty.
 func (b *TeaserBuilder) SetNodes(n teaserNodeLoader) {
 	b.nodes = n
+}
+
+// SetTermFields gives the terms of teaser items their values of their
+// vocabularies' fields (wiring); nil - the terms have none.
+func (b *TeaserBuilder) SetTermFields(r *TermFieldReader) {
+	b.termFields = r
 }
 
 // NewTeaserBuilder creates a TeaserBuilder.
@@ -426,13 +433,17 @@ func (t *teaserBatch) resolveNodes(ctx context.Context) error {
 	return nil
 }
 
-// resolveTerms reads the noted terms, all at once.
+// resolveTerms reads the noted terms, all at once, with their values of
+// their vocabularies' fields.
 func (t *teaserBatch) resolveTerms(ctx context.Context) error {
 	if len(t.allTermIDs) == 0 {
 		return nil
 	}
 	terms, err := t.b.taxonomy.TermsByIDs(ctx, dedupeInts(t.allTermIDs))
 	if err != nil {
+		return err
+	}
+	if err := t.b.termFields.AttachMap(ctx, terms); err != nil {
 		return err
 	}
 	for nid, byField := range t.nodeTermIDs {

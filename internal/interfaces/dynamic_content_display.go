@@ -71,7 +71,7 @@ func resolveImageFieldFileIDs(raw any, defaultImageID *int) []int {
 // fieldRefs - what the fields name in values, of kinds
 // (service.LoadFieldRefs): one query per kind.
 func (c *DynamicContentController) fieldRefs(ctx context.Context, kinds service.FieldRefKind, fields entity.FieldInstanceDefs, values map[int]any) (service.FieldRefs, error) {
-	src := service.FieldRefSources{Files: c.fileRepo, Terms: c.taxonomyService, Nodes: c.nodeRepo}
+	src := service.FieldRefSources{Files: c.fileRepo, Terms: c.taxonomyService, Nodes: c.nodeRepo, TermFields: c.termFields}
 	if kinds&service.RefUsers != 0 {
 		src.Users = c.userService
 	}
@@ -198,13 +198,14 @@ func (c *DynamicContentController) fileFieldItems(ctx context.Context, fields en
 }
 
 // taxonomyFieldTerms resolves each taxonomy field's stored term ID(s) into
-// terms for rendering. A single-value field gets a slice of 0 or 1 term, so
-// templates handle both cases the same way.
+// terms for rendering, with their values of their vocabularies' fields. A
+// single-value field gets a slice of 0 or 1 term, so templates handle both
+// cases the same way.
 func (c *DynamicContentController) taxonomyFieldTerms(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int]entity.TaxonomyTerms {
 	// One query for all of them: multi-value fields can hold many terms
 	// and this runs on public pages.
 	terms := map[int]entity.TaxonomyTerms{}
-	refs, err := c.fieldRefs(ctx, service.RefTerms, fields, values)
+	refs, err := c.fieldRefs(ctx, service.RefTerms|service.RefTermFields, fields, values)
 	if err != nil {
 		c.LogFailure(err, "error batch-resolving taxonomy field terms")
 		return terms

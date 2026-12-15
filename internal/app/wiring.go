@@ -289,6 +289,8 @@ type wiring struct {
 	menuService               service.MenuService
 	blockService              service.BlockService
 	fileRepo                  *database.FileRepository
+	termRecords               *database.TermRecordRepository
+	termFieldReader           *service.TermFieldReader
 	nodeRevisions             *service.NodeRevisionService
 	commentsService           service.CommentsService
 	uploadSettingsRepo        *database.UploadSettingsRepository
@@ -381,7 +383,6 @@ func (s *wiring) wireData() {
 		taxonomyRepo,
 		s.baseLogger,
 	)
-	service.RegisterTagCloudBlock(s.taxonomyService)
 	service.RegisterCopyrightBlock()
 
 	s.uow = database.NewUnitOfWork(s.client)
@@ -433,6 +434,11 @@ func (s *wiring) wireData() {
 	s.blockService = service.NewBlockService(blockRepo, s.uow, s.baseLogger)
 
 	s.fileRepo = database.NewFileRepository(s.client.File)
+	// The terms' values of their vocabularies' fields, for what shows
+	// the terms (the tag cloud among them).
+	s.termRecords = database.NewTermRecordRepository(s.client)
+	s.termFieldReader = service.NewTermFieldReader(s.contentTypeRepo, s.termRecords, s.fileRepo)
+	service.RegisterTagCloudBlock(s.taxonomyService, s.termFieldReader)
 
 	// The history of the nodes of the types that keep one.
 	s.nodeRevisions = service.NewNodeRevisionService(service.NodeRevisionDeps{
@@ -495,6 +501,7 @@ func (s *wiring) wirePresentation() {
 	s.teaserBuilder = service.NewTeaserBuilder(s.contentTypeRepo, s.taxonomyService, s.commentsService)
 	s.teaserBuilder.SetFiles(s.fileRepo)
 	s.teaserBuilder.SetNodes(s.nodeRepo)
+	s.teaserBuilder.SetTermFields(s.termFieldReader)
 	s.cacheService.SetTeasers(s.teaserBuilder)
 	s.cacheService.SetFiles(s.fileRepo)
 	s.cacheService.SetUsers(s.userRepo)
@@ -694,6 +701,7 @@ func (s *wiring) wireModules() {
 		ImageStyles:  s.imageStyleAdminService,
 		Images:       s.images.contentProcessor,
 		Taxonomy:     s.taxonomyService,
+		TermFields:   s.termFieldReader,
 		Menus:        s.menuService,
 	})
 	s.wiredModules = modules.Wire(modulekit.Deps{
@@ -987,12 +995,6 @@ func (s *wiring) wireControllers() {
 	})
 	searchController := interfaces.NewSearchController(interfaces.NewBaseController(s.baseDeps), s.searchService)
 	styleguideController := interfaces.NewStyleguideController(interfaces.NewBaseController(s.baseDeps), s.textFormatService)
-	taxonomyController := interfaces.NewTaxonomyController(s.baseDeps, interfaces.TaxonomyDeps{
-		TaxonomyService: s.taxonomyService,
-		ViewService:     s.viewService,
-		Teasers:         s.teaserBuilder,
-		SEO:             s.seoService,
-	})
 
 	sitemapController := interfaces.NewSitemapController(s.siteInformationRepo, s.nodeRepo, s.viewService, s.menuService, s.baseLogger)
 	// The media library: its page, and the content forms' picker.
@@ -1014,6 +1016,7 @@ func (s *wiring) wireControllers() {
 		Redirects:          s.bg.redirect,
 		NodePaths:          s.nodePaths,
 		Teasers:            s.teaserBuilder,
+		TermFields:         s.termFieldReader,
 		SEO:                s.seoService,
 		Revisions:          s.nodeRevisions,
 		Roles: func(ctx context.Context) (entity.Roles, error) {
@@ -1028,9 +1031,19 @@ func (s *wiring) wireControllers() {
 	})
 	// The modules copy content through its form's controller (CopyNode).
 	interfaces.SetNodeCopier(dynamicContentController.CopyNode)
+	// A term page shows its term's fields as a content page its
+	// components.
+	taxonomyController := interfaces.NewTaxonomyController(s.baseDeps, interfaces.TaxonomyDeps{
+		TaxonomyService: s.taxonomyService,
+		ViewService:     s.viewService,
+		Teasers:         s.teaserBuilder,
+		SEO:             s.seoService,
+		TermFields:      s.termFieldReader,
+		Content:         dynamicContentController,
+	})
 	rssController := interfaces.NewRssController(s.siteInformationRepo, s.baseLogger, dynamicContentController)
 	// The terms' fields: the vocabularies' field sets, the terms' records.
-	termFields := service.NewTermFieldService(s.contentTypeService, s.taxonomyService, database.NewTermRecordRepository(s.client),
+	termFields := service.NewTermFieldService(s.contentTypeService, s.taxonomyService, s.termRecords,
 		s.userContentRepo, s.fileUploadService, s.uow, s.baseLogger)
 	adminController := admin.NewController(s.baseDeps, admin.Deps{
 		Cache:               s.cacheService,

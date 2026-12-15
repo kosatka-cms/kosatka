@@ -28,7 +28,10 @@ const (
 	RefUsers
 	// RefNodes - the content of reference fields.
 	RefNodes
-	// RefAll - every kind.
+	// RefTermFields - the terms' values of their vocabularies' fields
+	// (entity.TermFields; FieldRefSources.TermFields), with RefTerms.
+	RefTermFields
+	// RefAll - every kind but RefTermFields.
 	RefAll = RefFiles | RefTerms | RefUsers | RefNodes
 )
 
@@ -47,6 +50,9 @@ type FieldRefSources struct {
 	Nodes interface {
 		ByIDs(ctx context.Context, ids []int) (map[int]entity.Node, error)
 	}
+	// TermFields - the terms' values of their vocabularies' fields
+	// (RefTermFields); nil - none.
+	TermFields *TermFieldReader
 }
 
 // FieldValueSet - fields and their values: a content item's, a components
@@ -98,6 +104,11 @@ func LoadFieldRefs(ctx context.Context, src FieldRefSources, kinds FieldRefKind,
 	if kinds&RefTerms != 0 && len(terms) > 0 {
 		if refs.Terms, err = src.Terms.TermsByIDs(ctx, uniqueIDs(terms)); err != nil {
 			return FieldRefs{}, fmt.Errorf("loading the terms of fields: %w", err)
+		}
+		if kinds&RefTermFields != 0 {
+			if err := src.TermFields.AttachMap(ctx, refs.Terms); err != nil {
+				return FieldRefs{}, fmt.Errorf("loading the fields of the terms of fields: %w", err)
+			}
 		}
 	}
 	if kinds&RefUsers != 0 && len(users) > 0 {

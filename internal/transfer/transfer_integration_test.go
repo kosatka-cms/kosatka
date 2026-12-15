@@ -19,6 +19,8 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
 	"github.com/kosatka-cms/kosatka/internal/paths"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
@@ -320,7 +322,8 @@ func TestTransferRefuses(t *testing.T) {
 		delete(find[TypeField](t, f, KindTypeField, "dish.club_tools").Settings, "widget")
 		find[Field](t, f, KindField, "club_text").Settings["max_len"] = "long"
 		find[ImageStyle](t, f, KindImageStyle, "dish_wide").Mode = "stretch"
-		f.Vocabularies = append(f.Vocabularies, Vocabulary{Name: "loop", Label: "Loop", Terms: []Term{{Slug: "x", Name: "X", Parent: "y"}, {Slug: "y", Name: "Y", Parent: "x"}}})
+		f.Vocabularies = append(f.Vocabularies, Vocabulary{Name: "loop", Label: "Loop", Terms: []Term{{Slug: "x", Name: "X", Parent: "y"}, {Slug: "y", Name: "Y", Parent: "x"}}},
+			Vocabulary{Name: "plain", Label: "Plain", Terms: []Term{{Slug: "plain/a", Name: "A", Fields: map[string]any{"club_text": "x"}}}})
 
 		p, err := s.Apply(ctx, f, s.opts)
 		if err != nil {
@@ -342,6 +345,8 @@ func TestTransferRefuses(t *testing.T) {
 			{KindContentType, "dish", `no text field "club_text"`},
 			{KindImageStyle, "dish_wide", `mode "stretch"`},
 			{KindTerm, termName("loop", "x"), "below itself"},
+			{KindContentType, "vocabulary_cuisines", `no vocabulary "cuisines"`},
+			{KindTerm, termName("plain", "plain/a"), "fields: its vocabulary has none"},
 		} {
 			if c := change(t, p, w.kind, w.name); c.Applied() || !strings.Contains(c.Problems.String(), w.want) {
 				t.Errorf("%s %s: the problems %q, want %q", w.kind, w.name, c.Problems, w.want)
@@ -450,6 +455,79 @@ func TestTransferLongTexts(t *testing.T) {
 		got := s.export().Vocabularies
 		if len(got) != 1 || len(got[0].Terms) != 1 || got[0].Terms[0].Name != whole {
 			t.Errorf("the vocabulary is %+v", got)
+		}
+	})
+}
+
+// TestTransferTermPictures - a term's picture isn't in a file: it is left
+// to do by hand (with the vocabulary's terms only), and applying the
+// file keeps the term's picture while its other values change.
+func TestTransferTermPictures(t *testing.T) {
+	testdb.Each(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		s := newTestSite(t, db)
+		f := fixture(t)
+		set := find[ContentType](t, f, KindContentType, "vocabulary_cuisines")
+		set.Fields = append(set.Fields, TypeField{Field: "club_photo", Label: "Photo", SortOrder: 9})
+		s.apply(f)
+
+		vocabulary, err := s.client.TaxonomyVocabulary.Query().Where(taxonomyvocabulary.Slug("cuisines")).Only(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		def, err := s.contentTypes.VocabularyFieldSet(ctx, vocabulary.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fields, err := s.contentTypes.FieldsByContentTypeID(ctx, def.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		italy, err := s.client.TaxonomyTermData.Query().Where(taxonomytermdata.Slug("kitchen/italy")).Only(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		picture, err := s.client.File.Create().SetURI("public://italy.jpg").SetMimeType("image/jpeg").Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records := database.NewTermRecordRepository(s.client)
+		values, formats, err := records.Values(ctx, []int{italy.ID}, fields)
+		if err != nil {
+			t.Fatal(err)
+		}
+		photo := slices.IndexFunc(fields, func(f entity.FieldInstanceDef) bool { return f.MachineName == "club_photo" })
+		values[italy.ID][fields[photo].ID] = []int{picture.ID}
+		if err := records.Save(ctx, italy.ID, *def, fields, values[italy.ID], formats[italy.ID]); err != nil {
+			t.Fatal(err)
+		}
+
+		got := s.export()
+		left := slices.IndexFunc(got.LeftOut, func(l LeftOut) bool { return l.Name == termName("cuisines", "kitchen/italy") })
+		if left < 0 || !slices.Equal(got.LeftOut[left].Values, []string{"club_photo"}) {
+			t.Errorf("the term's picture isn't left to do by hand: %+v", got.LeftOut)
+		}
+		if _, ok := find[Term](t, got, KindTerm, termName("cuisines", "kitchen/italy")).Fields["club_photo"]; ok {
+			t.Error("the file has the term's picture")
+		}
+		without, err := s.Read(ctx, ReadOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.ContainsFunc(without.LeftOut, func(l LeftOut) bool { return l.Section == SectionVocabularies }) {
+			t.Errorf("without the terms, their pictures are told: %+v", without.LeftOut)
+		}
+
+		// Another price: the picture stays.
+		find[Term](t, f, KindTerm, termName("cuisines", "kitchen/italy")).Fields["club_price"] = 14
+		s.apply(f)
+		after, _, err := records.Values(ctx, []int{italy.ID}, fields)
+		if err != nil {
+			t.Fatal(err)
+		}
+		price := slices.IndexFunc(fields, func(f entity.FieldInstanceDef) bool { return f.MachineName == "club_price" })
+		if v := after[italy.ID]; v[fields[price].ID] != float64(14) || !slices.Equal(entity.FileIDs(v[fields[photo].ID]), []int{picture.ID}) {
+			t.Errorf("after applying: %v", v)
 		}
 	})
 }

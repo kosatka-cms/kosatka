@@ -68,7 +68,7 @@ var storage = map[Kind]stored{
 	KindContentType: {columns: migrate.ContentTypesColumns, keys: map[string]string{
 		"machine_name": "name", "path_pattern": "path", "status": "enabled", "default_comment_mode": "comments",
 		"default_promote": "promote", "default_sticky": "sticky", "default_publishing": "publishing",
-		"no_preview": "preview", "embedded": "field_set",
+		"no_preview": "preview", "embedded": "field_set", "vocabulary_id": "vocabulary",
 	}},
 	KindField: {columns: migrate.FieldStoragesColumns, keys: map[string]string{"machine_name": "name", "field_type": "type", "config": "settings"}},
 	KindTypeField: {columns: migrate.FieldInstancesColumns, keys: map[string]string{

@@ -25,6 +25,10 @@ type TaxonomyController struct {
 	teasers         *service.TeaserBuilder
 	// seo - term page SEO templates (TaxonomyDeps).
 	seo *service.SEOService
+	// termFields, content - the term's values of its vocabulary's fields
+	// and their display (TaxonomyDeps).
+	termFields *service.TermFieldReader
+	content    *DynamicContentController
 }
 
 // TaxonomyDeps - what NewTaxonomyController needs besides the BaseDeps.
@@ -33,6 +37,11 @@ type TaxonomyDeps struct {
 	ViewService     views.Service
 	Teasers         *service.TeaserBuilder
 	SEO             *service.SEOService
+	// TermFields - the term's values of its vocabulary's fields (.term,
+	// the SEO tokens); Content - their display, as a component's
+	// (termFields); nil - none.
+	TermFields *service.TermFieldReader
+	Content    *DynamicContentController
 }
 
 // NewTaxonomyController creates a TaxonomyController on deps and d.
@@ -45,6 +54,8 @@ func NewTaxonomyController(deps BaseDeps, d TaxonomyDeps) *TaxonomyController {
 		viewService:     d.ViewService,
 		teasers:         d.Teasers,
 		seo:             d.SEO,
+		termFields:      d.TermFields,
+		content:         d.Content,
 	}
 }
 
@@ -137,6 +148,10 @@ func (c *TaxonomyController) termPageData(ctx context.Context, r *http.Request, 
 	// The term in the page's language: its heading, description and SEO.
 	localized := entity.LocalizeTerm(i18n.FromContext(ctx), *term)
 	term = &localized
+	fields, err := c.termFieldsOf(ctx, term)
+	if err != nil {
+		return nil, err
+	}
 	page := c.GetPageNumber(r)
 	items, total, pageSize, err := c.termItems(ctx, term, page)
 	if err != nil {
@@ -162,6 +177,7 @@ func (c *TaxonomyController) termPageData(ctx context.Context, r *http.Request, 
 	newData := map[string]any{
 		"title":      displayTitle,
 		"term":       term,
+		"termFields": fields,
 		"items":      items,
 		"pagination": pager,
 		"pageSEO":    pageSEO,
@@ -172,6 +188,33 @@ func (c *TaxonomyController) termPageData(ctx context.Context, r *http.Request, 
 	c.setPathTrail(data, r.URL.Path, displayTitle)
 
 	return data, nil
+}
+
+// termFieldsOf gives term its values of its vocabulary's fields
+// (.term.Fields…) and returns their display by its field set's display,
+// as a component's (nil - none to show).
+func (c *TaxonomyController) termFieldsOf(ctx context.Context, term *entity.TaxonomyTerm) (*componentView, error) {
+	records, err := c.termFields.Records(ctx, []entity.TaxonomyTerm{*term})
+	if err != nil {
+		return nil, err
+	}
+	rec, ok := records[term.ID]
+	if !ok {
+		return nil, nil
+	}
+	terms := []entity.TaxonomyTerm{*term}
+	if err := c.termFields.AttachRecords(ctx, terms, records); err != nil {
+		return nil, err
+	}
+	*term = terms[0]
+	if c.content == nil {
+		return nil, nil
+	}
+	views := c.content.recordViews(ctx, []entity.Component{{Type: rec.Set.MachineName, Fields: rec.Fields, Values: rec.Values, TextFormats: rec.Formats}})
+	if len(views[0].Sections) == 0 {
+		return nil, nil
+	}
+	return &views[0], nil
 }
 
 // termItems - the term's items as teaser cards via the term display View

@@ -295,6 +295,48 @@ engine puts them after the fields.
 Link a term only when `.HasPublicPage` is true: without public term
 pages its address answers 404.
 
+### A term's fields
+
+A vocabulary with [fields](../guides/taxonomy.md#term-fields) gives its
+terms values, and every term a theme gets has them: a teaser's or a
+View item's `.Terms`, a content page's `.fieldTerms`, the tag cloud's
+`.Term`, a term page's `.term`. They are read once for the whole list,
+for the vocabularies that have fields.
+
+| Field | What |
+|---|---|
+| `.Image "<field>"`, `.Text "<field>"` | an image field's picture (or its default image), a text field's value |
+| `.Fields`, `.Labels`, `.Defs` | as a teaser's: the values of the text, number, date, yes/no, e-mail and phone fields, every field's label and settings, by machine name |
+| `.Lists`, `.Links`, `.Locations` | a list field's chosen options, a link field's links, a location field's locations, by machine name |
+| `.Images`, `.Pictures` | an image field's own file (the first), every file of it in order, by machine name |
+| `.DateFormats` | each date field's display format, for `fieldDate` |
+
+A term of a vocabulary without fields has none: `.Image` gives an empty
+file, `.Text` an empty string.
+
+```html
+{{range index .Terms "field_brand"}}
+<span class="brand">
+    {{with .Image "field_logo"}}{{if .URI}}{{img (styledPicture . "") ""}}{{end}}{{end}}
+    {{.Name}}
+</span>
+{{end}}
+```
+
+A term's page (`taxonomy/term.html`) shows its fields under the
+description as the vocabulary's field set's *Display* tab says:
+`.termFields` has `.Sections` and `.Ctx`, as a component, and is absent
+when the term has nothing to show there:
+
+```html
+{{with .termFields}}
+<div class="term-fields">{{template "node_sections" (dict "Ctx" .Ctx "Sections" .Sections "Component" true)}}</div>
+{{end}}
+```
+
+A term's field texts are the same in every language of the site; its
+name and description are translated.
+
 ### Field values
 
 Date and yes/no values go through `fields/*.html` wherever they are

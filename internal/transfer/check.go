@@ -126,6 +126,9 @@ func (c *comparison) checkTerm(p *Messages, vocabulary string, v *Term, isNew bo
 			p.add(i18n.Errorf("it is below itself: \"@name\"", "@name", v.Parent))
 		}
 	}
+	if len(v.Fields) > 0 {
+		c.checkTermValues(p, vocabulary, v)
+	}
 	if !isNew {
 		return
 	}
@@ -135,6 +138,96 @@ func (c *comparison) checkTerm(p *Messages, vocabulary string, v *Term, isNew bo
 			p.add(i18n.Errorf("its address \"@path\" is a term's of the vocabulary \"@name\" here", "@path", v.Slug, "@name", other.Vocabulary.Slug))
 			return
 		}
+	}
+}
+
+// checkTermValues - the term's values are of its vocabulary's fields once
+// the file is applied, of the types a file holds, each a value of its
+// field's type.
+func (c *comparison) checkTermValues(p *Messages, vocabulary string, v *Term) {
+	set := c.vocabularySet(vocabulary)
+	if set == "" {
+		p.add(i18n.Errorf("fields: its vocabulary has none"))
+		return
+	}
+	fields := c.fieldsOf(set)
+	for _, name := range sortedKeys(v.Fields) {
+		i := slices.IndexFunc(fields, func(f entity.FieldInstanceDef) bool { return f.MachineName == name })
+		switch {
+		case i < 0:
+			p.add(i18n.Errorf("fields: its vocabulary has no field \"@name\"", "@name", name))
+		case !slices.Contains(termValueTypes, fields[i].FieldType):
+			p.add(i18n.Errorf("fields: a file of settings holds no values of \"@name\"", "@name", name))
+		case !decodes(fields[i], v.Fields[name]):
+			p.add(i18n.Errorf("fields: \"@name\" - not a value of its type", "@name", name))
+		}
+	}
+}
+
+// decodes - data is a value of field f, of one value or of several.
+func decodes(f entity.FieldInstanceDef, data any) bool {
+	for _, multiple := range []bool{false, true} {
+		f.Config = map[string]any{"multiple": multiple}
+		if _, ok := entity.DecodeFieldValue(f, data); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// vocabularySet - the name of the field set of the vocabulary once the
+// file is applied ("" - none): the file's, else the site's.
+func (c *comparison) vocabularySet(vocabulary string) string {
+	for _, e := range c.entries {
+		if t, ok := e.value.(*ContentType); ok && t.Vocabulary == vocabulary && c.brought(KindContentType, t.Name) {
+			return t.Name
+		}
+	}
+	return c.here.vocabularySet(vocabulary)
+}
+
+// vocabularySet - the name of the vocabulary's field set here ("" -
+// none).
+func (h *snapshot) vocabularySet(vocabulary string) string {
+	v, ok := h.vocabularies[vocabulary]
+	if !ok {
+		return ""
+	}
+	for name, t := range h.types {
+		if t.VocabularyID == v.ID {
+			return name
+		}
+	}
+	return ""
+}
+
+// checkVocabularySet - a vocabulary's field set (ContentType.Vocabulary) is
+// a field set of a vocabulary there once the file is applied, which has
+// no other one; a set here stays its vocabulary's, or no vocabulary's.
+func (c *comparison) checkVocabularySet(p *Messages, v *ContentType, isNew bool) {
+	if v.Vocabulary != "" && !v.FieldSet {
+		p.add(i18n.Errorf("vocabulary: only a field set has one"))
+		return
+	}
+	if !isNew {
+		switch here, _ := c.here.vocabularyName(c.here.types[v.Name].VocabularyID); here {
+		case v.Vocabulary:
+		case "":
+			p.add(i18n.Errorf("the field set here is no vocabulary's"))
+		default:
+			p.add(i18n.Errorf("the field set here is the vocabulary \"@name\"'s", "@name", here))
+		}
+		return
+	}
+	if v.Vocabulary == "" {
+		return
+	}
+	if !c.available(KindVocabulary, v.Vocabulary) {
+		p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", v.Vocabulary))
+		return
+	}
+	if other := c.here.vocabularySet(v.Vocabulary); other != "" {
+		p.add(i18n.Errorf("the vocabulary \"@name\" has the field set \"@set\" here", "@name", v.Vocabulary, "@set", other))
 	}
 }
 
@@ -175,6 +268,7 @@ func (c *comparison) checkContentType(p *Messages, v *ContentType, isNew bool) {
 	} else if c.here.types[v.Name].Embedded != v.FieldSet {
 		p.add(i18n.Errorf("one is a content type, the other a field set"))
 	}
+	c.checkVocabularySet(p, v, isNew)
 	if !entity.IsValidCommentMode(string(v.Comments)) {
 		p.add(i18n.Errorf("comments \"@value\": open, closed or hidden", "@value", v.Comments))
 	}

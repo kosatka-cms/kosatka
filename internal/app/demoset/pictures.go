@@ -134,11 +134,11 @@ func (s *Set) Documents() []string {
 	return out
 }
 
-// nodeFiles calls found with every file ({file: …}) of the nodes' fields
-// of which is true.
+// nodeFiles calls found with every file ({file: …}) of the nodes' and the
+// terms' fields of which is true.
 func (s *Set) nodeFiles(of func(field string) bool, found func(string)) {
-	for _, n := range s.Nodes {
-		for field, v := range n.Fields {
+	each := func(fields map[string]any) {
+		for field, v := range fields {
 			if !of(field) {
 				continue
 			}
@@ -147,6 +147,14 @@ func (s *Set) nodeFiles(of func(field string) bool, found func(string)) {
 					found(f)
 				}
 			}
+		}
+	}
+	for _, n := range s.Nodes {
+		each(n.Fields)
+	}
+	for _, v := range s.Vocabularies {
+		for _, t := range v.Terms {
+			each(t.Fields)
 		}
 	}
 }

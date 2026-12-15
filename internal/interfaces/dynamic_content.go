@@ -59,6 +59,9 @@ type DynamicContentController struct {
 	seo *service.SEOService
 	// teasers - items for theme-template Views (DynamicContentDeps).
 	teasers *service.TeaserBuilder
+	// termFields - the values of the fields of the terms a page shows
+	// (DynamicContentDeps).
+	termFields *service.TermFieldReader
 	// commentSettings - whether a page has its comments in its HTML.
 	commentSettings entity.CommentSettingsRepository
 }
@@ -79,7 +82,10 @@ type DynamicContentDeps struct {
 	Redirects          service.RedirectService
 	NodePaths          *service.NodePathService
 	Teasers            *service.TeaserBuilder
-	SEO                *service.SEOService
+	// TermFields - the values of the fields of the terms a page shows
+	// (.fieldTerms); nil - none.
+	TermFields *service.TermFieldReader
+	SEO        *service.SEOService
 	// Revisions - the history of the types that keep one.
 	Revisions *service.NodeRevisionService
 	// Roles - the site's roles, those a node's view may be given to
@@ -126,6 +132,7 @@ func NewDynamicContentController(deps BaseDeps, d DynamicContentDeps) *DynamicCo
 		redirects:          d.Redirects,
 		paths:              d.NodePaths,
 		teasers:            d.Teasers,
+		termFields:         d.TermFields,
 		seo:                d.SEO,
 	}
 }

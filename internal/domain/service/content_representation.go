@@ -122,6 +122,9 @@ type ContentRepresentationDeps struct {
 		TermByID(ctx context.Context, id int) (*entity.TaxonomyTerm, error)
 		TermsByVocabularyID(ctx context.Context, vocabularyID int) (entity.TaxonomyTerms, error)
 	}
+	// TermFields - the terms' values of their vocabularies' fields; nil -
+	// none.
+	TermFields *TermFieldReader
 	// Menus - the menus and their links' trees, as the site's pages show
 	// them.
 	Menus interface {

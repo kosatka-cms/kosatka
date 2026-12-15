@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -41,6 +42,7 @@ type Site struct {
 	search       *service.SearchService
 	siteInfo     *database.SiteInformationRepository
 	nodes        *database.NodeRepository
+	termRecords  entity.TermRecordRepository
 	users        entity.UserRepository
 	// viewRows, placements, searchConfig - the repositories, for what the
 	// services don't do.
@@ -71,6 +73,7 @@ func New(db *sql.DB, client *generated.Client, logger *slog.Logger) *Site {
 		blocks:       service.NewBlockService(placements, uow, logger),
 		siteInfo:     database.NewSiteInformationRepository(db),
 		nodes:        nodes,
+		termRecords:  database.NewTermRecordRepository(client),
 		users:        database.NewUserRepository(client.User, profileFields),
 		viewRows:     viewRows,
 		placements:   placements,
@@ -112,9 +115,15 @@ func (s *Site) Read(ctx context.Context, opts ReadOptions) (*File, error) {
 	f.dropLostLinks()
 	f.keepSections(opts.Sections)
 	for i := range f.Vocabularies {
-		if !opts.AllTerms && !slices.Contains(opts.Terms, f.Vocabularies[i].Name) {
+		if name := f.Vocabularies[i].Name; !opts.AllTerms && !slices.Contains(opts.Terms, name) {
 			f.Vocabularies[i].Terms = nil
+			f.LeftOut = slices.DeleteFunc(f.LeftOut, func(l LeftOut) bool {
+				return l.Section == SectionVocabularies && strings.HasPrefix(l.Name, termName(name, ""))
+			})
 		}
+	}
+	if len(f.LeftOut) == 0 {
+		f.LeftOut = nil
 	}
 	return f, nil
 }
@@ -320,6 +329,10 @@ func (s *Site) readVocabularies(ctx context.Context, h *snapshot) error {
 	if err != nil {
 		return err
 	}
+	sets, err := s.contentTypes.VocabularyFieldSets(ctx)
+	if err != nil {
+		return err
+	}
 	for _, d := range list {
 		h.vocabularies[d.Slug] = d
 		v := Vocabulary{Name: d.Slug, Label: d.Name, Description: d.Desc, Path: d.TermPathPrefix, TermPages: d.PublicTermPages, Weight: d.Weight}
@@ -332,8 +345,15 @@ func (s *Site) readVocabularies(ctx context.Context, h *snapshot) error {
 			h.terms[termName(d.Slug, t.Slug)] = t
 			slugs[t.ID] = t.Slug
 		}
+		values := map[int]map[string]any{}
+		if set, ok := sets[d.ID]; ok {
+			if values, err = s.termValues(ctx, h, d, set, terms); err != nil {
+				return err
+			}
+		}
 		for _, t := range terms {
-			v.Terms = append(v.Terms, Term{Slug: t.Slug, Name: t.Name, Description: t.Desc, PageTitle: t.PageTitle, Parent: slugs[t.ParentID], Weight: t.Weight})
+			v.Terms = append(v.Terms, Term{Slug: t.Slug, Name: t.Name, Description: t.Desc, PageTitle: t.PageTitle, Parent: slugs[t.ParentID], Weight: t.Weight,
+				Fields: values[t.ID]})
 		}
 		slices.SortStableFunc(v.Terms, func(a, b Term) int {
 			if a.Weight != b.Weight {
@@ -348,6 +368,59 @@ func (s *Site) readVocabularies(ctx context.Context, h *snapshot) error {
 	}
 	slices.SortFunc(h.file.Vocabularies, func(a, b Vocabulary) int { return strings.Compare(a.Name, b.Name) })
 	return nil
+}
+
+// termValueTypes - the field types whose values a file holds with its
+// terms: an image's or a file's are brought apart, what the others name
+// (terms, content, users, components) has other numbers on another site.
+var termValueTypes = []entity.ContentTypeFieldType{
+	entity.FieldTypeText, entity.FieldTypeNumber, entity.FieldTypeBool, entity.FieldTypeDate, entity.FieldTypeEmail,
+	entity.FieldTypePhone, entity.FieldTypeList, entity.FieldTypeLink, entity.FieldTypeLocation,
+}
+
+// termValues - the values of the terms of vocabulary v (its field set
+// set) a file holds (termValueTypes), by term ID; the others with values
+// are noted as left out.
+func (s *Site) termValues(ctx context.Context, h *snapshot, v entity.TaxonomyVocabulary, set entity.ContentTypeDef, terms entity.TaxonomyTerms) (map[int]map[string]any, error) {
+	fields, err := s.contentTypes.FieldsByContentTypeID(ctx, set.ID)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]int, len(terms))
+	for i, t := range terms {
+		ids[i] = t.ID
+	}
+	values, _, err := s.termRecords.Values(ctx, ids, fields)
+	if err != nil {
+		return nil, err
+	}
+	held := slices.DeleteFunc(slices.Clone(fields), func(f entity.FieldInstanceDef) bool { return !slices.Contains(termValueTypes, f.FieldType) })
+	out := map[int]map[string]any{}
+	for _, t := range terms {
+		of := values[t.ID]
+		if data := entity.FieldValuesData(held, of); len(data) > 0 {
+			out[t.ID] = data
+		}
+		var files, others []string
+		for _, f := range fields {
+			if slices.Contains(termValueTypes, f.FieldType) || entity.FieldValuesEmpty(map[int]any{f.ID: of[f.ID]}) {
+				continue
+			}
+			if f.FieldType == entity.FieldTypeImage || f.FieldType == entity.FieldTypeFile {
+				files = append(files, f.MachineName)
+			} else {
+				others = append(others, f.MachineName)
+			}
+		}
+		name := termName(v.Slug, t.Slug)
+		if len(files) > 0 {
+			h.leaveOut(SectionVocabularies, name, i18n.N("the files of its fields: bring them apart"), files...)
+		}
+		if len(others) > 0 {
+			h.leaveOut(SectionVocabularies, name, i18n.N("its fields naming terms, content, users or components"), others...)
+		}
+	}
+	return out, nil
 }
 
 // parentsFirst - terms with every parent among them before its children,
@@ -393,10 +466,21 @@ func (s *Site) readContentTypes(ctx context.Context, h *snapshot) error {
 	if err != nil {
 		return err
 	}
+	// The vocabularies' sets too, each naming its vocabulary.
+	vocabularySets, err := s.contentTypes.VocabularyFieldSets(ctx)
+	if err != nil {
+		return err
+	}
+	for _, id := range slices.Sorted(maps.Keys(vocabularySets)) {
+		if _, known := h.vocabularyName(id); known {
+			sets = append(sets, vocabularySets[id])
+		}
+	}
 	for _, d := range append(slices.Clone(types), sets...) {
 		h.types[d.MachineName] = d
+		vocabulary, _ := h.vocabularyName(d.VocabularyID)
 		t := ContentType{
-			Name: d.MachineName, Label: d.Label, Description: d.Description, FieldSet: d.Embedded, Enabled: d.Status == 1,
+			Name: d.MachineName, Label: d.Label, Description: d.Description, FieldSet: d.Embedded, Vocabulary: vocabulary, Enabled: d.Status == 1,
 			Path: d.PathPattern, Publishing: d.DefaultPublishing, Promote: d.DefaultPromote, Sticky: d.DefaultSticky,
 			Comments: d.DefaultCommentMode, HideEmptyComments: d.HideEmptyComments, RedirectField: d.RedirectField,
 			ShowSubmitted: d.ShowSubmitted, ShowViewCount: d.ShowViewCount, Revisions: d.Revisions, RevisionsKeep: d.RevisionsKeep,

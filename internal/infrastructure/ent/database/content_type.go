@@ -69,6 +69,19 @@ func (r ContentTypeRepository) VocabularyFieldSet(ctx context.Context, vocabular
 	return one(res, err, dao.ToContentTypeDefEntity, "the field set of vocabulary %d", vocabularyID)
 }
 
+// VocabularyFieldSets - see entity.ContentTypeRepository.VocabularyFieldSets.
+func (r ContentTypeRepository) VocabularyFieldSets(ctx context.Context) (map[int]entity.ContentTypeDef, error) {
+	rows, err := GetClient(ctx, r.client).ContentTypeDef.Query().Where(contenttypedef.VocabularyIDNotNil()).All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing the vocabularies' field sets: %w", err)
+	}
+	out := make(map[int]entity.ContentTypeDef, len(rows))
+	for _, row := range rows {
+		out[*row.VocabularyID] = dao.ToContentTypeDefEntity(row)
+	}
+	return out, nil
+}
+
 // ContentTypeByMachineName - the content type named machineName;
 // ErrEntityNotFound if there is none.
 func (r ContentTypeRepository) ContentTypeByMachineName(ctx context.Context, machineName string) (*entity.ContentTypeDef, error) {

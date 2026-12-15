@@ -15,6 +15,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/files"
+	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/demo"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
@@ -70,10 +71,13 @@ var (
 )
 
 // Apply creates the set on a new site that has the starter set: image
-// styles, text formats, users, vocabularies, field storages, content types, nodes with
-// their values, view counts and comments, Views, blocks, menus and the
-// site's slogan and front page, the roles' permissions, then the
-// modules' demo steps with the set's content for them.
+// styles, text formats, users, vocabularies, field storages, content types
+// (and the field sets of the vocabularies with fields), nodes with their
+// values, view counts and comments, the terms' values, Views, blocks,
+// menus and the site's slogan and front page, the roles' permissions,
+// then the modules' demo steps with the set's content for them.
+//
+// A term's values are as a node's.
 //
 // A node's field values, by its storage's type: text - a string (HTML,
 // in the field's first text format); number - a number; bool; date -
@@ -83,7 +87,7 @@ var (
 // (or a list); image and file - a picture number (or a list; a mapping
 // {picture, alt}); link - an address or {url, title} (or a list).
 func (s *Set) Apply(ctx context.Context, t Target) (Result, error) {
-	a := &applier{Target: t, set: s, users: map[string]int{}, vocabularies: map[string]demo.VocabularyRows{},
+	a := &applier{Target: t, set: s, users: map[string]int{}, vocabularies: map[string]demo.VocabularyRows{}, vocabularySets: map[string]string{},
 		storages: map[string]entity.FieldStorageDef{}, types: map[string]typeRows{}, nodes: map[string]int{}, views: map[string]int{},
 		repo: database.NewContentTypeRepository(t.Client)}
 	steps := []struct {
@@ -97,6 +101,7 @@ func (s *Set) Apply(ctx context.Context, t Target) (Result, error) {
 		{"field storages", a.fieldStorages},
 		{"content types", a.contentTypes},
 		{"nodes", a.createNodes},
+		{"term values", a.termValues},
 		{"views", a.createViews},
 		{"blocks", a.blocks},
 		{"menus", a.menus},
@@ -128,11 +133,14 @@ type applier struct {
 	set          *Set
 	users        map[string]int
 	vocabularies map[string]demo.VocabularyRows
-	storages     map[string]entity.FieldStorageDef
-	types        map[string]typeRows
-	nodes        map[string]int
-	views        map[string]int
-	repo         *database.ContentTypeRepository
+	// vocabularySets - the field sets of the vocabularies with fields, by
+	// vocabulary.
+	vocabularySets map[string]string
+	storages       map[string]entity.FieldStorageDef
+	types          map[string]typeRows
+	nodes          map[string]int
+	views          map[string]int
+	repo           *database.ContentTypeRepository
 }
 
 func (a *applier) imageStyles(ctx context.Context) error {
@@ -268,6 +276,9 @@ func (a *applier) contentTypes(ctx context.Context) error {
 			}
 		}
 	}
+	if err := a.vocabularyFields(ctx); err != nil {
+		return err
+	}
 	all, err := a.Client.ContentTypeDef.Query().All(ctx)
 	if err != nil {
 		return err
@@ -282,6 +293,69 @@ func (a *applier) contentTypes(ctx context.Context) error {
 			prefix = p
 		}
 		a.types[ct.MachineName] = typeRows{id: ct.ID, path: prefix, promote: ct.DefaultPromote, comments: entity.CommentMode(ct.DefaultCommentMode), fields: fields}
+	}
+	return nil
+}
+
+// vocabularyFields makes the field sets of the vocabularies with fields:
+// named and labelled as the admin's "Fields" tab makes them.
+func (a *applier) vocabularyFields(ctx context.Context) error {
+	for _, v := range a.set.Vocabularies {
+		if len(v.Fields) == 0 {
+			continue
+		}
+		rows := a.vocabularies[v.Name]
+		voc, err := a.Client.TaxonomyVocabulary.Get(ctx, rows.ID)
+		if err != nil {
+			return fmt.Errorf("vocabulary %s: %w", v.Name, err)
+		}
+		set, err := a.Client.ContentTypeDef.Create().
+			SetMachineName(service.VocabularySetName(entity.TaxonomyVocabulary{ID: voc.ID, Slug: voc.Slug})).
+			SetLabel(voc.Name).
+			SetStatus(1).
+			SetEmbedded(true).
+			SetVocabularyID(voc.ID).
+			SetCreatedBy(a.CreatedBy).
+			SetCreatedAt(a.Now).
+			SetUpdatedAt(a.Now).
+			Save(ctx)
+		if err != nil {
+			return fmt.Errorf("vocabulary %s: its field set: %w", v.Name, err)
+		}
+		a.vocabularySets[v.Name] = set.MachineName
+		for _, f := range v.Fields {
+			if err := a.field(ctx, set.ID, f); err != nil {
+				return fmt.Errorf("vocabulary %s: %s: %w", v.Name, f.Storage, err)
+			}
+		}
+	}
+	return nil
+}
+
+// termValues writes the terms' values of their vocabularies' fields
+// (after the nodes: a reference field names them), as a node's.
+func (a *applier) termValues(ctx context.Context) error {
+	records := database.NewTermRecordRepository(a.Client)
+	for _, v := range a.set.Vocabularies {
+		rows, name := a.vocabularies[v.Name], a.vocabularySets[v.Name]
+		set, ok := a.types[name]
+		if !ok {
+			continue
+		}
+		def := entity.ContentTypeDef{ID: set.id, MachineName: name}
+		for _, t := range v.Terms {
+			if len(t.Fields) == 0 {
+				continue
+			}
+			owner := Node{Key: "term-" + v.Name + "-" + slug.Generate(t.Name), Title: t.Name, Type: name, Fields: t.Fields}
+			values, formats, _, err := a.values(ctx, owner, set.fields, a.Now)
+			if err != nil {
+				return fmt.Errorf("vocabulary %s: term %q: %w", v.Name, t.Name, err)
+			}
+			if err := records.Save(ctx, rows.Terms[t.Name], def, set.fields, values, formats); err != nil {
+				return fmt.Errorf("vocabulary %s: term %q: %w", v.Name, t.Name, err)
+			}
+		}
 	}
 	return nil
 }

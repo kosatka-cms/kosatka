@@ -584,9 +584,10 @@ func tagPickers(fields entity.FieldInstanceDefs, terms map[int]entity.TaxonomyTe
 	return out
 }
 
-// componentView - a component on its node's page: its section of the page shows
-// it by its set's display (Sections, node_sections), or a theme's
-// component_<set> (fields/components.html). Ctx - what node_sections reads
+// componentView - a component on its node's page, or a term's fields on
+// the term's page (.termFields, taxonomy/term.html): its section of the
+// page shows it by its set's display (Sections, node_sections), or a
+// theme's component_<set> (fields/components.html). Ctx - what node_sections reads
 // (the component's values as "item", its terms, files, users), and the
 // component's values and terms by machine name (fieldValues, fieldTerms) for
 // a theme's own layout.
@@ -607,63 +608,73 @@ func (c *DynamicContentController) componentViews(ctx context.Context, fields en
 			continue
 		}
 		var items []entity.Component
-		var sets []entity.FieldInstanceDefs
-		var setValues []map[int]any
 		for _, item := range entity.Components(values[field.ID]) {
-			if item.ID == 0 || item.Fields == nil {
-				continue
+			if item.ID != 0 && item.Fields != nil {
+				items = append(items, item)
 			}
-			items = append(items, item)
-			sets = append(sets, item.Fields.SortByDisplayOrder())
-			setValues = append(setValues, item.Values)
 		}
-		if len(items) == 0 {
-			continue
+		if len(items) > 0 {
+			out[field.ID] = c.recordViews(ctx, items)
 		}
-		k := keyFields(sets, setValues)
-		imageItems := splitKeyed(k, c.imageFieldItems(ctx, k.fields, k.values, func(f entity.FieldInstanceDef) string {
-			return f.DetailImageStyle
-		}))
-		terms := splitKeyed(k, c.taxonomyFieldTerms(ctx, k.fields, k.values))
-		// The content the component names (an actor, say): the public only.
-		references := splitKeyed(k, c.publicReferenceNodes(ctx, k.fields, k.values))
-		files := splitKeyed(k, c.fileFieldLinks(ctx, k.fields, k.values))
-		fileItems := splitKeyed(k, c.fileFieldItems(ctx, k.fields, k.values))
-		users := splitKeyed(k, c.userFieldUsers(ctx, k.fields, k.values))
-		for i, item := range items {
-			imageFieldURLs, imageFieldAlts := map[int]string{}, map[int]string{}
-			for id, images := range imageItems[i] {
-				imageFieldURLs[id], imageFieldAlts[id] = images[0].URL, images[0].Alt
+	}
+	return out
+}
+
+// recordViews - records shown by their field sets' display, as a
+// node page shows its components (a term page - its term's fields): their
+// files, terms, content and users read for all of them at once
+// (keyFields).
+func (c *DynamicContentController) recordViews(ctx context.Context, items []entity.Component) []componentView {
+	sets := make([]entity.FieldInstanceDefs, len(items))
+	setValues := make([]map[int]any, len(items))
+	for i, item := range items {
+		sets[i] = item.Fields.SortByDisplayOrder()
+		setValues[i] = item.Values
+	}
+	out := make([]componentView, 0, len(items))
+	k := keyFields(sets, setValues)
+	imageItems := splitKeyed(k, c.imageFieldItems(ctx, k.fields, k.values, func(f entity.FieldInstanceDef) string {
+		return f.DetailImageStyle
+	}))
+	terms := splitKeyed(k, c.taxonomyFieldTerms(ctx, k.fields, k.values))
+	// The content the component names (an actor, say): the public only.
+	references := splitKeyed(k, c.publicReferenceNodes(ctx, k.fields, k.values))
+	files := splitKeyed(k, c.fileFieldLinks(ctx, k.fields, k.values))
+	fileItems := splitKeyed(k, c.fileFieldItems(ctx, k.fields, k.values))
+	users := splitKeyed(k, c.userFieldUsers(ctx, k.fields, k.values))
+	for i, item := range items {
+		imageFieldURLs, imageFieldAlts := map[int]string{}, map[int]string{}
+		for id, images := range imageItems[i] {
+			imageFieldURLs[id], imageFieldAlts[id] = images[0].URL, images[0].Alt
+		}
+		dc := &entity.DynamicContent{Node: entity.Node{ID: item.ID, Type: entity.ContentType(item.Type)}, Fields: item.Fields, Values: item.Values, TextFormats: item.TextFormats}
+		fieldValues, fieldTerms := map[string]any{}, map[string]entity.TaxonomyTerms{}
+		for _, f := range item.Fields {
+			if v, ok := item.Values[f.ID]; ok {
+				fieldValues[f.MachineName] = v
 			}
-			dc := &entity.DynamicContent{Node: entity.Node{ID: item.ID, Type: entity.ContentType(item.Type)}, Fields: item.Fields, Values: item.Values, TextFormats: item.TextFormats}
-			fieldValues, fieldTerms := map[string]any{}, map[string]entity.TaxonomyTerms{}
-			for _, f := range item.Fields {
-				if v, ok := item.Values[f.ID]; ok {
-					fieldValues[f.MachineName] = v
-				}
-				if ts := terms[i][f.ID]; len(ts) > 0 {
-					fieldTerms[f.MachineName] = ts
-				}
+			if ts := terms[i][f.ID]; len(ts) > 0 {
+				fieldTerms[f.MachineName] = ts
 			}
-			out[field.ID] = append(out[field.ID], componentView{
-				ID:       item.ID,
-				Type:     item.Type,
-				Sections: displaySectionsOf(sets[i], dc, terms[i], imageFieldURLs, references[i]),
-				Ctx: map[string]any{
-					"item":                dc,
-					"imageFieldURLs":      imageFieldURLs,
-					"imageFieldAlts":      imageFieldAlts,
-					"imageFieldItems":     imageItems[i],
-					"fileFieldLinks":      files[i],
-					"fileFieldItems":      fileItems[i],
-					"taxonomyFieldTerms":  terms[i],
-					"userFieldUsers":      users[i],
-					"referenceFieldNodes": references[i],
-					"fieldValues":         fieldValues,
-					"fieldTerms":          fieldTerms,
-				},
-			})
 		}
+		out = append(out, componentView{
+			ID:       item.ID,
+			Type:     item.Type,
+			Sections: displaySectionsOf(sets[i], dc, terms[i], imageFieldURLs, references[i]),
+			Ctx: map[string]any{
+				"item":                dc,
+				"imageFieldURLs":      imageFieldURLs,
+				"imageFieldAlts":      imageFieldAlts,
+				"imageFieldItems":     imageItems[i],
+				"fileFieldLinks":      files[i],
+				"fileFieldItems":      fileItems[i],
+				"taxonomyFieldTerms":  terms[i],
+				"userFieldUsers":      users[i],
+				"referenceFieldNodes": references[i],
+				"fieldValues":         fieldValues,
+				"fieldTerms":          fieldTerms,
+			},
+		})
 	}
 	return out
 }

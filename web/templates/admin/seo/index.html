@@ -148,13 +148,17 @@
         <div class="admin-setting">
             <div class="admin-setting-text">
                 <label for="seo-term-default-title" class="admin-setting-label">{{t "Title (all vocabularies)"}}</label>
-                <span class="admin-setting-help">{{t "Title and description of term pages (<code>/tags/…</code>, <code>/categories/…</code>, etc.): the vocabulary template, otherwise the shared one; empty - the term name. Tokens: <code>[term:title]</code> - the term page title (term field, otherwise the name), <code>[term:name]</code>, <code>[term:description]</code>, <code>[site:name]</code>."}}</span>
+                <span class="admin-setting-help">{{t "Title and description of term pages (<code>/tags/…</code>, <code>/categories/…</code>, etc.): the vocabulary template, otherwise the shared one; empty - the term name. Tokens: <code>[term:title]</code> - the term page title (term field, otherwise the name), <code>[term:name]</code>, <code>[term:description]</code>, <code>[term:field:…]</code> - a field of the vocabulary's terms, <code>[site:name]</code>."}}</span>
             </div>
             <div class="admin-setting-control"><input type="text" id="seo-term-default-title" name="title_template" class="form-control" value="{{.termDefaultTemplate.TitleTemplate}}" placeholder="{{t "empty - term name"}}"></div>
         </div>
         <div class="admin-setting">
             <div class="admin-setting-text"><label for="seo-term-default-desc" class="admin-setting-label">{{t "Description (all vocabularies)"}}</label></div>
             <div class="admin-setting-control"><input type="text" id="seo-term-default-desc" name="description_template" class="form-control" value="{{.termDefaultTemplate.DescriptionTemplate}}"></div>
+        </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text"><label for="seo-term-default-image" class="admin-setting-label">{{t "Image (og:image, all vocabularies)"}}</label></div>
+            <div class="admin-setting-control"><input type="text" id="seo-term-default-image" name="image_template" class="form-control" value="{{.termDefaultTemplate.ImageTemplate}}" placeholder="{{t "for example [term:field:picture]; empty - no image"}}"></div>
         </div>
         <div class="admin-setting">
             <div class="admin-setting-text"></div>

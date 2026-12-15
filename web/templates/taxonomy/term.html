@@ -16,6 +16,13 @@
             {{.term.Desc | rawHTML}}
         </div>
         {{end}}
+        {{/* The term's fields, by its vocabulary's field set's display
+             (as a component's: .termFields.Sections, .Ctx). */}}
+        {{with .termFields}}
+        <div class="term-fields">
+            {{template "node_sections" (dict "Ctx" .Ctx "Sections" .Sections "Component" true)}}
+        </div>
+        {{end}}
         
         <div class="view-content">
             {{range .items}}

@@ -18,17 +18,19 @@ type ItemVocabulary struct {
 // asked for, its page's absolute address and path (nil - its
 // vocabulary's terms have no pages), its parent (nil - a root term, or
 // one whose parent is gone), its depth in the vocabulary's tree (0 - a
-// root term) and its weight among its siblings.
+// root term), its weight among its siblings and its values of its
+// vocabulary's fields, as a content item's (Fields; empty - none).
 type ItemTaxonomyTerm struct {
-	ID          int     `json:"id"`
-	Vocabulary  int     `json:"vocabulary"`
-	Name        string  `json:"name"`
-	Description string  `json:"description"`
-	URL         *string `json:"url"`
-	Path        *string `json:"path"`
-	Parent      *int    `json:"parent"`
-	Depth       int     `json:"depth"`
-	Weight      int     `json:"weight"`
+	ID          int            `json:"id"`
+	Vocabulary  int            `json:"vocabulary"`
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	URL         *string        `json:"url"`
+	Path        *string        `json:"path"`
+	Parent      *int           `json:"parent"`
+	Depth       int            `json:"depth"`
+	Weight      int            `json:"weight"`
+	Fields      map[string]any `json:"fields"`
 }
 
 // ItemMenu - a menu: its machine name (Name), label and description.

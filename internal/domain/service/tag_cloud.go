@@ -24,8 +24,9 @@ const (
 )
 
 // RegisterTagCloudBlock gives the tag cloud block its settings and data
-// (wiring).
-func RegisterTagCloudBlock(taxonomy TaxonomyService) {
+// (wiring): the terms with their values of their vocabularies' fields
+// (termFields; nil - none).
+func RegisterTagCloudBlock(taxonomy TaxonomyService, termFields *TermFieldReader) {
 	settings := func(ctx context.Context) ([]entity.PluginBlockSetting, error) {
 		return tagCloudSettings(ctx, taxonomy)
 	}
@@ -39,7 +40,21 @@ func RegisterTagCloudBlock(taxonomy TaxonomyService) {
 		for _, s := range list {
 			values[s.Key], _ = strconv.Atoi(p.PluginSettingOr(s))
 		}
-		return taxonomy.TagCloud(ctx, values[entity.TagCloudVocabularyKey], values[entity.TagCloudCountKey], values[entity.TagCloudLevelsKey])
+		cloud, err := taxonomy.TagCloud(ctx, values[entity.TagCloudVocabularyKey], values[entity.TagCloudCountKey], values[entity.TagCloudLevelsKey])
+		if err != nil || termFields == nil {
+			return cloud, err
+		}
+		terms := make([]entity.TaxonomyTerm, len(cloud))
+		for i, c := range cloud {
+			terms[i] = c.Term
+		}
+		if err := termFields.Attach(ctx, terms); err != nil {
+			return nil, fmt.Errorf("loading the tag cloud terms' fields: %w", err)
+		}
+		for i := range cloud {
+			cloud[i].Term = terms[i]
+		}
+		return cloud, nil
 	})
 }
 

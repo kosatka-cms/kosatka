@@ -142,6 +142,33 @@ func (s NodeSnapshot) Values(fields FieldInstanceDefs) (map[int]any, map[int]int
 	return values, formats
 }
 
+// FieldValuesData - values of fields as plain data, by machine name: a
+// revision snapshot's form decoded - texts, numbers, yes/no, lists and
+// mappings (a date - its instant in RFC 3339, or {start, end, time}); a
+// file of settings holds a term's values so (DecodeFieldValue reads one
+// back).
+func FieldValuesData(fields FieldInstanceDefs, values map[int]any) map[string]any {
+	raw, _ := snapshotValues(fields, values, nil)
+	out := make(map[string]any, len(raw))
+	for name, r := range raw {
+		var v any
+		if json.Unmarshal(r, &v) == nil {
+			out[name] = v
+		}
+	}
+	return out
+}
+
+// DecodeFieldValue - data (FieldValuesData's) as f's value, typed as
+// DynamicContentRepository reads it; false - not one of its type.
+func DecodeFieldValue(f FieldInstanceDef, data any) (any, bool) {
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return nil, false
+	}
+	return decodeSnapshotValue(f, raw)
+}
+
 // decodeSnapshotValue - raw as f's value type (its type's
 // fieldTypeDef.decode; false - none, or not that type's value).
 func decodeSnapshotValue(f FieldInstanceDef, raw json.RawMessage) (any, bool) {

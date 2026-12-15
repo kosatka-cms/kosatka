@@ -131,8 +131,8 @@ func (c *comparison) checkSEOTemplate(p *Messages, v *SEOTemplate) {
 		if v.Vocabulary != "" && !c.available(KindVocabulary, v.Vocabulary) {
 			p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", v.Vocabulary))
 		}
-		if v.Image+v.SchemaType != "" || len(v.SchemaProps) > 0 {
-			p.add(i18n.Errorf("the terms' pages have no image and schema.org type"))
+		if v.SchemaType != "" || len(v.SchemaProps) > 0 {
+			p.add(i18n.Errorf("the terms' pages have no schema.org type"))
 		}
 		return
 	default:
@@ -155,7 +155,7 @@ func (c *comparison) checkSEOTemplate(p *Messages, v *SEOTemplate) {
 }
 
 // fieldToken - a token of a field's value in a template.
-var fieldToken = regexp.MustCompile(`node:field:([a-z0-9_]+)`)
+var fieldToken = regexp.MustCompile(`(?:node|term):field:([a-z0-9_]+)`)
 
 // tokenWarnings - the fields the templates name that aren't here.
 func (c *comparison) tokenWarnings(templates ...string) Messages {

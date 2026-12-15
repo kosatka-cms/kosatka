@@ -175,7 +175,7 @@ func TestContentRepresentationTerms(t *testing.T) {
 		t.Errorf("the tree's order: %v", order)
 	}
 	if got := asJSON(t, terms[0]); got != `{"id":10,"vocabulary":2,"name":"Marvel (de)","description":"<p><a href=\"https://example.com/universes\">All</a></p>",`+
-		`"url":"https://example.com/de/heroes/marvel","path":"/de/heroes/marvel","parent":null,"depth":0,"weight":0}` {
+		`"url":"https://example.com/de/heroes/marvel","path":"/de/heroes/marvel","parent":null,"depth":0,"weight":0,"fields":{}}` {
 		t.Errorf("Marvel: %s", got)
 	}
 	for i, want := range []struct {
@@ -197,6 +197,33 @@ func TestContentRepresentationTerms(t *testing.T) {
 	}
 	if _, err := s.Terms(ctx, 77, RepresentOptions{}); !errors.Is(err, entity.ErrEntityNotFound) {
 		t.Errorf("a missing vocabulary: %v", err)
+	}
+}
+
+// TestContentRepresentationTermFields - a term of a vocabulary with fields
+// has its values as a content item's (every field by name, an empty one
+// null); the terms of a vocabulary without fields none (TestContent-
+// RepresentationTerms).
+func TestContentRepresentationTermFields(t *testing.T) {
+	s := navFixture()
+	s.d.TermFields = NewTermFieldReader(readerTypes{vocabulary: 2, fields: entity.FieldInstanceDefs{
+		{ID: 1, MachineName: "motto", FieldType: entity.FieldTypeText},
+		{ID: 2, MachineName: "founded", FieldType: entity.FieldTypeNumber},
+	}}, readerRecords{values: map[int]map[int]any{10: {1: "Excelsior", 2: float64(1939)}}}, nil)
+	ctx := context.Background()
+	terms, err := s.Terms(ctx, 2, RepresentOptions{BaseURL: "https://example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range terms {
+		got := asJSON(t, term.Fields)
+		if want := map[bool]string{true: `{"founded":1939,"motto":"Excelsior"}`, false: `{"founded":null,"motto":null}`}[term.ID == 10]; got != want {
+			t.Errorf("term %d: %s, want %s", term.ID, got, want)
+		}
+	}
+	marvel, err := s.Term(ctx, 10, RepresentOptions{BaseURL: "https://example.com"})
+	if err != nil || asJSON(t, marvel.Fields) != `{"founded":1939,"motto":"Excelsior"}` {
+		t.Errorf("one term: %+v %v", marvel.Fields, err)
 	}
 }
 

@@ -449,6 +449,9 @@ func TestInstallDemoSet(t *testing.T) {
 			"the set's own document": {1, `SELECT COUNT(*) FROM files WHERE uri LIKE ? AND mime_type = ? AND original_filename = ? AND size_bytes > ?`, []any{"public://%/demo/river-notes-0.pdf", "application/pdf", "Field notes.pdf", 0}},
 			"a gallery's pictures":   {2, `SELECT COUNT(*) FROM gallery_items gi JOIN galleries g ON g.id = gi.gallery_id WHERE g.title = ?`, []any{"Photos"}},
 			"its own one":            {1, `SELECT COUNT(*) FROM files WHERE uri LIKE ? AND mime_type = ? AND alt = ?`, []any{"public://galleries/%/demo-2.png", "image/png", "The river"}},
+			"a vocabulary's fields":  {2, `SELECT COUNT(*) FROM field_instances i JOIN content_types t ON t.id = i.content_type_id JOIN taxonomy_vocabulary v ON v.id = t.vocabulary_id WHERE v.slug = ?`, []any{"topics"}},
+			"a term's value":         {1, `SELECT COUNT(*) FROM field_value_text v JOIN field_records r ON r.id = v.record_id JOIN taxonomy_term_data t ON t.id = r.term_id WHERE t.name = ? AND v.value = ?`, []any{"Rivers", "+1 555 010 0142"}},
+			"a term's picture":       {1, `SELECT COUNT(*) FROM files WHERE uri LIKE ? AND alt = ?`, []any{"public://%/demo/term-topics-rivers-cover-0.png", "A river bend"}},
 		} {
 			if got := count(c.query, c.args...); got != c.n {
 				t.Errorf("%s: %d, want %d", what, got, c.n)
