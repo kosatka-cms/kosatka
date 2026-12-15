@@ -240,6 +240,8 @@ func valueSchemas(to func(string) map[string]any) map[string]any {
 			"parent":      described(map[string]any{"type": []any{"integer", "null"}}, "The term it is under; null - a root term."),
 			"depth":       described(integer, "Its parents: 0 - a root term."),
 			"weight":      described(integer, "Its order among its siblings."),
+			"fields": described(map[string]any{"type": "object"},
+				"Its values of its vocabulary's fields by their machine names, each as a content item's field of its type; empty - the vocabulary has none."),
 		}), "A taxonomy term, in the language asked for."),
 		SchemaMenu: described(object(map[string]any{"name": described(str, "The machine name."), "label": str, "description": str}), "A menu."),
 		SchemaMenuTree: described(object(map[string]any{"name": str, "label": str, "description": str,

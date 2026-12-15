@@ -20,6 +20,10 @@
             <div class="admin-setting-text"><label class="admin-setting-label" for="seo-vocabulary-desc">{{t "Description"}}</label></div>
             <div class="admin-setting-control"><input type="text" id="seo-vocabulary-desc" name="description_template" class="form-control" value="{{.template.DescriptionTemplate}}" placeholder="{{t "empty - shared template"}}{{with .defaultTemplate.DescriptionTemplate}}: {{.}}{{end}}"></div>
         </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text"><label class="admin-setting-label" for="seo-vocabulary-image">{{t "Image (og:image)"}}</label></div>
+            <div class="admin-setting-control"><input type="text" id="seo-vocabulary-image" name="image_template" class="form-control" value="{{.template.ImageTemplate}}" placeholder="{{t "empty - shared template"}}{{with .defaultTemplate.ImageTemplate}}: {{.}}{{end}}"></div>
+        </div>
     </div>
     <div class="admin-settings-actions">
         <button type="submit" class="btn btn-primary">{{t "Save"}}</button>
@@ -31,7 +35,7 @@
     <div class="admin-settings-card">
         <div class="admin-setting">
             <div class="admin-setting-text">
-                <span class="admin-setting-help">{{t "<code>[term:title]</code> - the term page title (the term's \"Page title\" field, otherwise the name); <code>[term:name]</code> - the name; <code>[term:description]</code> - the description; <code>[site:name]</code> - the site name."}}</span>
+                <span class="admin-setting-help">{{t "<code>[term:title]</code> - the term page title (the term's \"Page title\" field, otherwise the name); <code>[term:name]</code> - the name; <code>[term:description]</code> - the description; <code>[term:field:…]</code> - a field of the vocabulary's terms by its machine name (an image - the original file's path, for the image); <code>[site:name]</code> - the site name."}}</span>
                 <span class="admin-setting-help">{{t "<code>[a|b]</code> - the first non-empty one; <code>{ … }</code> - a fragment that is dropped if a token inside it is empty; <code>{A|B}</code> - the first variant where all tokens are filled."}}</span>
             </div>
         </div>

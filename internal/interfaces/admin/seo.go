@@ -124,7 +124,8 @@ func (c *Controller) SEODefaultSave(w http.ResponseWriter, r *http.Request) {
 // SEOTermDefaultSave handles POST /admin/config/seo/term-default.
 func (c *Controller) SEOTermDefaultSave(w http.ResponseWriter, r *http.Request) {
 	title, desc := seoTemplateFromForm(r)
-	if err := c.seoService.SaveTemplate(r.Context(), entity.SEOTemplate{Scope: entity.SEOTemplateTermScope, TitleTemplate: title, DescriptionTemplate: desc}); err != nil {
+	if err := c.seoService.SaveTemplate(r.Context(), entity.SEOTemplate{Scope: entity.SEOTemplateTermScope, TitleTemplate: title, DescriptionTemplate: desc,
+		ImageTemplate: strings.TrimSpace(r.FormValue("image_template"))}); err != nil {
 		c.LogFailure(err, "error saving term pages seo template")
 		http.Redirect(w, r, seoAdminURL+"?error=save", http.StatusSeeOther)
 		return
@@ -180,7 +181,8 @@ func (c *Controller) SEOVocabularySave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title, desc := seoTemplateFromForm(r)
-	if err := c.seoService.SaveTemplate(ctx, entity.SEOTemplate{Scope: entity.SEOTemplateVocabularyScope(id), TitleTemplate: title, DescriptionTemplate: desc}); err != nil {
+	if err := c.seoService.SaveTemplate(ctx, entity.SEOTemplate{Scope: entity.SEOTemplateVocabularyScope(id), TitleTemplate: title, DescriptionTemplate: desc,
+		ImageTemplate: strings.TrimSpace(r.FormValue("image_template"))}); err != nil {
 		c.LogFailure(err, "error saving vocabulary seo template", "vocabulary_id", id)
 		http.Redirect(w, r, seoAdminURL+"?error=save", http.StatusSeeOther)
 		return

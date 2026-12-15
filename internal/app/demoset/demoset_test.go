@@ -67,6 +67,9 @@ func TestParseChecks(t *testing.T) {
 		"block two places":  {"blocks: [{region: sidebar, body: hi, types: [t], pages: [/a]}]\n", "one of visibility, types or pages"},
 		"menu node":         {"menus: [{name: m, links: [{title: T, node: nope}]}]\n", `no node "nope"`},
 		"menu term":         {"vocabularies: [{name: v, label: V, terms: [a]}]\nmenus: [{name: m, links: [{title: T, term: v/b}]}]\n", `no term "v/b"`},
+		"term value":        {"field_storages: [{name: f, type: text}]\nvocabularies: [{name: v, label: V, terms: [{name: a, fields: {f: x}}]}]\n", `vocabulary "v": term "a": f: no field of the vocabulary`},
+		"term date":         {"field_storages: [{name: f, type: date}]\nvocabularies: [{name: v, label: V, fields: [{storage: f}], terms: [{name: a, fields: {f: soon}}]}]\n", `term "a": f: a date, not "soon"`},
+		"vocabulary style":  {"vocabularies: [{name: v, label: V, fields: [{storage: f, detail_image_style: nope}]}]\n", `no image style "nope"`},
 		"node term":         {"vocabularies: [{name: v, label: V, terms: [a]}]\nfield_storages: [{name: f, type: taxonomy, vocabulary: v}]\nnodes: [{key: n, type: t, title: T, fields: {f: [a, b]}}]\n", `node "n": f: no term "b" in vocabulary "v"`},
 		"view field":        {"views: [{name: v, fields: [{builtin: title, storage: f}]}]\n", "a storage or a built-in"},
 		"view builtin":      {"views: [{name: v, fields: [{builtin: nope}]}]\n", `no built-in field "nope"`},
@@ -145,6 +148,10 @@ func TestSetPictures(t *testing.T) {
 	}
 	if got := s.Pictures(); !slices.Equal(got, []string{"images/river.png"}) {
 		t.Errorf("pictures (a node's and a gallery's, once): %v", got)
+	}
+	term := "field_storages: [{name: f, type: image}]\nvocabularies: [{name: v, label: V, fields: [{storage: f}], terms: [{name: a, fields: {f: {file: ../x.jpg}}}]}]\n"
+	if _, err := Parse([]byte(term)); err == nil || !strings.Contains(err.Error(), `term "a": f: picture`) {
+		t.Errorf("a term's picture outside the set: %v", err)
 	}
 	if _, err := Parse([]byte("modules: {galleries: {pictures: [{title: T, file: ../x.jpg}]}}\n")); err == nil || !strings.Contains(err.Error(), "modules: galleries: picture") {
 		t.Errorf("a module's picture outside the set: %v", err)

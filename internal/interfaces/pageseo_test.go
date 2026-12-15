@@ -200,3 +200,32 @@ func TestTermPageSEOTemplates(t *testing.T) {
 		t.Errorf("other: %q", got.Title)
 	}
 }
+
+// TestTermPageSEOFields - [term:field:<name>] is the term's value of its
+// vocabulary's field, an image's the original file; og:image comes from
+// the vocabulary's image template, else the terms' default one.
+func TestTermPageSEOFields(t *testing.T) {
+	repo := &fakeSEORepo{tpl: entity.SEOTemplates{
+		entity.SEOTemplateTermScope:          {ImageTemplate: "[term:field:picture]", DescriptionTemplate: "[term:name] from [term:field:price] EUR{, [term:field:none]}"},
+		entity.SEOTemplateVocabularyScope(5): {ImageTemplate: "[term:field:cover|term:field:picture]"},
+	}}
+	seo := service.NewSEOService(repo, repo, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	ctx := context.Background()
+	domain := entity.NewSystemSettings().Domain
+	term := entity.TaxonomyTerm{Name: "Chairs", Vocabulary: entity.TaxonomyVocabulary{ID: 4}}
+	term.Fields = map[string]any{"price": 12.5}
+	term.Images = map[string]entity.File{"picture": {URI: "public://terms/chairs.jpg"}}
+	got := seo.ApplyTerm(ctx, term, PageSEOForList("Chairs", "/catalogue/chairs"))
+	if got.Description != "Chairs from 12.5 EUR" || got.OGImage != domain+"/uploads/terms/chairs.jpg" {
+		t.Errorf("the default templates: %q, og:image %q", got.Description, got.OGImage)
+	}
+	// The vocabulary's own template; a term without the picture - none.
+	term.Vocabulary.ID = 5
+	if got := seo.ApplyTerm(ctx, term, PageSEOForList("Chairs", "/catalogue/chairs")); got.OGImage != domain+"/uploads/terms/chairs.jpg" {
+		t.Errorf("the vocabulary's template, a fallback token: og:image %q", got.OGImage)
+	}
+	term.Images = nil
+	if got := seo.ApplyTerm(ctx, term, PageSEOForList("Chairs", "/catalogue/chairs")); got.OGImage != "" {
+		t.Errorf("no picture: og:image %q", got.OGImage)
+	}
+}

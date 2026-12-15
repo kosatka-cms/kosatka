@@ -137,7 +137,7 @@ What a frontend usually asks for:
 | The newest articles, ten at a time | `/content?type=article&limit=10`, then its `links.next` |
 | A section's or a tag's page | `/content?term=4&limit=10` |
 | The site's menu | `/menus/main` |
-| A vocabulary's terms, for a tree | `/vocabularies/2/terms` |
+| A vocabulary's terms, for a tree (with their [fields](./taxonomy.md#term-fields)) | `/vocabularies/2/terms` |
 | What the content types' fields are | `/types` |
 
 **A page by its address.** The frontend takes the address the visitor

@@ -107,7 +107,7 @@ func TestTagCloudLevels(t *testing.T) {
 // range) falls back to its default.
 func TestTagCloudBlockData(t *testing.T) {
 	repo := tagCloudFixture()
-	RegisterTagCloudBlock(NewTaxonomyService(repo, slog.New(slog.NewTextHandler(io.Discard, nil))))
+	RegisterTagCloudBlock(NewTaxonomyService(repo, slog.New(slog.NewTextHandler(io.Discard, nil))), nil)
 	load, ok := PluginBlockDataLoader(entity.PluginBlockTagCloud)
 	if !ok {
 		t.Fatal("the tag cloud has no data loader")

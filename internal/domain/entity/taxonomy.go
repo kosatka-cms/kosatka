@@ -49,6 +49,9 @@ type TaxonomyTerm struct {
 	CreatedBy User
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	// TermFields - its values of its vocabulary's fields, read for the
+	// terms a page shows (.Fields, .Images, .Image "<field>" in a theme).
+	TermFields
 }
 
 // HasPublicPage - the term has a public page at "/<Slug>": its

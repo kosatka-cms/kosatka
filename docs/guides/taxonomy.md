@@ -131,6 +131,26 @@ is not content - it isn't searched, listed or put in the sitemap
 because of them. A file of a field with *Private files* is given only
 to the person who uploaded it: a term has no viewers' rules to check.
 
+Where the values show:
+
+- The term's page shows them under its description, as the field
+  set's *Display* tab says: the fields shown on the page, their order,
+  groups and labels (see [Term pages](#term-pages)).
+- A theme gets them with every term it shows - on content cards and in
+  Views, on a content page, in the tag cloud - and puts them where it
+  wants: a brand's logo beside each product, say
+  ([A term's fields](../themes/templates.md#a-terms-fields)).
+- The SEO templates of term pages take them as `[term:field:<name>]`, an
+  image's as the term page's `og:image`
+  ([Term pages](./urls-and-seo.md#term-pages)).
+- The [Content API](../modules/builtin/content-api.md#get-apiv1vocabulariesidterms)
+  gives them as the term's `fields`.
+- [Settings transfer](./settings-transfer.md) carries the fields and the
+  terms' values with the vocabulary.
+
+A field's text is the same in every language of the site: a term's
+name and description are translated, its field values aren't.
+
 ## Attach a vocabulary to a content type
 
 Terms are set on content only through a field of type `taxonomy`.
@@ -178,8 +198,9 @@ When a vocabulary has *Public term pages* on, each of its terms is served
 at its own address: a term with the path `tags/go` is at `/tags/go`. If
 content or a View page already uses the same address, that one wins.
 
-The page shows the term's page title (or its name), its description and
-the list of content tagged with it, with paging. The list comes from a
+The page shows the term's page title (or its name), its description, its
+[fields](#term-fields) shown on the page and the list of content tagged
+with it, with paging. The list comes from a
 [View](./views.md) with the display type **Term page**:
 
 - `app install` creates one, *Term pages*, for all vocabularies, with
@@ -198,9 +219,9 @@ Without a Term page View the list is empty. The items are shown as the
 theme's teaser cards: the View sets which content, in what order and how
 many per page, not the fields or the look of the list.
 
-The `<title>` and meta description of term pages come from the SEO
-templates' *Term pages* section - one template for all vocabularies and
-one per vocabulary; see [Term pages](./urls-and-seo.md#term-pages) in
+The `<title>`, meta description and `og:image` of term pages come from
+the SEO templates' *Term pages* section - one template for all
+vocabularies and one per vocabulary; see [Term pages](./urls-and-seo.md#term-pages) in
 *Addresses and SEO*.
 
 ## Tag cloud

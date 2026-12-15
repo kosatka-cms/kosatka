@@ -19,8 +19,8 @@ and PostgreSQL sites.
 
 | Section | In the file | What is in it |
 |---|---|---|
-| Content types and fields | `content_types` | the [content types and field sets](./content-types.md), their fields, the form's and the page's settings |
-| Vocabularies and terms | `vocabularies` | the [vocabularies](./taxonomy.md), and the terms of those you choose |
+| Content types and fields | `content_types` | the [content types and field sets](./content-types.md), their fields, the form's and the page's settings; a vocabulary's [fields](./taxonomy.md#term-fields) too, as a field set naming its vocabulary |
+| Vocabularies and terms | `vocabularies` | the [vocabularies](./taxonomy.md), and the terms of those you choose with their values of the vocabulary's fields |
 | Views (lists) | `views` | the [Views](./views.md): every display with its filters, sorts and fields, and what the displays of one View share |
 | Menus | `menus` | the [menus](./menus.md) and their links |
 | Blocks | `blocks` | the [blocks](./blocks.md) with a text of their own, and the places of every block in the themes' regions: who sees it and on which pages |
@@ -39,8 +39,15 @@ site. Nor does a file turn modules, or the search, on and off.
 
 A file never has content, accounts, passwords and keys, or what is the
 site's own: its address, name, logo and mail. Files stay too - a field's
-default picture, the pictures a block's text shows: the comparison lists
-each under **Left to do by hand**, and you upload it on the other site.
+default picture, the pictures a block's text shows, a term's pictures
+and files: the comparison lists each under **Left to do by hand**, and
+you upload it on the other site.
+
+A term's values go with it: texts, numbers, dates, yes/no, lists,
+e-mails, phones, links and locations. Its pictures and files stay on
+the other site as they are; the values of its fields that name other
+terms, content, users or components are listed under **Left to do by
+hand**, as the numbers they hold are another site's.
 
 ## Moving the settings
 
@@ -210,6 +217,9 @@ Most often:
 - a vocabulary, a text format, a role or a field set that neither the
   site nor the file has - take its section too. A role only the file has
   comes with the roles' section, before what names it;
+- a vocabulary's fields when the other site hasn't the vocabulary, or
+  has other fields for it: they stay their vocabulary's. A term's value
+  needs its field among the vocabulary's;
 - a menu's link to a content item, or a block that shows one (a poll, a
   form), when the other site has nothing at that address - bring the
   content first, then apply the file again;

@@ -43,7 +43,20 @@ vocabularies:
     weight: 3
     terms:
       - {slug: kitchen/europe, name: Europe, weight: 1}
-      - {slug: kitchen/italy, name: Italy, description: "<p>Pasta &amp; more</p>", page_title: Italian dishes, parent: kitchen/europe, weight: 2}
+      - slug: kitchen/italy
+        name: Italy
+        description: "<p>Pasta &amp; more</p>"
+        page_title: Italian dishes
+        parent: kitchen/europe
+        weight: 2
+        fields:
+          club_story: "<p>Where pasta is from</p>"
+          club_price: 12
+          club_level: easy
+          club_spicy: true
+          club_when: [{start: "2026-05-02T08:00:00Z", end: "2026-05-02T10:30:00Z", time: true}, {start: "2026-06-01T00:00:00Z", end: "2026-06-03T00:00:00Z"}]
+          club_link: [{url: "https://example.com/italy", title: Italy}]
+          club_place: [{lat: 41.9, lng: 12.5, address: Rome}]
       - {slug: kitchen/sicily, name: Sicily, parent: kitchen/italy}
   - {name: seasons, label: Seasons}
 fields:
@@ -139,6 +152,24 @@ content_types:
       - {field: club_steps, label: Steps, sort_order: 17}
       - {field: club_place, label: Places, sort_order: 18, settings: {max_values: 3}}
   - {name: club_talk, label: Talk, enabled: true, publishing: published, comments: open}
+  - name: vocabulary_cuisines
+    label: Cuisines
+    field_set: true
+    vocabulary: cuisines
+    enabled: true
+    publishing: moderation
+    comments: open
+    revisions_keep: 50
+    show_submitted: true
+    preview: true
+    fields:
+      - {field: club_story, label: About, show_on_detail: true}
+      - {field: club_price, label: Average price, sort_order: 1, show_on_detail: true}
+      - {field: club_level, label: Level, sort_order: 2}
+      - {field: club_spicy, label: Spicy, sort_order: 3}
+      - {field: club_when, label: Season, sort_order: 4}
+      - {field: club_link, label: Links, sort_order: 5}
+      - {field: club_place, label: Where, sort_order: 6}
 views:
   - name: dishes
     label: Dishes

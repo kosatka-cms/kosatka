@@ -56,7 +56,7 @@ node's key, a View. A set may use the starter's fields (`field_body`,
 | `users` | the demo users' names: members with a generated avatar who write and comment |
 | `image_styles` | as in `starter.yaml`: `name`, `label`, `width`, `height`, `mode`, `anchor`, `hidpi` |
 | `text_formats` | text formats beside the site's *Basic HTML* (`basic_html`) and *Plain text* (`plain_text`), which a field names in its `text_formats`: `name` (a machine name), `label`, `allowed_tags` (space-separated; never `script` or `style`), `allow_class` (the `class` attribute on them), `rich_editor` with its TinyMCE `plugins` and `toolbar` (empty - the editor's own), `weight` - a field's first format by weight is the one its texts are saved in, the set's content too. Who may use it beyond the administrators - `permissions` (`use_text_format_<name>`) |
-| `vocabularies` | `name` (a machine name), `label`, `path` (where its term pages go), `terms` - names, or `{name, description}` |
+| `vocabularies` | `name` (a machine name), `label`, `path` (where its term pages go), `fields` - its terms' [fields](../guides/taxonomy.md#term-fields), as a content type's (`storage`, `label`, `show_on_detail`…), `terms` - names, or `{name, description, fields}`: `fields` - the term's values by storage, as a node's (below) |
 | `field_storages` | `name`, `type` (`text`, `number`, `bool`, `date`, `taxonomy`, `list`, `reference`, `image`, `file`, `link`, `location`…), `multiple`; a taxonomy's `vocabulary`, a reference's `target` (content types), a list's `options` (`{value, label}`), any other setting of the type in `config` |
 | `content_types` | as in `starter.yaml`, plus `path` (its items' addresses: `<path>/<title>`) and `show_view_count`; `preview: false` - its form without *Preview*; a field may be `required`, have a `date_format`, a `formatter` and a `layout` - how a link's or a location's values show on the page (a module's way, `maps_map` - on a map; `list`, `inline`) |
 | `nodes` | the content, see below |
@@ -137,6 +137,23 @@ the set's users). Its `fields`, by the storage's type:
 | file | a document of the set's own: `{file, name}` - by its path in the set's directory, of a format a file field allows by default (`.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.zip`, `.txt`), copied into the site's files; `name` - the name its link shows (the file's by default). A number, as for an image, is a generated picture |
 | link | an address, or `{url, title}` (several - a list) |
 | location | the coordinates, `"59.9386, 30.3141"`, or `{at, address}` - them and the address (several - a list) |
+
+A term's values are written the same way, under the vocabulary's
+`fields`:
+
+```yaml
+vocabularies:
+  - name: brands
+    label: Brands
+    path: brands
+    fields:
+      - {storage: field_logo, label: Logo, show_on_detail: true}
+      - {storage: field_country, label: Country, show_on_detail: true}
+    terms:
+      - name: Oakwood
+        fields: {field_logo: {file: images/oakwood.png, alt: Oakwood}, field_country: Sweden}
+      - Birchworks
+```
 
 ### Dates and periods
 

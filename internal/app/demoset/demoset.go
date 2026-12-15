@@ -124,19 +124,23 @@ type TextFormat struct {
 }
 
 // Vocabulary - a vocabulary: its machine name (what fields and blocks
-// name it by), its name, the address its term pages go under and its
-// terms in order.
+// name it by), its name, the address its term pages go under, its
+// terms in order and the fields of its terms (as a content type's: their
+// field set made for it).
 type Vocabulary struct {
-	Name  string `yaml:"name"`
-	Label string `yaml:"label"`
-	Path  string `yaml:"path"`
-	Terms []Term `yaml:"terms"`
+	Name   string  `yaml:"name"`
+	Label  string  `yaml:"label"`
+	Path   string  `yaml:"path"`
+	Terms  []Term  `yaml:"terms"`
+	Fields []Field `yaml:"fields"`
 }
 
-// Term - a term: a name, or a mapping with its description too.
+// Term - a term: a name, or a mapping with its description and its
+// values of its vocabulary's fields too (as a node's, Set.Apply).
 type Term struct {
-	Name        string `yaml:"name"`
-	Description string `yaml:"description"`
+	Name        string         `yaml:"name"`
+	Description string         `yaml:"description"`
+	Fields      map[string]any `yaml:"fields"`
 }
 
 // UnmarshalYAML takes a term as its name alone or as a mapping.
@@ -578,22 +582,66 @@ func (s *Set) check() error {
 			errs = append(errs, fmt.Errorf("field storage %q: a list without options", fs.Name))
 		}
 	}
+	// checkFields - the image styles and text formats of fields of owner
+	// (a content type, a vocabulary).
+	checkFields := func(owner string, fields []Field) {
+		for _, f := range fields {
+			for _, style := range []string{f.DetailImageStyle, f.ListImageStyle} {
+				if style != "" && !styles[style] {
+					errs = append(errs, fmt.Errorf("%s: no image style %q", owner, style))
+				}
+			}
+			for _, format := range f.TextFormats {
+				if !formats[format] {
+					errs = append(errs, fmt.Errorf("%s: no text format %q", owner, format))
+				}
+			}
+		}
+	}
 	for _, ct := range s.ContentTypes {
 		kinds["content type"].add(ct.Name)
 		if !entity.IsValidCommentMode(string(ct.Comments)) {
 			errs = append(errs, fmt.Errorf("content type %q: comment mode %q", ct.Name, ct.Comments))
 		}
-		for _, f := range ct.Fields {
-			for _, style := range []string{f.DetailImageStyle, f.ListImageStyle} {
-				if style != "" && !styles[style] {
-					errs = append(errs, fmt.Errorf("content type %q: no image style %q", ct.Name, style))
+		checkFields(fmt.Sprintf("content type %q", ct.Name), ct.Fields)
+	}
+	// checkValues - the values of fields of owner (a node, a term): their
+	// dates, terms and files.
+	checkValues := func(owner string, fields map[string]any) {
+		for _, name := range slices.Sorted(maps.Keys(fields)) {
+			voc, taxonomy := vocabularyOf[name]
+			end, date := dateEnd[name]
+			for _, item := range fieldItems(fields[name]) {
+				if date {
+					if _, err := fieldDate(item, end, time.Now(), time.UTC); err != nil {
+						errs = append(errs, fmt.Errorf("%s: %s: %w", owner, name, err))
+					}
+				}
+				if term := fmt.Sprint(item); taxonomy && terms[voc] != nil && !terms[voc][term] {
+					errs = append(errs, fmt.Errorf("%s: %s: no term %q in vocabulary %q", owner, name, term, voc))
+				}
+				if f, _ := pictureFile(item); f != "" {
+					check := checkPictureName
+					if s.storageType(name) == entity.FieldTypeFile {
+						check = checkDocumentName
+					}
+					if err := check(f); err != nil {
+						errs = append(errs, fmt.Errorf("%s: %s: %w", owner, name, err))
+					}
 				}
 			}
-			for _, format := range f.TextFormats {
-				if !formats[format] {
-					errs = append(errs, fmt.Errorf("content type %q: no text format %q", ct.Name, format))
+		}
+	}
+	for _, v := range s.Vocabularies {
+		owner := fmt.Sprintf("vocabulary %q", v.Name)
+		checkFields(owner, v.Fields)
+		for _, t := range v.Terms {
+			for _, name := range slices.Sorted(maps.Keys(t.Fields)) {
+				if !slices.ContainsFunc(v.Fields, func(f Field) bool { return f.Storage == name }) {
+					errs = append(errs, fmt.Errorf("%s: term %q: %s: no field of the vocabulary", owner, t.Name, name))
 				}
 			}
+			checkValues(fmt.Sprintf("%s: term %q", owner, t.Name), t.Fields)
 		}
 	}
 	for _, n := range s.Nodes {
@@ -605,29 +653,7 @@ func (s *Set) check() error {
 			errs = append(errs, fmt.Errorf("node %q: %w", n.Key, err))
 		}
 		errs = append(errs, checkComments(n.Key, n.Replies, kinds["user"].seen)...)
-		for _, name := range slices.Sorted(maps.Keys(n.Fields)) {
-			voc, taxonomy := vocabularyOf[name]
-			end, date := dateEnd[name]
-			for _, item := range fieldItems(n.Fields[name]) {
-				if date {
-					if _, err := fieldDate(item, end, time.Now(), time.UTC); err != nil {
-						errs = append(errs, fmt.Errorf("node %q: %s: %w", n.Key, name, err))
-					}
-				}
-				if term := fmt.Sprint(item); taxonomy && terms[voc] != nil && !terms[voc][term] {
-					errs = append(errs, fmt.Errorf("node %q: %s: no term %q in vocabulary %q", n.Key, name, term, voc))
-				}
-				if f, _ := pictureFile(item); f != "" {
-					check := checkPictureName
-					if s.storageType(name) == entity.FieldTypeFile {
-						check = checkDocumentName
-					}
-					if err := check(f); err != nil {
-						errs = append(errs, fmt.Errorf("node %q: %s: %w", n.Key, name, err))
-					}
-				}
-			}
-		}
+		checkValues(fmt.Sprintf("node %q", n.Key), n.Fields)
 	}
 	for _, name := range slices.Sorted(maps.Keys(s.Modules)) {
 		moduleFiles(s.Modules[name], func(f string) {

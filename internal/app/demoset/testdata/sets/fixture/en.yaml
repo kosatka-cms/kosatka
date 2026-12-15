@@ -35,10 +35,16 @@ vocabularies:
   - name: topics
     label: Topics
     path: topics
+    fields:   # its terms' own fields, as a type's
+      - {storage: field_cover, label: Picture, show_on_detail: true}
+      - {storage: field_phone, label: Ranger's phone, show_on_detail: true}
     terms:
       - Gardens
       - name: Rivers
         description: Water that moves.
+        fields:
+          field_cover: {file: images/river.png, alt: A river bend}
+          field_phone: "+1 555 010 0142"
   - name: tags
     label: Tags
     path: tags

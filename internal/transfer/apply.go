@@ -2,7 +2,9 @@ package transfer
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -105,6 +107,7 @@ func (w *writer) write(ctx context.Context) error {
 		{KindTypeField, w.createTypeField},
 		{KindTypeField, w.saveTypeField},
 		{KindContentType, w.saveContentType},
+		{KindTerm, w.saveTermValues},
 		{KindRole, w.saveRole},
 		{KindView, w.saveView},
 		{KindDisplay, w.saveDisplay},
@@ -246,6 +249,7 @@ func (w *writer) createContentType(ctx context.Context, e entry) error {
 	}
 	created, err := w.site.contentTypes.CreateContentType(ctx, entity.ContentTypeDef{
 		MachineName: v.Name, Label: v.Label, Description: v.Description, Embedded: v.FieldSet, CreatedBy: w.user,
+		VocabularyID: w.here.vocabularies[v.Vocabulary].ID,
 		// Who may view it from the start: no moment it is open.
 		ViewRoles: v.ViewRoles,
 	})
@@ -253,6 +257,59 @@ func (w *writer) createContentType(ctx context.Context, e entry) error {
 		w.here.types[v.Name] = *created
 	}
 	return err
+}
+
+// saveTermValues writes a term's values of its vocabulary's fields once
+// the fields are there: those of the types a file holds as the file has
+// them (one it hasn't emptied), the others (the term's pictures and
+// files) as they are; a text keeps its format, a new one takes its
+// field's first.
+func (w *writer) saveTermValues(ctx context.Context, e entry) error {
+	v := e.value.(*Term)
+	set, err := w.site.contentTypes.VocabularyFieldSet(ctx, w.here.vocabularies[e.owner].ID)
+	if errors.Is(err, entity.ErrEntityNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	fields, err := w.site.contentTypes.FieldsByContentTypeID(ctx, set.ID)
+	if err != nil {
+		return err
+	}
+	id := w.here.terms[e.name].ID
+	current, currentFormats, err := w.site.termRecords.Values(ctx, []int{id}, fields)
+	if err != nil {
+		return err
+	}
+	values, formats := current[id], currentFormats[id]
+	if values == nil {
+		values = map[int]any{}
+	}
+	if formats == nil {
+		formats = map[int]int{}
+	}
+	for _, f := range fields {
+		if !slices.Contains(termValueTypes, f.FieldType) {
+			continue
+		}
+		data, ok := v.Fields[f.MachineName]
+		if !ok {
+			delete(values, f.ID)
+			continue
+		}
+		value, ok := entity.DecodeFieldValue(f, data)
+		if !ok {
+			return fmt.Errorf("field %s: not a value of its type", f.MachineName)
+		}
+		values[f.ID] = value
+		if _, has := formats[f.ID]; !has && f.FieldType == entity.FieldTypeText {
+			if ids := f.AllowedTextFormatIDs(); len(ids) > 0 {
+				formats[f.ID] = ids[0]
+			}
+		}
+	}
+	return w.site.termRecords.Save(ctx, id, *set, fields, values, formats)
 }
 
 func (w *writer) saveContentType(ctx context.Context, e entry) error {

@@ -305,20 +305,25 @@ Inside `[…]`, `|` still means "or the next token".
 
 ### Term pages
 
-Under *Term pages*: a title and a description for the pages of all
-vocabularies (*Title (all vocabularies)*, *Description (all
-vocabularies)*), and per vocabulary (the pencil, *Change*, in the table). A
-vocabulary's template wins over the shared one; with neither, the title
-is the term's *Page title*, or its name.
+Under *Term pages*: a title, a description and an image for the pages of
+all vocabularies (*Title (all vocabularies)*, *Description (all
+vocabularies)*, *Image (og:image, all vocabularies)*), and per
+vocabulary (the pencil, *Change*, in the table). A vocabulary's template
+wins over the shared one, part by part; with neither, the title is the
+term's *Page title*, or its name, and the page has no `og:image`.
 
 | Token | Value |
 |---|---|
 | `[term:title]` | the term's *Page title* (a field in the term's form), otherwise its name |
 | `[term:name]` | the term's name |
 | `[term:description]` | the term's description |
+| `[term:field:<field>]` | the term's value of a [field of its vocabulary](./taxonomy.md#term-fields): a text, a number, a date (`:year`, `:iso` or a date format, as for content); an image field gives the original image's address |
 | `[site:name]` | the site's name |
 
-The syntax above works here too. The term's *Page title* also becomes
+The syntax above works here too. The image template is usually the
+vocabulary's image field, `[term:field:logo]`: as for content, it gives
+the original image's address, made absolute; a term without the
+picture has no `og:image`. The term's *Page title* also becomes
 the term page's heading, so a term can keep a short name for labels and
 have a longer heading on its page.
 
@@ -330,6 +335,7 @@ have a longer heading on its page.
 | type *Event* | `[node:title]{ - [node:field:event_date:medium]}` | Summer Fair - 15 May 2027 |
 | rule: *Article*, *Section* = Reviews | `[node:title] - review` | New Phone - review |
 | vocabulary *Tags* | `[term:title] \| [site:name]` | Go \| Example Site |
+| vocabulary *Brands* | `[term:name]{ - [term:field:country]}` | Oakwood - Sweden |
 
 ### What templates don't set
 

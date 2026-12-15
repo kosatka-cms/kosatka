@@ -208,14 +208,18 @@ type Vocabulary struct {
 	Terms       []Term `yaml:"terms,omitempty"`
 }
 
-// Term - a term (entity.TaxonomyTerm); Parent - its parent's slug.
+// Term - a term (entity.TaxonomyTerm); Parent - its parent's slug;
+// Fields - its values of its vocabulary's fields of the types a file
+// holds (termValueTypes) by field name, as plain data
+// (entity.FieldValuesData).
 type Term struct {
-	Slug        string `yaml:"slug"`
-	Name        string `yaml:"name"`
-	Description string `yaml:"description,omitempty"`
-	PageTitle   string `yaml:"page_title,omitempty"`
-	Parent      string `yaml:"parent,omitempty"`
-	Weight      int    `yaml:"weight,omitempty"`
+	Slug        string         `yaml:"slug"`
+	Name        string         `yaml:"name"`
+	Description string         `yaml:"description,omitempty"`
+	PageTitle   string         `yaml:"page_title,omitempty"`
+	Parent      string         `yaml:"parent,omitempty"`
+	Weight      int            `yaml:"weight,omitempty"`
+	Fields      map[string]any `yaml:"fields,omitempty"`
 }
 
 // Field - a field the content types share (entity.FieldStorageDef);
@@ -226,12 +230,15 @@ type Field struct {
 	Settings map[string]any              `yaml:"settings,omitempty"`
 }
 
-// ContentType - a content type, or a field set (entity.ContentTypeDef).
+// ContentType - a content type, or a field set (entity.ContentTypeDef);
+// Vocabulary - a vocabulary's field set's (FieldSet too): the vocabulary
+// whose terms have its fields.
 type ContentType struct {
 	Name              string                `yaml:"name"`
 	Label             string                `yaml:"label"`
 	Description       string                `yaml:"description,omitempty"`
 	FieldSet          bool                  `yaml:"field_set,omitempty"`
+	Vocabulary        string                `yaml:"vocabulary,omitempty"`
 	Enabled           bool                  `yaml:"enabled,omitempty"`
 	Path              string                `yaml:"path,omitempty"`
 	Publishing        entity.NodePublishing `yaml:"publishing,omitempty"`

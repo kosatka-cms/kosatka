@@ -1,0 +1,181 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+)
+
+// TermFieldReader reads the terms' values of their vocabularies' fields
+// for what shows the terms: the theme's templates (Attach), the term page
+// and the Content API (Records). Those of a list are read together: the
+// vocabularies' field sets in one query, each vocabulary's values in a
+// query per value table, the images' files in one. A nil reader reads
+// nothing.
+type TermFieldReader struct {
+	types interface {
+		VocabularyFieldSets(ctx context.Context) (map[int]entity.ContentTypeDef, error)
+		FieldsByContentTypeID(ctx context.Context, contentTypeID int) (entity.FieldInstanceDefs, error)
+	}
+	records entity.TermRecordRepository
+	files   teaserFileLoader
+}
+
+// NewTermFieldReader - the reader of the vocabularies' field sets and
+// fields (types), the terms' records and the images' files.
+func NewTermFieldReader(types interface {
+	VocabularyFieldSets(ctx context.Context) (map[int]entity.ContentTypeDef, error)
+	FieldsByContentTypeID(ctx context.Context, contentTypeID int) (entity.FieldInstanceDefs, error)
+}, records entity.TermRecordRepository, files teaserFileLoader) *TermFieldReader {
+	return &TermFieldReader{types: types, records: records, files: files}
+}
+
+// Records - the values of terms whose vocabularies have fields, by term
+// ID; a term of a vocabulary with none is left out, one with no values
+// yet has its fields and empty values.
+func (r *TermFieldReader) Records(ctx context.Context, terms []entity.TaxonomyTerm) (map[int]entity.TermRecord, error) {
+	out := map[int]entity.TermRecord{}
+	if r == nil || len(terms) == 0 {
+		return out, nil
+	}
+	sets, err := r.types.VocabularyFieldSets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byVocabulary := map[int][]int{}
+	for _, t := range terms {
+		if _, ok := sets[t.Vocabulary.ID]; ok {
+			byVocabulary[t.Vocabulary.ID] = append(byVocabulary[t.Vocabulary.ID], t.ID)
+		}
+	}
+	for _, vocabularyID := range slices.Sorted(maps.Keys(byVocabulary)) {
+		set := sets[vocabularyID]
+		fields, err := r.types.FieldsByContentTypeID(ctx, set.ID)
+		if err != nil {
+			return nil, err
+		}
+		fields = fields.SortBySortOrder()
+		ids := uniqueIDs(byVocabulary[vocabularyID])
+		values, formats, err := r.records.Values(ctx, ids, fields)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			rec := entity.TermRecord{Set: set, Fields: fields, Values: values[id], Formats: formats[id]}
+			if rec.Values == nil {
+				rec.Values = map[int]any{}
+			}
+			if rec.Formats == nil {
+				rec.Formats = map[int]int{}
+			}
+			out[id] = rec
+		}
+	}
+	return out, nil
+}
+
+// Attach gives terms their values as a theme reads them
+// (entity.TermFields), in place.
+func (r *TermFieldReader) Attach(ctx context.Context, terms []entity.TaxonomyTerm) error {
+	records, err := r.Records(ctx, terms)
+	if err != nil || len(records) == 0 {
+		return err
+	}
+	return r.AttachRecords(ctx, terms, records)
+}
+
+// AttachMap - Attach for terms by ID.
+func (r *TermFieldReader) AttachMap(ctx context.Context, terms map[int]entity.TaxonomyTerm) error {
+	if r == nil || len(terms) == 0 {
+		return nil
+	}
+	list := slices.Collect(maps.Values(terms))
+	if err := r.Attach(ctx, list); err != nil {
+		return err
+	}
+	for _, t := range list {
+		terms[t.ID] = t
+	}
+	return nil
+}
+
+// AttachRecords - Attach of the records already read (Records): the
+// images' files read in one query.
+func (r *TermFieldReader) AttachRecords(ctx context.Context, terms []entity.TaxonomyTerm, records map[int]entity.TermRecord) error {
+	var fileIDs []int
+	for _, rec := range records {
+		for _, f := range rec.Fields {
+			if f.FieldType == entity.FieldTypeImage {
+				fileIDs = append(fileIDs, f.FileIDsOrDefault(rec.Values[f.ID])...)
+			}
+		}
+	}
+	files := map[int]entity.File{}
+	if len(fileIDs) > 0 && r.files != nil {
+		var err error
+		if files, err = r.files.ByIDs(ctx, uniqueIDs(fileIDs)); err != nil {
+			return fmt.Errorf("loading the terms' images: %w", err)
+		}
+	}
+	for i := range terms {
+		if rec, ok := records[terms[i].ID]; ok {
+			terms[i].TermFields = termFieldsOf(rec, files)
+		}
+	}
+	return nil
+}
+
+// termFieldsOf - rec's values as a theme reads them, its images' files
+// from files.
+func termFieldsOf(rec entity.TermRecord, files map[int]entity.File) entity.TermFields {
+	out := entity.TermFields{
+		Fields: map[string]any{}, Labels: map[string]string{}, Defs: map[string]entity.FieldInstanceDef{},
+		Lists: map[string]entity.ListItems{}, Links: map[string][]entity.Link{}, Locations: map[string][]entity.Location{},
+		Images: map[string]entity.File{}, Pictures: map[string][]entity.File{}, DefaultImages: map[string]entity.File{},
+		DateFormats: map[string]string{},
+	}
+	for _, f := range rec.Fields {
+		name := f.MachineName
+		out.Defs[name], out.Labels[name] = f, f.Label
+		v, has := rec.Values[f.ID]
+		switch f.FieldType {
+		case entity.FieldTypeText, entity.FieldTypeNumber, entity.FieldTypeDate, entity.FieldTypeBool, entity.FieldTypeEmail, entity.FieldTypePhone:
+			if f.FieldType == entity.FieldTypeDate && f.DateFormat != "" {
+				out.DateFormats[name] = f.DateFormat
+			}
+			if has && !emptyTeaserDate(v) {
+				out.Fields[name] = v
+			}
+		case entity.FieldTypeList:
+			if options := f.ListItems(v); len(options) > 0 {
+				out.Lists[name] = options
+			}
+		case entity.FieldTypeLink:
+			if links, _ := v.([]entity.Link); len(links) > 0 {
+				out.Links[name] = links
+			}
+		case entity.FieldTypeLocation:
+			if locations := entity.Locations(v); len(locations) > 0 {
+				out.Locations[name] = locations
+			}
+		case entity.FieldTypeImage:
+			own := entity.FileIDs(v)
+			for _, id := range own {
+				if file, ok := files[id]; ok {
+					out.Pictures[name] = append(out.Pictures[name], file)
+				}
+			}
+			if pictures := out.Pictures[name]; len(pictures) > 0 {
+				out.Images[name] = pictures[0]
+			} else if len(own) == 0 && f.DefaultImageID != nil {
+				if file, ok := files[*f.DefaultImageID]; ok {
+					out.DefaultImages[name] = file
+				}
+			}
+		}
+	}
+	return out
+}

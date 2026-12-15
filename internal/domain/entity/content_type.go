@@ -120,6 +120,9 @@ type ContentTypeRepository interface {
 	// VocabularyFieldSet - the field set of the vocabulary
 	// (ContentTypeDef.VocabularyID); ErrEntityNotFound if it has none.
 	VocabularyFieldSet(ctx context.Context, vocabularyID int) (*ContentTypeDef, error)
+	// VocabularyFieldSets - the vocabularies' field sets, by vocabulary
+	// ID.
+	VocabularyFieldSets(ctx context.Context) (map[int]ContentTypeDef, error)
 	ContentTypeByID(ctx context.Context, id int) (*ContentTypeDef, error)
 	ContentTypeByMachineName(ctx context.Context, machineName string) (*ContentTypeDef, error)
 	CreateContentType(ctx context.Context, ct ContentTypeDef) (*ContentTypeDef, error)

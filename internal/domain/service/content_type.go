@@ -58,6 +58,8 @@ type ContentTypeService interface {
 	FieldSets(ctx context.Context) (entity.ContentTypeDefs, error)
 	// VocabularyFieldSet - see entity.ContentTypeRepository.VocabularyFieldSet.
 	VocabularyFieldSet(ctx context.Context, vocabularyID int) (*entity.ContentTypeDef, error)
+	// VocabularyFieldSets - see entity.ContentTypeRepository.VocabularyFieldSets.
+	VocabularyFieldSets(ctx context.Context) (map[int]entity.ContentTypeDef, error)
 	ContentTypeByID(ctx context.Context, id int) (*entity.ContentTypeDef, error)
 	ContentTypeByMachineName(ctx context.Context, machineName string) (*entity.ContentTypeDef, error)
 	// NodeTypeLabels - every node type's label by machine name: the
@@ -167,6 +169,11 @@ func (s *DefaultContentTypeService) ContentTypes(ctx context.Context) (entity.Co
 func (s *DefaultContentTypeService) FieldSets(ctx context.Context) (entity.ContentTypeDefs, error) {
 	sets, err := s.repository.FieldSets(ctx)
 	return entity.Wrapped(sets, err, "listing field sets")
+}
+
+// VocabularyFieldSets - see ContentTypeService.VocabularyFieldSets.
+func (s *DefaultContentTypeService) VocabularyFieldSets(ctx context.Context) (map[int]entity.ContentTypeDef, error) {
+	return s.repository.VocabularyFieldSets(ctx)
 }
 
 // VocabularyFieldSet - see ContentTypeService.VocabularyFieldSet.

@@ -3,10 +3,12 @@ package service
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/pkg/htmlurl"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
 // The taxonomy and the menus as data (entity.ItemVocabulary,
@@ -45,11 +47,59 @@ func (s *ContentRepresentation) Terms(ctx context.Context, vocabularyID int, opt
 	if err != nil {
 		return nil, fmt.Errorf("listing the terms of vocabulary %d: %w", vocabularyID, err)
 	}
+	for i := range terms {
+		terms[i].Vocabulary = *vocabulary
+	}
+	fields, err := s.termFields(ctx, terms, opts)
+	if err != nil {
+		return nil, err
+	}
 	t := s.termsAs(opts)
 	out := make([]entity.ItemTaxonomyTerm, 0, len(terms))
 	for _, at := range termTree(terms) {
-		at.term.Vocabulary = *vocabulary
-		out = append(out, t.term(at.term, at.depth))
+		out = append(out, t.term(at.term, at.depth, fields[at.term.ID]))
+	}
+	return out, nil
+}
+
+// termFields - the terms' values of their vocabularies' fields as data
+// (as a content item's: what they name as opts' visitor sees it), by term
+// ID; a term of a vocabulary with none - absent.
+func (s *ContentRepresentation) termFields(ctx context.Context, terms entity.TaxonomyTerms, opts RepresentOptions) (map[int]map[string]any, error) {
+	records, err := s.d.TermFields.Records(ctx, terms)
+	if err != nil || len(records) == 0 {
+		return nil, err
+	}
+	if ctx, err = s.visitorContext(ctx, opts.User); err != nil {
+		return nil, err
+	}
+	var sets []FieldValueSet
+	for id, rec := range records {
+		rec.Fields, rec.Values = opts.without(rec.Set.MachineName, rec.Fields, rec.Values)
+		records[id] = rec
+		sets = append(sets, FieldValueSetsWithComponents(FieldValueSet{Fields: rec.Fields, Values: rec.Values})...)
+	}
+	refs, err := LoadFieldRefs(ctx, s.d.Refs, RefAll, sets...)
+	if err != nil {
+		return nil, err
+	}
+	formats, err := s.formatNames(ctx, sets)
+	if err != nil {
+		return nil, err
+	}
+	styles, err := s.imageStyles(ctx, sets)
+	if err != nil {
+		return nil, err
+	}
+	t := s.termsAs(opts)
+	page, err := url.Parse(t.base + "/")
+	if err != nil {
+		return nil, fmt.Errorf("the site's address %q: %w", t.base, err)
+	}
+	r := &itemRepresenter{s: s, ctx: i18n.WithLang(ctx, t.lang), lang: t.lang, page: page, refs: refs, formats: formats, styles: styles, visitor: opts.User}
+	out := make(map[int]map[string]any, len(records))
+	for id, rec := range records {
+		out[id] = r.fields(rec.Fields, rec.Values, rec.Formats)
 	}
 	return out, nil
 }
@@ -78,7 +128,11 @@ func (s *ContentRepresentation) Term(ctx context.Context, id int, opts Represent
 		depth++
 		parentID = parent.ParentID
 	}
-	return s.termsAs(opts).term(*term, depth), nil
+	fields, err := s.termFields(ctx, entity.TaxonomyTerms{*term}, opts)
+	if err != nil {
+		return entity.ItemTaxonomyTerm{}, err
+	}
+	return s.termsAs(opts).term(*term, depth, fields[term.ID]), nil
 }
 
 // termAt - a term and its depth in its vocabulary's tree (termTree).
@@ -147,10 +201,14 @@ func (s *ContentRepresentation) termsAs(opts RepresentOptions) navRepresenter {
 	return navRepresenter{lang: lang, base: strings.TrimSuffix(base, "/")}
 }
 
-// term - t as data, at depth in its tree (0 - a root term: no parent).
-func (n navRepresenter) term(t entity.TaxonomyTerm, depth int) entity.ItemTaxonomyTerm {
+// term - t as data, at depth in its tree (0 - a root term: no parent),
+// with its fields' values (nil - none).
+func (n navRepresenter) term(t entity.TaxonomyTerm, depth int, fields map[string]any) entity.ItemTaxonomyTerm {
 	t = entity.LocalizeTerm(n.lang, t)
-	out := entity.ItemTaxonomyTerm{ID: t.ID, Vocabulary: t.Vocabulary.ID, Name: t.Name, Depth: depth, Weight: t.Weight}
+	if fields == nil {
+		fields = map[string]any{}
+	}
+	out := entity.ItemTaxonomyTerm{ID: t.ID, Vocabulary: t.Vocabulary.ID, Name: t.Name, Depth: depth, Weight: t.Weight, Fields: fields}
 	if t.Desc != "" {
 		out.Description = htmlurl.Absolute(t.Desc, n.base+"/")
 	}

@@ -58,7 +58,7 @@ func (s *TermFieldService) FieldSet(ctx context.Context, vocabularyID int) (*ent
 
 // EnsureFieldSet - the vocabulary's field set, made if it has none:
 // labelled as the vocabulary, named after its address
-// (vocabularySetName), by userID.
+// (VocabularySetName), by userID.
 func (s *TermFieldService) EnsureFieldSet(ctx context.Context, v entity.TaxonomyVocabulary, userID int) (*entity.ContentTypeDef, error) {
 	set, err := s.types.VocabularyFieldSet(ctx, v.ID)
 	if err == nil {
@@ -67,7 +67,7 @@ func (s *TermFieldService) EnsureFieldSet(ctx context.Context, v entity.Taxonomy
 	if !errors.Is(err, entity.ErrEntityNotFound) {
 		return nil, err
 	}
-	base := vocabularySetName(v)
+	base := VocabularySetName(v)
 	for i := 1; ; i++ {
 		name := base
 		if i > 1 {
@@ -102,10 +102,10 @@ func (s *TermFieldService) EnsureFieldSet(ctx context.Context, v entity.Taxonomy
 // nonMachineName - what a field set's name can't have.
 var nonMachineName = regexp.MustCompile(`[^a-z0-9]+`)
 
-// vocabularySetName - the machine name of a vocabulary's field set:
-// "vocabulary_" and its address in latin letters, digits and _ (else its
-// ID).
-func vocabularySetName(v entity.TaxonomyVocabulary) string {
+// VocabularySetName - the machine name of a vocabulary's field set (a
+// demo set's too): "vocabulary_" and its address in latin letters,
+// digits and _ (else its ID).
+func VocabularySetName(v entity.TaxonomyVocabulary) string {
 	name := strings.Trim(nonMachineName.ReplaceAllString(strings.ToLower(v.Slug), "_"), "_")
 	if name == "" {
 		name = strconv.Itoa(v.ID)
