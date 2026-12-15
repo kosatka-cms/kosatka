@@ -582,6 +582,7 @@ package modulekit
 		method NumberPrefix() string
 		method NumberStep() string
 		method NumberSuffix() string
+		method NumberUngrouped() bool
 		method ParentGroupIDValue() int
 		method Pattern() string
 		method PatternMessage() string

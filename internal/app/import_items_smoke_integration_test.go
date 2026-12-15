@@ -282,7 +282,7 @@ func TestSaveItem(t *testing.T) {
 			if code != 200 {
 				t.Fatalf("its page: %d", code)
 			}
-			for _, want := range []string{"<p>Stalls.</p><p>Music &amp; tea &lt;3</p>", "<title>The winter fair", "Stalls and music", "1200.50 EUR", "19:00", "Adults", "Tartu", "https://example.com/fair", "The fair", "Dome square, 1", "56.95, 24.11", "371 20000000</a>"} {
+			for _, want := range []string{"<p>Stalls.</p><p>Music &amp; tea &lt;3</p>", "<title>The winter fair", "Stalls and music", "1,200.50 EUR", "19:00", "Adults", "Tartu", "https://example.com/fair", "The fair", "Dome square, 1", "56.95, 24.11", "371 20000000</a>"} {
 				if !strings.Contains(page, want) {
 					t.Errorf("its page has no %q", want)
 				}

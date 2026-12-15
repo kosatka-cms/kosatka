@@ -729,7 +729,7 @@ var zzFallbackWants = map[string]string{
 	"title":         `<span class="item-field-value">Moby &amp; Dick</span>`,
 	"html":          `<span class="item-field-value"><p>Deep <a href="/sea">sea</a> &amp; sky</p></span>`,
 	"zzstars.stars": `<span class="item-field-value"><b class="stars">5 &amp; up</b></span>`,
-	"price":         `<span class="item-field-value">1234.50 USD</span>`,
+	"price":         `<span class="item-field-value">1,234.50 USD</span>`,
 	"view_count":    `<span class="item-field-value">12</span>`,
 	"agreed":        `<span class="item-field-value">Yes</span>`,
 	"premiere":      `<span class="item-field-value">5 December 2099</span>`,

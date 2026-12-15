@@ -26,6 +26,9 @@
     "Decimal separator": {
       ".": ","
     },
+    "Digits from which thousands are separated": {
+      "4": "5"
+    },
     "Month name in a date": {
       "April": "апреля",
       "August": "августа",

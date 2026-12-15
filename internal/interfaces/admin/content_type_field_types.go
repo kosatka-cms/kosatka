@@ -70,6 +70,11 @@ var adminFieldTypes = map[entity.ContentTypeFieldType]adminFieldType{
 				config[key] = v
 			}
 		}
+		// ungrouped - the switch is "separate thousands" and only the
+		// field's page has it (number_grouped_shown): a new field's are.
+		if r.FormValue("number_grouped_shown") == "1" && r.FormValue("number_grouped") != "1" {
+			config["ungrouped"] = true
+		}
 	}},
 	entity.FieldTypeEmail: {storage: func(r *http.Request, config map[string]any) {
 		// email_plain - the switch is "hide" and only the field's page has

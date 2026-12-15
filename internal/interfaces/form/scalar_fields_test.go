@@ -18,7 +18,7 @@ func TestScalarFields(t *testing.T) {
 		"500":  "",
 		"12.5": "Price: a whole number.",
 		"-1":   "Price: not less than 0.",
-		"1001": "Price: not more than 1000.",
+		"1001": "Price: not more than 1,000.",
 		"x":    "Enter a number",
 		"NaN":  "Enter a number",
 	} {

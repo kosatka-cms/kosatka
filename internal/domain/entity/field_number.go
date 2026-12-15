@@ -98,6 +98,13 @@ func (f FieldInstanceDef) RoundNumber(v float64) float64 {
 	return v
 }
 
+// NumberUngrouped - FieldTypeNumber: thousands aren't separated when it
+// is shown - a year, a code (storage config "ungrouped").
+func (f FieldInstanceDef) NumberUngrouped() bool {
+	b, _ := f.Config["ungrouped"].(bool)
+	return b
+}
+
 // EmailPlain - FieldTypeEmail: the address is shown as is, not hidden from
 // harvesters (storage config "email_plain").
 func (f FieldInstanceDef) EmailPlain() bool {

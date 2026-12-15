@@ -479,6 +479,13 @@
                     <input type="text" name="suffix" maxlength="16" class="form-control admin-max-xs" value="{{.field.NumberSuffix}}" aria-label="{{t "After the value"}}">
                 </div>
             </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="number_grouped" class="admin-setting-label">{{t "Separate thousands"}}</label>
+                    <span class="admin-setting-help">{{t "By the site language's rule: 12,500. Off for years and codes: 1958."}}</span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch"><input type="hidden" name="number_grouped_shown" value="1"><input type="checkbox" role="switch" id="number_grouped" name="number_grouped" value="1" class="form-check-input"{{if not .field.NumberUngrouped}} checked{{end}}></div>
+            </div>
         </div>
     </section>
 {{end}}
