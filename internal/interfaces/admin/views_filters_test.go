@@ -2,6 +2,10 @@ package admin
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -48,4 +52,28 @@ func TestFilterValueDisplays(t *testing.T) {
 			t.Fatalf("got %q, want %q", got[1], "video")
 		}
 	})
+}
+
+// TestFilterFromFormContextual - a field filter is contextual by its
+// operator (the form has no box for it there), a builtin's by the box.
+func TestFilterFromFormContextual(t *testing.T) {
+	for _, c := range []struct {
+		target, operator, contextual string
+		want                         bool
+	}{
+		{"field:3", "same_as_current", "", true},
+		{"field:3", "is_profile_user", "", true},
+		{"block:4:3", "related_to_current", "", true},
+		{"field:3", "eq", "1", false},
+		{"builtin:created_by", "eq", "1", true},
+		{"builtin:created_by", "eq", "", false},
+	} {
+		form := url.Values{"target": {c.target}, "operator": {c.operator}, "contextual": {c.contextual}}
+		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		f, code := filterFromForm(r, 1, nil)
+		if code != "" || f.Contextual != c.want {
+			t.Errorf("%s %s (box %q): contextual %v (%q), want %v", c.target, c.operator, c.contextual, f.Contextual, code, c.want)
+		}
+	}
 }

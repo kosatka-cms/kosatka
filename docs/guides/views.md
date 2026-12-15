@@ -141,9 +141,9 @@ Field filters, by field type:
 | text, e-mail, phone | `eq`, `contains`, `empty`, `not_empty` |
 | number | `eq`, `gte`, `lte`, `empty`, `not_empty` |
 | date | `eq`, `gte`, `lte`, `ongoing`, `not_ended`, `ended`, `empty`, `not_empty` |
-| boolean | `eq`, `empty`, `not_empty` |
-| taxonomy | `eq`, `in`, `not_in` (terms are picked from a list), `empty`, `not_empty` |
-| list | `eq` (one of its options' values), `in`, `not_in` (several, comma-separated), `empty`, `not_empty` |
+| boolean | `eq`, `same_as_current` (contextual only), `empty`, `not_empty` |
+| taxonomy | `eq`, `in`, `not_in` (terms are picked from a list), `same_as_current` (contextual only), `empty`, `not_empty` |
+| list | `eq` (one of its options' values), `in`, `not_in` (several, comma-separated), `same_as_current` (contextual only), `empty`, `not_empty` |
 | image, location | `empty`, `not_empty` |
 | reference | contextual only: `referenced_by_current` - what the current item links to through this field; `related_to_current` - that, plus what links to the current item |
 | user | `is_profile_user` (contextual only) - content naming the page's user in this field: the profile's user of a profile tab, the user of a `%` address, on a content page its author; `empty`, `not_empty` |
@@ -151,6 +151,13 @@ Field filters, by field type:
 The form offers only the operators that fit the chosen field. `empty`
 and `not_empty` take no value. `not_in` also keeps content that has no
 value in the field.
+
+`same_as_current` takes no value either: it keeps the content with a
+value the current item has in the field - the same deal (to buy or to
+rent) as the listing being shown, a term of its, the same yes or no.
+For a field with several values, one in common is enough. An item
+without a value in the field gets an empty list. Choosing the operator
+makes the filter contextual.
 
 For a date field, *Use relative date* takes an expression instead of a
 date: `now`, `+7 days`, `-1 month`, `+2 weeks`, `+1 year`. It is
@@ -612,7 +619,8 @@ by its nearest date.
 `similar_to_current_node` (contextual) with the tags vocabulary: the most
 similar first. 4 items, no pager. Or use `shares_terms_with_current` for
 any item with a common term, or a reference field with
-`referenced_by_current`.
+`referenced_by_current`. Add a list field with `same_as_current` to keep
+only the items of the same kind: flats to rent under a flat to rent.
 
 **More from this author.** A *Block* display with `created_by`
 contextual and `status` `eq` `1`, placed with visibility *Only on

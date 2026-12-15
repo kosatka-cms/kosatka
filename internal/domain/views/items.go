@@ -120,10 +120,9 @@ func CheckFilter(f entity.ViewFilterDef, fieldType entity.ContentTypeFieldType) 
 		if !FilterableFieldType(fieldType) {
 			return fmt.Errorf("%w: %q", ErrFilterFieldTypeUnsupported, fieldType)
 		}
-		// A field filter is Contextual if and only if it targets a reference
-		// field (its operators read the current node, not Value) or names
-		// the profile's user in a user field.
-		if f.Contextual != (fieldType == entity.FieldTypeReference || f.Operator == entity.ViewFilterOperatorIsProfileUser) {
+		// A field filter is Contextual if and only if its operator reads
+		// the current page, not Value (a reference field has only such).
+		if f.Contextual != f.Operator.ReadsCurrent() {
 			return ErrFilterContextualUnsupported
 		}
 		allowed = validOperatorsFor(fieldType)

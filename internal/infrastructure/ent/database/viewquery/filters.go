@@ -152,9 +152,9 @@ type filterQuery struct {
 	similar    similarRanking
 }
 
-// addContextual adds a contextual filter (created_by or
-// similar_to_current_node, enforced by views.DefaultService.validateFilter):
-// its value is the currently viewed node's. Without that context
+// addContextual adds a contextual filter (a builtin or a field's operator
+// reading the current page, enforced by views.CheckFilter): its value is
+// the currently viewed node's. Without that context
 // (page-level View, cache refresh, glossary query) the whole query is
 // impossible rather than unfiltered, so it can't leak every author's
 // content. See entity.ViewFilterDef.Contextual.
@@ -172,6 +172,8 @@ func (q *filterQuery) addContextual(f entity.ViewFilterDef) (bool, error) {
 			return false, fmt.Errorf("nodes naming the profile's user: %w", err)
 		}
 		return q.only(f, ids)
+	case f.FieldStorageID != nil && f.Operator == entity.ViewFilterOperatorSameAsCurrent:
+		return q.sameAsCurrent(f)
 	case f.FieldStorageID != nil:
 		// Reference field: nodes the current node references via it (and, for
 		// RelatedToCurrent, nodes referencing it via the same field).
@@ -222,6 +224,32 @@ func (q *filterQuery) addContextual(f entity.ViewFilterDef) (bool, error) {
 		q.predicates = append(q.predicates, node.CreatedByEQ(q.createdBy))
 	}
 	return true, nil
+}
+
+// sameAsCurrent adds a same_as_current filter: the nodes with a value the
+// current node has in the field (of its blocks, ViaFieldStorageID) - any
+// of them, a field with several. The current node without one - nothing.
+func (q *filterQuery) sameAsCurrent(f entity.ViewFilterDef) (bool, error) {
+	if q.nodeID <= 0 {
+		return false, nil
+	}
+	fs, ok := q.fieldStorages[*f.FieldStorageID]
+	if !ok {
+		return false, fmt.Errorf("RunView: missing FieldStorageDef for field_storage_id %d", *f.FieldStorageID)
+	}
+	values, err := choicesOf(q.ctx, q.client, f, fs, []int{q.nodeID})
+	if err != nil || len(values) == 0 {
+		return false, err
+	}
+	var ids []int
+	for _, v := range values {
+		some, err := nodeIDsForGenericFilter(q.ctx, q.client, fs, entity.ViewFilterOperatorEq, v, false)
+		if err != nil {
+			return false, err
+		}
+		ids = append(ids, some...)
+	}
+	return q.require(f, dedupeInts(ids), nil)
 }
 
 // add adds a filter with a value (fixed, or exposed: from the query
