@@ -72,11 +72,15 @@ func newFieldNumber(field entity.FieldInstanceDef, v any, lang string) FieldNumb
 		return FieldNumber{}
 	}
 	out := FieldNumber{Value: n}
+	format := numberformat.Format
+	if field.NumberUngrouped() {
+		format = numberformat.FormatUngrouped
+	}
 	switch field.NumberKind() {
 	case entity.NumberInteger:
-		out.Formatted = numberformat.Format(n, 0, lang)
+		out.Formatted = format(n, 0, lang)
 	case entity.NumberDecimal:
-		out.Formatted = numberformat.Format(n, field.NumberDecimals(), lang)
+		out.Formatted = format(n, field.NumberDecimals(), lang)
 	default:
 		out.Formatted = strconv.FormatFloat(n, 'f', -1, 64)
 	}

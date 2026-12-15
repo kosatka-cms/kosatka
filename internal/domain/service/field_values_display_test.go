@@ -9,13 +9,15 @@ import (
 )
 
 // TestFieldValueText - a value as a line of plain text: a number by its
-// field's settings in the language of ctx, a list's choices by their
+// field's settings (a year's thousands not separated) in the language of
+// ctx, a list's choices by their
 // labels, a text without its markup, locations by their addresses; the
 // other types - nothing.
 func TestFieldValueText(t *testing.T) {
 	ctx := i18n.WithLang(context.Background(), "en")
 	price := entity.FieldInstanceDef{FieldType: entity.FieldTypeNumber, Config: map[string]any{"number_kind": "integer", "prefix": "$"}}
 	area := entity.FieldInstanceDef{FieldType: entity.FieldTypeNumber, Config: map[string]any{"number_kind": "decimal", "decimals": float64(1), "suffix": " m²"}}
+	year := entity.FieldInstanceDef{FieldType: entity.FieldTypeNumber, Config: map[string]any{"number_kind": "integer", "ungrouped": true}}
 	rooms := entity.FieldInstanceDef{FieldType: entity.FieldTypeList, Config: map[string]any{"allowed_values": []any{
 		map[string]any{"value": "1", "label": "One room"}, map[string]any{"value": "2", "label": "Two rooms"}}}}
 	note := entity.FieldInstanceDef{FieldType: entity.FieldTypeText}
@@ -26,6 +28,8 @@ func TestFieldValueText(t *testing.T) {
 		want  string
 	}{
 		{price, float64(1250000), "$1,250,000"},
+		{price, float64(1150), "$1,150"},
+		{year, float64(1958), "1958"},
 		{area, float64(54.25), "54.2 m²"},
 		{price, nil, ""},
 		{rooms, "2", "Two rooms"},

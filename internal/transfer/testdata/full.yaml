@@ -49,7 +49,7 @@ vocabularies:
 fields:
   - {name: club_text, type: text, settings: {max_len: 120, pattern: "^[A-Z]", pattern_message: Start with a capital}}
   - {name: club_story, type: text}
-  - {name: club_price, type: number, settings: {number_kind: decimal, decimals: 0, min: 0.5, max: 100, prefix: "~", suffix: " EUR"}}
+  - {name: club_price, type: number, settings: {number_kind: decimal, decimals: 0, min: 0.5, max: 100, prefix: "~", suffix: " EUR", ungrouped: true}}
   - {name: club_mail, type: email, settings: {email_plain: true}}
   - {name: club_phone, type: phone}
   - {name: club_spicy, type: bool}

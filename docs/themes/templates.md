@@ -567,7 +567,7 @@ Besides Go's built-in functions (`and`, `or`, `not`, `eq`, `index`,
 | `dict k v …` | a map, for passing several values to a template |
 | `add`, `sub`, `mul`, `isEven` | integer arithmetic |
 | `div a b` | `a / b` of two numbers - number fields' values, integers - as a fraction; `0` when `b` is `0` or either isn't a number |
-| `formatNumber n decimals` | a number in the page's language with `decimals` digits after the point (`-1` - as many as it has: `96`, `78.4`): a price per square metre is `{{formatNumber (div (index .Fields "price") (index .Fields "area")) 0}}`; `""` - not a number |
+| `formatNumber n decimals` | a number in the page's language with `decimals` digits after the point (`-1` - as many as it has: `96`, `78.4`), thousands separated by the language's rule (`1,150` in English): a price per square metre is `{{formatNumber (div (index .Fields "price") (index .Fields "area")) 0}}`; `""` - not a number. Print a year as it is (`{{.Year}}`), not with `formatNumber` |
 | `sliceHead list n`, `sliceTail list n` | the first `n` items, the rest |
 | `pathEscape s`, `queryEscape s` | escaping for a URL path or query |
 

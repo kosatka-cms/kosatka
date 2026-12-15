@@ -195,8 +195,12 @@ can't be deleted.
 A number field that is whole or decimal shows its value with the
 language's separators - translations of `.` (context *Decimal
 separator*) and `,` (context *Thousands separator*): Russian has a comma
-and a no-break space. Thousands are separated from five digits of the
-whole part, so a year stays as it is.
+and a no-break space. Thousands are separated from the number of digits
+of the whole part that is the translation of `4` (context *Digits from
+which thousands are separated*): English writes *1,150*, Russian and
+Spanish separate from five digits - *1150*, but *12 500*. A field
+holding years or codes has *Separate thousands* off
+([Content types](./content-types.md)): *1958*, not *1,958*.
 
 ## Time zone
 

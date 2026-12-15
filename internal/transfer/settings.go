@@ -85,6 +85,7 @@ var storageSettings = []fieldSetting{
 	{key: "max", kind: numberSetting, types: fieldTypes(entity.FieldTypeNumber)},
 	{key: "prefix", kind: stringSetting, types: fieldTypes(entity.FieldTypeNumber), check: checkAffix},
 	{key: "suffix", kind: stringSetting, types: fieldTypes(entity.FieldTypeNumber), check: checkAffix},
+	{key: "ungrouped", kind: boolSetting, types: fieldTypes(entity.FieldTypeNumber)},
 	{key: "email_plain", kind: boolSetting, types: fieldTypes(entity.FieldTypeEmail)},
 	{key: "date_time", kind: stringSetting, types: fieldTypes(entity.FieldTypeDate), check: oneOf(entity.DatePartOptional, entity.DatePartRequired)},
 	{key: "date_end", kind: stringSetting, types: fieldTypes(entity.FieldTypeDate), check: oneOf(entity.DatePartOptional, entity.DatePartRequired)},

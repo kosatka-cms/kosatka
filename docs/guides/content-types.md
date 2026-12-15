@@ -276,7 +276,7 @@ as `[[block:contacts]]` ([Embeds](./embeds.md)).
 
 | Setting | What it does |
 |---|---|
-| Number | *As typed* - shown as stored (a field made before these settings); *Whole*; *Decimal* - with *Decimals* (0-6, default 2) kept and shown. Whole and decimal numbers are shown with the language's separators: *12 500*, *4,7* in Russian (thousands from five digits: a year stays *2015*). |
+| Number | *As typed* - shown as stored (a field made before these settings); *Whole*; *Decimal* - with *Decimals* (0-6, default 2) kept and shown. Whole and decimal numbers are shown with the language's separators: *12 500*, *4,7* in Russian, thousands separated from the language's number of digits (four in English: *1,150*; see [Languages](./languages.md#numbers)). *Separate thousands* off - a year or a code: *1958*. |
 | Not less / not more than | The least and the greatest value. Empty - no limit. |
 | Before / after the value | Units when shown, with their spaces: `$`, ` ₽`, ` min` (up to 16 characters each). The form shows them beside the input. |
 
