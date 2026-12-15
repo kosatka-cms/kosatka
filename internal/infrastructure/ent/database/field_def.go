@@ -431,7 +431,7 @@ func (r ContentTypeRepository) CountFieldValues(ctx context.Context, contentType
 	if err != nil {
 		return 0, notFoundAs(err, "content type with id %d", contentTypeID)
 	}
-	nodeIDs, err := client.Node.Query().Where(node.Type(ct.MachineName)).IDs(schema.WithComponents(ctx))
+	nodeIDs, err := client.Node.Query().Where(node.Type(ct.MachineName)).IDs(schema.WithFieldRecords(ctx))
 	if err != nil {
 		return 0, fmt.Errorf("ContentTypeRepository.CountFieldValues: %w", err)
 	}

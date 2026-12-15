@@ -378,6 +378,7 @@ package modulekit
 		field RevisionsKeep int
 		field NoPreview bool
 		field Embedded bool
+		field VocabularyID int
 		field ViewRoles []string
 		field CreatedBy int
 		field CreatedAt time.Time
@@ -884,6 +885,7 @@ package modulekit
 		field PublishOn time.Time
 		field UnpublishOn time.Time
 		field ParentID int
+		field TermID int
 		field ViewRoles []string
 		field DeletedAt time.Time
 		field DeletedBy int

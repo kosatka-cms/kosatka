@@ -3,8 +3,11 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 )
 
 // ContentTypeDef - an admin-created content type.
@@ -58,11 +61,30 @@ func (ContentTypeDef) Fields() []ent.Field {
 		// embedded - entity.ContentTypeDef.Embedded: a field set, its
 		// nodes items of components fields. Set on creating, never changed.
 		field.Bool("embedded").Default(false),
+		// vocabulary_id - entity.ContentTypeDef.VocabularyID: an embedded
+		// type that is a vocabulary's field set, its nodes the terms'
+		// records (deleted with the vocabulary); NULL - not one.
+		field.Int("vocabulary_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
 		// view_roles - entity.ContentTypeDef.ViewRoles: the role names who
 		// may view the type's content, comma-separated; "" - everyone.
 		field.String("view_roles").MaxRuneLen(1024).Default(""),
 		field.Int("created_by").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Time("created_at").SchemaType(mysqlType("datetime")),
 		field.Time("updated_at").SchemaType(mysqlType("datetime")),
+	}
+}
+
+// Edges of the ContentTypeDef.
+func (ContentTypeDef) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("vocabulary", TaxonomyVocabulary.Type).Field("vocabulary_id").Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
+	}
+}
+
+// Indexes of the ContentTypeDef.
+func (ContentTypeDef) Indexes() []ent.Index {
+	return []ent.Index{
+		// A vocabulary has one field set; the foreign key's index too.
+		index.Fields("vocabulary_id").Unique().StorageKey("ux_content_types_vocabulary"),
 	}
 }

@@ -64,6 +64,11 @@ type ContentTypeDef struct {
 	// no page, address, lists, search or permissions; ContentTypes leaves
 	// it out (FieldSets lists them).
 	Embedded bool
+	// VocabularyID - an Embedded type that is a vocabulary's field set:
+	// its nodes are the terms' records (Node.TermID). Made with the
+	// vocabulary's first field, gone with the vocabulary; not one of
+	// FieldSets, no components field takes it. 0 - not one.
+	VocabularyID int
 	// ViewRoles - the roles who may view the type's content (role names;
 	// RoleAnonymous for guests, RoleUser for everyone signed in); empty -
 	// everyone. Its pages, lists, search, feeds and files are kept from
@@ -108,8 +113,12 @@ type ContentTypeRepository interface {
 	// ContentTypes - the content types; the field sets (Embedded) are
 	// FieldSets'.
 	ContentTypes(ctx context.Context) (ContentTypeDefs, error)
-	// FieldSets - the field sets (ContentTypeDef.Embedded), by label.
+	// FieldSets - the field sets (ContentTypeDef.Embedded), by label; the
+	// vocabularies' (VocabularyID) left out.
 	FieldSets(ctx context.Context) (ContentTypeDefs, error)
+	// VocabularyFieldSet - the field set of the vocabulary
+	// (ContentTypeDef.VocabularyID); ErrEntityNotFound if it has none.
+	VocabularyFieldSet(ctx context.Context, vocabularyID int) (*ContentTypeDef, error)
 	ContentTypeByID(ctx context.Context, id int) (*ContentTypeDef, error)
 	ContentTypeByMachineName(ctx context.Context, machineName string) (*ContentTypeDef, error)
 	CreateContentType(ctx context.Context, ct ContentTypeDef) (*ContentTypeDef, error)

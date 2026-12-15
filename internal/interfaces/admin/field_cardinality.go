@@ -45,9 +45,9 @@ func (c *Controller) ContentTypeFieldCardinality(w http.ResponseWriter, r *http.
 	data["title"] = i18n.T(ctx, "Number of values of \"@field\": @type", "@field", field.Label, "@type", contentType.Label)
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(ctx, "Number of values of @field - @type - Admin panel", "@field", field.Label, "@type", contentType.Label)}
 	data["contentType"] = contentType
-	markFieldSetMenu(data, contentType.Embedded)
 	data["field"] = field
 	data["activeTab"] = "fields"
+	c.markTypeMenu(r.Context(), data, *contentType)
 	data["toMultiple"] = !field.Multiple()
 	data["error"] = r.URL.Query().Get("error")
 

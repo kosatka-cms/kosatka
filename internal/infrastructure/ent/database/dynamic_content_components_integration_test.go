@@ -61,12 +61,12 @@ func componentsFixture(ctx context.Context, t *testing.T, client *generated.Clie
 // and read back in order; an edit updates the kept ones in place, adds
 // the new ones and deletes the left out; a revision's items come back as
 // new ones; the items are no content of their own (a node query keeps
-// them only WithComponents: no page, search, sitemap) but the set's own
+// them only WithFieldRecords: no page, search, sitemap) but the set's own
 // (its count); deleting the node deletes them.
 func TestDynamicContentComponents(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
-		withComponents := schema.WithComponents(ctx)
+		withComponents := schema.WithFieldRecords(ctx)
 		seedUser(t, db)
 		client := entClient(db)
 		repo, roleFields, cast := componentsFixture(ctx, t, client)

@@ -12,6 +12,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/blockplacementdef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/breadcrumbruledef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomy"
@@ -226,8 +227,9 @@ func (r *ModuleUninstallRepository) ClearFieldFormatters(ctx context.Context, na
 }
 
 // DeleteVocabularyIfUnused deletes the vocabulary with its terms unless a
-// taxonomy field, a search badge or a field value still uses it; reports
-// whether it was deleted.
+// taxonomy field, a search badge or a field value still uses it, or its
+// terms have fields (its field set: the site's own); reports whether it
+// was deleted.
 func (r *ModuleUninstallRepository) DeleteVocabularyIfUnused(ctx context.Context, vid int) (bool, error) {
 	c := GetClient(ctx, r.client)
 	storages, err := c.FieldStorageDef.Query().Where(fieldstoragedef.FieldTypeEQ(string(entity.FieldTypeTaxonomy))).All(ctx)
@@ -240,6 +242,9 @@ func (r *ModuleUninstallRepository) DeleteVocabularyIfUnused(ctx context.Context
 		}
 	}
 	if n, err := c.SearchType.Query().Where(searchtype.BadgeVocabularyID(vid)).Count(ctx); err != nil || n > 0 {
+		return false, err
+	}
+	if n, err := c.ContentTypeDef.Query().Where(contenttypedef.VocabularyID(vid)).Count(ctx); err != nil || n > 0 {
 		return false, err
 	}
 	terms, err := c.TaxonomyTermData.Query().Where(taxonomytermdata.Vid(vid)).IDs(ctx)

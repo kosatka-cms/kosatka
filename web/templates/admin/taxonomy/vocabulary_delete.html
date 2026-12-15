@@ -14,7 +14,7 @@
     <p class="mb-0"><strong>{{plural .termCount "Cannot delete it now - the vocabulary still has @count term." "Cannot delete it now - the vocabulary still has @count terms."}}</strong>
         {{t "Delete its terms first, then delete the empty vocabulary."}}</p>
     {{else}}
-    <p class="mb-0">{{t "The vocabulary has no terms - it can be deleted."}}</p>
+    <p class="mb-0">{{t "The vocabulary has no terms - it can be deleted."}}{{with .fieldCount}} {{plural . "Its terms' field goes with it." "Its terms' @count fields go with it."}}{{end}}</p>
     {{end}}
 </div>
 

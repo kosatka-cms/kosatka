@@ -68,6 +68,7 @@ func (r NodeRepository) ByID(ctx context.Context, nodeID int) (*entity.Node, err
 			node.FieldOnModeration,
 			node.FieldCommentMode,
 			node.FieldParentID,
+			node.FieldTermID,
 			node.FieldViewRoles,
 			node.FieldDeletedAt,
 			node.FieldDeletedBy,
@@ -185,6 +186,7 @@ func (r NodeRepository) BySlug(ctx context.Context, slug string) (*entity.Node, 
 			node.FieldOnModeration,
 			node.FieldCommentMode,
 			node.FieldParentID,
+			node.FieldTermID,
 			node.FieldViewRoles,
 			node.FieldDeletedAt,
 			node.FieldDeletedBy,
@@ -292,12 +294,12 @@ func (r NodeRepository) CountByType(ctx context.Context, nodeType string) (int, 
 	return client.Node.Query().Where(node.TypeEQ(nodeType)).Count(everyNode(ctx))
 }
 
-// everyNode - ctx whose node queries see every node: the components fields'
-// items (a field set's nodes), the trash, the types the visitor may not
-// view. For what must not leave a node behind (the guards and cleanups
-// of a deletion).
+// everyNode - ctx whose node queries see every node: the field records
+// (a field set's nodes: the components, the terms' records), the trash,
+// the types the visitor may not view. For what must not leave a node
+// behind (the guards and cleanups of a deletion).
 func everyNode(ctx context.Context) context.Context {
-	return schema.WithComponents(entity.WithAllNodeTypes(ctx))
+	return schema.WithFieldRecords(entity.WithAllNodeTypes(ctx))
 }
 
 // PathBatch - see entity.NodesRepository.PathBatch.

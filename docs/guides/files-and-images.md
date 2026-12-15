@@ -103,12 +103,13 @@ A *File* or *Image* field keeps its files there with its *Private
 files* setting: the site then gives such a file - an image in each of
 its styles too - only to those who may see a content item it is
 attached to, checked on every download by the same rules as the item's
-page, and to its uploader; never to someone with the link alone. See
+page, and to its uploader (a term's field: to its uploader only); never
+to someone with the link alone. See
 [Security](./security.md#private-files). Files already uploaded stay
 where they are, and the field's default file or image stays public.
 
-When content is deleted, its files are deleted too unless something
-else still uses them. Deleting a user together with their content also
+When content or a term is deleted, its files are deleted too unless
+something else still uses them. Deleting a user together with their content also
 deletes their uploads, picture and files folder.
 
 ## Image styles
@@ -217,8 +218,9 @@ A click on a tile opens the file's card beside them:
   crop. The alternative text is one for every place the image is used,
   the text the content form's field shows too;
 - **where it is used**: the content items with their field (marked when
-  the item is in the trash), the content types it is the default image
-  of, the modules;
+  the item is in the trash; a component's - the item it is in), the
+  terms with their vocabulary, the content types it is the default
+  image of, the modules;
 - **Delete** - only for a file used nowhere: its row, the file and its
   image styles' copies. A file in use is deleted with the content that
   uses it, as before.
@@ -291,7 +293,7 @@ the *Documents in users' files* list. In a text, a document is inserted
 as a link.
 
 **Where a file is used.** Before a file is deleted or renamed, the site
-looks for links to it in texts: content text fields, comments, private
+looks for links to it in texts: content and term text fields, comments, private
 messages, signatures, profile fields, blocks, Views' headers and footers,
 and the texts of enabled modules. The user sees where the link would
 break and confirms. The search reads the texts at that moment, so it

@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 )
 
 // ContentTypeDef is the model entity for the ContentTypeDef schema.
@@ -51,6 +52,8 @@ type ContentTypeDef struct {
 	NoPreview bool `json:"no_preview,omitempty"`
 	// Embedded holds the value of the "embedded" field.
 	Embedded bool `json:"embedded,omitempty"`
+	// VocabularyID holds the value of the "vocabulary_id" field.
+	VocabularyID *int `json:"vocabulary_id,omitempty"`
 	// ViewRoles holds the value of the "view_roles" field.
 	ViewRoles string `json:"view_roles,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
@@ -58,8 +61,31 @@ type ContentTypeDef struct {
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
-	UpdatedAt    time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the ContentTypeDefQuery when eager-loading is set.
+	Edges        ContentTypeDefEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// ContentTypeDefEdges holds the relations/edges for other nodes in the graph.
+type ContentTypeDefEdges struct {
+	// Vocabulary holds the value of the vocabulary edge.
+	Vocabulary *TaxonomyVocabulary `json:"vocabulary,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// VocabularyOrErr returns the Vocabulary value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ContentTypeDefEdges) VocabularyOrErr() (*TaxonomyVocabulary, error) {
+	if e.Vocabulary != nil {
+		return e.Vocabulary, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: taxonomyvocabulary.Label}
+	}
+	return nil, &NotLoadedError{edge: "vocabulary"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -69,7 +95,7 @@ func (*ContentTypeDef) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case contenttypedef.FieldDefaultPromote, contenttypedef.FieldDefaultSticky, contenttypedef.FieldHideEmptyComments, contenttypedef.FieldShowSubmitted, contenttypedef.FieldShowViewCount, contenttypedef.FieldRevisions, contenttypedef.FieldNoPreview, contenttypedef.FieldEmbedded:
 			values[i] = new(sql.NullBool)
-		case contenttypedef.FieldID, contenttypedef.FieldStatus, contenttypedef.FieldRevisionsKeep, contenttypedef.FieldCreatedBy:
+		case contenttypedef.FieldID, contenttypedef.FieldStatus, contenttypedef.FieldRevisionsKeep, contenttypedef.FieldVocabularyID, contenttypedef.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case contenttypedef.FieldMachineName, contenttypedef.FieldLabel, contenttypedef.FieldPathPattern, contenttypedef.FieldDescription, contenttypedef.FieldDefaultCommentMode, contenttypedef.FieldDefaultPublishing, contenttypedef.FieldRedirectField, contenttypedef.FieldViewRoles:
 			values[i] = new(sql.NullString)
@@ -198,6 +224,13 @@ func (_m *ContentTypeDef) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Embedded = value.Bool
 			}
+		case contenttypedef.FieldVocabularyID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field vocabulary_id", values[i])
+			} else if value.Valid {
+				_m.VocabularyID = new(int)
+				*_m.VocabularyID = int(value.Int64)
+			}
 		case contenttypedef.FieldViewRoles:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field view_roles", values[i])
@@ -233,6 +266,11 @@ func (_m *ContentTypeDef) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *ContentTypeDef) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryVocabulary queries the "vocabulary" edge of the ContentTypeDef entity.
+func (_m *ContentTypeDef) QueryVocabulary() *TaxonomyVocabularyQuery {
+	return NewContentTypeDefClient(_m.config).QueryVocabulary(_m)
 }
 
 // Update returns a builder for updating this ContentTypeDef.
@@ -308,6 +346,11 @@ func (_m *ContentTypeDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("embedded=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Embedded))
+	builder.WriteString(", ")
+	if v := _m.VocabularyID; v != nil {
+		builder.WriteString("vocabulary_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("view_roles=")
 	builder.WriteString(_m.ViewRoles)

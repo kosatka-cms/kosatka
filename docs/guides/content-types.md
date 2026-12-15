@@ -505,6 +505,10 @@ history is the item's: comparing two revisions shows the components, and
 bringing back a revision brings back its components. A field set with
 components in some content can't be deleted.
 
+A vocabulary's terms can have fields too: they are a field set of the
+vocabulary's own, added on its *Fields* tab and not listed here (see
+[Term fields](./taxonomy.md#term-fields)).
+
 ### One or several values
 
 `list`, `taxonomy`, `reference`, `image`, `link`, `location`, `date` and

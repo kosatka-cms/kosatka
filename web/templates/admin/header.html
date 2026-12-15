@@ -32,6 +32,9 @@
     {{ moduleStyles }}
     {{ staticCSSAsync "photoswipe" }}
     {{ staticCSSAsync "overlays" }}
+    {{/* A page with the content form's field inputs (a term's fields):
+         their look. */}}
+    {{if .fieldInputStyles}}<link rel="stylesheet" href="{{ staticCSS "components" }}">{{end}}
     <link rel="stylesheet" href="{{ staticCSS "admin" }}" />
     {{if .user }}
     <script>

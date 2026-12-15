@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 )
 
 // ContentTypeDefCreate is the builder for creating a ContentTypeDef entity.
@@ -242,6 +243,20 @@ func (_c *ContentTypeDefCreate) SetNillableEmbedded(v *bool) *ContentTypeDefCrea
 	return _c
 }
 
+// SetVocabularyID sets the "vocabulary_id" field.
+func (_c *ContentTypeDefCreate) SetVocabularyID(v int) *ContentTypeDefCreate {
+	_c.mutation.SetVocabularyID(v)
+	return _c
+}
+
+// SetNillableVocabularyID sets the "vocabulary_id" field if the given value is not nil.
+func (_c *ContentTypeDefCreate) SetNillableVocabularyID(v *int) *ContentTypeDefCreate {
+	if v != nil {
+		_c.SetVocabularyID(*v)
+	}
+	return _c
+}
+
 // SetViewRoles sets the "view_roles" field.
 func (_c *ContentTypeDefCreate) SetViewRoles(v string) *ContentTypeDefCreate {
 	_c.mutation.SetViewRoles(v)
@@ -278,6 +293,11 @@ func (_c *ContentTypeDefCreate) SetUpdatedAt(v time.Time) *ContentTypeDefCreate 
 func (_c *ContentTypeDefCreate) SetID(v int) *ContentTypeDefCreate {
 	_c.mutation.SetID(v)
 	return _c
+}
+
+// SetVocabulary sets the "vocabulary" edge to the TaxonomyVocabulary entity.
+func (_c *ContentTypeDefCreate) SetVocabulary(v *TaxonomyVocabulary) *ContentTypeDefCreate {
+	return _c.SetVocabularyID(v.ID)
 }
 
 // Mutation returns the ContentTypeDefMutation object of the builder.
@@ -594,6 +614,23 @@ func (_c *ContentTypeDefCreate) createSpec() (*ContentTypeDef, *sqlgraph.CreateS
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(contenttypedef.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if nodes := _c.mutation.VocabularyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   contenttypedef.VocabularyTable,
+			Columns: []string{contenttypedef.VocabularyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taxonomyvocabulary.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.VocabularyID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

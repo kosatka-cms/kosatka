@@ -1029,6 +1029,9 @@ func (s *wiring) wireControllers() {
 	// The modules copy content through its form's controller (CopyNode).
 	interfaces.SetNodeCopier(dynamicContentController.CopyNode)
 	rssController := interfaces.NewRssController(s.siteInformationRepo, s.baseLogger, dynamicContentController)
+	// The terms' fields: the vocabularies' field sets, the terms' records.
+	termFields := service.NewTermFieldService(s.contentTypeService, s.taxonomyService, database.NewTermRecordRepository(s.client),
+		s.userContentRepo, s.fileUploadService, s.uow, s.baseLogger)
 	adminController := admin.NewController(s.baseDeps, admin.Deps{
 		Cache:               s.cacheService,
 		Registration:        s.registration,
@@ -1083,6 +1086,8 @@ func (s *wiring) wireControllers() {
 		InstallModule:       s.installModule,
 		Imports:             s.imports,
 		SettingsRuns:        s.settingsRuns,
+		TermFields:          termFields,
+		TermForm:            dynamicContentController,
 		ModuleUninstall:     s.moduleUninstall,
 	})
 	stylesController := interfaces.NewStylesController(

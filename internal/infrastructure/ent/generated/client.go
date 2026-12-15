@@ -2325,6 +2325,22 @@ func (c *ContentTypeDefClient) GetX(ctx context.Context, id int) *ContentTypeDef
 	return obj
 }
 
+// QueryVocabulary queries the vocabulary edge of a ContentTypeDef.
+func (c *ContentTypeDefClient) QueryVocabulary(_m *ContentTypeDef) *TaxonomyVocabularyQuery {
+	query := (&TaxonomyVocabularyClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contenttypedef.Table, contenttypedef.FieldID, id),
+			sqlgraph.To(taxonomyvocabulary.Table, taxonomyvocabulary.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, contenttypedef.VocabularyTable, contenttypedef.VocabularyColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ContentTypeDefClient) Hooks() []Hook {
 	return c.hooks.ContentTypeDef
@@ -7997,6 +8013,22 @@ func (c *NodeClient) QueryBlockItems(_m *Node) *NodeQuery {
 			sqlgraph.From(node.Table, node.FieldID, id),
 			sqlgraph.To(node.Table, node.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, node.BlockItemsTable, node.BlockItemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTerm queries the term edge of a Node.
+func (c *NodeClient) QueryTerm(_m *Node) *TaxonomyTermDataQuery {
+	query := (&TaxonomyTermDataClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(node.Table, node.FieldID, id),
+			sqlgraph.To(taxonomytermdata.Table, taxonomytermdata.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, node.TermTable, node.TermColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

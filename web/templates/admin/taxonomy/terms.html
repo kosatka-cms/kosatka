@@ -9,13 +9,10 @@
 <span class="admin-page-meta">{{plural (len .terms) "@count term" "@count terms"}}</span>
 {{end}}
 
-{{define "page_actions"}}
-<a href="/admin/config/taxonomy/{{.vocabulary.ID}}/edit" class="btn btn-outline-secondary">{{t "Vocabulary settings"}}</a>
-{{end}}
-
 {{define "page_body"}}{{template "content" .}}{{end}}
 
 {{define "content"}}
+{{template "vocabulary_tabs" .}}
 {{template "admin_alerts" (dict "Ctx" .
     "Done" (dict
         "success" (t "Saved.")

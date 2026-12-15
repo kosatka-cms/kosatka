@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -132,6 +133,11 @@ func NoPreview(v bool) predicate.ContentTypeDef {
 // Embedded applies equality check predicate on the "embedded" field. It's identical to EmbeddedEQ.
 func Embedded(v bool) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldEQ(FieldEmbedded, v))
+}
+
+// VocabularyID applies equality check predicate on the "vocabulary_id" field. It's identical to VocabularyIDEQ.
+func VocabularyID(v int) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldEQ(FieldVocabularyID, v))
 }
 
 // ViewRoles applies equality check predicate on the "view_roles" field. It's identical to ViewRolesEQ.
@@ -779,6 +785,36 @@ func EmbeddedNEQ(v bool) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldNEQ(FieldEmbedded, v))
 }
 
+// VocabularyIDEQ applies the EQ predicate on the "vocabulary_id" field.
+func VocabularyIDEQ(v int) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldEQ(FieldVocabularyID, v))
+}
+
+// VocabularyIDNEQ applies the NEQ predicate on the "vocabulary_id" field.
+func VocabularyIDNEQ(v int) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldNEQ(FieldVocabularyID, v))
+}
+
+// VocabularyIDIn applies the In predicate on the "vocabulary_id" field.
+func VocabularyIDIn(vs ...int) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldIn(FieldVocabularyID, vs...))
+}
+
+// VocabularyIDNotIn applies the NotIn predicate on the "vocabulary_id" field.
+func VocabularyIDNotIn(vs ...int) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldNotIn(FieldVocabularyID, vs...))
+}
+
+// VocabularyIDIsNil applies the IsNil predicate on the "vocabulary_id" field.
+func VocabularyIDIsNil() predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldIsNull(FieldVocabularyID))
+}
+
+// VocabularyIDNotNil applies the NotNil predicate on the "vocabulary_id" field.
+func VocabularyIDNotNil() predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldNotNull(FieldVocabularyID))
+}
+
 // ViewRolesEQ applies the EQ predicate on the "view_roles" field.
 func ViewRolesEQ(v string) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldEQ(FieldViewRoles, v))
@@ -962,6 +998,29 @@ func UpdatedAtLT(v time.Time) predicate.ContentTypeDef {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// HasVocabulary applies the HasEdge predicate on the "vocabulary" edge.
+func HasVocabulary() predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, VocabularyTable, VocabularyColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasVocabularyWith applies the HasEdge predicate on the "vocabulary" edge with a given conditions (other predicates).
+func HasVocabularyWith(preds ...predicate.TaxonomyVocabulary) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(func(s *sql.Selector) {
+		step := newVocabularyStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

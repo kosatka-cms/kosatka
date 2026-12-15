@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 )
 
 // ContentTypeDefUpdate is the builder for updating ContentTypeDef entities.
@@ -286,6 +287,26 @@ func (_u *ContentTypeDefUpdate) SetNillableEmbedded(v *bool) *ContentTypeDefUpda
 	return _u
 }
 
+// SetVocabularyID sets the "vocabulary_id" field.
+func (_u *ContentTypeDefUpdate) SetVocabularyID(v int) *ContentTypeDefUpdate {
+	_u.mutation.SetVocabularyID(v)
+	return _u
+}
+
+// SetNillableVocabularyID sets the "vocabulary_id" field if the given value is not nil.
+func (_u *ContentTypeDefUpdate) SetNillableVocabularyID(v *int) *ContentTypeDefUpdate {
+	if v != nil {
+		_u.SetVocabularyID(*v)
+	}
+	return _u
+}
+
+// ClearVocabularyID clears the value of the "vocabulary_id" field.
+func (_u *ContentTypeDefUpdate) ClearVocabularyID() *ContentTypeDefUpdate {
+	_u.mutation.ClearVocabularyID()
+	return _u
+}
+
 // SetViewRoles sets the "view_roles" field.
 func (_u *ContentTypeDefUpdate) SetViewRoles(v string) *ContentTypeDefUpdate {
 	_u.mutation.SetViewRoles(v)
@@ -349,9 +370,20 @@ func (_u *ContentTypeDefUpdate) SetNillableUpdatedAt(v *time.Time) *ContentTypeD
 	return _u
 }
 
+// SetVocabulary sets the "vocabulary" edge to the TaxonomyVocabulary entity.
+func (_u *ContentTypeDefUpdate) SetVocabulary(v *TaxonomyVocabulary) *ContentTypeDefUpdate {
+	return _u.SetVocabularyID(v.ID)
+}
+
 // Mutation returns the ContentTypeDefMutation object of the builder.
 func (_u *ContentTypeDefUpdate) Mutation() *ContentTypeDefMutation {
 	return _u.mutation
+}
+
+// ClearVocabulary clears the "vocabulary" edge to the TaxonomyVocabulary entity.
+func (_u *ContentTypeDefUpdate) ClearVocabulary() *ContentTypeDefUpdate {
+	_u.mutation.ClearVocabulary()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -512,6 +544,35 @@ func (_u *ContentTypeDefUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contenttypedef.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.VocabularyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   contenttypedef.VocabularyTable,
+			Columns: []string{contenttypedef.VocabularyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taxonomyvocabulary.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.VocabularyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   contenttypedef.VocabularyTable,
+			Columns: []string{contenttypedef.VocabularyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taxonomyvocabulary.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -791,6 +852,26 @@ func (_u *ContentTypeDefUpdateOne) SetNillableEmbedded(v *bool) *ContentTypeDefU
 	return _u
 }
 
+// SetVocabularyID sets the "vocabulary_id" field.
+func (_u *ContentTypeDefUpdateOne) SetVocabularyID(v int) *ContentTypeDefUpdateOne {
+	_u.mutation.SetVocabularyID(v)
+	return _u
+}
+
+// SetNillableVocabularyID sets the "vocabulary_id" field if the given value is not nil.
+func (_u *ContentTypeDefUpdateOne) SetNillableVocabularyID(v *int) *ContentTypeDefUpdateOne {
+	if v != nil {
+		_u.SetVocabularyID(*v)
+	}
+	return _u
+}
+
+// ClearVocabularyID clears the value of the "vocabulary_id" field.
+func (_u *ContentTypeDefUpdateOne) ClearVocabularyID() *ContentTypeDefUpdateOne {
+	_u.mutation.ClearVocabularyID()
+	return _u
+}
+
 // SetViewRoles sets the "view_roles" field.
 func (_u *ContentTypeDefUpdateOne) SetViewRoles(v string) *ContentTypeDefUpdateOne {
 	_u.mutation.SetViewRoles(v)
@@ -854,9 +935,20 @@ func (_u *ContentTypeDefUpdateOne) SetNillableUpdatedAt(v *time.Time) *ContentTy
 	return _u
 }
 
+// SetVocabulary sets the "vocabulary" edge to the TaxonomyVocabulary entity.
+func (_u *ContentTypeDefUpdateOne) SetVocabulary(v *TaxonomyVocabulary) *ContentTypeDefUpdateOne {
+	return _u.SetVocabularyID(v.ID)
+}
+
 // Mutation returns the ContentTypeDefMutation object of the builder.
 func (_u *ContentTypeDefUpdateOne) Mutation() *ContentTypeDefMutation {
 	return _u.mutation
+}
+
+// ClearVocabulary clears the "vocabulary" edge to the TaxonomyVocabulary entity.
+func (_u *ContentTypeDefUpdateOne) ClearVocabulary() *ContentTypeDefUpdateOne {
+	_u.mutation.ClearVocabulary()
+	return _u
 }
 
 // Where appends a list predicates to the ContentTypeDefUpdate builder.
@@ -1047,6 +1139,35 @@ func (_u *ContentTypeDefUpdateOne) sqlSave(ctx context.Context) (_node *ContentT
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contenttypedef.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.VocabularyCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   contenttypedef.VocabularyTable,
+			Columns: []string{contenttypedef.VocabularyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taxonomyvocabulary.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.VocabularyIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   contenttypedef.VocabularyTable,
+			Columns: []string{contenttypedef.VocabularyColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taxonomyvocabulary.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &ContentTypeDef{config: _u.config}
 	_spec.Assign = _node.assignValues

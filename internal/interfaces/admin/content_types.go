@@ -144,6 +144,11 @@ func (c *Controller) ContentTypeEdit(w http.ResponseWriter, r *http.Request) {
 		c.RenderLoadFailure(w, r, err, "loading the content type", "contentTypeID", id)
 		return
 	}
+	// A vocabulary's field set: its settings are the vocabulary's.
+	if path := vocabularyOfSet(*contentType); path != "" {
+		http.Redirect(w, r, path, http.StatusSeeOther)
+		return
+	}
 
 	data := c.getAdminData(r)
 	data["title"] = contentType.Label
@@ -189,6 +194,11 @@ func (c *Controller) ContentTypeUpdate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		c.LogFailure(err, "loading the content type", "contentTypeID", id)
 		http.Redirect(w, r, "/admin/config/content-types?error=update", http.StatusSeeOther)
+		return
+	}
+	// A vocabulary's field set: named after the vocabulary, no settings.
+	if path := vocabularyOfSet(*existing); path != "" {
+		http.Redirect(w, r, path, http.StatusSeeOther)
 		return
 	}
 
@@ -315,6 +325,11 @@ func (c *Controller) ContentTypeDelete(w http.ResponseWriter, r *http.Request) {
 	// Back to its list: the content types' or the field sets'.
 	listPath := contentTypesPath
 	if ct, err := c.contentTypeService.ContentTypeByID(ctx, id); err == nil {
+		// A vocabulary's field set goes with the vocabulary only.
+		if path := vocabularyOfSet(*ct); path != "" {
+			http.Redirect(w, r, path, http.StatusSeeOther)
+			return
+		}
 		listPath = typesListPath(ct.Embedded)
 	}
 	if err := c.contentTypeService.DeleteContentType(ctx, id); err != nil {
@@ -354,12 +369,7 @@ func (c *Controller) pathTokens(ctx context.Context, contentTypeID int) []string
 // /admin/config/content-types/{id}, as a type's) are "Field sets"' in
 // the admin's sidebar and breadcrumbs.
 func markFieldSetMenu(data map[string]any, embedded bool) {
-	if !embedded {
-		return
-	}
-	if menu, ok := data["adminMenu"].([]entity.AdminMenuSection); ok {
-		if section, item, ok := entity.AdminMenuCurrent(menu, fieldSetsPath); ok {
-			data["adminSection"], data["adminItem"] = section, item
-		}
+	if embedded {
+		markMenu(data, fieldSetsPath)
 	}
 }

@@ -155,10 +155,15 @@ func (r *MediaRepository) countUses(ctx context.Context, c fileColumn, in string
 	return rows.Err()
 }
 
-// fieldUsesQuery - a field table's uses of a file: the content item, its
-// type's field's label (none if gone).
-const fieldUsesQuery = `SELECT n.id, n.title, n.type, n.slug, n.deleted_at IS NOT NULL, COALESCE(fi.label, '')
+// fieldUsesQuery - a field table's uses of a file: the content item (a
+// component's - the item it is in; a term's record - none), the term (a
+// term's record's) and its vocabulary, the field's label (none if gone).
+const fieldUsesQuery = `SELECT COALESCE(o.id, 0), COALESCE(o.title, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), o.deleted_at IS NOT NULL,
+COALESCE(fi.label, ''), COALESCE(t.id, 0), COALESCE(t.name, ''), COALESCE(tv.id, 0), COALESCE(tv.name, '')
 FROM %s v JOIN nodes n ON n.id = v.node_id
+LEFT JOIN nodes o ON n.term_id IS NULL AND o.id = COALESCE(n.parent_id, n.id)
+LEFT JOIN taxonomy_term_data t ON t.id = n.term_id
+LEFT JOIN taxonomy_vocabulary tv ON tv.id = t.vid
 LEFT JOIN content_types ct ON ct.machine_name = n.type
 LEFT JOIN field_instances fi ON fi.content_type_id = ct.id AND fi.field_storage_id = v.field_id
 WHERE v.file_id = ? ORDER BY n.id`
@@ -171,7 +176,7 @@ func (r *MediaRepository) MediaUses(ctx context.Context, fileID int) ([]entity.M
 	}
 	var out []entity.MediaUse
 	for _, table := range []string{"field_value_file", "field_value_file_multi"} {
-		uses, err := r.nodeUses(ctx, fmt.Sprintf(fieldUsesQuery, table), fileID, "")
+		uses, err := r.fieldUses(ctx, fmt.Sprintf(fieldUsesQuery, table), fileID)
 		if err != nil {
 			return nil, err
 		}
@@ -196,8 +201,28 @@ func (r *MediaRepository) MediaUses(ctx context.Context, fileID int) ([]entity.M
 	return out, nil
 }
 
-// nodeUses - the content items query (fieldUsesQuery's columns) finds
-// for the file, each with module set.
+// fieldUses - the field values query (fieldUsesQuery) finds using the
+// file.
+func (r *MediaRepository) fieldUses(ctx context.Context, query string, fileID int) ([]entity.MediaUse, error) {
+	rows, err := r.db.QueryContext(ctx, rebind(query), fileID)
+	if err != nil {
+		return nil, fmt.Errorf("finding the uses of file %d: %w", fileID, err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []entity.MediaUse
+	for rows.Next() {
+		var u entity.MediaUse
+		if err := rows.Scan(&u.NodeID, &u.Title, &u.Type, &u.Slug, &u.InTrash, &u.Field, &u.TermID, &u.TermName, &u.VocabularyID, &u.VocabularyName); err != nil {
+			return nil, fmt.Errorf("finding the uses of file %d: %w", fileID, err)
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+// nodeUses - the content items query (columns: a node's ID, title, type,
+// slug, in the trash, the field's label) finds for the file, each with
+// module set.
 func (r *MediaRepository) nodeUses(ctx context.Context, query string, fileID int, module string) ([]entity.MediaUse, error) {
 	rows, err := r.db.QueryContext(ctx, rebind(query), fileID)
 	if err != nil {

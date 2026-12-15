@@ -280,9 +280,9 @@ func (c *Controller) ContentTypeFieldEdit(w http.ResponseWriter, r *http.Request
 	data["title"] = i18n.T(r.Context(), "Field \"@field\": @type", "@field", field.Label, "@type", contentType.Label)
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Field @field - @type - Admin panel", "@field", field.Label, "@type", contentType.Label)}
 	data["contentType"] = contentType
-	markFieldSetMenu(data, contentType.Embedded)
 	data["field"] = field
 	data["activeTab"] = "fields"
+	c.markTypeMenu(r.Context(), data, *contentType)
 	data["fieldWidgets"] = fieldWidgets
 	data["listWidgets"] = listWidgets
 	data["taxonomyWidgets"] = taxonomyWidgets
@@ -475,9 +475,9 @@ func (c *Controller) ContentTypeFieldDeleteConfirm(w http.ResponseWriter, r *htt
 	data["title"] = i18n.T(r.Context(), "Delete field \"@field\": @type", "@field", field.Label, "@type", contentType.Label)
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Delete field @field - @type - Admin panel", "@field", field.Label, "@type", contentType.Label)}
 	data["contentType"] = contentType
-	markFieldSetMenu(data, contentType.Embedded)
 	data["field"] = field
 	data["activeTab"] = "fields"
+	c.markTypeMenu(r.Context(), data, *contentType)
 
 	// A group stores no values, so its value count (always 0) would be
 	// misleading; what can block deleting it is its member fields

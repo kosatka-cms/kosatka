@@ -9115,6 +9115,8 @@ type ContentTypeDefMutation struct {
 	created_at           *time.Time
 	updated_at           *time.Time
 	clearedFields        map[string]struct{}
+	vocabulary           *int
+	clearedvocabulary    bool
 	done                 bool
 	oldValue             func(context.Context) (*ContentTypeDef, error)
 	predicates           []predicate.ContentTypeDef
@@ -9889,6 +9891,55 @@ func (m *ContentTypeDefMutation) ResetEmbedded() {
 	m.embedded = nil
 }
 
+// SetVocabularyID sets the "vocabulary_id" field.
+func (m *ContentTypeDefMutation) SetVocabularyID(i int) {
+	m.vocabulary = &i
+}
+
+// VocabularyID returns the value of the "vocabulary_id" field in the mutation.
+func (m *ContentTypeDefMutation) VocabularyID() (r int, exists bool) {
+	v := m.vocabulary
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVocabularyID returns the old "vocabulary_id" field's value of the ContentTypeDef entity.
+// If the ContentTypeDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ContentTypeDefMutation) OldVocabularyID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVocabularyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVocabularyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVocabularyID: %w", err)
+	}
+	return oldValue.VocabularyID, nil
+}
+
+// ClearVocabularyID clears the value of the "vocabulary_id" field.
+func (m *ContentTypeDefMutation) ClearVocabularyID() {
+	m.vocabulary = nil
+	m.clearedFields[contenttypedef.FieldVocabularyID] = struct{}{}
+}
+
+// VocabularyIDCleared returns if the "vocabulary_id" field was cleared in this mutation.
+func (m *ContentTypeDefMutation) VocabularyIDCleared() bool {
+	_, ok := m.clearedFields[contenttypedef.FieldVocabularyID]
+	return ok
+}
+
+// ResetVocabularyID resets all changes to the "vocabulary_id" field.
+func (m *ContentTypeDefMutation) ResetVocabularyID() {
+	m.vocabulary = nil
+	delete(m.clearedFields, contenttypedef.FieldVocabularyID)
+}
+
 // SetViewRoles sets the "view_roles" field.
 func (m *ContentTypeDefMutation) SetViewRoles(s string) {
 	m.view_roles = &s
@@ -10053,6 +10104,33 @@ func (m *ContentTypeDefMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// ClearVocabulary clears the "vocabulary" edge to the TaxonomyVocabulary entity.
+func (m *ContentTypeDefMutation) ClearVocabulary() {
+	m.clearedvocabulary = true
+	m.clearedFields[contenttypedef.FieldVocabularyID] = struct{}{}
+}
+
+// VocabularyCleared reports if the "vocabulary" edge to the TaxonomyVocabulary entity was cleared.
+func (m *ContentTypeDefMutation) VocabularyCleared() bool {
+	return m.VocabularyIDCleared() || m.clearedvocabulary
+}
+
+// VocabularyIDs returns the "vocabulary" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// VocabularyID instead. It exists only for internal usage by the builders.
+func (m *ContentTypeDefMutation) VocabularyIDs() (ids []int) {
+	if id := m.vocabulary; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetVocabulary resets all changes to the "vocabulary" edge.
+func (m *ContentTypeDefMutation) ResetVocabulary() {
+	m.vocabulary = nil
+	m.clearedvocabulary = false
+}
+
 // Where appends a list predicates to the ContentTypeDefMutation builder.
 func (m *ContentTypeDefMutation) Where(ps ...predicate.ContentTypeDef) {
 	m.predicates = append(m.predicates, ps...)
@@ -10087,7 +10165,7 @@ func (m *ContentTypeDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ContentTypeDefMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.machine_name != nil {
 		fields = append(fields, contenttypedef.FieldMachineName)
 	}
@@ -10138,6 +10216,9 @@ func (m *ContentTypeDefMutation) Fields() []string {
 	}
 	if m.embedded != nil {
 		fields = append(fields, contenttypedef.FieldEmbedded)
+	}
+	if m.vocabulary != nil {
+		fields = append(fields, contenttypedef.FieldVocabularyID)
 	}
 	if m.view_roles != nil {
 		fields = append(fields, contenttypedef.FieldViewRoles)
@@ -10193,6 +10274,8 @@ func (m *ContentTypeDefMutation) Field(name string) (ent.Value, bool) {
 		return m.NoPreview()
 	case contenttypedef.FieldEmbedded:
 		return m.Embedded()
+	case contenttypedef.FieldVocabularyID:
+		return m.VocabularyID()
 	case contenttypedef.FieldViewRoles:
 		return m.ViewRoles()
 	case contenttypedef.FieldCreatedBy:
@@ -10244,6 +10327,8 @@ func (m *ContentTypeDefMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldNoPreview(ctx)
 	case contenttypedef.FieldEmbedded:
 		return m.OldEmbedded(ctx)
+	case contenttypedef.FieldVocabularyID:
+		return m.OldVocabularyID(ctx)
 	case contenttypedef.FieldViewRoles:
 		return m.OldViewRoles(ctx)
 	case contenttypedef.FieldCreatedBy:
@@ -10380,6 +10465,13 @@ func (m *ContentTypeDefMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetEmbedded(v)
 		return nil
+	case contenttypedef.FieldVocabularyID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVocabularyID(v)
+		return nil
 	case contenttypedef.FieldViewRoles:
 		v, ok := value.(string)
 		if !ok {
@@ -10480,6 +10572,9 @@ func (m *ContentTypeDefMutation) ClearedFields() []string {
 	if m.FieldCleared(contenttypedef.FieldDescription) {
 		fields = append(fields, contenttypedef.FieldDescription)
 	}
+	if m.FieldCleared(contenttypedef.FieldVocabularyID) {
+		fields = append(fields, contenttypedef.FieldVocabularyID)
+	}
 	return fields
 }
 
@@ -10496,6 +10591,9 @@ func (m *ContentTypeDefMutation) ClearField(name string) error {
 	switch name {
 	case contenttypedef.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case contenttypedef.FieldVocabularyID:
+		m.ClearVocabularyID()
 		return nil
 	}
 	return fmt.Errorf("unknown ContentTypeDef nullable field %s", name)
@@ -10556,6 +10654,9 @@ func (m *ContentTypeDefMutation) ResetField(name string) error {
 	case contenttypedef.FieldEmbedded:
 		m.ResetEmbedded()
 		return nil
+	case contenttypedef.FieldVocabularyID:
+		m.ResetVocabularyID()
+		return nil
 	case contenttypedef.FieldViewRoles:
 		m.ResetViewRoles()
 		return nil
@@ -10574,19 +10675,28 @@ func (m *ContentTypeDefMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ContentTypeDefMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.vocabulary != nil {
+		edges = append(edges, contenttypedef.EdgeVocabulary)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *ContentTypeDefMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case contenttypedef.EdgeVocabulary:
+		if id := m.vocabulary; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ContentTypeDefMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -10598,25 +10708,42 @@ func (m *ContentTypeDefMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ContentTypeDefMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedvocabulary {
+		edges = append(edges, contenttypedef.EdgeVocabulary)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *ContentTypeDefMutation) EdgeCleared(name string) bool {
+	switch name {
+	case contenttypedef.EdgeVocabulary:
+		return m.clearedvocabulary
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *ContentTypeDefMutation) ClearEdge(name string) error {
+	switch name {
+	case contenttypedef.EdgeVocabulary:
+		m.ClearVocabulary()
+		return nil
+	}
 	return fmt.Errorf("unknown ContentTypeDef unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *ContentTypeDefMutation) ResetEdge(name string) error {
+	switch name {
+	case contenttypedef.EdgeVocabulary:
+		m.ResetVocabulary()
+		return nil
+	}
 	return fmt.Errorf("unknown ContentTypeDef edge %s", name)
 }
 
@@ -35974,6 +36101,8 @@ type NodeMutation struct {
 	block_items             map[int]struct{}
 	removedblock_items      map[int]struct{}
 	clearedblock_items      bool
+	term                    *int
+	clearedterm             bool
 	done                    bool
 	oldValue                func(context.Context) (*Node, error)
 	predicates              []predicate.Node
@@ -36641,6 +36770,55 @@ func (m *NodeMutation) ParentIDCleared() bool {
 func (m *NodeMutation) ResetParentID() {
 	m.parent = nil
 	delete(m.clearedFields, node.FieldParentID)
+}
+
+// SetTermID sets the "term_id" field.
+func (m *NodeMutation) SetTermID(i int) {
+	m.term = &i
+}
+
+// TermID returns the value of the "term_id" field in the mutation.
+func (m *NodeMutation) TermID() (r int, exists bool) {
+	v := m.term
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTermID returns the old "term_id" field's value of the Node entity.
+// If the Node object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *NodeMutation) OldTermID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTermID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTermID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTermID: %w", err)
+	}
+	return oldValue.TermID, nil
+}
+
+// ClearTermID clears the value of the "term_id" field.
+func (m *NodeMutation) ClearTermID() {
+	m.term = nil
+	m.clearedFields[node.FieldTermID] = struct{}{}
+}
+
+// TermIDCleared returns if the "term_id" field was cleared in this mutation.
+func (m *NodeMutation) TermIDCleared() bool {
+	_, ok := m.clearedFields[node.FieldTermID]
+	return ok
+}
+
+// ResetTermID resets all changes to the "term_id" field.
+func (m *NodeMutation) ResetTermID() {
+	m.term = nil
+	delete(m.clearedFields, node.FieldTermID)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -37334,6 +37512,33 @@ func (m *NodeMutation) ResetBlockItems() {
 	m.removedblock_items = nil
 }
 
+// ClearTerm clears the "term" edge to the TaxonomyTermData entity.
+func (m *NodeMutation) ClearTerm() {
+	m.clearedterm = true
+	m.clearedFields[node.FieldTermID] = struct{}{}
+}
+
+// TermCleared reports if the "term" edge to the TaxonomyTermData entity was cleared.
+func (m *NodeMutation) TermCleared() bool {
+	return m.TermIDCleared() || m.clearedterm
+}
+
+// TermIDs returns the "term" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TermID instead. It exists only for internal usage by the builders.
+func (m *NodeMutation) TermIDs() (ids []int) {
+	if id := m.term; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTerm resets all changes to the "term" edge.
+func (m *NodeMutation) ResetTerm() {
+	m.term = nil
+	m.clearedterm = false
+}
+
 // Where appends a list predicates to the NodeMutation builder.
 func (m *NodeMutation) Where(ps ...predicate.Node) {
 	m.predicates = append(m.predicates, ps...)
@@ -37368,7 +37573,7 @@ func (m *NodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *NodeMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m._type != nil {
 		fields = append(fields, node.FieldType)
 	}
@@ -37407,6 +37612,9 @@ func (m *NodeMutation) Fields() []string {
 	}
 	if m.parent != nil {
 		fields = append(fields, node.FieldParentID)
+	}
+	if m.term != nil {
+		fields = append(fields, node.FieldTermID)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, node.FieldDeletedAt)
@@ -37460,6 +37668,8 @@ func (m *NodeMutation) Field(name string) (ent.Value, bool) {
 		return m.UnpublishOn()
 	case node.FieldParentID:
 		return m.ParentID()
+	case node.FieldTermID:
+		return m.TermID()
 	case node.FieldDeletedAt:
 		return m.DeletedAt()
 	case node.FieldDeletedBy:
@@ -37507,6 +37717,8 @@ func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldUnpublishOn(ctx)
 	case node.FieldParentID:
 		return m.OldParentID(ctx)
+	case node.FieldTermID:
+		return m.OldTermID(ctx)
 	case node.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case node.FieldDeletedBy:
@@ -37618,6 +37830,13 @@ func (m *NodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetParentID(v)
+		return nil
+	case node.FieldTermID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTermID(v)
 		return nil
 	case node.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -37742,6 +37961,9 @@ func (m *NodeMutation) ClearedFields() []string {
 	if m.FieldCleared(node.FieldParentID) {
 		fields = append(fields, node.FieldParentID)
 	}
+	if m.FieldCleared(node.FieldTermID) {
+		fields = append(fields, node.FieldTermID)
+	}
 	if m.FieldCleared(node.FieldDeletedAt) {
 		fields = append(fields, node.FieldDeletedAt)
 	}
@@ -37776,6 +37998,9 @@ func (m *NodeMutation) ClearField(name string) error {
 		return nil
 	case node.FieldParentID:
 		m.ClearParentID()
+		return nil
+	case node.FieldTermID:
+		m.ClearTermID()
 		return nil
 	case node.FieldDeletedAt:
 		m.ClearDeletedAt()
@@ -37833,6 +38058,9 @@ func (m *NodeMutation) ResetField(name string) error {
 	case node.FieldParentID:
 		m.ResetParentID()
 		return nil
+	case node.FieldTermID:
+		m.ResetTermID()
+		return nil
 	case node.FieldDeletedAt:
 		m.ResetDeletedAt()
 		return nil
@@ -37857,7 +38085,7 @@ func (m *NodeMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *NodeMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.users != nil {
 		edges = append(edges, node.EdgeUsers)
 	}
@@ -37884,6 +38112,9 @@ func (m *NodeMutation) AddedEdges() []string {
 	}
 	if m.block_items != nil {
 		edges = append(edges, node.EdgeBlockItems)
+	}
+	if m.term != nil {
+		edges = append(edges, node.EdgeTerm)
 	}
 	return edges
 }
@@ -37938,13 +38169,17 @@ func (m *NodeMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case node.EdgeTerm:
+		if id := m.term; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *NodeMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.removedtaxonomy_indices != nil {
 		edges = append(edges, node.EdgeTaxonomyIndices)
 	}
@@ -38003,7 +38238,7 @@ func (m *NodeMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *NodeMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.clearedusers {
 		edges = append(edges, node.EdgeUsers)
 	}
@@ -38031,6 +38266,9 @@ func (m *NodeMutation) ClearedEdges() []string {
 	if m.clearedblock_items {
 		edges = append(edges, node.EdgeBlockItems)
 	}
+	if m.clearedterm {
+		edges = append(edges, node.EdgeTerm)
+	}
 	return edges
 }
 
@@ -38056,6 +38294,8 @@ func (m *NodeMutation) EdgeCleared(name string) bool {
 		return m.clearedparent
 	case node.EdgeBlockItems:
 		return m.clearedblock_items
+	case node.EdgeTerm:
+		return m.clearedterm
 	}
 	return false
 }
@@ -38075,6 +38315,9 @@ func (m *NodeMutation) ClearEdge(name string) error {
 		return nil
 	case node.EdgeParent:
 		m.ClearParent()
+		return nil
+	case node.EdgeTerm:
+		m.ClearTerm()
 		return nil
 	}
 	return fmt.Errorf("unknown Node unique edge %s", name)
@@ -38110,6 +38353,9 @@ func (m *NodeMutation) ResetEdge(name string) error {
 		return nil
 	case node.EdgeBlockItems:
 		m.ResetBlockItems()
+		return nil
+	case node.EdgeTerm:
+		m.ResetTerm()
 		return nil
 	}
 	return fmt.Errorf("unknown Node edge %s", name)

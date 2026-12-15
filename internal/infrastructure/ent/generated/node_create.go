@@ -17,6 +17,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/previewlink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchword"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyindex"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
 
@@ -189,6 +190,20 @@ func (_c *NodeCreate) SetParentID(v int) *NodeCreate {
 func (_c *NodeCreate) SetNillableParentID(v *int) *NodeCreate {
 	if v != nil {
 		_c.SetParentID(*v)
+	}
+	return _c
+}
+
+// SetTermID sets the "term_id" field.
+func (_c *NodeCreate) SetTermID(v int) *NodeCreate {
+	_c.mutation.SetTermID(v)
+	return _c
+}
+
+// SetNillableTermID sets the "term_id" field if the given value is not nil.
+func (_c *NodeCreate) SetNillableTermID(v *int) *NodeCreate {
+	if v != nil {
+		_c.SetTermID(*v)
 	}
 	return _c
 }
@@ -402,6 +417,11 @@ func (_c *NodeCreate) AddBlockItems(v ...*Node) *NodeCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddBlockItemIDs(ids...)
+}
+
+// SetTerm sets the "term" edge to the TaxonomyTermData entity.
+func (_c *NodeCreate) SetTerm(v *TaxonomyTermData) *NodeCreate {
+	return _c.SetTermID(v.ID)
 }
 
 // Mutation returns the NodeMutation object of the builder.
@@ -782,6 +802,23 @@ func (_c *NodeCreate) createSpec() (*Node, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TermIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   node.TermTable,
+			Columns: []string{node.TermColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(taxonomytermdata.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.TermID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

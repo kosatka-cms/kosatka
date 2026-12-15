@@ -349,12 +349,28 @@ var (
 		{Name: "created_by", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "vocabulary_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// ContentTypesTable holds the schema information for the "content_types" table.
 	ContentTypesTable = &schema.Table{
 		Name:       "content_types",
 		Columns:    ContentTypesColumns,
 		PrimaryKey: []*schema.Column{ContentTypesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "content_types_taxonomy_vocabulary_vocabulary",
+				Columns:    []*schema.Column{ContentTypesColumns[22]},
+				RefColumns: []*schema.Column{TaxonomyVocabularyColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ux_content_types_vocabulary",
+				Unique:  true,
+				Columns: []*schema.Column{ContentTypesColumns[22]},
+			},
+		},
 	}
 	// DateFormatsColumns holds the columns for the "date_formats" table.
 	DateFormatsColumns = []*schema.Column{
@@ -1619,6 +1635,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "created_by", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "parent_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "term_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// NodesTable holds the schema information for the "nodes" table.
 	NodesTable = &schema.Table{
@@ -1636,6 +1653,12 @@ var (
 				Symbol:     "nodes_nodes_block_items",
 				Columns:    []*schema.Column{NodesColumns[19]},
 				RefColumns: []*schema.Column{NodesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "nodes_taxonomy_term_data_term",
+				Columns:    []*schema.Column{NodesColumns[20]},
+				RefColumns: []*schema.Column{TaxonomyTermDataColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -1674,6 +1697,11 @@ var (
 				Name:    "idx_nodes_parent",
 				Unique:  false,
 				Columns: []*schema.Column{NodesColumns[19]},
+			},
+			{
+				Name:    "ux_nodes_term",
+				Unique:  true,
+				Columns: []*schema.Column{NodesColumns[20]},
 			},
 			{
 				Name:    "idx_nodes_deleted_at",
@@ -2947,6 +2975,7 @@ func init() {
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}
+	ContentTypesTable.ForeignKeys[0].RefTable = TaxonomyVocabularyTable
 	ContentTypesTable.Annotation = &entsql.Annotation{
 		Table:     "content_types",
 		Charset:   "utf8mb4",
@@ -3175,6 +3204,7 @@ func init() {
 	}
 	NodesTable.ForeignKeys[0].RefTable = UsersTable
 	NodesTable.ForeignKeys[1].RefTable = NodesTable
+	NodesTable.ForeignKeys[2].RefTable = TaxonomyTermDataTable
 	NodesTable.Annotation = &entsql.Annotation{
 		Table:     "nodes",
 		Charset:   "utf8mb4",

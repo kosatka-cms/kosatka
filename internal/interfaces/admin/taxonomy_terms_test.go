@@ -39,9 +39,20 @@ func (s *stubTermUpdates) UpdateTerm(_ context.Context, id int, name, slug, _ st
 
 func (s *stubTermUpdates) UpdateTermPageTitle(context.Context, int, string) error { return nil }
 
+// noTermFields - the content types of a site whose vocabularies have no
+// term fields.
+type noTermFields struct{ service.ContentTypeService }
+
+func (noTermFields) VocabularyFieldSet(context.Context, int) (*entity.ContentTypeDef, error) {
+	return nil, entity.ErrEntityNotFound
+}
+
 func postTermUpdate(t *testing.T, stub *stubTermUpdates, form url.Values) string {
 	t.Helper()
-	c := testController(interfaces.BaseDeps{}, func(c *Controller) { c.taxonomyService = stub })
+	c := testController(interfaces.BaseDeps{}, func(c *Controller) {
+		c.taxonomyService = stub
+		c.termFields = service.NewTermFieldService(noTermFields{}, stub, nil, nil, nil, nil, testLogger())
+	})
 	r := httptest.NewRequest(http.MethodPost, "/admin/config/taxonomy/3/terms/7", strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.SetPathValue("vid", "3")

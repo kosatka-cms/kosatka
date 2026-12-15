@@ -1,0 +1,24 @@
+{{/* vocabulary_tabs - top nav across a vocabulary's pages: its terms, its
+     settings, its terms' fields and their display (its field set's pages,
+     .vocabularySet; while it has none, "Fields" offers to add them and
+     there is no "Display"). Expects .ownerVocabulary, .vocabularySet and
+     .activeTab ("terms"/"settings"/"fields"/"detail-display"). */}}
+{{define "vocabulary_tabs"}}
+{{$v := .ownerVocabulary}}{{$set := .vocabularySet}}
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link{{if eq .activeTab "terms"}} active{{end}}" href="/admin/config/taxonomy/{{$v.ID}}/terms">{{t "Terms"}}</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link{{if eq .activeTab "settings"}} active{{end}}" href="/admin/config/taxonomy/{{$v.ID}}/edit">{{t "Settings"}}</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link{{if eq .activeTab "fields"}} active{{end}}" href="{{if $set}}/admin/config/content-types/{{$set.ID}}/fields{{else}}/admin/config/taxonomy/{{$v.ID}}/fields{{end}}">{{t "Fields"}}</a>
+    </li>
+    {{if $set}}
+    <li class="nav-item">
+        <a class="nav-link{{if eq .activeTab "detail-display"}} active{{end}}" href="/admin/config/content-types/{{$set.ID}}/fields/display-detail">{{t "Display: term page"}}</a>
+    </li>
+    {{end}}
+</ul>
+{{end}}
