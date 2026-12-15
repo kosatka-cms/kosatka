@@ -85,12 +85,14 @@ func TestFoundFilterValues(t *testing.T) {
 		_, err = db.DB.Exec(db.Dialect.Rebind(`UPDATE nodes SET created_by = 2 WHERE id = ?`), 2)
 		check(err)
 		// The rooms of flats 1 and 3 are on these floors.
+		room, err := client.ContentTypeDef.Create().SetMachineName("room").SetLabel("Room").SetEmbedded(true).
+			SetCreatedBy(1).SetCreatedAt(time.Now()).SetUpdatedAt(time.Now()).Save(ctx)
+		check(err)
 		for id, of := range map[int]struct {
 			flat  int
 			floor string
 		}{100: {1, "low"}, 101: {3, "high"}} {
-			_, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, status, parent_id) VALUES (?, 'room', 'room', 1, ?)`), id, of.flat)
-			check(err)
+			check(client.FieldRecord.Create().SetID(id).SetComponentParentID(of.flat).SetContentTypeID(room.ID).Exec(ctx))
 			testdb.NodeRecords(t, db)
 			check(client.FieldValueComponent.Create().SetRecordID(of.flat).SetFieldID(parts).SetItemID(id).SetDelta(0).Exec(ctx))
 			check(client.FieldValueList.Create().SetRecordID(id).SetFieldID(floor).SetValue(of.floor).Exec(ctx))

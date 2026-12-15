@@ -1,4 +1,4 @@
-h1:cYZg+NX396smyrOHHQiCDyWW80/Lg9NjxcF9F+q8A8c=
+h1:q3Tps6LUYkFmWMz2OxDAqoOi+yQP6in275rt4sdZD0k=
 20261105193041_baseline.sql h1:jED/QA5eattwJKa1FI27GKuBunP2Gu79/tPQHu3JCbM=
 20261106173344_mail_transport_settings.sql h1:bRyLvI++0EpadjGLtRbUq8m3o2gBcUHbI9H3pBnma6o=
 20261107205710_views_skip_items.sql h1:ZmTsaCYH85AOWyseIsKAbnh+NyADARN+noY87S7ZI+k=
@@ -17,3 +17,5 @@ h1:cYZg+NX396smyrOHHQiCDyWW80/Lg9NjxcF9F+q8A8c=
 20261215184652_field_records_node_keys.sql h1:BDb8jPm4mmi2N+bYKjmJtWRW57mjjp51K6GW5ZATIzw=
 20261215184829_field_records_done.sql h1:GflDLjatEfGOVMIkODUddsk7c4KHsesHY8+Rv7/Yt64=
 20261215184845_field_records_components.sql h1:5f7egAYbjZ44955na0Jywo9gUecuH546jl3cR5eYQps=
+20261215205913_component_records_keys.sql h1:IbhOL+PkIGf7SgLQfPAYymlkZy2JP5lGBlXD23u2YXw=
+20261215210036_component_records_done.sql h1:K401DrdDnI6ZqS9OF6+qwT3SPpui6Iing5Sq7KK4Wnc=

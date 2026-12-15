@@ -884,7 +884,6 @@ package modulekit
 		field Sticky bool
 		field PublishOn time.Time
 		field UnpublishOn time.Time
-		field ParentID int
 		field ViewRoles []string
 		field DeletedAt time.Time
 		field DeletedBy int

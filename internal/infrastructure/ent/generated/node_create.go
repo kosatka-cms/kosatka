@@ -179,20 +179,6 @@ func (_c *NodeCreate) SetNillableUnpublishOn(v *time.Time) *NodeCreate {
 	return _c
 }
 
-// SetParentID sets the "parent_id" field.
-func (_c *NodeCreate) SetParentID(v int) *NodeCreate {
-	_c.mutation.SetParentID(v)
-	return _c
-}
-
-// SetNillableParentID sets the "parent_id" field if the given value is not nil.
-func (_c *NodeCreate) SetNillableParentID(v *int) *NodeCreate {
-	if v != nil {
-		_c.SetParentID(*v)
-	}
-	return _c
-}
-
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *NodeCreate) SetDeletedAt(v time.Time) *NodeCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -382,26 +368,6 @@ func (_c *NodeCreate) AddPreviewLinks(v ...*PreviewLink) *NodeCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddPreviewLinkIDs(ids...)
-}
-
-// SetParent sets the "parent" edge to the Node entity.
-func (_c *NodeCreate) SetParent(v *Node) *NodeCreate {
-	return _c.SetParentID(v.ID)
-}
-
-// AddBlockItemIDs adds the "block_items" edge to the Node entity by IDs.
-func (_c *NodeCreate) AddBlockItemIDs(ids ...int) *NodeCreate {
-	_c.mutation.AddBlockItemIDs(ids...)
-	return _c
-}
-
-// AddBlockItems adds the "block_items" edges to the Node entity.
-func (_c *NodeCreate) AddBlockItems(v ...*Node) *NodeCreate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddBlockItemIDs(ids...)
 }
 
 // Mutation returns the NodeMutation object of the builder.
@@ -744,39 +710,6 @@ func (_c *NodeCreate) createSpec() (*Node, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(previewlink.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ParentIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   node.ParentTable,
-			Columns: []string{node.ParentColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.ParentID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.BlockItemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   node.BlockItemsTable,
-			Columns: []string{node.BlockItemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

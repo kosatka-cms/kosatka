@@ -39,9 +39,14 @@ func TestRunViewComponentsFilters(t *testing.T) {
 		for id, title := range map[int]string{1: "Actor One", 2: "Actor Two", 10: "Stalker", 11: "Solaris", 12: "Mirror"} {
 			seedNode(t, db, id, "film", title, "x/"+title)
 		}
+		role, err := client.ContentTypeDef.Create().SetMachineName("role").SetLabel("Role").SetEmbedded(true).
+			SetCreatedBy(1).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
 		component := func(id, film, delta, actorID int, name string) {
 			t.Helper()
-			if _, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, status, parent_id) VALUES (?, 'role', ?, 1, ?)`), id, name, film); err != nil {
+			if err := client.FieldRecord.Create().SetID(id).SetComponentParentID(film).SetContentTypeID(role.ID).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 			testdb.NodeRecords(t, db)

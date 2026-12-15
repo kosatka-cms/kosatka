@@ -37,8 +37,6 @@ type NodeQuery struct {
 	withSearchWords     *SearchWordQuery
 	withPageSeo         *PageSeoQuery
 	withPreviewLinks    *PreviewLinkQuery
-	withParent          *NodeQuery
-	withBlockItems      *NodeQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -222,50 +220,6 @@ func (_q *NodeQuery) QueryPreviewLinks() *PreviewLinkQuery {
 			sqlgraph.From(node.Table, node.FieldID, selector),
 			sqlgraph.To(previewlink.Table, previewlink.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, node.PreviewLinksTable, node.PreviewLinksColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryParent chains the current query on the "parent" edge.
-func (_q *NodeQuery) QueryParent() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(node.Table, node.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, node.ParentTable, node.ParentColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryBlockItems chains the current query on the "block_items" edge.
-func (_q *NodeQuery) QueryBlockItems() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(node.Table, node.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, node.BlockItemsTable, node.BlockItemsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -472,8 +426,6 @@ func (_q *NodeQuery) Clone() *NodeQuery {
 		withSearchWords:     _q.withSearchWords.Clone(),
 		withPageSeo:         _q.withPageSeo.Clone(),
 		withPreviewLinks:    _q.withPreviewLinks.Clone(),
-		withParent:          _q.withParent.Clone(),
-		withBlockItems:      _q.withBlockItems.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -557,28 +509,6 @@ func (_q *NodeQuery) WithPreviewLinks(opts ...func(*PreviewLinkQuery)) *NodeQuer
 	return _q
 }
 
-// WithParent tells the query-builder to eager-load the nodes that are connected to
-// the "parent" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NodeQuery) WithParent(opts ...func(*NodeQuery)) *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withParent = query
-	return _q
-}
-
-// WithBlockItems tells the query-builder to eager-load the nodes that are connected to
-// the "block_items" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NodeQuery) WithBlockItems(opts ...func(*NodeQuery)) *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withBlockItems = query
-	return _q
-}
-
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -657,7 +587,7 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 	var (
 		nodes       = []*Node{}
 		_spec       = _q.querySpec()
-		loadedTypes = [9]bool{
+		loadedTypes = [7]bool{
 			_q.withUsers != nil,
 			_q.withTaxonomyIndices != nil,
 			_q.withNodeCounter != nil,
@@ -665,8 +595,6 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 			_q.withSearchWords != nil,
 			_q.withPageSeo != nil,
 			_q.withPreviewLinks != nil,
-			_q.withParent != nil,
-			_q.withBlockItems != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -730,19 +658,6 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 		if err := _q.loadPreviewLinks(ctx, query, nodes,
 			func(n *Node) { n.Edges.PreviewLinks = []*PreviewLink{} },
 			func(n *Node, e *PreviewLink) { n.Edges.PreviewLinks = append(n.Edges.PreviewLinks, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withParent; query != nil {
-		if err := _q.loadParent(ctx, query, nodes, nil,
-			func(n *Node, e *Node) { n.Edges.Parent = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withBlockItems; query != nil {
-		if err := _q.loadBlockItems(ctx, query, nodes,
-			func(n *Node) { n.Edges.BlockItems = []*Node{} },
-			func(n *Node, e *Node) { n.Edges.BlockItems = append(n.Edges.BlockItems, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -952,71 +867,6 @@ func (_q *NodeQuery) loadPreviewLinks(ctx context.Context, query *PreviewLinkQue
 	}
 	return nil
 }
-func (_q *NodeQuery) loadParent(ctx context.Context, query *NodeQuery, nodes []*Node, init func(*Node), assign func(*Node, *Node)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Node)
-	for i := range nodes {
-		if nodes[i].ParentID == nil {
-			continue
-		}
-		fk := *nodes[i].ParentID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(node.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "parent_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
-func (_q *NodeQuery) loadBlockItems(ctx context.Context, query *NodeQuery, nodes []*Node, init func(*Node), assign func(*Node, *Node)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Node)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(node.FieldParentID)
-	}
-	query.Where(predicate.Node(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(node.BlockItemsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ParentID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "parent_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "parent_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 
 func (_q *NodeQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -1045,9 +895,6 @@ func (_q *NodeQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withUsers != nil {
 			_spec.Node.AddColumnOnce(node.FieldCreatedBy)
-		}
-		if _q.withParent != nil {
-			_spec.Node.AddColumnOnce(node.FieldParentID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

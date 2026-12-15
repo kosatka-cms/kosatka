@@ -21,7 +21,7 @@ engine's releases.
 
 ## The tables
 
-![The tables of content items: content types and fields, the nodes table, the field values and the tables attached to an item](./content-model.svg)
+![The tables of content items: content types and fields, the nodes table, the field records and their values, and the tables attached to an item](./content-model.svg)
 
 Every table that hangs off `nodes` references it with `ON DELETE
 CASCADE`: deleting the row deletes the rest. The one exception is a
@@ -49,7 +49,7 @@ and group in the form. Attaching an existing field to another type adds
 an instance, not a second field - the values of both types are in the
 same table, under the same `field_id`.
 
-Values are in typed tables, `field_value_<kind>`: `node_id`, `field_id`
+Values are in typed tables, `field_value_<kind>`: `record_id`, `field_id`
 and the value in a column of its type - text with its text format, a
 number, a date, a location's latitude and longitude, a term's, a file's
 or another item's id. A field with several values uses the `_multi` table
@@ -59,11 +59,21 @@ and written by one store (`ent/database/field_store_*.go`), registered
 for the field types it keeps (`registerFieldStorage`): adding a kind of
 value is a store, not a change of the repository.
 
-A **components field** holds components of its own: each component (a
-text, a quote, a gallery of a field set) is a node too, with `parent_id`
-set to the item holding it and a row in `field_value_component`
-(`item_id`, its `delta` - the order). They aren't content of their own: every node
-query leaves them out (see below).
+A value belongs to a **field record** (`field_records`), deleted with
+its owner, its values with it:
+
+- an item's record has the item's number (`node_id` - the node takes
+  its number from the records), so its values are under its id;
+- a **components field** holds components of its own: each component (a
+  text, a quote, a gallery of a field set) is a record standing in the
+  item's (`component_parent_id`), naming its field set
+  (`content_type_id`), with a row in `field_value_component` (`item_id`,
+  its `delta` - the order). A component is no node: no page, list or
+  search has it;
+- a term's record (`term_id`) holds the fields of its vocabulary.
+
+More on the records for the engine's code:
+[Field records](../contributing/database.md#field-records).
 
 ## Saving an item
 
@@ -75,7 +85,7 @@ anywhere leaves the item as it was (or no item, on create).
    into a term field, alt texts of images.
 2. The `nodes` row and the field values (`DynamicContentRepository`):
    each store replaces the item's values of its fields; a components
-   field's components are saved as nodes of their own first.
+   field's components are saved as records of their own first.
 3. The search index (`search_words`): the words of the title and of the
    text fields, in the item's language (`langcode`, the site's when the
    item has none).
@@ -127,9 +137,8 @@ address that changed keeps redirecting.
 ## Reading and access
 
 The `Node` schema's interceptor adds its conditions to every node query,
-so no list, count, feed or search forgets them. It leaves out a
-components field's components, the items in the trash and what the request's visitor
-may not view - a closed type (`content_types.view_roles`) or an item
+so no list, count, feed or search forgets them. It leaves out the
+items in the trash and what the request's visitor may not view - a closed type (`content_types.view_roles`) or an item
 restricted to other roles (`nodes.view_roles`). The details and the
 ways around it for the engine's own lookups are in
 [Rows every query leaves out](../contributing/database.md#rows-every-query-leaves-out).

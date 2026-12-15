@@ -101,7 +101,7 @@ func (c *DynamicContentController) EditPreview(w http.ResponseWriter, r *http.Re
 	applyEdit(e, existing, f)
 	e.Node.Type, e.Node.Slug, e.Node.PathAuto = existing.Node.Type, existing.Node.Slug, existing.Node.PathAuto
 	e.Node.Counter, e.Node.UpdatedAt = existing.Node.Counter, existing.Node.UpdatedAt
-	e.Node.ParentID, e.Node.Langcode = existing.Node.ParentID, existing.Node.Langcode
+	e.Node.Langcode = existing.Node.Langcode
 	if e.Node.CreatedBy.ID != existing.Node.CreatedBy.ID {
 		e.Node.CreatedBy = c.previewAuthor(r, e.Node.CreatedBy.ID)
 	}

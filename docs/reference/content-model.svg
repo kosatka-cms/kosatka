@@ -71,7 +71,7 @@
   <!-- Content items -->
   <text x="40" y="302" class="group" fill="#e8590c">CONTENT ITEMS</text>
   <g>
-    <rect x="40" y="310" width="220" height="256" rx="6" fill="#ffffff" stroke="#e8590c" stroke-width="1.5"/>
+    <rect x="40" y="310" width="220" height="238" rx="6" fill="#ffffff" stroke="#e8590c" stroke-width="1.5"/>
     <rect x="40" y="310" width="220" height="28" rx="6" fill="#e8590c"/>
     <rect x="40" y="324" width="220" height="14" fill="#e8590c"/>
     <text x="52" y="329" class="head">nodes</text>
@@ -84,11 +84,9 @@
     <text x="52" y="464" class="mono">view_roles</text>
     <text x="52" y="482" class="mono">langcode</text>
     <text x="52" y="500" class="mono">created_by</text>
-    <text x="52" y="518" class="mono">parent_id</text>
-    <text x="250" y="518" class="desc" text-anchor="end">a component</text>
-    <text x="52" y="536" class="mono">deleted_at</text>
-    <text x="250" y="536" class="desc" text-anchor="end">in the trash</text>
-    <text x="52" y="554" class="mono">...</text>
+    <text x="52" y="518" class="mono">deleted_at</text>
+    <text x="250" y="518" class="desc" text-anchor="end">in the trash</text>
+    <text x="52" y="536" class="mono">...</text>
   </g>
 
   <!-- Values -->
@@ -99,7 +97,7 @@
     <rect x="620" y="324" width="240" height="14" fill="#0c8599"/>
     <text x="632" y="329" class="head">field_value_&lt;kind&gt;</text>
     <text x="632" y="356" class="desc">a table per kind of value</text>
-    <text x="632" y="374" class="mono">node_id</text>
+    <text x="632" y="374" class="mono">record_id</text>
     <text x="632" y="392" class="mono">field_id</text>
     <text x="632" y="410" class="mono">value</text>
     <line x1="632" y1="422" x2="848" y2="422" stroke="#e2e8f0"/>
@@ -115,26 +113,48 @@
   <text x="767" y="304" class="end">n</text>
   <text x="772" y="246" class="note">field_id</text>
 
-  <!-- nodes 1 - n values -->
-  <line x1="260" y1="374" x2="620" y2="374" class="edge"/>
-  <text x="266" y="367" class="end">1</text>
+  <!-- Field records -->
+  <g>
+    <rect x="320" y="310" width="250" height="148" rx="6" fill="#ffffff" stroke="#0c8599" stroke-width="1.5"/>
+    <rect x="320" y="310" width="250" height="28" rx="6" fill="#0c8599"/>
+    <rect x="320" y="324" width="250" height="14" fill="#0c8599"/>
+    <text x="332" y="329" class="head">field_records</text>
+    <text x="332" y="356" class="desc">the owner of fields' values</text>
+    <text x="332" y="374" class="mono">id</text>
+    <text x="332" y="392" class="mono">node_id</text>
+    <text x="558" y="392" class="desc" text-anchor="end">an item</text>
+    <text x="332" y="410" class="mono">component_parent_id</text>
+    <text x="558" y="410" class="desc" text-anchor="end">a component</text>
+    <text x="332" y="428" class="mono">term_id</text>
+    <text x="558" y="428" class="desc" text-anchor="end">a term</text>
+    <text x="332" y="446" class="mono">content_type_id</text>
+    <text x="558" y="446" class="desc" text-anchor="end">its field set</text>
+  </g>
+
+  <!-- nodes 1 - 1 field_records: the item's record, of its number -->
+  <polyline points="260,356 290,356 290,392 320,392" class="edge"/>
+  <text x="266" y="349" class="end">1</text>
+  <text x="308" y="385" class="end">1</text>
+
+  <!-- field_records 1 - n values -->
+  <line x1="570" y1="374" x2="620" y2="374" class="edge"/>
+  <text x="576" y="367" class="end">1</text>
   <text x="606" y="367" class="end">n</text>
-  <text x="440" y="367" class="note" text-anchor="middle">node_id</text>
 
   <!-- Legend -->
   <g>
-    <rect x="320" y="440" width="250" height="96" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
-    <line x1="336" y1="466" x2="376" y2="466" class="edge"/>
-    <text x="332" y="460" class="end" font-size="10">1</text>
-    <text x="372" y="460" class="end" font-size="10">n</text>
-    <text x="388" y="470" class="note">one to many</text>
-    <line x1="336" y1="494" x2="376" y2="494" class="byname"/>
-    <text x="388" y="498" class="note">by name, not a foreign key</text>
-    <text x="336" y="524" class="note">every row below: ON DELETE CASCADE</text>
+    <rect x="320" y="476" width="250" height="90" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+    <line x1="336" y1="500" x2="376" y2="500" class="edge"/>
+    <text x="332" y="494" class="end" font-size="10">1</text>
+    <text x="372" y="494" class="end" font-size="10">n</text>
+    <text x="388" y="504" class="note">one to many</text>
+    <line x1="336" y1="526" x2="376" y2="526" class="byname"/>
+    <text x="388" y="530" class="note">by name, not a foreign key</text>
+    <text x="336" y="554" class="note">every row below: ON DELETE CASCADE</text>
   </g>
 
   <!-- Attached to an item -->
-  <line x1="150" y1="566" x2="150" y2="600" class="edge"/>
+  <line x1="150" y1="548" x2="150" y2="600" class="edge"/>
   <text x="157" y="582" class="end">1</text>
   <rect x="20" y="600" width="860" height="220" rx="10" fill="#f3f0ff" stroke="#d0bfff"/>
   <text x="36" y="624" class="group" fill="#7048e8">ATTACHED TO AN ITEM</text>

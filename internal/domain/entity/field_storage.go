@@ -123,9 +123,9 @@ const (
 	FieldTypeEmail ContentTypeFieldType = "email"
 	FieldTypePhone ContentTypeFieldType = "phone"
 	// FieldTypeComponents - components: items of a field set (a content
-	// type with Embedded, ComponentTypes), each a node of its own with its
-	// parent (Node.ParentID), stored in field_value_component in the editor's
-	// order. Its value - []Component as DynamicContentRepository reads
+	// type with Embedded, ComponentTypes), each a field record of its own
+	// standing in its content item's, stored in field_value_component in
+	// the editor's order. Its value - []Component as DynamicContentRepository reads
 	// it, item IDs in a list's batch (Components).
 	FieldTypeComponents ContentTypeFieldType = "components"
 	// FieldTypeGroup has no stored value. It is a container other fields

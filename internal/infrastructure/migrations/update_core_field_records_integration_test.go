@@ -194,9 +194,9 @@ func TestFieldRecordsSteps(t *testing.T) {
 		}
 		exec("DELETE FROM field_records WHERE node_id IS NULL AND term_id IS NULL AND component_parent_id IS NULL")
 
-		// The rest: node_id goes, record_id is required; a term's values
-		// go with it, a node's with it.
-		apply("")
+		// The rest of the step's files: node_id goes, record_id is
+		// required; a term's values go with it, a node's with it.
+		apply("20261215205908")
 		exec("DELETE FROM taxonomy_term_data WHERE id = 2")
 		exec("DELETE FROM nodes WHERE id = ?", later)
 		if got, want := ints("SELECT record_id FROM field_value_text ORDER BY record_id"), []int{film, role, oak, fresh}; !reflect.DeepEqual(got, want) {

@@ -11,8 +11,8 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetext"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
@@ -57,16 +57,15 @@ func componentsFixture(ctx context.Context, t *testing.T, client *generated.Clie
 	return repo, roleFields, filmFields[0]
 }
 
-// A components field's items: saved as nodes of their set with their parent
-// and read back in order; an edit updates the kept ones in place, adds
-// the new ones and deletes the left out; a revision's items come back as
-// new ones; the items are no content of their own (a node query keeps
-// them only WithFieldRecords: no page, search, sitemap) but the set's own
-// (its count); deleting the node deletes them.
+// A components field's items: saved as field records of their set
+// standing in their content item's and read back in order; an edit
+// updates the kept ones in place, adds the new ones and deletes the left
+// out; a revision's items come back as new ones; the items are no nodes
+// (no page, search, sitemap) but the set's own (its count); deleting the
+// node deletes them.
 func TestDynamicContentComponents(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
-		withComponents := schema.WithFieldRecords(ctx)
 		seedUser(t, db)
 		client := entClient(db)
 		repo, roleFields, cast := componentsFixture(ctx, t, client)
@@ -96,12 +95,16 @@ func TestDynamicContentComponents(t *testing.T) {
 		if _, err := client.Node.Get(ctx, items[0].ID); !generated.IsNotFound(err) {
 			t.Errorf("a node query found a component (error %v)", err)
 		}
-		row, err := client.Node.Get(withComponents, items[0].ID)
+		rec, err := client.FieldRecord.Get(ctx, items[0].ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if row.ParentID == nil || *row.ParentID != created.Node.ID || row.Slug != "" || row.Title != "Stalker" {
-			t.Errorf("component node: parent %v, slug %q, title %q", row.ParentID, row.Slug, row.Title)
+		if rec.ComponentParentID == nil || *rec.ComponentParentID != created.Node.ID || rec.NodeID != nil || rec.TermID != nil ||
+			rec.ContentTypeID == nil || *rec.ContentTypeID != roleFields[0].ContentTypeID {
+			t.Errorf("component record: parent %v, node %v, term %v, set %v", rec.ComponentParentID, rec.NodeID, rec.TermID, rec.ContentTypeID)
+		}
+		if n, _ := client.FieldValueText.Query().Where(fieldvaluetext.RecordID(items[0].ID)).Count(ctx); n != 1 {
+			t.Errorf("%d text values of the component, want 1", n)
 		}
 
 		// Writer moved first and renamed, Stalker left out, a new one added.
@@ -120,11 +123,11 @@ func TestDynamicContentComponents(t *testing.T) {
 		if after[2].ID == items[0].ID+1000 {
 			t.Error("a component of another node's ID was taken as its own")
 		}
-		if exists, _ := client.Node.Query().Where(node.ID(items[0].ID)).Exist(withComponents); exists {
+		if exists, _ := client.FieldRecord.Query().Where(fieldrecord.ID(items[0].ID)).Exist(ctx); exists {
 			t.Error("the left out component is still there")
 		}
 
-		// A revision's components (their snapshot): new nodes.
+		// A revision's components (their snapshot): new records.
 		raw := entity.SnapshotOf(entity.DynamicContent{Fields: entity.FieldInstanceDefs{cast}, Values: map[int]any{cast.ID: []entity.Component{role(0, "Old one")}}})
 		values, _ := raw.Values(entity.FieldInstanceDefs{cast})
 		updated.Values = values
@@ -161,11 +164,14 @@ func TestDynamicContentComponents(t *testing.T) {
 		if err := database.NewNodeDeleteRepository(db.DB).DeleteNode(ctx, created.Node.ID); err != nil {
 			t.Fatal(err)
 		}
-		if n, _ := client.Node.Query().Count(withComponents); n != 0 {
-			t.Errorf("%d nodes after deleting the film, want 0", n)
+		if n, _ := client.FieldRecord.Query().Count(ctx); n != 0 {
+			t.Errorf("%d field records after deleting the film, want 0", n)
 		}
 		if n, _ := client.FieldValueComponent.Query().Count(ctx); n != 0 {
 			t.Errorf("%d component rows after deleting the film, want 0", n)
+		}
+		if n, _ := client.FieldValueText.Query().Count(ctx); n != 0 {
+			t.Errorf("%d text values after deleting the film, want 0", n)
 		}
 	})
 }

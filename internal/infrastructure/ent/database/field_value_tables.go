@@ -52,8 +52,8 @@ func valueOfRecords(recordIDs ...int) func(*sql.Selector) {
 }
 
 // recordsOfSet - the field records of a type's or a field set's items:
-// its nodes' (content items, components: of their numbers) and the
-// records naming it (a vocabulary's set: its terms').
+// its nodes' (content items: of their numbers) and the records naming it
+// (a field set's components, a vocabulary's terms).
 func recordsOfSet(ctx context.Context, c *generated.Client, set *generated.ContentTypeDef) ([]int, error) {
 	ids, err := c.Node.Query().Where(node.Type(set.MachineName)).IDs(everyNode(ctx))
 	if err != nil {

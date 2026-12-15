@@ -12,11 +12,11 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/comment"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldinstancedef"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
 )
 
@@ -163,7 +163,8 @@ func (r *UserContentRepository) NodeFileIDs(ctx context.Context, nodeIDs []int) 
 		return nil, nil
 	}
 	client := GetClient(ctx, r.client)
-	items, err := client.Node.Query().Where(node.ParentIDIn(nodeIDs...)).IDs(schema.WithFieldRecords(ctx))
+	// A node's record is of its number: its components stand in it.
+	items, err := client.FieldRecord.Query().Where(fieldrecord.ComponentParentIDIn(nodeIDs...)).IDs(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("loading the components of nodes: %w", err)
 	}
@@ -207,17 +208,21 @@ func (r *UserContentRepository) NodesWithFile(ctx context.Context, fileID int) (
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	nodes, err := client.Node.Query().Where(node.IDIn(ids...)).
-		Select(node.FieldID, node.FieldParentID).All(schema.WithFieldRecords(ctx))
+	records, err := client.FieldRecord.Query().Where(fieldrecord.IDIn(ids...)).
+		Select(fieldrecord.FieldID, fieldrecord.FieldNodeID, fieldrecord.FieldComponentParentID).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the nodes with file %d: %w", fileID, err)
 	}
-	out := make([]int, 0, len(nodes))
-	for _, n := range nodes {
-		if n.ParentID != nil && *n.ParentID != 0 {
-			out = append(out, *n.ParentID)
-		} else {
-			out = append(out, n.ID)
+	// A content item's record names its node; a component's, the record
+	// it stands in - a content item's, of its node's number; a term's,
+	// none.
+	out := make([]int, 0, len(records))
+	for _, rec := range records {
+		switch {
+		case rec.NodeID != nil:
+			out = append(out, *rec.NodeID)
+		case rec.ComponentParentID != nil:
+			out = append(out, *rec.ComponentParentID)
 		}
 	}
 	return distinct(out), nil

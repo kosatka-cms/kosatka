@@ -162,11 +162,11 @@ func (r *MediaRepository) countUses(ctx context.Context, c fileColumn, in string
 const fieldUsesQuery = `SELECT COALESCE(o.id, 0), COALESCE(o.title, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), o.deleted_at IS NOT NULL,
 COALESCE(fi.label, ''), COALESCE(t.id, 0), COALESCE(t.name, ''), COALESCE(tv.id, 0), COALESCE(tv.name, '')
 FROM %s v JOIN field_records r ON r.id = v.record_id
-LEFT JOIN nodes n ON n.id = r.node_id
-LEFT JOIN nodes o ON o.id = COALESCE(n.parent_id, n.id)
+LEFT JOIN field_records p ON p.id = r.component_parent_id
+LEFT JOIN nodes o ON o.id = COALESCE(r.node_id, p.node_id)
 LEFT JOIN taxonomy_term_data t ON t.id = r.term_id
 LEFT JOIN taxonomy_vocabulary tv ON tv.id = t.vid
-LEFT JOIN content_types ct ON (r.content_type_id IS NOT NULL AND ct.id = r.content_type_id) OR (r.content_type_id IS NULL AND ct.machine_name = n.type)
+LEFT JOIN content_types ct ON (r.content_type_id IS NOT NULL AND ct.id = r.content_type_id) OR (r.content_type_id IS NULL AND ct.machine_name = o.type)
 LEFT JOIN field_instances fi ON fi.content_type_id = ct.id AND fi.field_storage_id = v.field_id
 WHERE v.file_id = ? ORDER BY r.id`
 

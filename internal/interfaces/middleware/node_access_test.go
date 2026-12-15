@@ -69,8 +69,8 @@ func (viewAuth) CanViewNode(_ context.Context, n *entity.Node, _ *entity.User) b
 
 // TestNodeIDRedirect - /node/<id> goes to the node's own address (the
 // query kept) for whoever may view it, temporarily; a hidden node's
-// address isn't given away (a guest is sent to sign in); another path,
-// an unknown node or a components field's item is the caller's 404.
+// address isn't given away (a guest is sent to sign in); another path or
+// an unknown node is the caller's 404.
 func TestNodeIDRedirect(t *testing.T) {
 	nodes := func(_ context.Context, id int) (*entity.Node, error) {
 		switch id {
@@ -78,8 +78,6 @@ func TestNodeIDRedirect(t *testing.T) {
 			return &entity.Node{ID: 5, Type: "article", Slug: "tv/joker-laugh-riot", Status: 1}, nil
 		case 6:
 			return &entity.Node{ID: 6, Type: "article", Slug: "drafts/secret", Status: 0}, nil
-		case 8:
-			return &entity.Node{ID: 8, Type: "article", Slug: "x", Status: 1, ParentID: 5}, nil
 		}
 		return nil, entity.ErrEntityNotFound
 	}
@@ -97,7 +95,7 @@ func TestNodeIDRedirect(t *testing.T) {
 	if handled, rec := serve("/node/6"); !handled || rec.Header().Get("Location") != "/login" {
 		t.Errorf("hidden, a guest: %v %d %q", handled, rec.Code, rec.Header().Get("Location"))
 	}
-	for _, target := range []string{"/node/99", "/node/8", "/node/x", "/node/5/extra", "/articles/5"} {
+	for _, target := range []string{"/node/99", "/node/x", "/node/5/extra", "/articles/5"} {
 		if handled, rec := serve(target); handled {
 			t.Errorf("%s: handled (%d), want the caller's 404", target, rec.Code)
 		}

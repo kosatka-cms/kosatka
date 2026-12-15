@@ -94,8 +94,8 @@ func (r *UserFileUsageRepository) scan(ctx context.Context, like string, fn func
 // its term (name, ID, vocabulary).
 const recordOwnerQuery = `SELECT r.id, COALESCE(o.title, t.name, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), COALESCE(t.id, 0), COALESCE(t.vid, 0)
 FROM field_records r
-LEFT JOIN nodes n ON n.id = r.node_id
-LEFT JOIN nodes o ON o.id = COALESCE(n.parent_id, n.id)
+LEFT JOIN field_records p ON p.id = r.component_parent_id
+LEFT JOIN nodes o ON o.id = COALESCE(r.node_id, p.node_id)
 LEFT JOIN taxonomy_term_data t ON t.id = r.term_id
 WHERE r.id IN (?)`
 

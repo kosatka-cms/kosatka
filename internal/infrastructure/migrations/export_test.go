@@ -37,3 +37,7 @@ var (
 	FillFieldRecords = fillFieldRecords
 	MoveTermRecords  = moveTermRecords
 )
+
+// ComponentRecords - componentRecords for the external tests
+// (update_core_component_records_integration_test.go).
+var ComponentRecords = componentRecords

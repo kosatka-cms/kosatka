@@ -145,9 +145,9 @@ func NewContentRepresentation(d ContentRepresentationDeps) *ContentRepresentatio
 func (s *ContentRepresentation) SetSEO(seo *SEOService) { s.d.SEO = seo }
 
 // Node - content item id as opts' visitor sees it. One they may not view,
-// one not published without opts.Unpublished, a components field's item, a
-// module's own type's (a forum topic: not a content type's) -
-// entity.ErrEntityNotFound, as a missing one.
+// one not published without opts.Unpublished, a module's own type's (a
+// forum topic: not a content type's) - entity.ErrEntityNotFound, as a
+// missing one.
 func (s *ContentRepresentation) Node(ctx context.Context, id int, opts RepresentOptions) (entity.ContentItem, error) {
 	items, err := s.Nodes(ctx, []int{id}, opts)
 	if err != nil {
@@ -287,7 +287,7 @@ func (s *ContentRepresentation) load(ctx context.Context, ids []int, user *entit
 	}
 	byType := map[string][]int{}
 	for _, id := range ids {
-		if n, ok := nodes[id]; ok && n.ParentID == 0 {
+		if n, ok := nodes[id]; ok {
 			byType[string(n.Type)] = append(byType[string(n.Type)], id)
 		}
 	}

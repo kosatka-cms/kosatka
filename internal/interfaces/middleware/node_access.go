@@ -71,12 +71,6 @@ func NodeAccessByIDMiddleware(
 				httputil.InternalServerError(w)
 				return
 			}
-			// A components field's item has no pages: it is its node's.
-			if node.ParentID != 0 {
-				notFound(w, r)
-				return
-			}
-
 			checkAccessAndServe(w, r, node, authService, getUserFn, permission, next)
 		})
 	}
@@ -159,10 +153,6 @@ func NodeIDRedirect(
 			slog.Error("loading the node to redirect to", "nodeID", id, "error", err)
 			httputil.InternalServerError(w)
 			return true
-		}
-		// A components field's item has no page of its own.
-		if node.ParentID != 0 {
-			return false
 		}
 		checkAccessAndServe(w, r, node, authService, getUserFn, PermissionView, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			target := node.URL()

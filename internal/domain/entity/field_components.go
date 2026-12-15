@@ -8,11 +8,12 @@ import (
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
 )
 
-// Component - one item of a components field (FieldTypeComponents): a node of a
-// field set (a content type with Embedded) whose parent is the node
-// holding the field. Type - the set's machine name; Fields, Values and
-// TextFormats - its fields and their values by field instance ID, as a
-// DynamicContent's. ID 0 - not saved yet. Snapshot - the item as a
+// Component - one item of a components field (FieldTypeComponents): a
+// field record of a field set (a content type with Embedded) standing in
+// the record of the content item holding the field. ID - its record's;
+// Type - the set's machine name; Fields, Values and TextFormats - its
+// fields and their values by field instance ID, as a DynamicContent's. ID
+// 0 - not saved yet. Snapshot - the item as a
 // revision keeps it, when read from one (NodeSnapshot.Values): its values
 // by machine name, resolved with the set's fields on reverting.
 type Component struct {
@@ -25,7 +26,7 @@ type Component struct {
 }
 
 // componentSnapshot - a Component as a revision keeps it: its set and
-// its values by machine name (no ID: a reverted item is a new node).
+// its values by machine name (no ID: a reverted item is a new record).
 type componentSnapshot struct {
 	Type        string                     `json:"type"`
 	Fields      map[string]json.RawMessage `json:"fields,omitempty"`

@@ -1696,7 +1696,6 @@ var (
 		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
 		{Name: "created_by", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
-		{Name: "parent_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 	}
 	// NodesTable holds the schema information for the "nodes" table.
 	NodesTable = &schema.Table{
@@ -1709,12 +1708,6 @@ var (
 				Columns:    []*schema.Column{NodesColumns[18]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.SetNull,
-			},
-			{
-				Symbol:     "nodes_nodes_block_items",
-				Columns:    []*schema.Column{NodesColumns[19]},
-				RefColumns: []*schema.Column{NodesColumns[0]},
-				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -1747,11 +1740,6 @@ var (
 				Name:    "idx_nodes_unpublish_on",
 				Unique:  false,
 				Columns: []*schema.Column{NodesColumns[12]},
-			},
-			{
-				Name:    "idx_nodes_parent",
-				Unique:  false,
-				Columns: []*schema.Column{NodesColumns[19]},
 			},
 			{
 				Name:    "idx_nodes_deleted_at",
@@ -3267,7 +3255,6 @@ func init() {
 		Collation: "utf8mb4_unicode_ci",
 	}
 	NodesTable.ForeignKeys[0].RefTable = UsersTable
-	NodesTable.ForeignKeys[1].RefTable = NodesTable
 	NodesTable.Annotation = &entsql.Annotation{
 		Table:     "nodes",
 		Charset:   "utf8mb4",
