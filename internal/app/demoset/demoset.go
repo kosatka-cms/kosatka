@@ -192,7 +192,9 @@ func (t ContentType) NoPreview() bool { return t.Preview != nil && !*t.Preview }
 
 // Field - a field storage (the set's or the starter's) on a content
 // type; Widget - its form control (entity.FieldWidget), DateFormat - a
-// date's format on the page.
+// date's format on the page, Formatter and Layout - how a link's or a
+// location's values show on the page (a module's formatter, as "maps_map";
+// entity.FieldInstanceDef.DetailFormatter, DetailLayout).
 type Field struct {
 	Storage          string   `yaml:"storage"`
 	Label            string   `yaml:"label"`
@@ -205,6 +207,8 @@ type Field struct {
 	DetailImageStyle string   `yaml:"detail_image_style"`
 	ListImageStyle   string   `yaml:"list_image_style"`
 	DateFormat       string   `yaml:"date_format"`
+	Formatter        string   `yaml:"formatter"`
+	Layout           string   `yaml:"layout"`
 	SortOrder        int      `yaml:"sort_order"`
 	DisplayOrder     int      `yaml:"display_order"`
 }
@@ -289,7 +293,10 @@ type ViewField struct {
 // ViewFilter - a View's filter on a field storage or a built-in field:
 // fixed (Value; Relative - a relative date), exposed to visitors
 // (Exposed - the query parameter, ExposedLabel; FoundOnly - offering only
-// the values that find something) or contextual.
+// the values that find something) or contextual. A value names what the
+// set names: a taxonomy field's terms, a reference field's nodes (their
+// keys), the vocabulary of shares_terms_with_current and
+// similar_to_current_node.
 type ViewFilter struct {
 	Storage      string `yaml:"storage"`
 	Builtin      string `yaml:"builtin"`
@@ -319,7 +326,10 @@ type ViewSort struct {
 // a tag cloud's, Config - its other settings) or a text block (Body,
 // Basic HTML); on every page, or only the front page (Visibility
 // "homepage"), the pages of content types (Types) or the pages of these
-// addresses (Pages: "/program", "/halls/*", "<front>").
+// addresses (Pages: "/program", "/halls/*", "<front>"). A setting naming
+// what the set made is written by its name (configRef): "view:<name>" -
+// the View's display, "field:<storage>" - the field storage,
+// "node:<key>" - the node, "vocabulary:<name>" - the vocabulary.
 type Block struct {
 	Region     string            `yaml:"region"`
 	Title      string            `yaml:"title"`

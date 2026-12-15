@@ -1218,6 +1218,7 @@ package modulekit
 		field TypeLabel string
 		field Fields map[string]any
 		field Labels map[string]string
+		field Defs map[string]internal/domain/entity.FieldInstanceDef
 		field Terms map[string]internal/domain/entity.TaxonomyTerms
 		field Lists map[string]internal/domain/entity.ListItems
 		field Links map[string][]internal/domain/entity.Link

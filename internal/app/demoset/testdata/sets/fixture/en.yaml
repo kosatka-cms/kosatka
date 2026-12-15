@@ -75,6 +75,10 @@ field_storages:
     target: [item]
   - name: field_notes
     type: file
+  - name: field_phone
+    type: phone
+  - name: field_email
+    type: email
 
 content_types:
   - name: item
@@ -93,9 +97,11 @@ content_types:
       - {storage: field_seen, label: Seen, show_on_detail: true, show_label: true, date_format: medium, sort_order: 40, display_order: 40}
       - {storage: field_walks, label: Walks, show_on_detail: true, show_label: true, sort_order: 45, display_order: 45}
       - {storage: field_source, label: Source, show_on_detail: true, sort_order: 50, display_order: 50}
-      - {storage: field_place, label: Places, show_on_detail: true, sort_order: 55, display_order: 55}
+      - {storage: field_place, label: Places, show_on_detail: true, formatter: maps_map, layout: list, sort_order: 55, display_order: 55}
       - {storage: field_related, label: Related, widget: autocomplete, show_on_detail: true, show_label: true, sort_order: 60, display_order: 60}
       - {storage: field_notes, label: Notes, show_on_detail: true, show_label: true, sort_order: 65, display_order: 65}
+      - {storage: field_phone, label: Phone, show_on_detail: true, sort_order: 66, display_order: 66}
+      - {storage: field_email, label: E-mail, show_on_detail: true, sort_order: 67, display_order: 67}
       - {storage: field_body, label: Text, widget: textarea, text_formats: [notes_html, basic_html, plain_text], show_on_detail: true, renders_in_body: true, sort_order: 70, display_order: 70}
 
 nodes:
@@ -118,6 +124,8 @@ nodes:
         - {start: -1d, end: +10d}
       field_source: {url: "https://example.com/gardens", title: The gardens' map}
       field_place: ["59.9386, 30.3141", {at: "-33.8568, 151.2153", address: The far gate}]
+      field_phone: "+1 555 010 0199"
+      field_email: gate@example.com
       field_body: |
         <p>Four beds and a well.</p>
         <pre><code class="language-text">well: middle</code></pre>
@@ -187,10 +195,28 @@ views:
       - {storage: field_rating, operator: in, exposed: rating, exposed_label: Rating, found_only: true}
     sorts:
       - {builtin: created_at, direction: desc}
+  # A vocabulary named for a contextual filter.
+  - name: same_tags
+    label: With the same tags
+    display_type: attachment
+    attach_types: [item]
+    page_size: 3
+    fields:
+      - {builtin: title, link_to: content}
+    filters:
+      - {builtin: status, operator: eq, value: "1"}
+      - {builtin: shares_terms_with_current, operator: eq, value: tags, contextual: true}
+    sorts:
+      - {builtin: created_at, direction: desc}
 
 blocks:
   - {region: sidebar, view: latest, title: Latest notes, show_title: true}
   - {region: sidebar, plugin: tag_cloud, vocabulary: tags, title: Tags, show_title: true, config: {count: "10"}}
+  # A plugin's settings naming what the set made.
+  - region: sidebar
+    plugin: tag_cloud
+    title: Named
+    config: {list: "view:latest", field: "field:field_place", node: "node:garden", vocabulary: "vocabulary:tags", plain: "as it is"}
   - {region: sidebar, title: Hello, show_title: true, body: "<p>Welcome to the notes.</p>"}
   - {region: sidebar, title: Opening hours, show_title: true, pages: [/items-list, <front>], body: "<p>Open all day.</p>"}
 

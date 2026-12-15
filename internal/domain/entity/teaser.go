@@ -11,6 +11,10 @@ type TeaserItem struct {
 	Fields map[string]any
 	// Labels - field instance labels by machine_name.
 	Labels map[string]string
+	// Defs - the type's fields by machine_name, their settings (a
+	// number's prefix and suffix for fieldNumber, a list's options); the
+	// same map for every item of the type: read, not changed.
+	Defs map[string]FieldInstanceDef
 	// Terms - taxonomy field terms by machine_name.
 	Terms map[string]TaxonomyTerms
 	// Lists - the chosen options of list fields, Links - the links of link

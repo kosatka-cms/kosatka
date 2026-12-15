@@ -319,6 +319,8 @@ func (a *applier) field(ctx context.Context, typeID int, f Field) error {
 		SetDetailImageStyle(f.DetailImageStyle).
 		SetListImageStyle(f.ListImageStyle).
 		SetDateFormat(f.DateFormat).
+		SetDetailFormatter(f.Formatter).
+		SetDetailLayout(f.Layout).
 		SetSortOrder(f.SortOrder).
 		SetDisplayOrder(f.DisplayOrder).
 		SetCreatedAt(a.Now).
@@ -442,6 +444,12 @@ func (a *applier) values(ctx context.Context, n Node, fields entity.FieldInstanc
 			if ids := f.AllowedTextFormatIDs(); len(ids) > 0 {
 				formats[f.ID] = ids[0]
 			}
+		case entity.FieldTypeEmail, entity.FieldTypePhone:
+			s, ok := raw.(string)
+			if !ok {
+				return nil, nil, nil, fmt.Errorf("%s: an address or a number, as text", name)
+			}
+			v = strings.TrimSpace(s)
 		case entity.FieldTypeNumber:
 			v, err = number(raw)
 		case entity.FieldTypeBool:
@@ -768,12 +776,9 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 		}
 	}
 	for i, f := range v.Filters {
-		value := f.Value
-		if f.Storage != "" {
-			var err error
-			if value, err = a.filterValue(f); err != nil {
-				return 0, err
-			}
+		value, err := a.filterValue(f)
+		if err != nil {
+			return 0, err
 		}
 		c := a.Client.ViewFilterDef.Create().SetViewDisplayID(display.ID).SetOperator(f.Operator).SetValue(value).
 			SetValueIsRelative(f.Relative).SetExposed(f.Exposed != "").SetExposedParam(f.Exposed).SetExposedLabel(f.ExposedLabel).
@@ -809,10 +814,14 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 	return display.ID, nil
 }
 
-// filterValue - a fixed filter's value on a field storage as the View
-// stores it: a taxonomy field's terms by their IDs (the set names them),
-// a reference's nodes by theirs; the others as they are.
+// filterValue - a filter's value as the View stores it: a taxonomy
+// field's terms by their IDs (the set names them), a reference's nodes by
+// theirs, a built-in filter's vocabulary by its ID (builtinValue); the
+// others as they are.
 func (a *applier) filterValue(f ViewFilter) (string, error) {
+	if f.Storage == "" {
+		return a.builtinValue(f)
+	}
 	fs, err := a.storage(f.Storage)
 	if err != nil || f.Value == "" {
 		return f.Value, err
@@ -846,6 +855,58 @@ func (a *applier) filterValue(f ViewFilter) (string, error) {
 	return strings.Join(ids, ","), nil
 }
 
+// builtinValue - a built-in filter's value: the vocabulary ID of the one
+// shares_terms_with_current or similar_to_current_node names ("" - every
+// vocabulary), any other value as it is.
+func (a *applier) builtinValue(f ViewFilter) (string, error) {
+	switch entity.ViewFilterBuiltinField(f.Builtin) {
+	case entity.ViewFilterBuiltinSharesTermsWithCurrentNode, entity.ViewFilterBuiltinSimilarToCurrentNode:
+		if f.Value == "" {
+			return "", nil
+		}
+		v, ok := a.vocabularies[f.Value]
+		if !ok {
+			return "", fmt.Errorf("filter %s: no vocabulary %q", f.Builtin, f.Value)
+		}
+		return strconv.Itoa(v.ID), nil
+	}
+	return f.Value, nil
+}
+
+// configRef - a plugin block's setting naming what the set made (Block):
+// the ID of the View's display, the field storage, the node or the
+// vocabulary; any other setting as it is.
+func (a *applier) configRef(value string) (string, error) {
+	kind, name, ok := strings.Cut(value, ":")
+	if !ok {
+		return value, nil
+	}
+	switch kind {
+	case "view":
+		if id, ok := a.views[name]; ok {
+			return strconv.Itoa(id), nil
+		}
+		return "", fmt.Errorf("no view %q", name)
+	case "field":
+		fs, err := a.storage(name)
+		if err != nil {
+			return "", err
+		}
+		return strconv.Itoa(fs.ID), nil
+	case "node":
+		if id, ok := a.nodes[name]; ok {
+			return strconv.Itoa(id), nil
+		}
+		return "", fmt.Errorf("no node %q", name)
+	case "vocabulary":
+		if v, ok := a.vocabularies[name]; ok {
+			return strconv.Itoa(v.ID), nil
+		}
+		return "", fmt.Errorf("no vocabulary %q", name)
+	}
+	return value, nil
+}
+
 // blocks places the set's blocks in the regions of the site's theme.
 func (a *applier) blocks(ctx context.Context) error {
 	for i, b := range a.set.Blocks {
@@ -858,9 +919,13 @@ func (a *applier) blocks(ctx context.Context) error {
 			}
 			q = q.SetPlacementType(string(entity.BlockPlacementView)).SetViewDisplayID(id)
 		case b.Plugin != "":
-			config := maps.Clone(b.Config)
-			if config == nil {
-				config = map[string]string{}
+			config := make(map[string]string, len(b.Config))
+			for key, value := range b.Config {
+				v, err := a.configRef(value)
+				if err != nil {
+					return fmt.Errorf("block %q, setting %s: %w", b.Title, key, err)
+				}
+				config[key] = v
 			}
 			if b.Vocabulary != "" {
 				config[entity.TagCloudVocabularyKey] = strconv.Itoa(a.vocabularies[b.Vocabulary].ID)

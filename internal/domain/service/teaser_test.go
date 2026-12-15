@@ -142,6 +142,11 @@ func TestTeaserBuilderBuild(t *testing.T) {
 	if video.TypeLabel != "Video" || video.Text("title_alt") != "Title" || video.Labels["date_global"] != "World date" {
 		t.Fatalf("video item = %+v", video)
 	}
+	// Every field of the type, with its settings: a template formats a
+	// value by its def (a number's prefix) without the View's fields.
+	if len(video.Defs) != 5 || video.Defs["cover_image"].ListImageStyle != "thumb" || len(news.Defs) != 3 || news.Defs["tags"].Config["vocabulary_id"] != 3 {
+		t.Fatalf("defs = %v, %v", video.Defs, news.Defs)
+	}
 	if video.DateFormats["date_global"] != "medium" || len(video.DateFormats) != 1 || len(news.DateFormats) != 0 {
 		t.Fatalf("date formats = %v, %v", video.DateFormats, news.DateFormats)
 	}
