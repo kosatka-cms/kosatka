@@ -51,6 +51,9 @@ type FieldValueBlock func(*sql.Selector)
 // FieldValueBool is the predicate function for fieldvaluebool builders.
 type FieldValueBool func(*sql.Selector)
 
+// FieldValueComponent is the predicate function for fieldvaluecomponent builders.
+type FieldValueComponent func(*sql.Selector)
+
 // FieldValueDate is the predicate function for fieldvaluedate builders.
 type FieldValueDate func(*sql.Selector)
 

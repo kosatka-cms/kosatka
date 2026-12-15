@@ -134,7 +134,7 @@ func (reprImages) ProcessImages(s string) string {
 }
 
 // representationFixture - a film with a field of every type, the content,
-// terms, files and users they name; item 8 is a draft, 9 a blocks
+// terms, files and users they name; item 8 is a draft, 9 a components
 // field's item, 10 a module's type's, 11 hidden from the visitor.
 func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicContent) {
 	multiple := map[string]any{"multiple": true}
@@ -162,7 +162,7 @@ func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicCon
 		{ID: 17, MachineName: "script", FieldType: entity.FieldTypeFile},
 		{ID: 18, MachineName: "links", FieldType: entity.FieldTypeLink, Config: multiple},
 		{ID: 19, MachineName: "cast", FieldType: entity.FieldTypeUser, Config: multiple},
-		{ID: 20, MachineName: "quotes", FieldType: entity.FieldTypeBlocks},
+		{ID: 20, MachineName: "quotes", FieldType: entity.FieldTypeComponents},
 		{ID: 21, MachineName: "facts", FieldType: entity.FieldTypeGroup},
 		{ID: 22, MachineName: "keywords", FieldType: entity.FieldTypeTaxonomy, Config: multiple},
 		{ID: 23, MachineName: "budget", FieldType: entity.FieldTypeNumber},
@@ -197,7 +197,7 @@ func representationFixture() (*ContentRepresentation, map[int]*entity.DynamicCon
 			18: []entity.Link{{URL: "https://example.org/trailer", Title: "Trailer"}, {URL: "/films/sea"}},
 			19: []int{5, 6},
 			24: []entity.Location{{Lat: 59.9386, Lng: 30.3141, Address: "Palace Square"}, {Lat: -33.8568, Lng: 151.2153}},
-			20: []entity.BlockItem{{ID: 9, Type: "quote", Fields: quoteFields, Values: map[int]any{50: "Hello"}}},
+			20: []entity.Component{{ID: 9, Type: "quote", Fields: quoteFields, Values: map[int]any{50: "Hello"}}},
 		}},
 		8:  {Node: node(8, "Draft", 0), ContentType: film, Fields: fields, Values: map[int]any{}},
 		9:  {Node: entity.Node{ID: 9, Type: "quote", ParentID: 7}, ContentType: quote, Fields: quoteFields},
@@ -430,7 +430,7 @@ func TestContentRepresentationItem(t *testing.T) {
 	}
 }
 
-// What a visitor may not view, a draft without Unpublished, a blocks
+// What a visitor may not view, a draft without Unpublished, a components
 // field's item, a module's type's and a missing item aren't represented:
 // Node - not found, Nodes - left out; Nodes keeps ids' order once each.
 // With Unpublished, a draft the visitor may view is, its status a
@@ -439,7 +439,7 @@ func TestContentRepresentationAccess(t *testing.T) {
 	s, _ := representationFixture()
 	ctx := context.Background()
 	editor := &entity.User{ID: 5}
-	for id, what := range map[int]string{8: "a draft", 9: "a blocks field's item", 10: "a module's type's", 11: "a hidden one", 404: "a missing one"} {
+	for id, what := range map[int]string{8: "a draft", 9: "a components field's item", 10: "a module's type's", 11: "a hidden one", 404: "a missing one"} {
 		if _, err := s.Node(ctx, id, RepresentOptions{User: editor}); !errors.Is(err, entity.ErrEntityNotFound) {
 			t.Errorf("%s (%d): %v, want not found", what, id, err)
 		}
@@ -469,7 +469,7 @@ func TestContentRepresentationAccess(t *testing.T) {
 
 // A list: the IDs of the content types' items (not the field sets', of
 // those asked for only) the visitor's query gives, its count as it is;
-// the items as Nodes gives them (one CanViewNode hides, a blocks field's
+// the items as Nodes gives them (one CanViewNode hides, a components field's
 // left out). No content type asked for - nothing asked.
 func TestContentRepresentationQuery(t *testing.T) {
 	s, _ := representationFixture()
@@ -527,7 +527,7 @@ func (u *usersAsked) ByIDs(ctx context.Context, ids []int) (map[int]entity.User,
 	return u.byIDs.ByIDs(ctx, ids)
 }
 
-// The fields left out (Exclude) aren't given - a content type's, a blocks
+// The fields left out (Exclude) aren't given - a content type's, a components
 // field's items' - nor what they name read; the item's body left out
 // doesn't make its meta description; the others are as they were.
 func TestContentRepresentationExclude(t *testing.T) {
@@ -547,9 +547,9 @@ func TestContentRepresentationExclude(t *testing.T) {
 	if item.Fields["subtitle"] != "Of the deep" {
 		t.Errorf("subtitle: %v", item.Fields["subtitle"])
 	}
-	blocks, _ := item.Fields["quotes"].([]entity.ItemBlock)
-	if len(blocks) != 1 || len(blocks[0].Fields) != 0 {
-		t.Errorf("quotes: %+v, want one item with no fields", blocks)
+	components, _ := item.Fields["quotes"].([]entity.ItemComponent)
+	if len(components) != 1 || len(components[0].Fields) != 0 {
+		t.Errorf("quotes: %+v, want one item with no fields", components)
 	}
 	if slices.Contains(users.asked, 6) {
 		t.Errorf("users asked for: %v, the left out field's user among them", users.asked)
@@ -558,7 +558,7 @@ func TestContentRepresentationExclude(t *testing.T) {
 		t.Errorf("meta description %q: made of the left out body", item.Meta.Description)
 	}
 	// The item as loaded keeps its fields.
-	if len(dcs[7].Fields) != 24 || len(dcs[7].Values[20].([]entity.BlockItem)[0].Fields) != 1 {
+	if len(dcs[7].Fields) != 24 || len(dcs[7].Values[20].([]entity.Component)[0].Fields) != 1 {
 		t.Error("the loaded item changed")
 	}
 }

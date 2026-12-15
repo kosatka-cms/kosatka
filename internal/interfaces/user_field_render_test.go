@@ -73,7 +73,7 @@ func TestUserFieldInForm(t *testing.T) {
 		"userFieldUsers": map[int][]entity.User{3: {testUsers[1], testUsers[0]}},
 	}
 	for _, k := range []string{"taxonomyOptions", "taxonomyHierarchyLabels", "multiTaxonomyFieldTerms", "referenceFieldNodes",
-		"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "tagPickers", "blockFields"} {
+		"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "tagPickers", "componentFields"} {
 		data[k] = map[int]any{}
 	}
 	out := renderNodeEdit(t, data)

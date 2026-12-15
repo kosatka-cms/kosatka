@@ -52,7 +52,7 @@ type Node struct {
 	// or unpublishes the node (ScheduledPublishing); zero - not scheduled.
 	PublishOn   time.Time
 	UnpublishOn time.Time
-	// ParentID - an item of a blocks field (FieldTypeBlocks): the node
+	// ParentID - an item of a components field (FieldTypeComponents): the node
 	// holding it; 0 - content of its own.
 	ParentID int
 	// ViewRoles - the roles who may view the item, of those its type is

@@ -12,8 +12,8 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
@@ -227,7 +227,7 @@ func (q *filterQuery) addContextual(f entity.ViewFilterDef) (bool, error) {
 }
 
 // sameAsCurrent adds a same_as_current filter: the nodes with a value the
-// current node has in the field (of its blocks, ViaFieldStorageID) - any
+// current node has in the field (of its components, ViaFieldStorageID) - any
 // of them, a field with several. The current node without one - nothing.
 func (q *filterQuery) sameAsCurrent(f entity.ViewFilterDef) (bool, error) {
 	if q.nodeID <= 0 {
@@ -344,18 +344,18 @@ func (q *filterQuery) exclude(f entity.ViewFilterDef, ids []int, err error) (boo
 }
 
 // viaParents - the nodes a filter's ids stand for: ids themselves, or -
-// a filter in a blocks field's blocks (ViaFieldStorageID) - the nodes
-// holding those blocks in that field, each once. So "empty" and "not in"
-// mean "no block of the node has it".
+// a filter in a components field's components (ViaFieldStorageID) - the nodes
+// holding those components in that field, each once. So "empty" and "not in"
+// mean "no component of the node has it".
 func viaParents(ctx context.Context, client *generated.Client, f entity.ViewFilterDef, ids []int) ([]int, error) {
 	if f.ViaFieldStorageID == nil || len(ids) == 0 {
 		return ids, nil
 	}
-	parents, err := client.FieldValueBlock.Query().
-		Where(fieldvalueblock.FieldIDEQ(*f.ViaFieldStorageID), fieldvalueblock.ItemIDIn(ids...)).
-		Select(fieldvalueblock.FieldNodeID).Ints(ctx)
+	parents, err := client.FieldValueComponent.Query().
+		Where(fieldvaluecomponent.FieldIDEQ(*f.ViaFieldStorageID), fieldvaluecomponent.ItemIDIn(ids...)).
+		Select(fieldvaluecomponent.FieldNodeID).Ints(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("the nodes of blocks of field %d: %w", *f.ViaFieldStorageID, err)
+		return nil, fmt.Errorf("the nodes of components of field %d: %w", *f.ViaFieldStorageID, err)
 	}
 	return dedupeInts(parents), nil
 }

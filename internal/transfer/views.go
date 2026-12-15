@@ -169,7 +169,7 @@ type TermRef struct {
 // name - the term's name among the entries (termName).
 func (r TermRef) name() string { return termName(r.Vocabulary, r.Slug) }
 
-// target - what a row is by: a field, a field of a blocks field's blocks,
+// target - what a row is by: a field, a field of a components field's components,
 // a builtin.
 func (f ViewFilter) target() string {
 	if f.In != "" {

@@ -52,7 +52,7 @@ func TestNodeEditLayout(t *testing.T) {
 		"canEditNodeSettings": true,
 	}
 	for _, k := range []string{"taxonomyOptions", "taxonomyHierarchyLabels", "multiTaxonomyFieldTerms", "referenceFieldNodes",
-		"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "blockFields"} {
+		"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "componentFields"} {
 		data[k] = map[int]any{}
 	}
 	out := renderNodeEdit(t, data)

@@ -155,21 +155,21 @@ var contextualBuiltins = []entity.ViewFilterBuiltinField{
 	entity.ViewFilterBuiltinSimilarToCurrentNode, entity.ViewFilterBuiltinSharesTermsWithCurrentNode, entity.ViewFilterBuiltinHasCurrentTerm,
 }
 
-// validateFilterVia - a filter in a blocks field's blocks
-// (ViaFieldStorageID): a blocks field, the filtered field one of a
+// validateFilterVia - a filter in a components field's components
+// (ViaFieldStorageID): a components field, the filtered field one of a
 // field set of it.
 func (s *DefaultService) validateFilterVia(ctx context.Context, f entity.ViewFilterDef) error {
 	if f.FieldStorageID == nil {
-		return fmt.Errorf("%w: a blocks field without a field of its blocks", ErrFilterFieldTypeUnsupported)
+		return fmt.Errorf("%w: a components field without a field of its components", ErrFilterFieldTypeUnsupported)
 	}
 	via, err := s.contentTypeRepo.FieldStorageByID(ctx, *f.ViaFieldStorageID)
 	if err != nil {
 		return err
 	}
-	if via.FieldType != entity.FieldTypeBlocks {
-		return fmt.Errorf("%w: %q holds no blocks", ErrFilterFieldTypeUnsupported, via.FieldType)
+	if via.FieldType != entity.FieldTypeComponents {
+		return fmt.Errorf("%w: %q holds no components", ErrFilterFieldTypeUnsupported, via.FieldType)
 	}
-	for _, name := range via.BlockTypes() {
+	for _, name := range via.ComponentTypes() {
 		set, err := s.contentTypeRepo.ContentTypeByMachineName(ctx, name)
 		if err != nil {
 			if entity.IsNotFound(err) {
@@ -185,7 +185,7 @@ func (s *DefaultService) validateFilterVia(ctx context.Context, f entity.ViewFil
 			return nil
 		}
 	}
-	return fmt.Errorf("%w: the field isn't one of the blocks' sets", ErrFilterFieldTypeUnsupported)
+	return fmt.Errorf("%w: the field isn't one of the components' sets", ErrFilterFieldTypeUnsupported)
 }
 
 // validateModuleFilter - validateFilter of a module's filter: its module

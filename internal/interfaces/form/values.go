@@ -43,10 +43,10 @@ var fieldValues = map[entity.ContentTypeFieldType]fieldValue{
 		out := locations(f.FieldLocations[field.ID])
 		return out, 0, len(out) > 0
 	},
-	entity.FieldTypeBlocks: func(f *DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
-		// The blocks in the form's order; none - the node's are deleted.
-		items := []entity.BlockItem{}
-		for _, in := range f.FieldBlocks[field.ID] {
+	entity.FieldTypeComponents: func(f *DynamicForm, field entity.FieldInstanceDef) (any, int, bool) {
+		// The components in the form's order; none - the node's are deleted.
+		items := []entity.Component{}
+		for _, in := range f.FieldComponents[field.ID] {
 			items = append(items, in.Item)
 		}
 		return items, 0, true

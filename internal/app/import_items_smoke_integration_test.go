@@ -27,7 +27,7 @@ import (
 )
 
 // testEventType adds a vocabulary "Cities" with a term "Riga" and the type
-// "event" with a field of every kind an import fills (and blocks, which it
+// "event" with a field of every kind an import fills (and components, which it
 // doesn't), with a history.
 func testEventType(t *testing.T, client *generated.Client) {
 	t.Helper()
@@ -79,7 +79,7 @@ func testEventType(t *testing.T, client *generated.Client) {
 		{"field_phone", "Phone", entity.FieldTypePhone, "", "", false},
 		{"field_photo", "Photo", entity.FieldTypeImage, `{"multiple": true}`, "", false},
 		{"field_doc", "Programme", entity.FieldTypeFile, "", `{"allowed_extensions": ["txt", "pdf"]}`, false},
-		{"field_blocks", "Blocks", entity.FieldTypeBlocks, "", "", false},
+		{"field_components", "Components", entity.FieldTypeComponents, "", "", false},
 	} {
 		if _, err := types.CreateField(ctx, entity.FieldInstanceDef{
 			ContentTypeID: ct.ID, MachineName: f.name, Label: f.label, FieldType: f.typ, Config: config(f.config), WidgetConfig: config(f.widget),
@@ -119,7 +119,7 @@ func testItemSite(t *testing.T) (base string, hits *[]string) {
 
 // TestSaveItem - the items an import saves whole: every kind of field from
 // text; a dry run tells the same and changes nothing; the same values
-// again - not written; only the given fields change, the rest (blocks too)
+// again - not written; only the given fields change, the rest (components too)
 // stay; the history keeps it; what's wrong refuses the item, all of it
 // told; a deleted item isn't brought back; a file that can't be downloaded is
 // tried once a run, one that moved is followed; a term is named with its
@@ -222,8 +222,8 @@ func TestSaveItem(t *testing.T) {
 						t.Errorf("no target %s", name)
 					}
 				}
-				if _, ok := byName["field_blocks"]; ok {
-					t.Error("blocks as a target")
+				if _, ok := byName["field_components"]; ok {
+					t.Error("components as a target")
 				}
 				if d := byName["field_date"]; !d.Required || d.Kind != importkit.KindDate || d.Finds {
 					t.Errorf("the date's target: %+v", d)
@@ -433,8 +433,8 @@ func TestSaveItem(t *testing.T) {
 					if got := told(res.Problems); got != "field_code (Code): it takes one value\ntitle (Title): it takes one value" {
 						t.Errorf("several values for one:\n%s", got)
 					}
-					if _, err := imp.SaveItem(ctx, importkit.Item{Type: ct, Values: map[string][]string{"field_blocks": {"x"}}}); err == nil {
-						t.Error("blocks from a text")
+					if _, err := imp.SaveItem(ctx, importkit.Item{Type: ct, Values: map[string][]string{"field_components": {"x"}}}); err == nil {
+						t.Error("components from a text")
 					}
 				})
 			}

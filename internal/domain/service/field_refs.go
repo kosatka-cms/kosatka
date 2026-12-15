@@ -10,7 +10,7 @@ import (
 
 // What the values of fields name - the files of image and file fields,
 // the terms of taxonomy fields, the users of user fields, the content of
-// reference fields - read for a content item's page, a blocks field's
+// reference fields - read for a content item's page, a components field's
 // items and the content representation alike (LoadFieldRefs): one query
 // per kind, whatever the number of fields and items.
 
@@ -49,8 +49,8 @@ type FieldRefSources struct {
 	}
 }
 
-// FieldValueSet - fields and their values: a content item's, a blocks
-// field item's (entity.BlockItem).
+// FieldValueSet - fields and their values: a content item's, a components
+// field item's (entity.Component).
 type FieldValueSet struct {
 	Fields entity.FieldInstanceDefs
 	Values map[int]any
@@ -67,8 +67,8 @@ type FieldRefs struct {
 }
 
 // LoadFieldRefs reads what the fields of sets name, of the kinds asked
-// for: one query per kind for all of them. A blocks field's items are
-// sets of their own: the caller passes them (FieldValueSetsWithBlocks).
+// for: one query per kind for all of them. A components field's items are
+// sets of their own: the caller passes them (FieldValueSetsWithComponents).
 // Content ctx's visitor may not view the query leaves out itself
 // (entity.ContentVisitor).
 func LoadFieldRefs(ctx context.Context, src FieldRefSources, kinds FieldRefKind, sets ...FieldValueSet) (FieldRefs, error) {
@@ -126,16 +126,16 @@ func uniqueIDs(ids []int) []int {
 	return out
 }
 
-// FieldValueSetsWithBlocks - set and, after it, the items of its blocks
+// FieldValueSetsWithComponents - set and, after it, the items of its components
 // fields (theirs too, at any depth).
-func FieldValueSetsWithBlocks(set FieldValueSet) []FieldValueSet {
+func FieldValueSetsWithComponents(set FieldValueSet) []FieldValueSet {
 	out := []FieldValueSet{set}
 	for _, f := range set.Fields {
-		if f.FieldType != entity.FieldTypeBlocks {
+		if f.FieldType != entity.FieldTypeComponents {
 			continue
 		}
-		for _, item := range entity.BlockItems(set.Values[f.ID]) {
-			out = append(out, FieldValueSetsWithBlocks(FieldValueSet{Fields: item.Fields, Values: item.Values})...)
+		for _, item := range entity.Components(set.Values[f.ID]) {
+			out = append(out, FieldValueSetsWithComponents(FieldValueSet{Fields: item.Fields, Values: item.Values})...)
 		}
 	}
 	return out

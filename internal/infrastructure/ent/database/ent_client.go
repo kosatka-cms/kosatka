@@ -9,7 +9,7 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	// The schema's defaults, hooks and interceptors (the blocks fields'
+	// The schema's defaults, hooks and interceptors (the components fields'
 	// items left out of node queries) - with every core client.
 	_ "github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/runtime"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"

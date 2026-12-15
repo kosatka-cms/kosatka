@@ -28,12 +28,12 @@ var fieldTypeSamples = map[ContentTypeFieldType]struct {
 	FieldTypeUser:      {nil, []int{4}},
 	FieldTypeEmail:     {nil, "info@example.com"},
 	FieldTypePhone:     {nil, "+7 495 123-45-67"},
-	FieldTypeBlocks: {nil, []BlockItem{{Type: "role", Fields: FieldInstanceDefs{{ID: 9, MachineName: "field_character", FieldType: FieldTypeText}},
+	FieldTypeComponents: {nil, []Component{{Type: "role", Fields: FieldInstanceDefs{{ID: 9, MachineName: "field_character", FieldType: FieldTypeText}},
 		Values: map[int]any{9: "Stalker"}}}},
 }
 
 // TestFieldTypesSnapshot - every field type with a value (all but group)
-// is kept by a revision and read back as it was (a blocks field's items -
+// is kept by a revision and read back as it was (a components field's items -
 // their set and values, Snapshot).
 func TestFieldTypesSnapshot(t *testing.T) {
 	for _, ft := range FieldTypes {
@@ -55,8 +55,8 @@ func TestFieldTypesSnapshot(t *testing.T) {
 			continue
 		}
 		got, _ := snap.Values(FieldInstanceDefs{f})
-		if ft == FieldTypeBlocks {
-			items := BlockItems(got[1])
+		if ft == FieldTypeComponents {
+			items := Components(got[1])
 			if len(items) != 1 || items[0].Type != "role" || items[0].Snapshot == nil {
 				t.Errorf("%s: read back %#v", ft, got[1])
 			}

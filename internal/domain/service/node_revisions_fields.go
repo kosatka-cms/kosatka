@@ -77,11 +77,11 @@ var revisionFieldTypes = map[entity.ContentTypeFieldType]revisionFieldType{
 	entity.FieldTypeUser:      {items: idItems(userNames), names: userNames},
 	entity.FieldTypeImage:     {items: idItems(fileNames), names: fileNames},
 	entity.FieldTypeFile:      {items: idItems(fileNames), names: fileNames},
-	// Each block: its set and its summary (its first texts); reverting
-	// makes them anew (revertBlocks).
-	entity.FieldTypeBlocks: {items: func(ctx context.Context, s *NodeRevisionService, _ entity.FieldInstanceDef, v any) ([]RevisionItem, error) {
+	// Each component: its set and its summary (its first texts); reverting
+	// makes them anew (revertComponents).
+	entity.FieldTypeComponents: {items: func(ctx context.Context, s *NodeRevisionService, _ entity.FieldInstanceDef, v any) ([]RevisionItem, error) {
 		var out []RevisionItem
-		for _, item := range entity.BlockItems(v) {
+		for _, item := range entity.Components(v) {
 			def, setFields, ok, err := s.typeOf(ctx, item.Type)
 			if err != nil {
 				return nil, err
@@ -92,7 +92,7 @@ var revisionFieldTypes = map[entity.ContentTypeFieldType]revisionFieldType{
 			}
 			iv, _ := item.Snapshot.Values(setFields)
 			text := def.Label
-			if summary := (entity.BlockItem{Fields: setFields.SortBySortOrder(), Values: iv}).Summary(); summary != "" {
+			if summary := (entity.Component{Fields: setFields.SortBySortOrder(), Values: iv}).Summary(); summary != "" {
 				text += ": " + summary
 			}
 			out = append(out, RevisionItem{Text: text})

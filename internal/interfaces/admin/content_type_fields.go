@@ -213,8 +213,8 @@ func (c *Controller) ContentTypeFieldCreate(w http.ResponseWriter, r *http.Reque
 			http.Redirect(w, r, redirectBase+"?error=machine-name-taken", http.StatusSeeOther)
 			return
 		}
-		if errors.Is(err, service.ErrBlocksInFieldSet) {
-			http.Redirect(w, r, redirectBase+"?error=blocks-in-field-set", http.StatusSeeOther)
+		if errors.Is(err, service.ErrComponentsInFieldSet) {
+			http.Redirect(w, r, redirectBase+"?error=components-in-field-set", http.StatusSeeOther)
 			return
 		}
 		c.LogFailure(err, "error creating content type field", "contentTypeID", id)
@@ -405,7 +405,7 @@ func (c *Controller) ContentTypeFieldUpdate(w http.ResponseWriter, r *http.Reque
 	// fieldWidgetConfigFromForm); always read fresh from the submission.
 	widgetConfig := fieldWidgetConfigFromForm(r, existing.FieldType)
 	// The type's own checks (adminFieldType.check): the edit page is where
-	// a vocabulary, list values, a widget, blocks' sets are set.
+	// a vocabulary, list values, a widget, components' sets are set.
 	if check := adminFieldTypes[existing.FieldType].check; check != nil {
 		errKey, detail, err := check(ctx, c, r, *existing, config, widgetConfig)
 		if err != nil {

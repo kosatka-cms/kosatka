@@ -71,7 +71,7 @@ func TestOpenAPIDocument(t *testing.T) {
 		t.Error("not through the API's rate")
 	}
 	schemas := guest.json["components"].(map[string]any)["schemas"].(map[string]any)
-	if schemas["Content.memo"] != nil || schemas["Content.film"] == nil || schemas["Block.quote"] == nil {
+	if schemas["Content.memo"] != nil || schemas["Content.film"] == nil || schemas["Component.quote"] == nil {
 		t.Errorf("a guest's schemas: %v", keys(schemas))
 	}
 	fields := schemas["Content.film"].(map[string]any)["properties"].(map[string]any)["fields"].(map[string]any)["properties"].(map[string]any)

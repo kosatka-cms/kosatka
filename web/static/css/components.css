@@ -316,20 +316,20 @@ ul:where(.search-results) {
     object-fit: cover;
 }
 
-/* A blocks field on the content page (fields/blocks.html): its blocks one
-   after another, or cards in a grid (field-blocks-view--grid); a block's
+/* A components field on the content page (fields/components.html): its components one
+   after another, or cards in a grid (field-components-view--grid); a component's
    picture fills its card. */
-:where(.field-blocks-view) {
+:where(.field-components-view) {
     display: flex;
     flex-direction: column;
     gap: 1rem;
     margin: .5rem 0 2rem;
 }
-:where(.field-blocks-view--grid) {
+:where(.field-components-view--grid) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
 }
-:where(.field-blocks-view--grid .component) :where(img.dynamic-field-image) {
+:where(.field-components-view--grid .component) :where(img.dynamic-field-image) {
     display: block;
     width: 100%;
     aspect-ratio: 3 / 4;
@@ -495,23 +495,23 @@ ul:where(.search-results) {
 :where(.field-links-add:hover) {
     border-color: var(--kosatka-accent, var(--bs-primary));
 }
-/* The content form's blocks field: a card per block - its heading (its
+/* The content form's components field: a card per component - its heading (its
    set, its summary, ↑/↓/✕) folds its fields; "Add: <set>" buttons under
    them. */
-:where(.field-blocks-list) {
+:where(.field-components-list) {
     display: flex;
     flex-direction: column;
     gap: .625rem;
 }
-:where(.field-blocks-list:empty) {
+:where(.field-components-list:empty) {
     display: none;
 }
-:where(.field-block) {
+:where(.field-component) {
     border: 1px solid var(--bs-border-color);
     border-radius: .75rem;
     background: var(--bs-tertiary-bg);
 }
-:where(.field-block) > summary {
+:where(.field-component) > summary {
     display: flex;
     align-items: center;
     gap: .625rem;
@@ -519,17 +519,17 @@ ul:where(.search-results) {
     list-style: none;
     cursor: pointer;
 }
-:where(.field-block) > summary::-webkit-details-marker {
+:where(.field-component) > summary::-webkit-details-marker {
     display: none;
 }
-:where(.field-block) > summary::before {
+:where(.field-component) > summary::before {
     content: "▸";
     color: var(--bs-secondary-color);
 }
-:where(.field-block[open]) > summary::before {
+:where(.field-component[open]) > summary::before {
     content: "▾";
 }
-:where(.field-block-set) {
+:where(.field-component-set) {
     flex: none;
     padding: .125rem .5rem;
     border-radius: .375rem;
@@ -537,7 +537,7 @@ ul:where(.search-results) {
     font-size: .8125rem;
     font-weight: 700;
 }
-:where(.field-block-summary) {
+:where(.field-component-summary) {
     flex: auto;
     min-width: 0;
     overflow: hidden;
@@ -545,7 +545,7 @@ ul:where(.search-results) {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-:where(.field-block-body) {
+:where(.field-component-body) {
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -554,18 +554,18 @@ ul:where(.search-results) {
     background: var(--kosatka-surface, var(--bs-body-bg));
     border-radius: 0 0 .75rem .75rem;
 }
-:where(.field-block-body .form-group) > label {
+:where(.field-component-body .form-group) > label {
     display: block;
     margin-bottom: .375rem;
     font-weight: 600;
 }
-:where(.field-blocks-add) {
+:where(.field-components-add) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: .5rem;
 }
-:where(.field-blocks-add-label) {
+:where(.field-components-add-label) {
     color: var(--kosatka-accent, var(--bs-primary));
     font-weight: 600;
 }

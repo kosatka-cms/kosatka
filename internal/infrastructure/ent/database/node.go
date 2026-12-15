@@ -292,12 +292,12 @@ func (r NodeRepository) CountByType(ctx context.Context, nodeType string) (int, 
 	return client.Node.Query().Where(node.TypeEQ(nodeType)).Count(everyNode(ctx))
 }
 
-// everyNode - ctx whose node queries see every node: the blocks fields'
+// everyNode - ctx whose node queries see every node: the components fields'
 // items (a field set's nodes), the trash, the types the visitor may not
 // view. For what must not leave a node behind (the guards and cleanups
 // of a deletion).
 func everyNode(ctx context.Context) context.Context {
-	return schema.WithBlocks(entity.WithAllNodeTypes(ctx))
+	return schema.WithComponents(entity.WithAllNodeTypes(ctx))
 }
 
 // PathBatch - see entity.NodesRepository.PathBatch.

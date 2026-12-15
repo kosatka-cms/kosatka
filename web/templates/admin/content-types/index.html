@@ -13,7 +13,7 @@
 
 {{define "content"}}
 {{$deleted := (t "Content type deleted.")}}{{$hasNodes := (t "The type cannot be deleted: it has content (items in the trash count too). Delete that content for good first.")}}
-{{if .fieldSets}}{{$deleted = (t "Field set deleted.")}}{{$hasNodes = (t "The field set cannot be deleted: some content has its blocks. Remove them first.")}}{{end}}
+{{if .fieldSets}}{{$deleted = (t "Field set deleted.")}}{{$hasNodes = (t "The field set cannot be deleted: some content has its components. Remove them first.")}}{{end}}
 {{template "admin_alerts" (dict "Ctx" .
     "Done" (dict
         "success" (t "Saved.")
@@ -29,7 +29,7 @@
     "Warnings" (dict
         "empty" (t "Fill in machine_name and label.")))}}
 
-{{if .fieldSets}}<p class="admin-setting-help">{{t "A field set is a few fields put in content together, as many times as needed: a role in a film (an actor, a character, a photo), a block of a page. Its fields are made like a content type's; a \"Blocks\" field of a content type takes its blocks."}}</p>{{end}}
+{{if .fieldSets}}<p class="admin-setting-help">{{t "A field set is a few fields put in content together, as many times as needed: a role in a film (an actor, a character, a photo), a section of a page. Its fields are made like a content type's; a \"Components\" field of a content type takes them as its components."}}</p>{{end}}
 
 <section class="admin-settings-card admin-add-card" aria-labelledby="ct-add">
     <h2 class="admin-add-title" id="ct-add">{{if .fieldSets}}{{t "Add field set"}}{{else}}{{t "Add content type"}}{{end}}</h2>

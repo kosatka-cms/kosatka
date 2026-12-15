@@ -122,12 +122,12 @@ const (
 	// unless the field says otherwise: EmailPlain).
 	FieldTypeEmail ContentTypeFieldType = "email"
 	FieldTypePhone ContentTypeFieldType = "phone"
-	// FieldTypeBlocks - composite blocks: items of a field set (a content
-	// type with Embedded, BlockTypes), each a node of its own with its
-	// parent (Node.ParentID), stored in field_value_block in the editor's
-	// order. Its value - []BlockItem as DynamicContentRepository reads
-	// it, item IDs in a list's batch (BlockItems).
-	FieldTypeBlocks ContentTypeFieldType = "blocks"
+	// FieldTypeComponents - components: items of a field set (a content
+	// type with Embedded, ComponentTypes), each a node of its own with its
+	// parent (Node.ParentID), stored in field_value_component in the editor's
+	// order. Its value - []Component as DynamicContentRepository reads
+	// it, item IDs in a list's batch (Components).
+	FieldTypeComponents ContentTypeFieldType = "components"
 	// FieldTypeGroup has no stored value. It is a container other fields
 	// point at via FieldInstanceDef.ParentGroupID/FormGroupID so they
 	// render as one section with a shared heading.

@@ -174,8 +174,8 @@ type (
 	ItemLocation = entity.ItemLocation
 	// ItemUser - a user: the name and the profile's address.
 	ItemUser = entity.ItemUser
-	// ItemBlock - an item of a blocks field.
-	ItemBlock = entity.ItemBlock
+	// ItemComponent - an item of a components field.
+	ItemComponent = entity.ItemComponent
 	// SchemaType - a content type or a field set and its fields given,
 	// for ContentSchemas.
 	SchemaType = service.SchemaType
@@ -242,10 +242,10 @@ func UserURL(slug string) string { return entity.UserURL(slug) }
 
 // The JSON Schemas of the content as data (ContentSchemas): a content
 // type's item is ContentSchemaPrefix+its machine name, a field set's
-// BlockSchemaPrefix+its.
+// ComponentSchemaPrefix+its.
 const (
-	ContentSchemaPrefix = service.ContentSchemaPrefix
-	BlockSchemaPrefix   = service.BlockSchemaPrefix
+	ContentSchemaPrefix   = service.ContentSchemaPrefix
+	ComponentSchemaPrefix = service.ComponentSchemaPrefix
 )
 
 // The JSON Schemas of the taxonomy and the menus as data (ContentSchemas

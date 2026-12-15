@@ -71,7 +71,7 @@ func NodeAccessByIDMiddleware(
 				httputil.InternalServerError(w)
 				return
 			}
-			// A blocks field's item has no pages: it is its node's.
+			// A components field's item has no pages: it is its node's.
 			if node.ParentID != 0 {
 				notFound(w, r)
 				return
@@ -160,7 +160,7 @@ func NodeIDRedirect(
 			httputil.InternalServerError(w)
 			return true
 		}
-		// A blocks field's item has no page of its own.
+		// A components field's item has no page of its own.
 		if node.ParentID != 0 {
 			return false
 		}

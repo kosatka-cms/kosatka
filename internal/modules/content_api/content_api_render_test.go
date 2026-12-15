@@ -48,7 +48,7 @@ func TestAdminPageRenders(t *testing.T) {
 		"Empty - until revoked.",
 		`id="guest_read" name="guest_read" value="1" class="form-check-input" checked`,
 		`name="exclude" value="film/cast" class="form-check-input" checked`, `name="exclude" value="film/body" class="form-check-input">`,
-		`name="exclude" value="quote/said"`, "A field set: the items of blocks fields.",
+		`name="exclude" value="quote/said"`, "A field set: the components of components fields.",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in %s", want, out)

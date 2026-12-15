@@ -46,7 +46,7 @@ func (c *DynamicContentController) contentForm(w http.ResponseWriter, r *http.Re
 
 // createForm - the form of a new node of the request's type; false -
 // answered: the type's load failed, or it is disabled
-// (ContentTypeDef.Creatable) or a field set (its nodes are blocks) and,
+// (ContentTypeDef.Creatable) or a field set (its nodes are components) and,
 // like an unknown type, not found.
 func (c *DynamicContentController) createForm(w http.ResponseWriter, r *http.Request) (contentForm, bool) {
 	cf, ok := c.contentForm(w, r, r.PathValue("type"))
@@ -325,8 +325,8 @@ func (c *DynamicContentController) Delete(w http.ResponseWriter, r *http.Request
 }
 
 // Clone handles POST /node/{id}/clone: a copy of the node (who may copy
-// content, edit it and create its type's content: mayCopy) - its fields' values, the blocks of
-// its blocks fields copied too, its flags, comment mode and view roles -
+// content, edit it and create its type's content: mayCopy) - its fields' values, the components of
+// its components fields copied too, its flags, comment mode and view roles -
 // titled "Copy of …", unpublished, by the user, with an address of its
 // own; its form opens.
 func (c *DynamicContentController) Clone(w http.ResponseWriter, r *http.Request) {
@@ -366,7 +366,7 @@ func (c *DynamicContentController) mayCopy(ctx context.Context, contentType enti
 }
 
 // copyNode creates a copy of node (an admin-created type's, cf its form)
-// by user: its fields' values, the blocks of its blocks fields copied
+// by user: its fields' values, the components of its components fields copied
 // too, its flags, comment mode and view roles - titled title ("" - "Copy
 // of …"), unpublished, with an address of its own, in ctx's language
 // (the node's language follows the request's).
@@ -631,7 +631,7 @@ func (c *DynamicContentController) parseContentForm(r *http.Request, cf contentF
 		existingValues = existing.Values
 	}
 	// What the request gives the fields beyond their raw values (uploads,
-	// rows, tags, formats, blocks); a hidden field keeps its saved value.
+	// rows, tags, formats, components); a hidden field keeps its saved value.
 	if err := c.resolveFormFields(r, cf.def.MachineName, cf.fields, existingValues, f); err != nil {
 		return nil, err
 	}
@@ -836,15 +836,15 @@ func (c *DynamicContentController) pageData(ctx context.Context, def entity.Cont
 	data["timeZone"] = sitetime.FromContext(ctx).String()
 	data["fields"] = fields
 	data["formSections"] = buildFormSections(fields)
-	// What the fields' inputs show (values, terms, images…); the blocks
-	// fields' blocks, each with what its inputs show.
+	// What the fields' inputs show (values, terms, images…); the components
+	// fields' components, each with what its inputs show.
 	maps.Copy(data, c.fieldInputData(ctx, fields, e.Values, e.TextFormats, f))
-	blocks := c.blockFieldForms(ctx, fields, e.Values, f)
-	data["blockFields"] = blocks
+	components := c.componentFieldForms(ctx, fields, e.Values, f)
+	data["componentFields"] = components
 	data["fieldEditorScripts"] = fieldEditorScripts(fields)
 	// textFormats - the format dropdown options, fetched only if some field
-	// (a block's too) uses text formats.
-	for _, field := range append(slices.Clone(fields), blockSetFields(blocks)...) {
+	// (a component's too) uses text formats.
+	for _, field := range append(slices.Clone(fields), componentSetFields(components)...) {
 		if len(field.AllowedTextFormatIDs()) > 0 {
 			if allFormats, tfErr := c.textFormatService.TextFormats(ctx); tfErr != nil {
 				c.LogFailure(tfErr, "error listing text formats for edit form")

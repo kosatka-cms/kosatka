@@ -10,8 +10,8 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelist"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelistmulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomy"
@@ -88,19 +88,19 @@ func (e *Engine) FoundFilterValues(ctx context.Context, params entity.ViewRunPar
 const idsPerQuery = 10000
 
 // choicesOf - the values the nodes ids have in the filter's field fs (of
-// their blocks, ViaFieldStorageID), each once, as the filter takes them:
+// their components, ViaFieldStorageID), each once, as the filter takes them:
 // a term's ID, a list option's value, true or false. Never nil.
 func choicesOf(ctx context.Context, client *generated.Client, f entity.ViewFilterDef, fs entity.FieldStorageDef, ids []int) ([]string, error) {
 	if f.ViaFieldStorageID != nil {
 		var items []int
 		for some := range slices.Chunk(ids, idsPerQuery) {
-			blocks, err := client.FieldValueBlock.Query().
-				Where(fieldvalueblock.FieldIDEQ(*f.ViaFieldStorageID), fieldvalueblock.NodeIDIn(some...)).
-				Select(fieldvalueblock.FieldItemID).Ints(ctx)
+			components, err := client.FieldValueComponent.Query().
+				Where(fieldvaluecomponent.FieldIDEQ(*f.ViaFieldStorageID), fieldvaluecomponent.NodeIDIn(some...)).
+				Select(fieldvaluecomponent.FieldItemID).Ints(ctx)
 			if err != nil {
-				return nil, fmt.Errorf("the blocks of field %d of the nodes found: %w", *f.ViaFieldStorageID, err)
+				return nil, fmt.Errorf("the components of field %d of the nodes found: %w", *f.ViaFieldStorageID, err)
 			}
-			items = append(items, blocks...)
+			items = append(items, components...)
 		}
 		ids = items
 	}

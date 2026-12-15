@@ -8,14 +8,14 @@ import (
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
 )
 
-// BlockItem - one item of a blocks field (FieldTypeBlocks): a node of a
+// Component - one item of a components field (FieldTypeComponents): a node of a
 // field set (a content type with Embedded) whose parent is the node
 // holding the field. Type - the set's machine name; Fields, Values and
 // TextFormats - its fields and their values by field instance ID, as a
 // DynamicContent's. ID 0 - not saved yet. Snapshot - the item as a
 // revision keeps it, when read from one (NodeSnapshot.Values): its values
 // by machine name, resolved with the set's fields on reverting.
-type BlockItem struct {
+type Component struct {
 	ID          int
 	Type        string
 	Fields      FieldInstanceDefs
@@ -24,53 +24,53 @@ type BlockItem struct {
 	Snapshot    *NodeSnapshot
 }
 
-// blockItemSnapshot - a BlockItem as a revision keeps it: its set and
+// componentSnapshot - a Component as a revision keeps it: its set and
 // its values by machine name (no ID: a reverted item is a new node).
-type blockItemSnapshot struct {
+type componentSnapshot struct {
 	Type        string                     `json:"type"`
 	Fields      map[string]json.RawMessage `json:"fields,omitempty"`
 	TextFormats map[string]int             `json:"text_formats,omitempty"`
 }
 
-// MarshalJSON - the item as a revision keeps it (blockItemSnapshot).
-func (b BlockItem) MarshalJSON() ([]byte, error) {
+// MarshalJSON - the item as a revision keeps it (componentSnapshot).
+func (b Component) MarshalJSON() ([]byte, error) {
 	if b.Snapshot != nil {
-		return json.Marshal(blockItemSnapshot{Type: b.Type, Fields: b.Snapshot.Fields, TextFormats: b.Snapshot.TextFormats})
+		return json.Marshal(componentSnapshot{Type: b.Type, Fields: b.Snapshot.Fields, TextFormats: b.Snapshot.TextFormats})
 	}
 	fields, formats := snapshotValues(b.Fields, b.Values, b.TextFormats)
-	return json.Marshal(blockItemSnapshot{Type: b.Type, Fields: fields, TextFormats: formats})
+	return json.Marshal(componentSnapshot{Type: b.Type, Fields: fields, TextFormats: formats})
 }
 
 // UnmarshalJSON - an item from a revision: its set and Snapshot.
-func (b *BlockItem) UnmarshalJSON(raw []byte) error {
-	var s blockItemSnapshot
+func (b *Component) UnmarshalJSON(raw []byte) error {
+	var s componentSnapshot
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return err
 	}
-	*b = BlockItem{Type: s.Type, Snapshot: &NodeSnapshot{Fields: s.Fields, TextFormats: s.TextFormats}}
+	*b = Component{Type: s.Type, Snapshot: &NodeSnapshot{Fields: s.Fields, TextFormats: s.TextFormats}}
 	return nil
 }
 
-// BlockItems - a blocks field's value: its items in order; the items of
+// Components - a components field's value: its items in order; the items of
 // a list's batch (their IDs alone, []int) without their content.
-func BlockItems(v any) []BlockItem {
+func Components(v any) []Component {
 	switch items := v.(type) {
-	case []BlockItem:
+	case []Component:
 		return items
 	case []int:
-		out := make([]BlockItem, len(items))
+		out := make([]Component, len(items))
 		for i, id := range items {
-			out[i] = BlockItem{ID: id}
+			out[i] = Component{ID: id}
 		}
 		return out
 	}
 	return nil
 }
 
-// BlockItemIDs - the saved items of a blocks field's value, in order.
-func BlockItemIDs(v any) []int {
+// ComponentIDs - the saved items of a components field's value, in order.
+func ComponentIDs(v any) []int {
 	var ids []int
-	for _, item := range BlockItems(v) {
+	for _, item := range Components(v) {
 		if item.ID > 0 {
 			ids = append(ids, item.ID)
 		}
@@ -78,14 +78,14 @@ func BlockItemIDs(v any) []int {
 	return ids
 }
 
-// blockSummaryLen - at most this many characters of an item's summary.
-const blockSummaryLen = 120
+// componentSummaryLen - at most this many characters of an item's summary.
+const componentSummaryLen = 120
 
 // Summary - what an item is in a line: its first texts (an HTML one as
-// text), "-" between them, up to blockSummaryLen characters; "" - no
+// text), "-" between them, up to componentSummaryLen characters; "" - no
 // text. The item node's title, the heading of its folded card in the
 // form.
-func (b BlockItem) Summary() string {
+func (b Component) Summary() string {
 	var parts []string
 	for _, f := range b.Fields {
 		switch f.FieldType {
@@ -105,25 +105,25 @@ func (b BlockItem) Summary() string {
 		}
 	}
 	s := strings.Join(parts, " - ")
-	if utf8.RuneCountInString(s) > blockSummaryLen {
-		s = string([]rune(s)[:blockSummaryLen-1]) + "…"
+	if utf8.RuneCountInString(s) > componentSummaryLen {
+		s = string([]rune(s)[:componentSummaryLen-1]) + "…"
 	}
 	return s
 }
 
-// BlockTypes - FieldTypeBlocks: the field sets its items may be of
-// (their machine names, storage config "block_types").
-func (f FieldInstanceDef) BlockTypes() []string {
-	return blockTypesOf(f.Config)
+// ComponentTypes - FieldTypeComponents: the field sets its items may be of
+// (their machine names, storage config "component_types").
+func (f FieldInstanceDef) ComponentTypes() []string {
+	return componentTypesOf(f.Config)
 }
 
-// BlockTypes - the storage's BlockTypes (FieldInstanceDef.BlockTypes).
-func (f FieldStorageDef) BlockTypes() []string {
-	return blockTypesOf(f.Config)
+// ComponentTypes - the storage's ComponentTypes (FieldInstanceDef.ComponentTypes).
+func (f FieldStorageDef) ComponentTypes() []string {
+	return componentTypesOf(f.Config)
 }
 
-func blockTypesOf(config map[string]any) []string {
-	raw, _ := config["block_types"].([]any)
+func componentTypesOf(config map[string]any) []string {
+	raw, _ := config["component_types"].([]any)
 	out := make([]string, 0, len(raw))
 	for _, item := range raw {
 		if s, ok := item.(string); ok && s != "" {

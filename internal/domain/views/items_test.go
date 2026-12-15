@@ -155,14 +155,14 @@ func TestHasCurrentTermIsContextualOnly(t *testing.T) {
 	}
 }
 
-// blockTypes - fakeListTypes with the field sets and their fields.
-type blockTypes struct {
+// componentTypes - fakeListTypes with the field sets and their fields.
+type componentTypes struct {
 	fakeListTypes
 	sets   map[string]entity.ContentTypeDef
 	fields map[int]entity.FieldInstanceDefs
 }
 
-func (f *blockTypes) ContentTypeByMachineName(_ context.Context, name string) (*entity.ContentTypeDef, error) {
+func (f *componentTypes) ContentTypeByMachineName(_ context.Context, name string) (*entity.ContentTypeDef, error) {
 	ct, ok := f.sets[name]
 	if !ok {
 		return nil, entity.ErrEntityNotFound
@@ -170,16 +170,16 @@ func (f *blockTypes) ContentTypeByMachineName(_ context.Context, name string) (*
 	return &ct, nil
 }
 
-func (f *blockTypes) FieldsByContentTypeID(_ context.Context, id int) (entity.FieldInstanceDefs, error) {
+func (f *componentTypes) FieldsByContentTypeID(_ context.Context, id int) (entity.FieldInstanceDefs, error) {
 	return f.fields[id], nil
 }
 
-// TestValidateFilterVia - a filter in a blocks field's blocks: through a
-// blocks field, of a field of one of its sets.
+// TestValidateFilterVia - a filter in a components field's components: through a
+// components field, of a field of one of its sets.
 func TestValidateFilterVia(t *testing.T) {
-	repo := &blockTypes{
+	repo := &componentTypes{
 		fakeListTypes: fakeListTypes{storages: map[int]entity.FieldStorageDef{
-			1: {ID: 1, FieldType: entity.FieldTypeBlocks, Config: map[string]any{"block_types": []any{"gone", "role"}}},
+			1: {ID: 1, FieldType: entity.FieldTypeComponents, Config: map[string]any{"component_types": []any{"gone", "role"}}},
 			2: {ID: 2, FieldType: entity.FieldTypeText},
 			3: {ID: 3, FieldType: entity.FieldTypeText},
 		}},
@@ -192,9 +192,9 @@ func TestValidateFilterVia(t *testing.T) {
 		field, via int
 		ok         bool
 	}{
-		"a field of the set":       {2, 1, true},
-		"a field of no set":        {3, 1, false},
-		"through a non-blocks one": {2, 3, false},
+		"a field of the set":           {2, 1, true},
+		"a field of no set":            {3, 1, false},
+		"through a non-components one": {2, 3, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := s.validateFilter(t.Context(), entity.ViewFilterDef{FieldStorageID: id(tc.field), ViaFieldStorageID: id(tc.via), Operator: entity.ViewFilterOperatorEq, Value: "x"})

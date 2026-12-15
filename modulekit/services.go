@@ -20,7 +20,7 @@ type ContentTypeService interface {
 	ContentTypeByMachineName(ctx context.Context, machineName string) (*ContentTypeDef, error)
 	// ContentTypes - the content types, not the field sets.
 	ContentTypes(ctx context.Context) (ContentTypeDefs, error)
-	// FieldSets - the field sets (the types of a blocks field's items,
+	// FieldSets - the field sets (the types of a components field's items,
 	// ContentTypeDef.Embedded).
 	FieldSets(ctx context.Context) (ContentTypeDefs, error)
 	FieldsByContentTypeID(ctx context.Context, contentTypeID int) (FieldInstanceDefs, error)
@@ -149,7 +149,7 @@ type TeaserBuilder interface {
 // format.
 type ContentRepresenter interface {
 	// Node - content item id. Missing, one the visitor may not view, a
-	// blocks field's item, a module's own type's (not a content type's) -
+	// components field's item, a module's own type's (not a content type's) -
 	// ErrEntityNotFound (IsNotFound).
 	Node(ctx context.Context, id int, opts RepresentOptions) (ContentItem, error)
 	// ByPath - the content item at its page's address ("/news/x",

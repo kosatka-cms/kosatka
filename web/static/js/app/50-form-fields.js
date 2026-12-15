@@ -89,40 +89,40 @@ Kosatka.behaviors.fieldRows = {
     }
 };
 
-// fieldBlocks - a blocks field in the content form ([data-field-blocks]):
-// its blocks ([data-field-block], cards in [data-field-block-list]) - ↑/↓
-// ([data-field-block-move]) move one, ✕ ([data-field-block-remove])
-// removes it; "Add: <set>" ([data-field-block-add]) adds a block of that
-// set from its <template data-field-block-template>, its key (the
+// fieldComponents - a components field in the content form ([data-field-components]):
+// its components ([data-field-component], cards in [data-field-component-list]) - ↑/↓
+// ([data-field-component-move]) move one, ✕ ([data-field-component-remove])
+// removes it; "Add: <set>" ([data-field-component-add]) adds a component of that
+// set from its <template data-field-component-template>, its key (the
 // template's __KEY__, in its inputs' names) made here, up to data-max (0 -
-// no limit). The blocks' order is the order saved. A block's text
+// no limit). The components' order is the order saved. A component's text
 // editors are taken off before it moves and put back after (an editor's
 // frame doesn't survive the move); its heading's summary follows its
 // first texts.
-Kosatka.behaviors.fieldBlocks = {
+Kosatka.behaviors.fieldComponents = {
     attach: function (context) {
-        Kosatka.once('field-blocks', '[data-field-blocks]', context).forEach(function (field) {
-            var list = field.querySelector('[data-field-block-list]');
+        Kosatka.once('field-components', '[data-field-components]', context).forEach(function (field) {
+            var list = field.querySelector('[data-field-component-list]');
             var max = parseInt(field.getAttribute('data-max'), 10) || 0;
             var made = 0;
-            function blocks() {
-                return Array.prototype.filter.call(list.children, function (el) { return el.matches('[data-field-block]'); });
+            function components() {
+                return Array.prototype.filter.call(list.children, function (el) { return el.matches('[data-field-component]'); });
             }
             function update() {
-                var full = max > 0 && blocks().length >= max;
-                var adds = field.querySelector('.field-blocks-add');
+                var full = max > 0 && components().length >= max;
+                var adds = field.querySelector('.field-components-add');
                 if (adds) adds.hidden = full;
             }
-            function editors(block, on) {
-                block.querySelectorAll('.text-format-picker').forEach(function (picker) {
+            function editors(component, on) {
+                component.querySelectorAll('.text-format-picker').forEach(function (picker) {
                     picker.dispatchEvent(new Event(on ? 'change' : 'text-format-detach'));
                 });
             }
-            function summary(block) {
-                var out = block.querySelector('[data-field-block-summary]');
+            function summary(component) {
+                var out = component.querySelector('[data-field-component-summary]');
                 if (!out) return;
                 var parts = [];
-                block.querySelectorAll('.field-block-body input[type="text"], .field-block-body textarea').forEach(function (input) {
+                component.querySelectorAll('.field-component-body input[type="text"], .field-component-body textarea').forEach(function (input) {
                     // An inert document: the text of HTML typed, nothing loaded.
                     var doc = new DOMParser().parseFromString(input.value, 'text/html');
                     var text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
@@ -132,32 +132,32 @@ Kosatka.behaviors.fieldBlocks = {
                 out.textContent = s.length > 120 ? s.slice(0, 119) + '…' : s;
             }
             field.addEventListener('click', function (e) {
-                var move = e.target.closest('[data-field-block-move]');
-                var remove = e.target.closest('[data-field-block-remove]');
-                var add = e.target.closest('[data-field-block-add]');
+                var move = e.target.closest('[data-field-component-move]');
+                var remove = e.target.closest('[data-field-component-remove]');
+                var add = e.target.closest('[data-field-component-add]');
                 if (move) {
                     e.preventDefault();
-                    var block = move.closest('[data-field-block]');
-                    var other = move.getAttribute('data-field-block-move') === '-1' ? block.previousElementSibling : block.nextElementSibling;
+                    var component = move.closest('[data-field-component]');
+                    var other = move.getAttribute('data-field-component-move') === '-1' ? component.previousElementSibling : component.nextElementSibling;
                     if (!other) return;
-                    editors(block, false);
+                    editors(component, false);
                     editors(other, false);
-                    if (other === block.previousElementSibling) {
-                        list.insertBefore(block, other);
+                    if (other === component.previousElementSibling) {
+                        list.insertBefore(component, other);
                     } else {
-                        list.insertBefore(other, block);
+                        list.insertBefore(other, component);
                     }
-                    editors(block, true);
+                    editors(component, true);
                     editors(other, true);
                     move.focus();
                 } else if (remove) {
                     e.preventDefault();
-                    var gone = remove.closest('[data-field-block]');
+                    var gone = remove.closest('[data-field-component]');
                     editors(gone, false);
                     gone.remove();
                     update();
                 } else if (add) {
-                    var template = field.querySelector('template[data-field-block-template="' + add.getAttribute('data-field-block-add') + '"]');
+                    var template = field.querySelector('template[data-field-component-template="' + add.getAttribute('data-field-component-add') + '"]');
                     if (!template) return;
                     var key = 'n' + Date.now().toString(36) + (++made);
                     var holder = document.createElement('div');
@@ -166,13 +166,13 @@ Kosatka.behaviors.fieldBlocks = {
                     list.appendChild(added);
                     Kosatka.attachBehaviors(added);
                     update();
-                    var input = added.querySelector('.field-block-body input:not([type="hidden"]), .field-block-body textarea, .field-block-body select');
+                    var input = added.querySelector('.field-component-body input:not([type="hidden"]), .field-component-body textarea, .field-component-body select');
                     if (input) input.focus();
                 }
             });
             field.addEventListener('input', function (e) {
-                var block = e.target.closest('[data-field-block]');
-                if (block) summary(block);
+                var component = e.target.closest('[data-field-component]');
+                if (component) summary(component);
             });
             update();
         });

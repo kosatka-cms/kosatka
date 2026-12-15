@@ -63,7 +63,7 @@ fields:
   - {name: club_link, type: link, settings: {multiple: true, link_title: optional, allowed_hosts: [example.com, example.org]}}
   - {name: club_place, type: location, settings: {multiple: true}}
   - {name: club_cook, type: user, settings: {user_roles: [moderator]}}
-  - {name: club_steps, type: blocks, settings: {block_types: [cooking_step]}}
+  - {name: club_steps, type: components, settings: {component_types: [cooking_step]}}
   - {name: club_group, type: group}
 content_types:
   - name: cooking_step

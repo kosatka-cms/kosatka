@@ -10,22 +10,22 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 )
 
-// blockSet - a field set as its items are read and saved: the type and
+// componentSet - a field set as its items are read and saved: the type and
 // its fields.
-type blockSet struct {
+type componentSet struct {
 	def    entity.ContentTypeDef
 	fields entity.FieldInstanceDefs
 }
 
-// blockSets - the field sets named, read once per call; a name that
+// componentSets - the field sets named, read once per call; a name that
 // isn't a field set is left out.
-func (r DynamicContentRepository) blockSets(ctx context.Context, names []string) (map[string]blockSet, error) {
-	out := map[string]blockSet{}
+func (r DynamicContentRepository) componentSets(ctx context.Context, names []string) (map[string]componentSet, error) {
+	out := map[string]componentSet{}
 	for _, name := range names {
 		if _, done := out[name]; done {
 			continue
@@ -44,29 +44,29 @@ func (r DynamicContentRepository) blockSets(ctx context.Context, names []string)
 		if err != nil {
 			return nil, fmt.Errorf("loading the fields of the field set %q: %w", name, err)
 		}
-		out[name] = blockSet{def: *def, fields: fields.SortBySortOrder()}
+		out[name] = componentSet{def: *def, fields: fields.SortBySortOrder()}
 	}
 	return out, nil
 }
 
-// loadBlockItems puts in values, for each blocks field, its items (the
+// loadComponents puts in values, for each components field, its items (the
 // item IDs read) with their content: their set's fields, their values
 // and text formats - read for all the items of a set at once. An item
 // whose set is gone is left out.
-func (r DynamicContentRepository) loadBlockItems(ctx context.Context, client *generated.Client, values map[int]any) error {
-	return r.loadBlockItemsOf(ctx, client, map[int]map[int]any{0: values})
+func (r DynamicContentRepository) loadComponents(ctx context.Context, client *generated.Client, values map[int]any) error {
+	return r.loadComponentsOf(ctx, client, map[int]map[int]any{0: values})
 }
 
-// loadBlockItemsOf - loadBlockItems for the values of several nodes (by
+// loadComponentsOf - loadComponents for the values of several nodes (by
 // node ID): every node's items read together, a query for the items'
 // sets and two per set.
-func (r DynamicContentRepository) loadBlockItemsOf(ctx context.Context, client *generated.Client, valuesByNode map[int]map[int]any) error {
-	ctx = schema.WithBlocks(ctx)
+func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *generated.Client, valuesByNode map[int]map[int]any) error {
+	ctx = schema.WithComponents(ctx)
 	var ids []int
 	for _, values := range valuesByNode {
 		for _, f := range r.fields {
-			if f.FieldType == entity.FieldTypeBlocks {
-				ids = append(ids, entity.BlockItemIDs(values[f.ID])...)
+			if f.FieldType == entity.FieldTypeComponents {
+				ids = append(ids, entity.ComponentIDs(values[f.ID])...)
 			}
 		}
 	}
@@ -75,13 +75,13 @@ func (r DynamicContentRepository) loadBlockItemsOf(ctx context.Context, client *
 	}
 	rows, err := client.Node.Query().Where(node.IDIn(ids...)).Select(node.FieldID, node.FieldType).All(ctx)
 	if err != nil {
-		return fmt.Errorf("loading the blocks: %w", err)
+		return fmt.Errorf("loading the components: %w", err)
 	}
 	typeOf := make(map[int]string, len(rows))
 	for _, row := range rows {
 		typeOf[row.ID] = row.Type
 	}
-	sets, err := r.blockSets(ctx, slices.Collect(maps.Values(typeOf)))
+	sets, err := r.componentSets(ctx, slices.Collect(maps.Values(typeOf)))
 	if err != nil {
 		return err
 	}
@@ -98,25 +98,25 @@ func (r DynamicContentRepository) loadBlockItemsOf(ctx context.Context, client *
 		}
 		vals, err := ContentTypeRepository{client: r.client}.fieldValues(ctx, setIDs, set.fields, true)
 		if err != nil {
-			return fmt.Errorf("loading the values of the blocks of %s: %w", name, err)
+			return fmt.Errorf("loading the values of the components of %s: %w", name, err)
 		}
 		formats, err := textFormatIDsForNodes(ctx, client, setIDs, set.fields)
 		if err != nil {
-			return fmt.Errorf("loading the text formats of the blocks of %s: %w", name, err)
+			return fmt.Errorf("loading the text formats of the components of %s: %w", name, err)
 		}
 		maps.Copy(setValues, vals)
 		maps.Copy(setFormats, formats)
 	}
 	for _, values := range valuesByNode {
 		for _, f := range r.fields {
-			if f.FieldType != entity.FieldTypeBlocks {
+			if f.FieldType != entity.FieldTypeComponents {
 				continue
 			}
-			fieldIDs := entity.BlockItemIDs(values[f.ID])
+			fieldIDs := entity.ComponentIDs(values[f.ID])
 			if len(fieldIDs) == 0 {
 				continue
 			}
-			items := make([]entity.BlockItem, 0, len(fieldIDs))
+			items := make([]entity.Component, 0, len(fieldIDs))
 			for _, id := range fieldIDs {
 				set, ok := sets[typeOf[id]]
 				if !ok {
@@ -126,7 +126,7 @@ func (r DynamicContentRepository) loadBlockItemsOf(ctx context.Context, client *
 				if formats == nil {
 					formats = map[int]int{}
 				}
-				items = append(items, entity.BlockItem{ID: id, Type: set.def.MachineName, Fields: set.fields, Values: setValues[id], TextFormats: formats})
+				items = append(items, entity.Component{ID: id, Type: set.def.MachineName, Fields: set.fields, Values: setValues[id], TextFormats: formats})
 			}
 			values[f.ID] = items
 		}
@@ -134,20 +134,20 @@ func (r DynamicContentRepository) loadBlockItemsOf(ctx context.Context, client *
 	return nil
 }
 
-// saveBlockItems saves the items of the blocks fields in values with
+// saveComponents saves the items of the components fields in values with
 // their node parent (its ID set): an item of the field's own (its ID and
 // set those of one of the parent's items of that field) updated, any
 // other created, the field's items left out deleted; a new item of a set
-// the field doesn't take (any more) is dropped - an own one is kept. The values returned have each blocks field's item IDs
+// the field doesn't take (any more) is dropped - an own one is kept. The values returned have each components field's item IDs
 // in order (SetFieldValues writes them). An item's values are its set's
 // fields' - by their instance IDs, or its Snapshot's (a reverted
 // revision).
-func (r DynamicContentRepository) saveBlockItems(ctx context.Context, client *generated.Client, parent entity.Node, values map[int]any) (map[int]any, error) {
-	ctx = schema.WithBlocks(ctx)
+func (r DynamicContentRepository) saveComponents(ctx context.Context, client *generated.Client, parent entity.Node, values map[int]any) (map[int]any, error) {
+	ctx = schema.WithComponents(ctx)
 	out := values
 	cloned := false
 	for _, f := range r.fields {
-		if f.FieldType != entity.FieldTypeBlocks {
+		if f.FieldType != entity.FieldTypeComponents {
 			continue
 		}
 		if !cloned {
@@ -156,34 +156,34 @@ func (r DynamicContentRepository) saveBlockItems(ctx context.Context, client *ge
 				out = map[int]any{}
 			}
 		}
-		own, err := client.FieldValueBlock.Query().
-			Where(fieldvalueblock.NodeID(parent.ID), fieldvalueblock.FieldIDEQ(f.FieldStorageID)).
-			Select(fieldvalueblock.FieldItemID).Ints(ctx)
+		own, err := client.FieldValueComponent.Query().
+			Where(fieldvaluecomponent.NodeID(parent.ID), fieldvaluecomponent.FieldIDEQ(f.FieldStorageID)).
+			Select(fieldvaluecomponent.FieldItemID).Ints(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("loading the blocks of field %s (node %d): %w", f.MachineName, parent.ID, err)
+			return nil, fmt.Errorf("loading the components of field %s (node %d): %w", f.MachineName, parent.ID, err)
 		}
 		ownTypes := map[int]string{}
 		if len(own) > 0 {
 			rows, err := client.Node.Query().Where(node.IDIn(own...)).Select(node.FieldID, node.FieldType).All(ctx)
 			if err != nil {
-				return nil, fmt.Errorf("loading the blocks of field %s (node %d): %w", f.MachineName, parent.ID, err)
+				return nil, fmt.Errorf("loading the components of field %s (node %d): %w", f.MachineName, parent.ID, err)
 			}
 			for _, row := range rows {
 				ownTypes[row.ID] = row.Type
 			}
 		}
-		sets, err := r.blockSets(ctx, append(f.BlockTypes(), slices.Collect(maps.Values(ownTypes))...))
+		sets, err := r.componentSets(ctx, append(f.ComponentTypes(), slices.Collect(maps.Values(ownTypes))...))
 		if err != nil {
 			return nil, err
 		}
 		var ids []int
-		for _, item := range entity.BlockItems(values[f.ID]) {
+		for _, item := range entity.Components(values[f.ID]) {
 			isOwn := item.ID > 0 && ownTypes[item.ID] == item.Type
 			set, ok := sets[item.Type]
-			if !ok || (!isOwn && !slices.Contains(f.BlockTypes(), item.Type)) {
+			if !ok || (!isOwn && !slices.Contains(f.ComponentTypes(), item.Type)) {
 				continue
 			}
-			id, err := r.saveBlockItem(ctx, client, parent, set, item, isOwn)
+			id, err := r.saveComponent(ctx, client, parent, set, item, isOwn)
 			if err != nil {
 				return nil, err
 			}
@@ -198,7 +198,7 @@ func (r DynamicContentRepository) saveBlockItems(ctx context.Context, client *ge
 		if len(stale) > 0 {
 			// Their values, their row in the field go with them (cascade).
 			if _, err := client.Node.Delete().Where(node.IDIn(stale...), node.ParentID(parent.ID)).Exec(ctx); err != nil {
-				return nil, fmt.Errorf("deleting the blocks %v of node %d: %w", stale, parent.ID, err)
+				return nil, fmt.Errorf("deleting the components %v of node %d: %w", stale, parent.ID, err)
 			}
 		}
 		out[f.ID] = ids
@@ -206,14 +206,14 @@ func (r DynamicContentRepository) saveBlockItems(ctx context.Context, client *ge
 	return out, nil
 }
 
-// saveBlockItem saves item of set with parent: its node updated (own -
+// saveComponent saves item of set with parent: its node updated (own -
 // one of the parent's) or created, then its values; its ID.
-func (r DynamicContentRepository) saveBlockItem(ctx context.Context, client *generated.Client, parent entity.Node, set blockSet, item entity.BlockItem, own bool) (int, error) {
+func (r DynamicContentRepository) saveComponent(ctx context.Context, client *generated.Client, parent entity.Node, set componentSet, item entity.Component, own bool) (int, error) {
 	values, formats := item.Values, item.TextFormats
 	if item.Snapshot != nil {
 		values, formats = item.Snapshot.Values(set.fields)
 	}
-	title := entity.BlockItem{Fields: set.fields, Values: values}.Summary()
+	title := entity.Component{Fields: set.fields, Values: values}.Summary()
 	if title == "" {
 		title = set.def.Label
 	}
@@ -221,7 +221,7 @@ func (r DynamicContentRepository) saveBlockItem(ctx context.Context, client *gen
 	id := item.ID
 	if own {
 		if err := client.Node.UpdateOneID(id).SetTitle(title).SetUpdatedAt(now).Exec(ctx); err != nil {
-			return 0, fmt.Errorf("updating block %d: %w", id, err)
+			return 0, fmt.Errorf("updating component %d: %w", id, err)
 		}
 	} else {
 		// No author: the item is its parent's (a user's content is
@@ -236,12 +236,12 @@ func (r DynamicContentRepository) saveBlockItem(ctx context.Context, client *gen
 			SetUpdatedAt(now).
 			Save(ctx)
 		if err != nil {
-			return 0, fmt.Errorf("creating a block of %s (node %d): %w", set.def.MachineName, parent.ID, err)
+			return 0, fmt.Errorf("creating a component of %s (node %d): %w", set.def.MachineName, parent.ID, err)
 		}
 		id = row.ID
 	}
 	if err := r.types.SetFieldValues(ctx, id, set.fields, values, formats); err != nil {
-		return 0, fmt.Errorf("saving the values of block %d: %w", id, err)
+		return 0, fmt.Errorf("saving the values of component %d: %w", id, err)
 	}
 	return id, nil
 }

@@ -421,7 +421,7 @@
             if (fieldType === 'taxonomy') {
                 // Term picker populated from the matching hidden <select> in
                 // #taxonomy-terms-catalog, without another AJAX request.
-                // "field:<id>" or "block:<blocks field>:<id>".
+                // "field:<id>" or "component:<components field>:<id>".
                 var fieldId = target.split(':').pop();
                 var catalogSelect = taxonomyTermsCatalog.querySelector('select[data-field-id="' + fieldId + '"]');
                 filterValueTermsSelect.innerHTML = '';

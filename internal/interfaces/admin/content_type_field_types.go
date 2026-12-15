@@ -20,7 +20,7 @@ import (
 // set by then, the create form's); instance - the per-type ones
 // (FieldInstanceDef's WidgetConfig); check - what's wrong with them on
 // saving the page (an error of the page and its detail; "" - none; it
-// may complete config - the blocks' sets kept to the field sets); data -
+// may complete config - the components' sets kept to the field sets); data -
 // what the settings show besides the field (roles, field sets…). Every
 // field type is here (TestFieldTypesHaveSettings).
 type adminFieldType struct {
@@ -226,18 +226,18 @@ var adminFieldTypes = map[entity.ContentTypeFieldType]adminFieldType{
 			}
 		},
 	},
-	entity.FieldTypeBlocks: {
+	entity.FieldTypeComponents: {
 		storage: func(r *http.Request, config map[string]any) {
-			// block_types - entity.FieldInstanceDef.BlockTypes; check keeps
+			// component_types - entity.FieldInstanceDef.ComponentTypes; check keeps
 			// only the field sets.
 			var types []any
-			for _, s := range r.Form["block_types"] {
+			for _, s := range r.Form["component_types"] {
 				if s = strings.TrimSpace(s); s != "" && !slices.Contains(types, any(s)) {
 					types = append(types, s)
 				}
 			}
 			if len(types) > 0 {
-				config["block_types"] = types
+				config["component_types"] = types
 			}
 		},
 		instance: maxValuesFromForm,
@@ -248,20 +248,20 @@ var adminFieldTypes = map[entity.ContentTypeFieldType]adminFieldType{
 				return "", "", err
 			}
 			var types []any
-			for _, name := range (entity.FieldStorageDef{Config: config}).BlockTypes() {
+			for _, name := range (entity.FieldStorageDef{Config: config}).ComponentTypes() {
 				if slices.ContainsFunc(sets, func(s entity.ContentTypeDef) bool { return s.MachineName == name }) {
 					types = append(types, name)
 				}
 			}
 			if len(types) == 0 {
-				return "block-types-required", "", nil
+				return "component-types-required", "", nil
 			}
-			config["block_types"] = types
+			config["component_types"] = types
 			return "", "", nil
 		},
 		data: func(ctx context.Context, c *Controller, data map[string]any) {
 			if sets, err := c.contentTypeService.FieldSets(ctx); err != nil {
-				c.LogFailure(err, "error listing the field sets for a blocks field's page")
+				c.LogFailure(err, "error listing the field sets for a components field's page")
 			} else {
 				data["fieldSets"] = sets
 			}
@@ -285,7 +285,7 @@ func formIDs(r *http.Request, name string) []any {
 }
 
 // maxValuesFromForm - max_values (entity.FieldInstanceDef.MaxValues: of
-// several dates, links, locations, users, images, files, blocks).
+// several dates, links, locations, users, images, files, components).
 func maxValuesFromForm(r *http.Request, config map[string]any) {
 	if n, err := strconv.Atoi(strings.TrimSpace(r.FormValue("max_values"))); err == nil && n > 0 {
 		config["max_values"] = n

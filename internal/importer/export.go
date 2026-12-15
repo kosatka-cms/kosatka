@@ -70,8 +70,8 @@ func (e *Export) LeftOut(ctx context.Context, ct *ContentType) ([]importkit.Left
 	var out []importkit.LeftOut
 	for _, f := range t.fields {
 		switch {
-		case f.FieldType == entity.FieldTypeBlocks:
-			out = append(out, importkit.LeftOut{Label: f.Label, Why: i18n.T(ctx, "blocks aren't a text")})
+		case f.FieldType == entity.FieldTypeComponents:
+			out = append(out, importkit.LeftOut{Label: f.Label, Why: i18n.T(ctx, "components aren't a text")})
 		case f.PrivateFiles():
 			out = append(out, importkit.LeftOut{Label: f.Label, Why: i18n.T(ctx, "its files are private")})
 		}

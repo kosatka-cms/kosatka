@@ -7,8 +7,8 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
@@ -137,10 +137,10 @@ var (
 		fieldvaluelocation.Table,
 		func(c *generated.Client) *generated.FieldValueLocationDelete { return c.FieldValueLocation.Delete() },
 		func(c *generated.Client) *generated.FieldValueLocationQuery { return c.FieldValueLocation.Query() })
-	blockValues = newValueTable[predicate.FieldValueBlock, *generated.FieldValueBlockDelete, *generated.FieldValueBlockQuery, *generated.FieldValueBlockSelect](
-		fieldvalueblock.Table,
-		func(c *generated.Client) *generated.FieldValueBlockDelete { return c.FieldValueBlock.Delete() },
-		func(c *generated.Client) *generated.FieldValueBlockQuery { return c.FieldValueBlock.Query() })
+	componentValues = newValueTable[predicate.FieldValueComponent, *generated.FieldValueComponentDelete, *generated.FieldValueComponentQuery, *generated.FieldValueComponentSelect](
+		fieldvaluecomponent.Table,
+		func(c *generated.Client) *generated.FieldValueComponentDelete { return c.FieldValueComponent.Delete() },
+		func(c *generated.Client) *generated.FieldValueComponentQuery { return c.FieldValueComponent.Query() })
 	userValues = newValueTable[predicate.FieldValueUser, *generated.FieldValueUserDelete, *generated.FieldValueUserQuery, *generated.FieldValueUserSelect](
 		fieldvalueuser.Table,
 		func(c *generated.Client) *generated.FieldValueUserDelete { return c.FieldValueUser.Delete() },

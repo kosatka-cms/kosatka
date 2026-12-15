@@ -222,7 +222,7 @@ func (c *DynamicContentController) taxonomyFieldTerms(ctx context.Context, field
 
 // sectionData - what the page's sections are built from: the node (its
 // values), its taxonomy fields' terms, its image fields' URLs in their
-// styles and, a block's, the content its references name (nil - a node
+// styles and, a component's, the content its references name (nil - a node
 // page's: Views show those).
 type sectionData struct {
 	dc         *entity.DynamicContent
@@ -235,7 +235,7 @@ type sectionData struct {
 // (buildDisplaySections): line - it has a value for a "Label: value"
 // line (dynamic/page.html's field_line_<type>: the compact flow, a
 // group's member; nil - never); own - the section of its own it stands
-// in (a text in the body, an image, a module's formatter's, blocks; nil -
+// in (a text in the body, an image, a module's formatter's, components; nil -
 // none, its line); anyGroup - that section whatever its page group (it is
 // no group's member). Every field type is here (TestFieldTypesOnPage).
 type pageFieldType struct {
@@ -289,7 +289,7 @@ var pageFieldTypes = map[entity.ContentTypeFieldType]pageFieldType{
 		return entity.FirstFileID(d.dc.Values[f.ID]) > 0
 	}},
 	// A reference - links to the content, the public only
-	// (publicReferenceNodes): a node page's and a block's.
+	// (publicReferenceNodes): a node page's and a component's.
 	entity.FieldTypeReference: {line: func(d sectionData, f entity.FieldInstanceDef) bool {
 		return len(d.references[f.ID]) > 0
 	}},
@@ -318,12 +318,12 @@ var pageFieldTypes = map[entity.ContentTypeFieldType]pageFieldType{
 		}
 		return entity.DisplaySection{Image: &f}, true
 	}},
-	// Blocks: a section of their own, each block by its set's display.
-	entity.FieldTypeBlocks: {anyGroup: true, own: func(d sectionData, f entity.FieldInstanceDef) (entity.DisplaySection, bool) {
-		if len(entity.BlockItems(d.dc.Values[f.ID])) == 0 {
+	// Components: a section of their own, each component by its set's display.
+	entity.FieldTypeComponents: {anyGroup: true, own: func(d sectionData, f entity.FieldInstanceDef) (entity.DisplaySection, bool) {
+		if len(entity.Components(d.dc.Values[f.ID])) == 0 {
 			return entity.DisplaySection{}, false
 		}
-		return entity.DisplaySection{Blocks: &f}, true
+		return entity.DisplaySection{Components: &f}, true
 	}},
 	// A group: a container of its members (buildDisplaySections).
 	entity.FieldTypeGroup: {},
@@ -347,7 +347,7 @@ func hasLocations(d sectionData, f entity.FieldInstanceDef) bool {
 // sections in that same order, so a field's position is decided only by its
 // display order. A group with visible members and a field standing in a
 // section of its own (pageFieldType.own: a body text, an image, a module's
-// formatter, blocks) each get theirs; the fields with a line in between
+// formatter, components) each get theirs; the fields with a line in between
 // are batched into ordinary sections. Without the reference fields'
 // nodes: displaySectionsOf has them.
 func buildDisplaySections(displayFields entity.FieldInstanceDefs, dc *entity.DynamicContent, taxonomyFieldTerms map[int]entity.TaxonomyTerms, imageFieldURLs map[int]string) entity.DisplaySections {
@@ -356,7 +356,7 @@ func buildDisplaySections(displayFields entity.FieldInstanceDefs, dc *entity.Dyn
 
 // displaySectionsOf - buildDisplaySections with the reference fields
 // shown too, by their nodes (references - the ones to show, by field ID,
-// publicReferenceNodes; nil - none): a node page's and a block's.
+// publicReferenceNodes; nil - none): a node page's and a component's.
 func displaySectionsOf(displayFields entity.FieldInstanceDefs, dc *entity.DynamicContent, taxonomyFieldTerms map[int]entity.TaxonomyTerms, imageFieldURLs map[int]string, references map[int]entity.Nodes) entity.DisplaySections {
 	d := sectionData{dc: dc, terms: taxonomyFieldTerms, imageURLs: imageFieldURLs, references: references}
 	hasLine := func(f entity.FieldInstanceDef) bool {
@@ -517,7 +517,7 @@ func (c *DynamicContentController) publicReferenceNodes(ctx context.Context, fie
 // referenceFieldNodes resolves each reference field's stored target IDs
 // ([]int in editor's order for a Multiple() field, an int otherwise) into
 // nodes (their own columns: NodesRepository.ByIDs, one query) for the
-// edit form's search widget and a block's links. A target that no longer
+// edit form's search widget and a component's links. A target that no longer
 // resolves is skipped.
 func (c *DynamicContentController) referenceFieldNodes(ctx context.Context, fields entity.FieldInstanceDefs, values map[int]any) map[int]entity.Nodes {
 	return c.referenceNodes(ctx, fields, values, service.FieldRefs.FieldNodes)

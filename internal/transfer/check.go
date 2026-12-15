@@ -276,9 +276,9 @@ func (c *comparison) checkField(ctx context.Context, p *Messages, v *Field, isNe
 		if len(optionValues(v.Settings)) == 0 {
 			p.add(i18n.Errorf("no options"))
 		}
-	case entity.FieldTypeBlocks:
-		if len(names(v.Settings, "block_types")) == 0 {
-			p.add(i18n.Errorf("no field sets (block_types)"))
+	case entity.FieldTypeComponents:
+		if len(names(v.Settings, "component_types")) == 0 {
+			p.add(i18n.Errorf("no field sets (component_types)"))
 		}
 	}
 	return nil
@@ -305,8 +305,8 @@ func (c *comparison) checkTypeField(p *Messages, typ string, v *TypeField) {
 		p.add(i18n.Errorf("no field \"@name\"", "@name", v.Field))
 		return
 	}
-	if e, ok := c.in[entryKey{KindContentType, typ}]; ok && t == entity.FieldTypeBlocks && e.value.(*ContentType).FieldSet {
-		p.add(i18n.Errorf("a field set can't have a blocks field"))
+	if e, ok := c.in[entryKey{KindContentType, typ}]; ok && t == entity.FieldTypeComponents && e.value.(*ContentType).FieldSet {
+		p.add(i18n.Errorf("a field set can't have a components field"))
 	}
 	c.checkSettings(p, instanceSettings, t, v.Settings)
 	widget, _ := v.Settings["widget"].(string)

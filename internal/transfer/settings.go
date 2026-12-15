@@ -94,7 +94,7 @@ var storageSettings = []fieldSetting{
 	{key: "link_title", kind: stringSetting, types: fieldTypes(entity.FieldTypeLink), check: oneOf(entity.LinkTitleOptional, entity.LinkTitleRequired)},
 	{key: "allowed_hosts", kind: listSetting, types: fieldTypes(entity.FieldTypeLink), check: checkHosts},
 	{key: "user_roles", kind: listSetting, ref: roleReference, types: fieldTypes(entity.FieldTypeUser)},
-	{key: "block_types", kind: listSetting, ref: fieldSetReference, types: fieldTypes(entity.FieldTypeBlocks)},
+	{key: "component_types", kind: listSetting, ref: fieldSetReference, types: fieldTypes(entity.FieldTypeComponents)},
 }
 
 // instanceSettings - the settings a field has on one content type
@@ -106,7 +106,7 @@ var instanceSettings = []fieldSetting{
 	{key: "text_formats", config: "allowed_text_formats", kind: listSetting, ref: textFormatReference, types: fieldTypes(entity.FieldTypeText)},
 	{key: "time_format", kind: stringSetting, ref: dateFormatReference, types: fieldTypes(entity.FieldTypeDate)},
 	{key: "date_range_full", kind: boolSetting, types: fieldTypes(entity.FieldTypeDate)},
-	{key: "max_values", kind: intSetting, types: fieldTypes(entity.FieldTypeDate, entity.FieldTypeLink, entity.FieldTypeLocation, entity.FieldTypeUser, entity.FieldTypeImage, entity.FieldTypeFile, entity.FieldTypeBlocks)},
+	{key: "max_values", kind: intSetting, types: fieldTypes(entity.FieldTypeDate, entity.FieldTypeLink, entity.FieldTypeLocation, entity.FieldTypeUser, entity.FieldTypeImage, entity.FieldTypeFile, entity.FieldTypeComponents)},
 	{key: "allowed_extensions", kind: listSetting, types: withFiles},
 	{key: "max_filesize_bytes", kind: intSetting, types: withFiles},
 	{key: "max_resolution_width", kind: intSetting, types: withFiles},
@@ -132,7 +132,7 @@ func multipleTypes() []entity.ContentTypeFieldType {
 // allFieldTypes - the engine's field types.
 var allFieldTypes = fieldTypes(entity.FieldTypeText, entity.FieldTypeNumber, entity.FieldTypeDate, entity.FieldTypeBool,
 	entity.FieldTypeTaxonomy, entity.FieldTypeReference, entity.FieldTypeImage, entity.FieldTypeFile, entity.FieldTypeList,
-	entity.FieldTypeLink, entity.FieldTypeLocation, entity.FieldTypeUser, entity.FieldTypeEmail, entity.FieldTypePhone, entity.FieldTypeBlocks, entity.FieldTypeGroup)
+	entity.FieldTypeLink, entity.FieldTypeLocation, entity.FieldTypeUser, entity.FieldTypeEmail, entity.FieldTypePhone, entity.FieldTypeComponents, entity.FieldTypeGroup)
 
 // settingOf - the setting key (in the file, or in the config) of a field of
 // type t.

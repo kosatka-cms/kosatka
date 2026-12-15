@@ -129,7 +129,7 @@ func TestLinkFieldInForm(t *testing.T) {
 			"values":       map[int]any{field.ID: value},
 		}
 		for _, k := range []string{"taxonomyOptions", "taxonomyHierarchyLabels", "multiTaxonomyFieldTerms", "referenceFieldNodes",
-			"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "blockFields"} {
+			"imageFieldURLs", "imageFieldAlts", "imageFieldItems", "fileFieldLinks", "textFormatIDs", "userFieldUsers", "tagPickers", "componentFields"} {
 			data[k] = map[int]any{}
 		}
 		return renderNodeEdit(t, data)

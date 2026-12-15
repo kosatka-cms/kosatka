@@ -105,7 +105,7 @@ type FieldInstanceDef struct {
 	TrimLength int
 	// DetailImageStyle - FieldTypeImage only: ImageStyleDef.Name used on
 	// the detail page; "" - not configured. ListImageStyle - in lists:
-	// the type's cards (entity.TeaserItem), a blocks field's items; "" -
+	// the type's cards (entity.TeaserItem), a components field's items; "" -
 	// the original. A View's field has its own (ViewFieldDef.ImageStyle).
 	DetailImageStyle string
 	ListImageStyle   string

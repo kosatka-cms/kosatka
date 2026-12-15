@@ -20,6 +20,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelink"
@@ -686,6 +687,12 @@ func init() {
 	fieldvalueboolDescValue := fieldvalueboolFields[3].Descriptor()
 	// fieldvaluebool.DefaultValue holds the default value on creation for the value field.
 	fieldvaluebool.DefaultValue = fieldvalueboolDescValue.Default.(bool)
+	fieldvaluecomponentFields := schema.FieldValueComponent{}.Fields()
+	_ = fieldvaluecomponentFields
+	// fieldvaluecomponentDescDelta is the schema descriptor for delta field.
+	fieldvaluecomponentDescDelta := fieldvaluecomponentFields[4].Descriptor()
+	// fieldvaluecomponent.DefaultDelta holds the default value on creation for the delta field.
+	fieldvaluecomponent.DefaultDelta = fieldvaluecomponentDescDelta.Default.(int)
 	fieldvaluedateFields := schema.FieldValueDate{}.Fields()
 	_ = fieldvaluedateFields
 	// fieldvaluedateDescWithTime is the schema descriptor for with_time field.

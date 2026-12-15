@@ -97,7 +97,7 @@ func SnapshotOf(dc DynamicContent) NodeSnapshot {
 
 // snapshotValues - values (and their textFormats) of fields as a snapshot
 // keeps them, by machine name; a value of a type it can't encode is left
-// out. A blocks field's items - their own (BlockItem.MarshalJSON).
+// out. A components field's items - their own (Component.MarshalJSON).
 func snapshotValues(fields FieldInstanceDefs, values map[int]any, textFormats map[int]int) (map[string]json.RawMessage, map[string]int) {
 	out, formats := map[string]json.RawMessage{}, map[string]int{}
 	for _, f := range fields {

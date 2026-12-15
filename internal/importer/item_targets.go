@@ -122,14 +122,14 @@ func (imp *Import) Targets(ctx context.Context, ct *ContentType) ([]Target, erro
 }
 
 // fieldTargets - a field's target and those of its value's parts; none for
-// a field a text can't fill (blocks, a group).
+// a field a text can't fill (components, a group).
 func fieldTargets(ctx context.Context, f entity.FieldInstanceDef) []Target {
 	own := Target{Name: f.MachineName, Label: f.Label, Kind: string(f.FieldType), Multiple: f.Multiple(), Required: f.Required && !f.HiddenInForm, Exports: !f.PrivateFiles()}
 	part := func(name, kind, label string) Target {
 		return Target{Name: f.MachineName + ":" + name, Label: label, Kind: kind, Multiple: own.Multiple, Exports: own.Exports && kind != importkit.KindTime}
 	}
 	switch f.FieldType {
-	case entity.FieldTypeBlocks, entity.FieldTypeGroup:
+	case entity.FieldTypeComponents, entity.FieldTypeGroup:
 		return nil
 	case entity.FieldTypeText:
 		own.Finds = !f.RichText()

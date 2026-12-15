@@ -54,8 +54,8 @@ var fieldChecks = map[entity.ContentTypeFieldType]fieldCheck{
 	entity.FieldTypeLocation: {own: true, before: func(ctx context.Context, f *DynamicForm, field entity.FieldInstanceDef, _ string) string {
 		return validateLocations(ctx, field, f.FieldLocations[field.ID])
 	}},
-	entity.FieldTypeBlocks: {own: true, before: checkBlocks},
-	entity.FieldTypeGroup:  {},
+	entity.FieldTypeComponents: {own: true, before: checkComponents},
+	entity.FieldTypeGroup:      {},
 }
 
 // checkUpload - what was wrong with an image's or a file's upload
@@ -78,15 +78,15 @@ func checkDates(ctx context.Context, f *DynamicForm, field entity.FieldInstanceD
 	return ""
 }
 
-// checkBlocks - a blocks field's blocks: one at least, if required, and
+// checkComponents - a components field's components: one at least, if required, and
 // no more than its limit.
-func checkBlocks(ctx context.Context, f *DynamicForm, field entity.FieldInstanceDef, _ string) string {
-	n := len(f.FieldBlocks[field.ID])
+func checkComponents(ctx context.Context, f *DynamicForm, field entity.FieldInstanceDef, _ string) string {
+	n := len(f.FieldComponents[field.ID])
 	switch {
 	case n == 0 && field.Required && !field.HiddenInForm:
 		return i18n.T(ctx, "@field is required", "@field", field.Label)
 	case field.MaxValues() > 0 && n > field.MaxValues():
-		return i18n.Plural(ctx, field.MaxValues(), "@field: at most @count block.", "@field: at most @count blocks.", "@field", field.Label)
+		return i18n.Plural(ctx, field.MaxValues(), "@field: at most @count component.", "@field: at most @count components.", "@field", field.Label)
 	}
 	return ""
 }

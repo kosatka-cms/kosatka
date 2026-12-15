@@ -59,10 +59,10 @@ and written by one store (`ent/database/field_store_*.go`), registered
 for the field types it keeps (`registerFieldStorage`): adding a kind of
 value is a store, not a change of the repository.
 
-A **blocks field** holds items of its own: each block (a text, a
-quote, a gallery of a field set) is a node too, with `parent_id` set to
-the item holding it and a row in `field_value_block` (`item_id`, its
-`delta` - the order). They aren't content of their own: every node
+A **components field** holds components of its own: each component (a
+text, a quote, a gallery of a field set) is a node too, with `parent_id`
+set to the item holding it and a row in `field_value_component`
+(`item_id`, its `delta` - the order). They aren't content of their own: every node
 query leaves them out (see below).
 
 ## Saving an item
@@ -74,8 +74,8 @@ anywhere leaves the item as it was (or no item, on create).
 1. What reading the form only noted is written first: new terms typed
    into a term field, alt texts of images.
 2. The `nodes` row and the field values (`DynamicContentRepository`):
-   each store replaces the item's values of its fields; a blocks
-   field's items are saved as nodes of their own first.
+   each store replaces the item's values of its fields; a components
+   field's components are saved as nodes of their own first.
 3. The search index (`search_words`): the words of the title and of the
    text fields, in the item's language (`langcode`, the site's when the
    item has none).
@@ -127,8 +127,8 @@ address that changed keeps redirecting.
 ## Reading and access
 
 The `Node` schema's interceptor adds its conditions to every node query,
-so no list, count, feed or search forgets them. It leaves out a blocks
-field's items, the items in the trash and what the request's visitor
+so no list, count, feed or search forgets them. It leaves out a
+components field's components, the items in the trash and what the request's visitor
 may not view - a closed type (`content_types.view_roles`) or an item
 restricted to other roles (`nodes.view_roles`). The details and the
 ways around it for the engine's own lookups are in

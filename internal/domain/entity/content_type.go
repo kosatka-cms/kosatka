@@ -59,8 +59,8 @@ type ContentTypeDef struct {
 	// nothing the form doesn't. Stored the other way round, so a type is
 	// previewed unless turned off.
 	NoPreview bool
-	// Embedded - a field set: its nodes are items of the blocks fields
-	// (FieldTypeBlocks) of other content, not content of their own -
+	// Embedded - a field set: its nodes are items of the components fields
+	// (FieldTypeComponents) of other content, not content of their own -
 	// no page, address, lists, search or permissions; ContentTypes leaves
 	// it out (FieldSets lists them).
 	Embedded bool

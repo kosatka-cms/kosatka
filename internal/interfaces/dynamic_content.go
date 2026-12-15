@@ -274,7 +274,7 @@ func (c *DynamicContentController) renderItem(w http.ResponseWriter, r *http.Req
 		// the public only (field_line_reference links to it).
 		"referenceFieldNodes": referenceFieldNodes,
 		"displaySections":     displaySections,
-		"blockViews":          c.blockViews(ctx, displayFields, dc.Values),
+		"componentViews":      c.componentViews(ctx, displayFields, dc.Values),
 		"pageSEO":             pageSEO,
 		"schemaJSONLD":        schemaJSONLD,
 		"canEdit":             canEdit,

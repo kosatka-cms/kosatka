@@ -56,7 +56,7 @@ func (ContentTypeDef) Fields() []ent.Field {
 		// without Preview (on unless turned off).
 		field.Bool("no_preview").Default(false),
 		// embedded - entity.ContentTypeDef.Embedded: a field set, its
-		// nodes items of blocks fields. Set on creating, never changed.
+		// nodes items of components fields. Set on creating, never changed.
 		field.Bool("embedded").Default(false),
 		// view_roles - entity.ContentTypeDef.ViewRoles: the role names who
 		// may view the type's content, comma-separated; "" - everyone.

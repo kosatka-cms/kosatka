@@ -45,11 +45,11 @@
                                 {{end}}
                             </optgroup>
                             {{end}}
-                            {{/* The fields of the blocks fields' sets: the nodes with a
-                                 block that matches (block:<blocks field>:<field>). */}}
-                            {{if .blockFilterOptions}}
-                            <optgroup label="{{t "Fields of blocks"}}">
-                                {{range .blockFilterOptions}}
+                            {{/* The fields of the components fields' sets: the nodes with a
+                                 component that matches (component:<components field>:<field>). */}}
+                            {{if .componentFilterOptions}}
+                            <optgroup label="{{t "Fields of components"}}">
+                                {{range .componentFilterOptions}}
                                 <option value="{{.Target}}" data-operators="{{.Operators}}" data-field-type="{{.FieldType}}">{{.Label}} ({{.MachineName}})</option>
                                 {{end}}
                             </optgroup>

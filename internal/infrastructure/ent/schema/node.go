@@ -52,7 +52,7 @@ func (Node) Fields() []ent.Field {
 		// the scheduled publishing; NULL - none.
 		field.Time("publish_on").SchemaType(mysqlType("datetime")).Optional().Nillable(),
 		field.Time("unpublish_on").SchemaType(mysqlType("datetime")).Optional().Nillable(),
-		// parent_id - entity.Node.ParentID: an item of a blocks field, the
+		// parent_id - entity.Node.ParentID: an item of a components field, the
 		// node holding it (deleted with it); NULL - content of its own.
 		field.Int("parent_id").SchemaType(mysqlType("int unsigned")).Optional().Nillable(),
 		// deleted_at / deleted_by - entity.Node.DeletedAt, DeletedBy: the
@@ -82,7 +82,7 @@ func (Node) Edges() []ent.Edge {
 		// preview_links - the node's links for viewing it unpublished
 		// (entity.PreviewLink), gone with it.
 		edge.To("preview_links", PreviewLink.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
-		// A blocks field's items (parent_id): deleted with their node.
+		// A components field's items (parent_id): deleted with their node.
 		edge.To("block_items", Node.Type).Annotations(entsql.OnDelete(entsql.Cascade)).From("parent").Field("parent_id").Unique(),
 	}
 }

@@ -85,7 +85,7 @@
     <text x="52" y="482" class="mono">langcode</text>
     <text x="52" y="500" class="mono">created_by</text>
     <text x="52" y="518" class="mono">parent_id</text>
-    <text x="250" y="518" class="desc" text-anchor="end">a blocks field's item</text>
+    <text x="250" y="518" class="desc" text-anchor="end">a component</text>
     <text x="52" y="536" class="mono">deleted_at</text>
     <text x="250" y="536" class="desc" text-anchor="end">in the trash</text>
     <text x="52" y="554" class="mono">...</text>
@@ -104,7 +104,7 @@
     <text x="632" y="410" class="mono">value</text>
     <line x1="632" y1="422" x2="848" y2="422" stroke="#e2e8f0"/>
     <text x="632" y="440" class="note">text, number, bool, date, link,</text>
-    <text x="632" y="457" class="note">user, block, taxonomy*,</text>
+    <text x="632" y="457" class="note">user, component, taxonomy*,</text>
     <text x="632" y="474" class="note">reference*, file*, list*</text>
     <text x="632" y="496" class="desc">* also _multi, for several values</text>
   </g>

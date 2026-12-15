@@ -75,7 +75,7 @@ func (a *API) readableTypes(ctx context.Context, rd reader) ([]modulekit.SchemaT
 	return out, nil
 }
 
-// fieldSets - the field sets (the items of blocks fields), each with its
+// fieldSets - the field sets (the components of components fields), each with its
 // fields given.
 func (a *API) fieldSets(ctx context.Context, settings Settings) ([]modulekit.SchemaType, error) {
 	sets, err := a.types.FieldSets(ctx)

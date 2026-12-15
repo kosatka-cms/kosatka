@@ -103,8 +103,8 @@ func filterValueDisplays(ctx context.Context, filters entity.ViewFilterDefs, fie
 }
 
 // parseFilterTarget - a filter's target as the picker sends it
-// (entity.ViewFilterDef.Target): "field:<storage>", "block:<blocks
-// field>:<storage>" - a field of the blocks' sets - or "builtin:<name>";
+// (entity.ViewFilterDef.Target): "field:<storage>", "component:<components
+// field>:<storage>" - a field of the components' sets - or "builtin:<name>";
 // false - none of them.
 func parseFilterTarget(target string) (fieldStorageID, viaFieldStorageID *int, builtin entity.ViewFilterBuiltinField, ok bool) {
 	id := func(s string) (*int, bool) {
@@ -115,8 +115,8 @@ func parseFilterTarget(target string) (fieldStorageID, viaFieldStorageID *int, b
 	case strings.HasPrefix(target, "field:"):
 		fieldStorageID, ok = id(strings.TrimPrefix(target, "field:"))
 		return fieldStorageID, nil, "", ok
-	case strings.HasPrefix(target, "block:"):
-		via, field, found := strings.Cut(strings.TrimPrefix(target, "block:"), ":")
+	case strings.HasPrefix(target, "component:"):
+		via, field, found := strings.Cut(strings.TrimPrefix(target, "component:"), ":")
 		if !found {
 			return nil, nil, "", false
 		}

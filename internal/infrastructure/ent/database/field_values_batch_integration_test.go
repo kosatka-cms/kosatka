@@ -58,11 +58,11 @@ func TestFieldValuesForNodes(t *testing.T) {
 			{"field_offices", entity.FieldTypeLocation, map[string]any{"multiple": true}},
 		}
 		// Every field type is written and read back here - but a group (no
-		// value), taxonomy (TestMultiTermOrder) and blocks
-		// (TestDynamicContentBlocks).
+		// value), taxonomy (TestMultiTermOrder) and components
+		// (TestDynamicContentComponents).
 		for _, ft := range entity.FieldTypes {
 			switch ft {
-			case entity.FieldTypeGroup, entity.FieldTypeTaxonomy, entity.FieldTypeBlocks:
+			case entity.FieldTypeGroup, entity.FieldTypeTaxonomy, entity.FieldTypeComponents:
 				continue
 			}
 			if !slices.ContainsFunc(specs, func(s struct {

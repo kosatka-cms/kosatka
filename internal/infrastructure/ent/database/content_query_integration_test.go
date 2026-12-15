@@ -14,7 +14,7 @@ import (
 )
 
 // A list of content: published items not on moderation (or those in the
-// statuses asked for), of the types asked for, not a blocks field's, not
+// statuses asked for), of the types asked for, not a components field's, not
 // in the trash, none the visitor may not view - in the count too; each
 // condition narrows it, the sort orders it, the limit and offset page it.
 func TestContentIDs(t *testing.T) {

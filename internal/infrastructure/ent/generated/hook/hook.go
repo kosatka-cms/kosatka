@@ -189,6 +189,18 @@ func (f FieldValueBoolFunc) Mutate(ctx context.Context, m generated.Mutation) (g
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.FieldValueBoolMutation", m)
 }
 
+// The FieldValueComponentFunc type is an adapter to allow the use of ordinary
+// function as FieldValueComponent mutator.
+type FieldValueComponentFunc func(context.Context, *generated.FieldValueComponentMutation) (generated.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FieldValueComponentFunc) Mutate(ctx context.Context, m generated.Mutation) (generated.Value, error) {
+	if mv, ok := m.(*generated.FieldValueComponentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.FieldValueComponentMutation", m)
+}
+
 // The FieldValueDateFunc type is an adapter to allow the use of ordinary
 // function as FieldValueDate mutator.
 type FieldValueDateFunc func(context.Context, *generated.FieldValueDateMutation) (generated.Value, error)

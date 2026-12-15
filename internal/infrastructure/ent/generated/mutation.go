@@ -27,6 +27,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueblock"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefile"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
@@ -116,6 +117,7 @@ const (
 	TypeFieldStorageDef          = "FieldStorageDef"
 	TypeFieldValueBlock          = "FieldValueBlock"
 	TypeFieldValueBool           = "FieldValueBool"
+	TypeFieldValueComponent      = "FieldValueComponent"
 	TypeFieldValueDate           = "FieldValueDate"
 	TypeFieldValueFile           = "FieldValueFile"
 	TypeFieldValueFileMulti      = "FieldValueFileMulti"
@@ -15148,6 +15150,695 @@ func (m *FieldValueBoolMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown FieldValueBool edge %s", name)
+}
+
+// FieldValueComponentMutation represents an operation that mutates the FieldValueComponent nodes in the graph.
+type FieldValueComponentMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int
+	delta                *int
+	adddelta             *int
+	clearedFields        map[string]struct{}
+	node                 *int
+	clearednode          bool
+	field_storage        *int
+	clearedfield_storage bool
+	item                 *int
+	cleareditem          bool
+	done                 bool
+	oldValue             func(context.Context) (*FieldValueComponent, error)
+	predicates           []predicate.FieldValueComponent
+}
+
+var _ ent.Mutation = (*FieldValueComponentMutation)(nil)
+
+// fieldvaluecomponentOption allows management of the mutation configuration using functional options.
+type fieldvaluecomponentOption func(*FieldValueComponentMutation)
+
+// newFieldValueComponentMutation creates new mutation for the FieldValueComponent entity.
+func newFieldValueComponentMutation(c config, op Op, opts ...fieldvaluecomponentOption) *FieldValueComponentMutation {
+	m := &FieldValueComponentMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeFieldValueComponent,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withFieldValueComponentID sets the ID field of the mutation.
+func withFieldValueComponentID(id int) fieldvaluecomponentOption {
+	return func(m *FieldValueComponentMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *FieldValueComponent
+		)
+		m.oldValue = func(ctx context.Context) (*FieldValueComponent, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().FieldValueComponent.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withFieldValueComponent sets the old FieldValueComponent of the mutation.
+func withFieldValueComponent(node *FieldValueComponent) fieldvaluecomponentOption {
+	return func(m *FieldValueComponentMutation) {
+		m.oldValue = func(context.Context) (*FieldValueComponent, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m FieldValueComponentMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m FieldValueComponentMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("generated: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of FieldValueComponent entities.
+func (m *FieldValueComponentMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *FieldValueComponentMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *FieldValueComponentMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().FieldValueComponent.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetNodeID sets the "node_id" field.
+func (m *FieldValueComponentMutation) SetNodeID(i int) {
+	m.node = &i
+}
+
+// NodeID returns the value of the "node_id" field in the mutation.
+func (m *FieldValueComponentMutation) NodeID() (r int, exists bool) {
+	v := m.node
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNodeID returns the old "node_id" field's value of the FieldValueComponent entity.
+// If the FieldValueComponent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueComponentMutation) OldNodeID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNodeID: %w", err)
+	}
+	return oldValue.NodeID, nil
+}
+
+// ResetNodeID resets all changes to the "node_id" field.
+func (m *FieldValueComponentMutation) ResetNodeID() {
+	m.node = nil
+}
+
+// SetFieldID sets the "field_id" field.
+func (m *FieldValueComponentMutation) SetFieldID(i int) {
+	m.field_storage = &i
+}
+
+// FieldID returns the value of the "field_id" field in the mutation.
+func (m *FieldValueComponentMutation) FieldID() (r int, exists bool) {
+	v := m.field_storage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFieldID returns the old "field_id" field's value of the FieldValueComponent entity.
+// If the FieldValueComponent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueComponentMutation) OldFieldID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFieldID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFieldID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFieldID: %w", err)
+	}
+	return oldValue.FieldID, nil
+}
+
+// ResetFieldID resets all changes to the "field_id" field.
+func (m *FieldValueComponentMutation) ResetFieldID() {
+	m.field_storage = nil
+}
+
+// SetItemID sets the "item_id" field.
+func (m *FieldValueComponentMutation) SetItemID(i int) {
+	m.item = &i
+}
+
+// ItemID returns the value of the "item_id" field in the mutation.
+func (m *FieldValueComponentMutation) ItemID() (r int, exists bool) {
+	v := m.item
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldItemID returns the old "item_id" field's value of the FieldValueComponent entity.
+// If the FieldValueComponent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueComponentMutation) OldItemID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldItemID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldItemID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldItemID: %w", err)
+	}
+	return oldValue.ItemID, nil
+}
+
+// ResetItemID resets all changes to the "item_id" field.
+func (m *FieldValueComponentMutation) ResetItemID() {
+	m.item = nil
+}
+
+// SetDelta sets the "delta" field.
+func (m *FieldValueComponentMutation) SetDelta(i int) {
+	m.delta = &i
+	m.adddelta = nil
+}
+
+// Delta returns the value of the "delta" field in the mutation.
+func (m *FieldValueComponentMutation) Delta() (r int, exists bool) {
+	v := m.delta
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDelta returns the old "delta" field's value of the FieldValueComponent entity.
+// If the FieldValueComponent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FieldValueComponentMutation) OldDelta(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDelta is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDelta requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDelta: %w", err)
+	}
+	return oldValue.Delta, nil
+}
+
+// AddDelta adds i to the "delta" field.
+func (m *FieldValueComponentMutation) AddDelta(i int) {
+	if m.adddelta != nil {
+		*m.adddelta += i
+	} else {
+		m.adddelta = &i
+	}
+}
+
+// AddedDelta returns the value that was added to the "delta" field in this mutation.
+func (m *FieldValueComponentMutation) AddedDelta() (r int, exists bool) {
+	v := m.adddelta
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDelta resets all changes to the "delta" field.
+func (m *FieldValueComponentMutation) ResetDelta() {
+	m.delta = nil
+	m.adddelta = nil
+}
+
+// ClearNode clears the "node" edge to the Node entity.
+func (m *FieldValueComponentMutation) ClearNode() {
+	m.clearednode = true
+	m.clearedFields[fieldvaluecomponent.FieldNodeID] = struct{}{}
+}
+
+// NodeCleared reports if the "node" edge to the Node entity was cleared.
+func (m *FieldValueComponentMutation) NodeCleared() bool {
+	return m.clearednode
+}
+
+// NodeIDs returns the "node" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// NodeID instead. It exists only for internal usage by the builders.
+func (m *FieldValueComponentMutation) NodeIDs() (ids []int) {
+	if id := m.node; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetNode resets all changes to the "node" edge.
+func (m *FieldValueComponentMutation) ResetNode() {
+	m.node = nil
+	m.clearednode = false
+}
+
+// SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by id.
+func (m *FieldValueComponentMutation) SetFieldStorageID(id int) {
+	m.field_storage = &id
+}
+
+// ClearFieldStorage clears the "field_storage" edge to the FieldStorageDef entity.
+func (m *FieldValueComponentMutation) ClearFieldStorage() {
+	m.clearedfield_storage = true
+	m.clearedFields[fieldvaluecomponent.FieldFieldID] = struct{}{}
+}
+
+// FieldStorageCleared reports if the "field_storage" edge to the FieldStorageDef entity was cleared.
+func (m *FieldValueComponentMutation) FieldStorageCleared() bool {
+	return m.clearedfield_storage
+}
+
+// FieldStorageID returns the "field_storage" edge ID in the mutation.
+func (m *FieldValueComponentMutation) FieldStorageID() (id int, exists bool) {
+	if m.field_storage != nil {
+		return *m.field_storage, true
+	}
+	return
+}
+
+// FieldStorageIDs returns the "field_storage" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FieldStorageID instead. It exists only for internal usage by the builders.
+func (m *FieldValueComponentMutation) FieldStorageIDs() (ids []int) {
+	if id := m.field_storage; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFieldStorage resets all changes to the "field_storage" edge.
+func (m *FieldValueComponentMutation) ResetFieldStorage() {
+	m.field_storage = nil
+	m.clearedfield_storage = false
+}
+
+// ClearItem clears the "item" edge to the Node entity.
+func (m *FieldValueComponentMutation) ClearItem() {
+	m.cleareditem = true
+	m.clearedFields[fieldvaluecomponent.FieldItemID] = struct{}{}
+}
+
+// ItemCleared reports if the "item" edge to the Node entity was cleared.
+func (m *FieldValueComponentMutation) ItemCleared() bool {
+	return m.cleareditem
+}
+
+// ItemIDs returns the "item" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ItemID instead. It exists only for internal usage by the builders.
+func (m *FieldValueComponentMutation) ItemIDs() (ids []int) {
+	if id := m.item; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetItem resets all changes to the "item" edge.
+func (m *FieldValueComponentMutation) ResetItem() {
+	m.item = nil
+	m.cleareditem = false
+}
+
+// Where appends a list predicates to the FieldValueComponentMutation builder.
+func (m *FieldValueComponentMutation) Where(ps ...predicate.FieldValueComponent) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the FieldValueComponentMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *FieldValueComponentMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.FieldValueComponent, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *FieldValueComponentMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *FieldValueComponentMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (FieldValueComponent).
+func (m *FieldValueComponentMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *FieldValueComponentMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.node != nil {
+		fields = append(fields, fieldvaluecomponent.FieldNodeID)
+	}
+	if m.field_storage != nil {
+		fields = append(fields, fieldvaluecomponent.FieldFieldID)
+	}
+	if m.item != nil {
+		fields = append(fields, fieldvaluecomponent.FieldItemID)
+	}
+	if m.delta != nil {
+		fields = append(fields, fieldvaluecomponent.FieldDelta)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *FieldValueComponentMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case fieldvaluecomponent.FieldNodeID:
+		return m.NodeID()
+	case fieldvaluecomponent.FieldFieldID:
+		return m.FieldID()
+	case fieldvaluecomponent.FieldItemID:
+		return m.ItemID()
+	case fieldvaluecomponent.FieldDelta:
+		return m.Delta()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *FieldValueComponentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case fieldvaluecomponent.FieldNodeID:
+		return m.OldNodeID(ctx)
+	case fieldvaluecomponent.FieldFieldID:
+		return m.OldFieldID(ctx)
+	case fieldvaluecomponent.FieldItemID:
+		return m.OldItemID(ctx)
+	case fieldvaluecomponent.FieldDelta:
+		return m.OldDelta(ctx)
+	}
+	return nil, fmt.Errorf("unknown FieldValueComponent field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FieldValueComponentMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case fieldvaluecomponent.FieldNodeID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNodeID(v)
+		return nil
+	case fieldvaluecomponent.FieldFieldID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFieldID(v)
+		return nil
+	case fieldvaluecomponent.FieldItemID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetItemID(v)
+		return nil
+	case fieldvaluecomponent.FieldDelta:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDelta(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueComponent field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *FieldValueComponentMutation) AddedFields() []string {
+	var fields []string
+	if m.adddelta != nil {
+		fields = append(fields, fieldvaluecomponent.FieldDelta)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *FieldValueComponentMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case fieldvaluecomponent.FieldDelta:
+		return m.AddedDelta()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FieldValueComponentMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case fieldvaluecomponent.FieldDelta:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDelta(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueComponent numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *FieldValueComponentMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *FieldValueComponentMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *FieldValueComponentMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown FieldValueComponent nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *FieldValueComponentMutation) ResetField(name string) error {
+	switch name {
+	case fieldvaluecomponent.FieldNodeID:
+		m.ResetNodeID()
+		return nil
+	case fieldvaluecomponent.FieldFieldID:
+		m.ResetFieldID()
+		return nil
+	case fieldvaluecomponent.FieldItemID:
+		m.ResetItemID()
+		return nil
+	case fieldvaluecomponent.FieldDelta:
+		m.ResetDelta()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueComponent field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *FieldValueComponentMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.node != nil {
+		edges = append(edges, fieldvaluecomponent.EdgeNode)
+	}
+	if m.field_storage != nil {
+		edges = append(edges, fieldvaluecomponent.EdgeFieldStorage)
+	}
+	if m.item != nil {
+		edges = append(edges, fieldvaluecomponent.EdgeItem)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *FieldValueComponentMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case fieldvaluecomponent.EdgeNode:
+		if id := m.node; id != nil {
+			return []ent.Value{*id}
+		}
+	case fieldvaluecomponent.EdgeFieldStorage:
+		if id := m.field_storage; id != nil {
+			return []ent.Value{*id}
+		}
+	case fieldvaluecomponent.EdgeItem:
+		if id := m.item; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *FieldValueComponentMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *FieldValueComponentMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *FieldValueComponentMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearednode {
+		edges = append(edges, fieldvaluecomponent.EdgeNode)
+	}
+	if m.clearedfield_storage {
+		edges = append(edges, fieldvaluecomponent.EdgeFieldStorage)
+	}
+	if m.cleareditem {
+		edges = append(edges, fieldvaluecomponent.EdgeItem)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *FieldValueComponentMutation) EdgeCleared(name string) bool {
+	switch name {
+	case fieldvaluecomponent.EdgeNode:
+		return m.clearednode
+	case fieldvaluecomponent.EdgeFieldStorage:
+		return m.clearedfield_storage
+	case fieldvaluecomponent.EdgeItem:
+		return m.cleareditem
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *FieldValueComponentMutation) ClearEdge(name string) error {
+	switch name {
+	case fieldvaluecomponent.EdgeNode:
+		m.ClearNode()
+		return nil
+	case fieldvaluecomponent.EdgeFieldStorage:
+		m.ClearFieldStorage()
+		return nil
+	case fieldvaluecomponent.EdgeItem:
+		m.ClearItem()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueComponent unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *FieldValueComponentMutation) ResetEdge(name string) error {
+	switch name {
+	case fieldvaluecomponent.EdgeNode:
+		m.ResetNode()
+		return nil
+	case fieldvaluecomponent.EdgeFieldStorage:
+		m.ResetFieldStorage()
+		return nil
+	case fieldvaluecomponent.EdgeItem:
+		m.ResetItem()
+		return nil
+	}
+	return fmt.Errorf("unknown FieldValueComponent edge %s", name)
 }
 
 // FieldValueDateMutation represents an operation that mutates the FieldValueDate nodes in the graph.
