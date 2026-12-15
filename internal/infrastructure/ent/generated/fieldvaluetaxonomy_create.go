@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomy"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 )
 
@@ -22,9 +22,9 @@ type FieldValueTaxonomyCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueTaxonomyCreate) SetNodeID(v int) *FieldValueTaxonomyCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueTaxonomyCreate) SetRecordID(v int) *FieldValueTaxonomyCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -51,9 +51,9 @@ func (_c *FieldValueTaxonomyCreate) SetTerm(v *TaxonomyTermData) *FieldValueTaxo
 	return _c.SetTermID(v.ID)
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueTaxonomyCreate) SetNode(v *Node) *FieldValueTaxonomyCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueTaxonomyCreate) SetRecord(v *FieldRecord) *FieldValueTaxonomyCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -101,8 +101,8 @@ func (_c *FieldValueTaxonomyCreate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueTaxonomyCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueTaxonomy.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueTaxonomy.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueTaxonomy.field_id"`)}
@@ -113,8 +113,8 @@ func (_c *FieldValueTaxonomyCreate) check() error {
 	if len(_c.mutation.TermIDs()) == 0 {
 		return &ValidationError{Name: "term", err: errors.New(`generated: missing required edge "FieldValueTaxonomy.term"`)}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueTaxonomy.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueTaxonomy.record"`)}
 	}
 	if len(_c.mutation.FieldStorageIDs()) == 0 {
 		return &ValidationError{Name: "field_storage", err: errors.New(`generated: missing required edge "FieldValueTaxonomy.field_storage"`)}
@@ -168,21 +168,21 @@ func (_c *FieldValueTaxonomyCreate) createSpec() (*FieldValueTaxonomy, *sqlgraph
 		_node.TermID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluetaxonomy.NodeTable,
-			Columns: []string{fieldvaluetaxonomy.NodeColumn},
+			Table:   fieldvaluetaxonomy.RecordTable,
+			Columns: []string{fieldvaluetaxonomy.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldStorageIDs(); len(nodes) > 0 {

@@ -185,7 +185,7 @@ Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Rig
 
 		// A text saved by the rules of its time: today's would change it.
 		old := `<P class="lead">Music<br>dance</P><font color=red>free</font>`
-		if _, err := db.DB.Exec(db.Dialect.Rebind(`UPDATE field_value_text SET value = ? WHERE node_id = ? AND value LIKE '%-5%'`), old, formula); err != nil {
+		if _, err := db.DB.Exec(db.Dialect.Rebind(`UPDATE field_value_text SET value = ? WHERE record_id = ? AND value LIKE '%-5%'`), old, formula); err != nil {
 			t.Fatal(err)
 		}
 
@@ -274,7 +274,7 @@ Music, ""tea"" & <3",W-1,1200.5,2027-01-18,no,Adults,cities/old-town/market,"Rig
 		}
 		s.load([]string{s.file("photo.csv", "Address,Title,Photo\nevents/winter-fair,Winter fair,"+kept+"\n,Summer fair,\n")}, "changed: 1", "skipped, with mistakes: 1", "Date: ")
 		var photos int
-		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT COUNT(*) FROM field_value_file_multi WHERE node_id = ?`), winter).Scan(&photos); err != nil || photos != 1 {
+		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT COUNT(*) FROM field_value_file_multi WHERE record_id = ?`), winter).Scan(&photos); err != nil || photos != 1 {
 			t.Errorf("the pictures left: %d, %v", photos, err)
 		}
 		if strings.Contains(s.load([]string{"-dry-run", table}), "not downloaded") {

@@ -33,7 +33,7 @@ func TestMediaLibrary(t *testing.T) {
 
 		var cover int
 		var title string
-		if err := db.DB.QueryRow(`SELECT f.id, n.title FROM files f JOIN field_value_file v ON v.file_id = f.id JOIN nodes n ON n.id = v.node_id
+		if err := db.DB.QueryRow(`SELECT f.id, n.title FROM files f JOIN field_value_file v ON v.file_id = f.id JOIN nodes n ON n.id = v.record_id
 WHERE f.uri LIKE '%demo-1.jpg'`).Scan(&cover, &title); err != nil {
 			t.Fatal(err)
 		}
@@ -54,7 +54,7 @@ WHERE f.uri LIKE '%demo-1.jpg'`).Scan(&cover, &title); err != nil {
 			t.Errorf("saving the focal point: %s", resp.Header.Get("Location"))
 		}
 		var slug string
-		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT n.slug FROM nodes n JOIN field_value_file v ON v.node_id = n.id WHERE v.file_id = ?`), cover).Scan(&slug); err != nil {
+		if err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT n.slug FROM nodes n JOIN field_value_file v ON v.record_id = n.id WHERE v.file_id = ?`), cover).Scan(&slug); err != nil {
 			t.Fatal(err)
 		}
 		_, article := s.get("/" + slug)

@@ -99,7 +99,7 @@ func (r NodeRepository) ByIDs(ctx context.Context, ids []int) (map[int]entity.No
 	}
 	rows, err := GetClient(ctx, r.client).Node.Query().
 		Where(node.IDIn(ids...)).
-		Select(node.FieldID, node.FieldType, node.FieldTitle, node.FieldSlug, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldTermID, node.FieldLangcode,
+		Select(node.FieldID, node.FieldType, node.FieldTitle, node.FieldSlug, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldLangcode,
 			node.FieldViewRoles, node.FieldDeletedAt, node.FieldCreatedBy).
 		All(ctx)
 	if err != nil {

@@ -17,22 +17,22 @@ import (
 var fileStore = &fieldStore{
 	table: fileValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueFile.Query().Where(fieldvaluefile.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluefile.NodeIDIn(nodeIDs...)).All(ctx)
+		rows, err := c.FieldValueFile.Query().Where(fieldvaluefile.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluefile.RecordIDIn(nodeIDs...)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading file values: %w", err)
 		}
 		for _, row := range rows {
-			sink.put(row.NodeID, row.FieldID, row.FileID)
+			sink.put(row.RecordID, row.FieldID, row.FileID)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueFile.Delete().
-			Where(fieldvaluefile.NodeID(nodeID), fieldvaluefile.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluefile.RecordID(nodeID), fieldvaluefile.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		if fileID, ok := v.(int); ok && fileID > 0 {
-			return c.FieldValueFile.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetFileID(fileID).Exec(ctx)
+			return c.FieldValueFile.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetFileID(fileID).Exec(ctx)
 		}
 		return nil
 	},
@@ -43,19 +43,19 @@ var fileStore = &fieldStore{
 var fileMultiStore = &fieldStore{
 	table: fileMultiValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueFileMulti.Query().Where(fieldvaluefilemulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluefilemulti.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueFileMulti.Query().Where(fieldvaluefilemulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluefilemulti.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluefilemulti.FieldDelta), generated.Asc(fieldvaluefilemulti.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading multi-value file values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, row.FileID)
+			sink.add(row.RecordID, row.FieldID, row.FileID)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueFileMulti.Delete().
-			Where(fieldvaluefilemulti.NodeID(nodeID), fieldvaluefilemulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluefilemulti.RecordID(nodeID), fieldvaluefilemulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		fileIDs, _ := v.([]int)
@@ -67,7 +67,7 @@ var fileMultiStore = &fieldStore{
 			}
 			seen[fileID] = true
 			if err := c.FieldValueFileMulti.Create().
-				SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetFileID(fileID).SetDelta(delta).Exec(ctx); err != nil {
+				SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetFileID(fileID).SetDelta(delta).Exec(ctx); err != nil {
 				return err
 			}
 			delta++

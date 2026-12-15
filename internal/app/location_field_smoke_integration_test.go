@@ -105,7 +105,7 @@ func TestLocationField(t *testing.T) {
 		if code, _ := send(item+"/edit", []string{"-33.8568, 151.2153"}, []string{"Bennelong Point"}); code != http.StatusSeeOther {
 			t.Fatalf("save: %d", code)
 		}
-		if n := count("SELECT COUNT(*) FROM field_value_location WHERE node_id = ? AND delta = 0 AND address = ?", id, "Bennelong Point"); n != 1 || count("SELECT COUNT(*) FROM field_value_location") != 1 {
+		if n := count("SELECT COUNT(*) FROM field_value_location WHERE record_id = ? AND delta = 0 AND address = ?", id, "Bennelong Point"); n != 1 || count("SELECT COUNT(*) FROM field_value_location") != 1 {
 			t.Errorf("the saved locations aren't those sent")
 		}
 		var first, last int

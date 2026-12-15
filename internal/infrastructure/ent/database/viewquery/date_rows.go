@@ -80,7 +80,7 @@ func dateRowsOf(ctx context.Context, client *generated.Client, ids []int, fieldI
 		return nil, err
 	}
 	values, err := client.FieldValueDate.Query().
-		Where(append(conds, fieldvaluedate.FieldIDEQ(fieldID), fieldvaluedate.NodeIDIn(ids...))...).
+		Where(append(conds, fieldvaluedate.FieldIDEQ(fieldID), fieldvaluedate.RecordIDIn(ids...))...).
 		Order(generated.Asc(fieldvaluedate.FieldValue), generated.Asc(fieldvaluedate.FieldDelta)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the dates of the view's items: %w", err)
@@ -91,7 +91,7 @@ func dateRowsOf(ctx context.Context, client *generated.Client, ids []int, fieldI
 		if v.EndValue != nil {
 			d.End = *v.EndValue
 		}
-		byNode[v.NodeID] = append(byNode[v.NodeID], d)
+		byNode[v.RecordID] = append(byNode[v.RecordID], d)
 	}
 	rows := make([]dateRow, 0, len(values))
 	for _, id := range ids {

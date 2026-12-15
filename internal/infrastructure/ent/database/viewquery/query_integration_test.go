@@ -57,18 +57,18 @@ func TestRunViewEmptyFilters(t *testing.T) {
 			seedNode(t, db, i+1, "article", slug, "article/"+slug)
 		}
 		for _, n := range []int{1, 2} {
-			if err := client.FieldValueText.Create().SetNodeID(n).SetFieldID(subtitle.ID).SetValue("sub").Exec(ctx); err != nil {
+			if err := client.FieldValueText.Create().SetRecordID(n).SetFieldID(subtitle.ID).SetValue("sub").Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}
 		for _, term := range terms {
-			if err := client.FieldValueTaxonomyMulti.Create().SetNodeID(1).SetFieldID(tags.ID).SetTermID(term).Exec(ctx); err != nil {
+			if err := client.FieldValueTaxonomyMulti.Create().SetRecordID(1).SetFieldID(tags.ID).SetTermID(term).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}
 
 		for delta := range 2 {
-			if err := client.FieldValueLocation.Create().SetNodeID(2).SetFieldID(places.ID).SetDelta(delta).SetLat(0).SetLng(0).Exec(ctx); err != nil {
+			if err := client.FieldValueLocation.Create().SetRecordID(2).SetFieldID(places.ID).SetDelta(delta).SetLat(0).SetLng(0).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -335,7 +335,7 @@ func TestRunViewDateFilterWithTimes(t *testing.T) {
 			withTime   bool
 		}{{day(12, 19), time.Time{}, true}, {day(12, 0), time.Time{}, false}, {day(13, 0), day(15, 0), false}} {
 			seedNode(t, db, i+1, "event", "e", "event/"+string(rune('a'+i)))
-			create := client.FieldValueDate.Create().SetNodeID(i + 1).SetFieldID(st.ID).SetValue(v.start).SetWithTime(v.withTime)
+			create := client.FieldValueDate.Create().SetRecordID(i + 1).SetFieldID(st.ID).SetValue(v.start).SetWithTime(v.withTime)
 			if !v.end.IsZero() {
 				create = create.SetEndValue(v.end)
 			}
@@ -399,7 +399,7 @@ func TestRunViewDateFilterSiteDay(t *testing.T) {
 			withTime bool
 		}{{time.Date(2026, 11, 12, 22, 30, 0, 0, time.UTC), true}, {time.Date(2026, 11, 12, 19, 0, 0, 0, time.UTC), true}, {time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC), false}} {
 			seedNode(t, db, i+1, "event", "e", "event/"+string(rune('a'+i)))
-			if err := client.FieldValueDate.Create().SetNodeID(i + 1).SetFieldID(st.ID).SetValue(v.start).SetWithTime(v.withTime).Exec(ctx); err != nil {
+			if err := client.FieldValueDate.Create().SetRecordID(i + 1).SetFieldID(st.ID).SetValue(v.start).SetWithTime(v.withTime).Exec(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -468,7 +468,7 @@ func TestRunViewDateStates(t *testing.T) {
 		for id := 1; id <= 5; id++ {
 			seedNode(t, db, id, "event", "e", "event/"+strconv.Itoa(id))
 			for delta, d := range nodes[id] {
-				create := client.FieldValueDate.Create().SetNodeID(id).SetFieldID(st.ID).SetValue(d.start).SetWithTime(d.withTime).SetDelta(delta)
+				create := client.FieldValueDate.Create().SetRecordID(id).SetFieldID(st.ID).SetValue(d.start).SetWithTime(d.withTime).SetDelta(delta)
 				if !d.end.IsZero() {
 					create = create.SetEndValue(d.end)
 				}
@@ -544,7 +544,7 @@ func TestRunViewProfileUser(t *testing.T) {
 		for id, users := range map[int][]int{1: {1, 2}, 2: {2}, 3: nil} {
 			seedNode(t, db, id, "project", "p", "project/"+strconv.Itoa(id))
 			for delta, uid := range users {
-				if err := client.FieldValueUser.Create().SetNodeID(id).SetFieldID(st.ID).SetUserID(uid).SetDelta(delta).Exec(ctx); err != nil {
+				if err := client.FieldValueUser.Create().SetRecordID(id).SetFieldID(st.ID).SetUserID(uid).SetDelta(delta).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -660,12 +660,12 @@ func TestRunViewListFilter(t *testing.T) {
 		}{{"great", []string{"calm"}}, {"fine", []string{"calm", "tense"}}, {"masterpiece", nil}, {"", nil}} {
 			seedNode(t, db, i+1, "review", "r", "review/"+string(rune('a'+i)))
 			if v.verdict != "" {
-				if err := client.FieldValueList.Create().SetNodeID(i + 1).SetFieldID(verdict.ID).SetValue(v.verdict).Exec(ctx); err != nil {
+				if err := client.FieldValueList.Create().SetRecordID(i + 1).SetFieldID(verdict.ID).SetValue(v.verdict).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}
 			for _, m := range v.moods {
-				if err := client.FieldValueListMulti.Create().SetNodeID(i + 1).SetFieldID(moods.ID).SetValue(m).Exec(ctx); err != nil {
+				if err := client.FieldValueListMulti.Create().SetRecordID(i + 1).SetFieldID(moods.ID).SetValue(m).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -802,12 +802,12 @@ func TestRunViewEachDate(t *testing.T) {
 		for id, title := range map[int]string{1: "Hamlet", 2: "Faust", 3: "Anna", 4: "Faust"} {
 			seedNode(t, db, id, "show", title, "show/"+strconv.Itoa(id))
 			for delta, d := range days[id] {
-				if err := client.FieldValueDate.Create().SetNodeID(id).SetFieldID(shows.ID).SetValue(today.AddDate(0, 0, d)).SetDelta(delta).Exec(ctx); err != nil {
+				if err := client.FieldValueDate.Create().SetRecordID(id).SetFieldID(shows.ID).SetValue(today.AddDate(0, 0, d)).SetDelta(delta).Exec(ctx); err != nil {
 					t.Fatal(err)
 				}
 			}
 		}
-		if err := client.FieldValueDate.Create().SetNodeID(2).SetFieldID(other.ID).SetValue(today).SetDelta(0).Exec(ctx); err != nil {
+		if err := client.FieldValueDate.Create().SetRecordID(2).SetFieldID(other.ID).SetValue(today).SetDelta(0).Exec(ctx); err != nil {
 			t.Fatal(err)
 		}
 		repo := viewquery.New(client)

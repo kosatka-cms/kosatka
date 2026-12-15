@@ -39,10 +39,10 @@ func TestSearchByWords(t *testing.T) {
 			seedNode(t, db, id, typ, title, fmt.Sprint("n", id))
 			seedRow(t, db, fmt.Sprintf(`UPDATE nodes SET created_at = '2026-01-%02d 12:00:00' WHERE id = %d`, 10-id, id))
 		}
-		seedRow(t, db, `INSERT INTO field_value_text (value, node_id, field_id) VALUES ('<p>Синие коты спят</p>', 3, 1)`)
-		seedRow(t, db, `INSERT INTO field_value_text (value, node_id, field_id) VALUES ('<p class="blue">Ничего</p>', 4, 1)`)
-		seedRow(t, db, `INSERT INTO field_value_text (value, node_id, field_id) VALUES ('Борщ и вареники', 9, 2)`)
-		seedRow(t, db, `INSERT INTO field_value_text (value, node_id, field_id) VALUES ('Компот из вишни, борщ по средам', 9, 3)`)
+		seedRow(t, db, `INSERT INTO field_value_text (value, record_id, field_id) VALUES ('<p>Синие коты спят</p>', 3, 1)`)
+		seedRow(t, db, `INSERT INTO field_value_text (value, record_id, field_id) VALUES ('<p class="blue">Ничего</p>', 4, 1)`)
+		seedRow(t, db, `INSERT INTO field_value_text (value, record_id, field_id) VALUES ('Борщ и вареники', 9, 2)`)
+		seedRow(t, db, `INSERT INTO field_value_text (value, record_id, field_id) VALUES ('Компот из вишни, борщ по средам', 9, 3)`)
 		client := entClient(db)
 		if _, err := database.RebuildSearchIndex(ctx, client); err != nil {
 			t.Fatal(err)

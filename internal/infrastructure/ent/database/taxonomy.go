@@ -108,11 +108,11 @@ func (r TaxonomyRepository) CountNodesByTermID(ctx context.Context, termID int) 
 	if err != nil {
 		return 0, fmt.Errorf("TaxonomyRepository.CountNodesByTermID: %w", err)
 	}
-	single, err := client.FieldValueTaxonomy.Query().Where(fieldvaluetaxonomy.TermID(termID)).Select(fieldvaluetaxonomy.FieldNodeID).Ints(ctx)
+	single, err := client.FieldValueTaxonomy.Query().Where(fieldvaluetaxonomy.TermID(termID)).Select(fieldvaluetaxonomy.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("TaxonomyRepository.CountNodesByTermID: %w", err)
 	}
-	multi, err := client.FieldValueTaxonomyMulti.Query().Where(fieldvaluetaxonomymulti.TermID(termID)).Select(fieldvaluetaxonomymulti.FieldNodeID).Ints(ctx)
+	multi, err := client.FieldValueTaxonomyMulti.Query().Where(fieldvaluetaxonomymulti.TermID(termID)).Select(fieldvaluetaxonomymulti.FieldRecordID).Ints(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("TaxonomyRepository.CountNodesByTermID: %w", err)
 	}
@@ -285,11 +285,11 @@ func (r TaxonomyRepository) UpdateNodeTerms(ctx context.Context, nodeID int, ter
 // FieldTermIDsForNode - see entity.TaxonomyRepository.FieldTermIDsForNode.
 func (r TaxonomyRepository) FieldTermIDsForNode(ctx context.Context, nodeID int) ([]int, error) {
 	client := GetClient(ctx, r.client)
-	single, err := client.FieldValueTaxonomy.Query().Where(fieldvaluetaxonomy.NodeID(nodeID)).All(ctx)
+	single, err := client.FieldValueTaxonomy.Query().Where(fieldvaluetaxonomy.RecordID(nodeID)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("TaxonomyRepository.FieldTermIDsForNode: %w", err)
 	}
-	multi, err := client.FieldValueTaxonomyMulti.Query().Where(fieldvaluetaxonomymulti.NodeID(nodeID)).
+	multi, err := client.FieldValueTaxonomyMulti.Query().Where(fieldvaluetaxonomymulti.RecordID(nodeID)).
 		Order(generated.Asc(fieldvaluetaxonomymulti.FieldID)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("TaxonomyRepository.FieldTermIDsForNode: %w", err)

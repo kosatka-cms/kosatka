@@ -16,25 +16,25 @@ import (
 var textStore = &fieldStore{
 	table: textValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueText.Query().Where(fieldvaluetext.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluetext.NodeIDIn(nodeIDs...)).All(ctx)
+		rows, err := c.FieldValueText.Query().Where(fieldvaluetext.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluetext.RecordIDIn(nodeIDs...)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading text values: %w", err)
 		}
 		for _, row := range rows {
-			sink.put(row.NodeID, row.FieldID, row.Value)
+			sink.put(row.RecordID, row.FieldID, row.Value)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, textFormat int) error {
 		if _, err := c.FieldValueText.Delete().
-			Where(fieldvaluetext.NodeID(nodeID), fieldvaluetext.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluetext.RecordID(nodeID), fieldvaluetext.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		s, ok := v.(string)
 		if !ok || s == "" {
 			return nil
 		}
-		create := c.FieldValueText.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetValue(s)
+		create := c.FieldValueText.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetValue(s)
 		if textFormat > 0 {
 			create = create.SetTextFormatID(textFormat)
 		}

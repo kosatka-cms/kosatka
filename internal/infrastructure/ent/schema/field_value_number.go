@@ -10,8 +10,8 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// FieldValueNumber - a "number" field value of a node of a dynamic content
-// type.
+// FieldValueNumber - a "number" field value of a field record (FieldRecord:
+// a content item's, a component's, a term's).
 type FieldValueNumber struct {
 	ent.Schema
 }
@@ -27,7 +27,7 @@ func (FieldValueNumber) Annotations() []schema.Annotation {
 func (FieldValueNumber) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
-		field.Int("node_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
+		field.Int("record_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		field.Int("field_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}),
 		// value - the same exact decimal on both databases (a double on
 		// PostgreSQL would keep 0.1 + 0.2 as 0.30000000000000004): 14
@@ -41,14 +41,14 @@ func (FieldValueNumber) Fields() []ent.Field {
 func (FieldValueNumber) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("field_id").StorageKey("idx_field_value_number_field"),
-		index.Fields("node_id", "field_id").Unique().StorageKey("uk_field_value_number"),
+		index.Fields("record_id", "field_id").Unique().StorageKey("uk_field_value_number_record"),
 	}
 }
 
 // Edges of the FieldValueNumber.
 func (FieldValueNumber) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("node", Node.Type).Field("node_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("record", FieldRecord.Type).Field("record_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("field_storage", FieldStorageDef.Type).Field("field_id").Unique().Required().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

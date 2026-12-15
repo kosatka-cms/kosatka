@@ -153,6 +153,18 @@ func (f FieldInstanceDefFunc) Mutate(ctx context.Context, m generated.Mutation) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.FieldInstanceDefMutation", m)
 }
 
+// The FieldRecordFunc type is an adapter to allow the use of ordinary
+// function as FieldRecord mutator.
+type FieldRecordFunc func(context.Context, *generated.FieldRecordMutation) (generated.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FieldRecordFunc) Mutate(ctx context.Context, m generated.Mutation) (generated.Value, error) {
+	if mv, ok := m.(*generated.FieldRecordMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.FieldRecordMutation", m)
+}
+
 // The FieldStorageDefFunc type is an adapter to allow the use of ordinary
 // function as FieldStorageDef mutator.
 type FieldStorageDefFunc func(context.Context, *generated.FieldStorageDefMutation) (generated.Value, error)

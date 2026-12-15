@@ -11,9 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -30,16 +30,16 @@ func (_u *FieldValueDateUpdate) Where(ps ...predicate.FieldValueDate) *FieldValu
 	return _u
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueDateUpdate) SetNodeID(v int) *FieldValueDateUpdate {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueDateUpdate) SetRecordID(v int) *FieldValueDateUpdate {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueDateUpdate) SetNillableNodeID(v *int) *FieldValueDateUpdate {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueDateUpdate) SetNillableRecordID(v *int) *FieldValueDateUpdate {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -133,9 +133,9 @@ func (_u *FieldValueDateUpdate) AddDelta(v int) *FieldValueDateUpdate {
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueDateUpdate) SetNode(v *Node) *FieldValueDateUpdate {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueDateUpdate) SetRecord(v *FieldRecord) *FieldValueDateUpdate {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -154,9 +154,9 @@ func (_u *FieldValueDateUpdate) Mutation() *FieldValueDateMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueDateUpdate) ClearNode() *FieldValueDateUpdate {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueDateUpdate) ClearRecord() *FieldValueDateUpdate {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -195,8 +195,8 @@ func (_u *FieldValueDateUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueDateUpdate) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueDate.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueDate.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueDate.field_storage"`)
@@ -237,28 +237,28 @@ func (_u *FieldValueDateUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.AddedDelta(); ok {
 		_spec.AddField(fieldvaluedate.FieldDelta, field.TypeInt, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluedate.NodeTable,
-			Columns: []string{fieldvaluedate.NodeColumn},
+			Table:   fieldvaluedate.RecordTable,
+			Columns: []string{fieldvaluedate.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluedate.NodeTable,
-			Columns: []string{fieldvaluedate.NodeColumn},
+			Table:   fieldvaluedate.RecordTable,
+			Columns: []string{fieldvaluedate.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -315,16 +315,16 @@ type FieldValueDateUpdateOne struct {
 	mutation *FieldValueDateMutation
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueDateUpdateOne) SetNodeID(v int) *FieldValueDateUpdateOne {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueDateUpdateOne) SetRecordID(v int) *FieldValueDateUpdateOne {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueDateUpdateOne) SetNillableNodeID(v *int) *FieldValueDateUpdateOne {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueDateUpdateOne) SetNillableRecordID(v *int) *FieldValueDateUpdateOne {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -418,9 +418,9 @@ func (_u *FieldValueDateUpdateOne) AddDelta(v int) *FieldValueDateUpdateOne {
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueDateUpdateOne) SetNode(v *Node) *FieldValueDateUpdateOne {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueDateUpdateOne) SetRecord(v *FieldRecord) *FieldValueDateUpdateOne {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -439,9 +439,9 @@ func (_u *FieldValueDateUpdateOne) Mutation() *FieldValueDateMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueDateUpdateOne) ClearNode() *FieldValueDateUpdateOne {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueDateUpdateOne) ClearRecord() *FieldValueDateUpdateOne {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -493,8 +493,8 @@ func (_u *FieldValueDateUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueDateUpdateOne) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueDate.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueDate.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueDate.field_storage"`)
@@ -552,28 +552,28 @@ func (_u *FieldValueDateUpdateOne) sqlSave(ctx context.Context) (_node *FieldVal
 	if value, ok := _u.mutation.AddedDelta(); ok {
 		_spec.AddField(fieldvaluedate.FieldDelta, field.TypeInt, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluedate.NodeTable,
-			Columns: []string{fieldvaluedate.NodeColumn},
+			Table:   fieldvaluedate.RecordTable,
+			Columns: []string{fieldvaluedate.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluedate.NodeTable,
-			Columns: []string{fieldvaluedate.NodeColumn},
+			Table:   fieldvaluedate.RecordTable,
+			Columns: []string{fieldvaluedate.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
 
@@ -22,9 +22,9 @@ type FieldValueUserCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueUserCreate) SetNodeID(v int) *FieldValueUserCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueUserCreate) SetRecordID(v int) *FieldValueUserCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -60,9 +60,9 @@ func (_c *FieldValueUserCreate) SetID(v int) *FieldValueUserCreate {
 	return _c
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueUserCreate) SetNode(v *Node) *FieldValueUserCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueUserCreate) SetRecord(v *FieldRecord) *FieldValueUserCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -124,8 +124,8 @@ func (_c *FieldValueUserCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueUserCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueUser.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueUser.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueUser.field_id"`)}
@@ -136,8 +136,8 @@ func (_c *FieldValueUserCreate) check() error {
 	if _, ok := _c.mutation.Delta(); !ok {
 		return &ValidationError{Name: "delta", err: errors.New(`generated: missing required field "FieldValueUser.delta"`)}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueUser.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueUser.record"`)}
 	}
 	if len(_c.mutation.FieldStorageIDs()) == 0 {
 		return &ValidationError{Name: "field_storage", err: errors.New(`generated: missing required edge "FieldValueUser.field_storage"`)}
@@ -181,21 +181,21 @@ func (_c *FieldValueUserCreate) createSpec() (*FieldValueUser, *sqlgraph.CreateS
 		_spec.SetField(fieldvalueuser.FieldDelta, field.TypeInt, value)
 		_node.Delta = value
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvalueuser.NodeTable,
-			Columns: []string{fieldvalueuser.NodeColumn},
+			Table:   fieldvalueuser.RecordTable,
+			Columns: []string{fieldvalueuser.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldStorageIDs(); len(nodes) > 0 {

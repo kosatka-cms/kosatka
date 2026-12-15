@@ -28,12 +28,14 @@ func entDialect(db testdb.DB) string {
 	return dialect.MySQL
 }
 
-// seedNode inserts a published node of the type by user 1.
+// seedNode inserts a published node of the type by user 1, with its
+// field record.
 func seedNode(t *testing.T, db testdb.DB, id int, typ, title, slug string) {
 	t.Helper()
 	if _, err := db.DB.Exec(db.Dialect.Rebind(`INSERT INTO nodes (id, type, title, slug, status, created_by) VALUES (?, ?, ?, ?, 1, 1)`), id, typ, title, slug); err != nil {
 		t.Fatal(err)
 	}
+	testdb.NodeRecords(t, db)
 }
 
 // seedUser inserts the user with id 1.

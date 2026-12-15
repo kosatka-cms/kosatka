@@ -101,13 +101,13 @@ func imageFieldValues(ctx context.Context, client *generated.Client, machineName
 		return result, err
 	}
 	rows, err := client.FieldValueFile.Query().
-		Where(fieldvaluefile.FieldIDEQ(storageID), fieldvaluefile.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluefile.FieldIDEQ(storageID), fieldvaluefile.RecordIDIn(nodeIDs...)).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("loading the values of %q: %w", machineName, err)
 	}
 	multi, err := client.FieldValueFileMulti.Query().
-		Where(fieldvaluefilemulti.FieldIDEQ(storageID), fieldvaluefilemulti.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluefilemulti.FieldIDEQ(storageID), fieldvaluefilemulti.RecordIDIn(nodeIDs...)).
 		Order(generated.Asc(fieldvaluefilemulti.FieldDelta), generated.Asc(fieldvaluefilemulti.FieldID)).
 		All(ctx)
 	if err != nil {
@@ -115,11 +115,11 @@ func imageFieldValues(ctx context.Context, client *generated.Client, machineName
 	}
 	fileOfNode := make(map[int]int, len(rows)+len(multi))
 	for _, row := range rows {
-		fileOfNode[row.NodeID] = row.FileID
+		fileOfNode[row.RecordID] = row.FileID
 	}
 	for _, row := range multi {
-		if _, ok := fileOfNode[row.NodeID]; !ok {
-			fileOfNode[row.NodeID] = row.FileID
+		if _, ok := fileOfNode[row.RecordID]; !ok {
+			fileOfNode[row.RecordID] = row.FileID
 		}
 	}
 	if len(fileOfNode) == 0 {
@@ -156,13 +156,13 @@ func textFieldValues(ctx context.Context, client *generated.Client, machineName 
 		return out, err
 	}
 	rows, err := client.FieldValueText.Query().
-		Where(fieldvaluetext.FieldIDEQ(storageID), fieldvaluetext.NodeIDIn(nodeIDs...)).
+		Where(fieldvaluetext.FieldIDEQ(storageID), fieldvaluetext.RecordIDIn(nodeIDs...)).
 		All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("loading the values of %q: %w", machineName, err)
 	}
 	for _, row := range rows {
-		out[row.NodeID] = row.Value
+		out[row.RecordID] = row.Value
 	}
 	return out, nil
 }

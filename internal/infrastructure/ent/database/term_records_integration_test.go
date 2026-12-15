@@ -11,23 +11,30 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 )
 
 // TestTermRecords - the terms' values of their vocabulary's fields: kept
-// in a term's record (a node of the vocabulary's field set with its
-// term_id), made by the first values, updated in place, deleted when
-// they are emptied; the record is no content (a node query, ByID,
-// ContentIDs and the term's counts leave it out; the set's count has it),
-// the set isn't among the field sets; deleting the term deletes the
-// record and its values, deleting the vocabulary its set (an empty one:
-// its fields keep the vocabulary).
+// in a term's field record (term_id and the vocabulary's field set),
+// made by the first values, updated in place, deleted when they are
+// emptied; the record is no node (no content: ByID, ContentIDs, the
+// set's and the term's counts don't see it), the set isn't among the
+// field sets; deleting the term deletes the record and its values,
+// deleting the vocabulary its set (an empty one: its fields keep the
+// vocabulary).
 func TestTermRecords(t *testing.T) {
 	schemaDB(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
 		withRecords := schema.WithFieldRecords(ctx)
+		termRecords := func() int {
+			n, err := entClient(db).FieldRecord.Query().Where(fieldrecord.TermIDNotNil()).Count(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
 		seedUser(t, db)
 		seedRow(t, db, `INSERT INTO taxonomy_vocabulary (id, name, slug) VALUES (1, 'Woods', 'woods')`)
 		seedRow(t, db, `INSERT INTO taxonomy_term_data (id, vid, name, slug, weight) VALUES (1, 1, 'Oak', 'woods/oak', 0), (2, 1, 'Pine', 'woods/pine', 0)`)
@@ -72,7 +79,7 @@ func TestTermRecords(t *testing.T) {
 		if err := records.Save(ctx, 1, *set, fields, map[int]any{tagline: ""}, nil); err != nil {
 			t.Fatal(err)
 		}
-		if n, _ := client.Node.Query().Count(withRecords); n != 0 {
+		if n := termRecords(); n != 0 {
 			t.Fatalf("empty values made %d records, want none", n)
 		}
 		if err := records.Save(ctx, 1, *set, fields, map[int]any{tagline: "Strong and heavy"}, nil); err != nil {
@@ -96,20 +103,20 @@ func TestTermRecords(t *testing.T) {
 		if values[1][tagline] != "Strong, heavy and hard" || len(values[2]) != 0 {
 			t.Errorf("values %v", values)
 		}
-		row, err := client.Node.Get(withRecords, record)
+		row, err := client.FieldRecord.Get(ctx, record)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if row.TermID == nil || *row.TermID != 1 || row.Type != "vocabulary_woods" || row.Title != "" || row.Slug != "" || row.ParentID != nil {
-			t.Errorf("the record: term %v, type %q, title %q, slug %q, parent %v", row.TermID, row.Type, row.Title, row.Slug, row.ParentID)
+		if row.TermID == nil || *row.TermID != 1 || row.ContentTypeID == nil || *row.ContentTypeID != set.ID || row.NodeID != nil || row.ComponentParentID != nil {
+			t.Errorf("the record: term %v, set %v, node %v, component of %v", row.TermID, row.ContentTypeID, row.NodeID, row.ComponentParentID)
 		}
 		if after, _ := records.RecordIDs(ctx, []int{1}); after[1] != record {
 			t.Errorf("an update made record %d, want %d kept", after[1], record)
 		}
 
 		// No content.
-		if _, err := client.Node.Get(ctx, record); !generated.IsNotFound(err) {
-			t.Errorf("a node query found the record (error %v)", err)
+		if _, err := client.Node.Get(withRecords, record); !generated.IsNotFound(err) {
+			t.Errorf("a node of the record's number (error %v)", err)
 		}
 		nodes := database.NewNodeRepository(client)
 		if _, err := nodes.ByID(ctx, record); !errors.Is(err, entity.ErrEntityNotFound) {
@@ -118,8 +125,11 @@ func TestTermRecords(t *testing.T) {
 		if found, total, err := nodes.ContentIDs(ctx, entity.ContentQuery{Types: []string{"vocabulary_woods"}, Limit: 10}); err != nil || total != 0 || len(found) != 0 {
 			t.Errorf("ContentIDs of the set: %v (%d) %v, want none", found, total, err)
 		}
-		if n, err := nodes.CountByType(ctx, "vocabulary_woods"); err != nil || n != 1 {
-			t.Errorf("CountByType(set) = %d, %v; want 1 (the record)", n, err)
+		if n, err := nodes.CountByType(ctx, "vocabulary_woods"); err != nil || n != 0 {
+			t.Errorf("CountByType(set) = %d, %v; want 0", n, err)
+		}
+		if n, err := types.CountFieldValues(ctx, set.ID, st.ID, entity.FieldTypeText, false); err != nil || n != 1 {
+			t.Errorf("CountFieldValues(set) = %d, %v; want 1 (the term's)", n, err)
 		}
 		if n, err := database.NewTaxonomyRepository(client).CountNodesByTermID(ctx, 1); err != nil || n != 0 {
 			t.Errorf("the term is on %d nodes (%v), want 0: its record isn't one", n, err)
@@ -129,7 +139,7 @@ func TestTermRecords(t *testing.T) {
 		if err := records.Save(ctx, 1, *set, fields, map[int]any{tagline: ""}, nil); err != nil {
 			t.Fatal(err)
 		}
-		if exists, _ := client.Node.Query().Where(node.ID(record)).Exist(withRecords); exists {
+		if exists, _ := client.FieldRecord.Query().Where(fieldrecord.ID(record)).Exist(ctx); exists {
 			t.Error("the emptied record is still there")
 		}
 
@@ -140,7 +150,7 @@ func TestTermRecords(t *testing.T) {
 		if err := client.TaxonomyTermData.DeleteOneID(2).Exec(ctx); err != nil {
 			t.Fatal(err)
 		}
-		if n, _ := client.Node.Query().Count(withRecords); n != 0 {
+		if n := termRecords(); n != 0 {
 			t.Errorf("%d records after deleting the term, want 0", n)
 		}
 		if n, _ := client.FieldValueText.Query().Count(ctx); n != 0 {

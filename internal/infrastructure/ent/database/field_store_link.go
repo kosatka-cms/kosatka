@@ -17,19 +17,19 @@ import (
 var linkStore = &fieldStore{
 	table: linkValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueLink.Query().Where(fieldvaluelink.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelink.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueLink.Query().Where(fieldvaluelink.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelink.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluelink.FieldDelta), generated.Asc(fieldvaluelink.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading link values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, entity.Link{URL: row.URL, Title: row.Title})
+			sink.add(row.RecordID, row.FieldID, entity.Link{URL: row.URL, Title: row.Title})
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueLink.Delete().
-			Where(fieldvaluelink.NodeID(nodeID), fieldvaluelink.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluelink.RecordID(nodeID), fieldvaluelink.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		links := entity.Links(v)
@@ -42,7 +42,7 @@ var linkStore = &fieldStore{
 				continue
 			}
 			if _, err := c.FieldValueLink.Create().
-				SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetDelta(delta).SetURL(l.URL).SetTitle(l.Title).Save(ctx); err != nil {
+				SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetDelta(delta).SetURL(l.URL).SetTitle(l.Title).Save(ctx); err != nil {
 				return fmt.Errorf("saving the links of field %s (node %d): %w", f.MachineName, nodeID, err)
 			}
 			delta++

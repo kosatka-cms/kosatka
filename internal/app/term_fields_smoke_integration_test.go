@@ -131,16 +131,15 @@ func TestTermFields(t *testing.T) {
 		if !strings.Contains(resp.Header.Get("Location"), "success=1") {
 			t.Fatalf("saving the term: %d → %s\n%s", resp.StatusCode, resp.Header.Get("Location"), s.log.String())
 		}
-		var record, fileID int
-		var recordType, title string
-		q("SELECT id, type, title FROM nodes WHERE term_id = ?", tid).scan(&record, &recordType, &title)
-		if recordType != "vocabulary_woods" || title != "" {
-			t.Errorf("the record: type %q, title %q", recordType, title)
+		var record, recordSet, fileID int
+		q("SELECT id, content_type_id FROM field_records WHERE term_id = ?", tid).scan(&record, &recordSet)
+		if recordSet != setID || count("SELECT COUNT(*) FROM nodes WHERE id = ?", record) != 0 {
+			t.Errorf("the record: set %d (want %d), or a node of its number", recordSet, setID)
 		}
-		if n := count("SELECT COUNT(*) FROM field_value_text WHERE node_id = ? AND value = ?", record, "Strong and heavy"); n != 1 {
+		if n := count("SELECT COUNT(*) FROM field_value_text WHERE record_id = ? AND value = ?", record, "Strong and heavy"); n != 1 {
 			t.Error("the tagline isn't the record's")
 		}
-		q("SELECT file_id FROM field_value_file WHERE node_id = ?", record).scan(&fileID)
+		q("SELECT file_id FROM field_value_file WHERE record_id = ?", record).scan(&fileID)
 		if _, page := s.get(edit); !strings.Contains(page, "Strong and heavy") {
 			t.Error("the term's page doesn't show the saved tagline")
 		}
@@ -166,7 +165,7 @@ func TestTermFields(t *testing.T) {
 		if resp := s.post(del, url.Values{"csrf_token": {s.csrf(del)}}); !strings.Contains(resp.Header.Get("Location"), "deleted=1") {
 			t.Fatalf("deleting the term: %s", resp.Header.Get("Location"))
 		}
-		if n := count("SELECT COUNT(*) FROM nodes WHERE id = ?", record); n != 0 {
+		if n := count("SELECT COUNT(*) FROM field_records WHERE id = ?", record); n != 0 {
 			t.Error("the record outlived its term")
 		}
 		if n := count("SELECT COUNT(*) FROM files WHERE id = ?", fileID); n != 0 {

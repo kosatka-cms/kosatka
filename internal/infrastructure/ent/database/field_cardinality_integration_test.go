@@ -155,7 +155,7 @@ func TestSetFieldMultiple(t *testing.T) {
 		if cfg := storage(related).Config; cfg["symmetric"] != nil || cfg["multiple"] != nil {
 			t.Errorf("reference config: %v", cfg)
 		}
-		if rows, err := client.FieldValueReference.Query().Order(generated.Asc("id")).All(ctx); err != nil || len(rows) != 2 || rows[0].NodeID != 1 || rows[0].TargetNodeID != 2 || rows[1].TargetNodeID != 1 {
+		if rows, err := client.FieldValueReference.Query().Order(generated.Asc("id")).All(ctx); err != nil || len(rows) != 2 || rows[0].RecordID != 1 || rows[0].TargetNodeID != 2 || rows[1].TargetNodeID != 1 {
 			t.Errorf("single reference rows: %+v %v", rows, err)
 		}
 		if err := repo.SetFieldMultiple(ctx, related, true); err != nil {

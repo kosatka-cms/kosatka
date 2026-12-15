@@ -17,19 +17,19 @@ import (
 var locationStore = &fieldStore{
 	table: locationValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueLocation.Query().Where(fieldvaluelocation.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelocation.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueLocation.Query().Where(fieldvaluelocation.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelocation.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluelocation.FieldDelta), generated.Asc(fieldvaluelocation.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading location values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, entity.Location{Lat: row.Lat, Lng: row.Lng, Address: row.Address})
+			sink.add(row.RecordID, row.FieldID, entity.Location{Lat: row.Lat, Lng: row.Lng, Address: row.Address})
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueLocation.Delete().
-			Where(fieldvaluelocation.NodeID(nodeID), fieldvaluelocation.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluelocation.RecordID(nodeID), fieldvaluelocation.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		locations := entity.Locations(v)
@@ -38,7 +38,7 @@ var locationStore = &fieldStore{
 		}
 		for delta, l := range locations {
 			if _, err := c.FieldValueLocation.Create().
-				SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetDelta(delta).SetLat(l.Lat).SetLng(l.Lng).SetAddress(l.Address).Save(ctx); err != nil {
+				SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetDelta(delta).SetLat(l.Lat).SetLng(l.Lng).SetAddress(l.Address).Save(ctx); err != nil {
 				return fmt.Errorf("saving the locations of field %s (node %d): %w", f.MachineName, nodeID, err)
 			}
 		}

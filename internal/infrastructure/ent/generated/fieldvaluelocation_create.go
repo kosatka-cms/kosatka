@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluelocation"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 )
 
 // FieldValueLocationCreate is the builder for creating a FieldValueLocation entity.
@@ -21,9 +21,9 @@ type FieldValueLocationCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueLocationCreate) SetNodeID(v int) *FieldValueLocationCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueLocationCreate) SetRecordID(v int) *FieldValueLocationCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -79,9 +79,9 @@ func (_c *FieldValueLocationCreate) SetID(v int) *FieldValueLocationCreate {
 	return _c
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueLocationCreate) SetNode(v *Node) *FieldValueLocationCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueLocationCreate) SetRecord(v *FieldRecord) *FieldValueLocationCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -142,8 +142,8 @@ func (_c *FieldValueLocationCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueLocationCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueLocation.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueLocation.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueLocation.field_id"`)}
@@ -165,8 +165,8 @@ func (_c *FieldValueLocationCreate) check() error {
 			return &ValidationError{Name: "address", err: fmt.Errorf(`generated: validator failed for field "FieldValueLocation.address": %w`, err)}
 		}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueLocation.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueLocation.record"`)}
 	}
 	if len(_c.mutation.FieldStorageIDs()) == 0 {
 		return &ValidationError{Name: "field_storage", err: errors.New(`generated: missing required edge "FieldValueLocation.field_storage"`)}
@@ -219,21 +219,21 @@ func (_c *FieldValueLocationCreate) createSpec() (*FieldValueLocation, *sqlgraph
 		_spec.SetField(fieldvaluelocation.FieldAddress, field.TypeString, value)
 		_node.Address = value
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluelocation.NodeTable,
-			Columns: []string{fieldvaluelocation.NodeColumn},
+			Table:   fieldvaluelocation.RecordTable,
+			Columns: []string{fieldvaluelocation.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldStorageIDs(); len(nodes) > 0 {

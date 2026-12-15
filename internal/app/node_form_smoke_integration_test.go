@@ -140,7 +140,7 @@ func TestNodeFormWritesOnSave(t *testing.T) {
 		var nodeID, fresh, fileID int
 		q("SELECT id FROM nodes WHERE title = ?", "Tagged story").scan(&nodeID)
 		q("SELECT id FROM taxonomy_term_data WHERE vid = 60 AND name = ?", "Fresh tag").scan(&fresh)
-		q("SELECT file_id FROM field_value_file WHERE node_id = ?", nodeID).scan(&fileID)
+		q("SELECT file_id FROM field_value_file WHERE record_id = ?", nodeID).scan(&fileID)
 		indexed := func(tid int) bool {
 			var n int
 			q("SELECT COUNT(*) FROM taxonomy_index WHERE nid = ? AND tid = ?", nodeID, tid).scan(&n)

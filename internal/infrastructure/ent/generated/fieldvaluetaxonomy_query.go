@@ -11,9 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomy"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 )
@@ -26,7 +26,7 @@ type FieldValueTaxonomyQuery struct {
 	inters           []Interceptor
 	predicates       []predicate.FieldValueTaxonomy
 	withTerm         *TaxonomyTermDataQuery
-	withNode         *NodeQuery
+	withRecord       *FieldRecordQuery
 	withFieldStorage *FieldStorageDefQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -86,9 +86,9 @@ func (_q *FieldValueTaxonomyQuery) QueryTerm() *TaxonomyTermDataQuery {
 	return query
 }
 
-// QueryNode chains the current query on the "node" edge.
-func (_q *FieldValueTaxonomyQuery) QueryNode() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// QueryRecord chains the current query on the "record" edge.
+func (_q *FieldValueTaxonomyQuery) QueryRecord() *FieldRecordQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -99,8 +99,8 @@ func (_q *FieldValueTaxonomyQuery) QueryNode() *NodeQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluetaxonomy.Table, fieldvaluetaxonomy.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetaxonomy.NodeTable, fieldvaluetaxonomy.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluetaxonomy.RecordTable, fieldvaluetaxonomy.RecordColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -323,7 +323,7 @@ func (_q *FieldValueTaxonomyQuery) Clone() *FieldValueTaxonomyQuery {
 		inters:           append([]Interceptor{}, _q.inters...),
 		predicates:       append([]predicate.FieldValueTaxonomy{}, _q.predicates...),
 		withTerm:         _q.withTerm.Clone(),
-		withNode:         _q.withNode.Clone(),
+		withRecord:       _q.withRecord.Clone(),
 		withFieldStorage: _q.withFieldStorage.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -342,14 +342,14 @@ func (_q *FieldValueTaxonomyQuery) WithTerm(opts ...func(*TaxonomyTermDataQuery)
 	return _q
 }
 
-// WithNode tells the query-builder to eager-load the nodes that are connected to
-// the "node" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *FieldValueTaxonomyQuery) WithNode(opts ...func(*NodeQuery)) *FieldValueTaxonomyQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// WithRecord tells the query-builder to eager-load the nodes that are connected to
+// the "record" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *FieldValueTaxonomyQuery) WithRecord(opts ...func(*FieldRecordQuery)) *FieldValueTaxonomyQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withNode = query
+	_q.withRecord = query
 	return _q
 }
 
@@ -370,12 +370,12 @@ func (_q *FieldValueTaxonomyQuery) WithFieldStorage(opts ...func(*FieldStorageDe
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.FieldValueTaxonomy.Query().
-//		GroupBy(fieldvaluetaxonomy.FieldNodeID).
+//		GroupBy(fieldvaluetaxonomy.FieldRecordID).
 //		Aggregate(generated.Count()).
 //		Scan(ctx, &v)
 func (_q *FieldValueTaxonomyQuery) GroupBy(field string, fields ...string) *FieldValueTaxonomyGroupBy {
@@ -393,11 +393,11 @@ func (_q *FieldValueTaxonomyQuery) GroupBy(field string, fields ...string) *Fiel
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //	}
 //
 //	client.FieldValueTaxonomy.Query().
-//		Select(fieldvaluetaxonomy.FieldNodeID).
+//		Select(fieldvaluetaxonomy.FieldRecordID).
 //		Scan(ctx, &v)
 func (_q *FieldValueTaxonomyQuery) Select(fields ...string) *FieldValueTaxonomySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -444,7 +444,7 @@ func (_q *FieldValueTaxonomyQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
 			_q.withTerm != nil,
-			_q.withNode != nil,
+			_q.withRecord != nil,
 			_q.withFieldStorage != nil,
 		}
 	)
@@ -472,9 +472,9 @@ func (_q *FieldValueTaxonomyQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 			return nil, err
 		}
 	}
-	if query := _q.withNode; query != nil {
-		if err := _q.loadNode(ctx, query, nodes, nil,
-			func(n *FieldValueTaxonomy, e *Node) { n.Edges.Node = e }); err != nil {
+	if query := _q.withRecord; query != nil {
+		if err := _q.loadRecord(ctx, query, nodes, nil,
+			func(n *FieldValueTaxonomy, e *FieldRecord) { n.Edges.Record = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -516,11 +516,11 @@ func (_q *FieldValueTaxonomyQuery) loadTerm(ctx context.Context, query *Taxonomy
 	}
 	return nil
 }
-func (_q *FieldValueTaxonomyQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*FieldValueTaxonomy, init func(*FieldValueTaxonomy), assign func(*FieldValueTaxonomy, *Node)) error {
+func (_q *FieldValueTaxonomyQuery) loadRecord(ctx context.Context, query *FieldRecordQuery, nodes []*FieldValueTaxonomy, init func(*FieldValueTaxonomy), assign func(*FieldValueTaxonomy, *FieldRecord)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*FieldValueTaxonomy)
 	for i := range nodes {
-		fk := nodes[i].NodeID
+		fk := nodes[i].RecordID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -529,7 +529,7 @@ func (_q *FieldValueTaxonomyQuery) loadNode(ctx context.Context, query *NodeQuer
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IDIn(ids...))
+	query.Where(fieldrecord.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -537,7 +537,7 @@ func (_q *FieldValueTaxonomyQuery) loadNode(ctx context.Context, query *NodeQuer
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "node_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "record_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -603,8 +603,8 @@ func (_q *FieldValueTaxonomyQuery) querySpec() *sqlgraph.QuerySpec {
 		if _q.withTerm != nil {
 			_spec.Node.AddColumnOnce(fieldvaluetaxonomy.FieldTermID)
 		}
-		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(fieldvaluetaxonomy.FieldNodeID)
+		if _q.withRecord != nil {
+			_spec.Node.AddColumnOnce(fieldvaluetaxonomy.FieldRecordID)
 		}
 		if _q.withFieldStorage != nil {
 			_spec.Node.AddColumnOnce(fieldvaluetaxonomy.FieldFieldID)

@@ -1,0 +1,34 @@
+-- Create "field_records" table
+CREATE TABLE `field_records` (`id` int unsigned NOT NULL AUTO_INCREMENT, `content_type_id` int unsigned NULL, `node_id` int unsigned NULL, `component_parent_id` int unsigned NULL, `term_id` int unsigned NULL, PRIMARY KEY (`id`), UNIQUE INDEX `ux_field_records_node` (`node_id`), UNIQUE INDEX `ux_field_records_term` (`term_id`), INDEX `idx_field_records_component_parent` (`component_parent_id`), INDEX `idx_field_records_content_type` (`content_type_id`), CONSTRAINT `field_records_content_types_content_type` FOREIGN KEY (`content_type_id`) REFERENCES `content_types` (`id`) ON DELETE NO ACTION, CONSTRAINT `field_records_nodes_node` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE, CONSTRAINT `field_records_field_records_components` FOREIGN KEY (`component_parent_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE, CONSTRAINT `field_records_taxonomy_term_data_term` FOREIGN KEY (`term_id`) REFERENCES `taxonomy_term_data` (`id`) ON DELETE CASCADE, CONSTRAINT `ck_field_records_one_owner` CHECK ((CASE WHEN node_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN component_parent_id IS NULL THEN 0 ELSE 1 END) + (CASE WHEN term_id IS NULL THEN 0 ELSE 1 END) <= 1), CONSTRAINT `ck_field_records_set` CHECK ((component_parent_id IS NULL AND term_id IS NULL AND content_type_id IS NULL) OR ((component_parent_id IS NOT NULL OR term_id IS NOT NULL) AND content_type_id IS NOT NULL))) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Modify "field_value_bool" table
+ALTER TABLE `field_value_bool` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_bool_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_bool_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_component" table
+ALTER TABLE `field_value_component` ADD COLUMN `record_id` int unsigned NULL, ADD INDEX `idx_field_value_component_record` (`record_id`, `field_id`, `delta`), ADD CONSTRAINT `field_value_component_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_date" table
+ALTER TABLE `field_value_date` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_date_record` (`record_id`, `field_id`, `delta`), ADD CONSTRAINT `field_value_date_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_file" table
+ALTER TABLE `field_value_file` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_file_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_file_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_file_multi" table
+ALTER TABLE `field_value_file_multi` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_file_multi_record` (`record_id`, `field_id`, `file_id`), ADD CONSTRAINT `field_value_file_multi_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_link" table
+ALTER TABLE `field_value_link` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_link_record` (`record_id`, `field_id`, `delta`), ADD CONSTRAINT `field_value_link_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_list" table
+ALTER TABLE `field_value_list` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_list_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_list_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_list_multi" table
+ALTER TABLE `field_value_list_multi` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_list_multi_record` (`record_id`, `field_id`, `value`), ADD CONSTRAINT `field_value_list_multi_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_location" table
+ALTER TABLE `field_value_location` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_location_record` (`record_id`, `field_id`, `delta`), ADD CONSTRAINT `field_value_location_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_number" table
+ALTER TABLE `field_value_number` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_number_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_number_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_reference" table
+ALTER TABLE `field_value_reference` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_reference_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_reference_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_reference_multi" table
+ALTER TABLE `field_value_reference_multi` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_reference_multi_record` (`record_id`, `field_id`, `target_node_id`), ADD CONSTRAINT `field_value_reference_multi_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_taxonomy" table
+ALTER TABLE `field_value_taxonomy` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_taxonomy_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_taxonomy_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_taxonomy_multi" table
+ALTER TABLE `field_value_taxonomy_multi` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_taxonomy_multi_record` (`record_id`, `field_id`, `term_id`), ADD CONSTRAINT `field_value_taxonomy_multi_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_text" table
+ALTER TABLE `field_value_text` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_text_record` (`record_id`, `field_id`), ADD CONSTRAINT `field_value_text_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;
+-- Modify "field_value_user" table
+ALTER TABLE `field_value_user` ADD COLUMN `record_id` int unsigned NULL, ADD UNIQUE INDEX `uk_field_value_user_record` (`record_id`, `field_id`, `user_id`), ADD CONSTRAINT `field_value_user_field_records_record` FOREIGN KEY (`record_id`) REFERENCES `field_records` (`id`) ON DELETE CASCADE;

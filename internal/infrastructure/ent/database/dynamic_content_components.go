@@ -157,7 +157,7 @@ func (r DynamicContentRepository) saveComponents(ctx context.Context, client *ge
 			}
 		}
 		own, err := client.FieldValueComponent.Query().
-			Where(fieldvaluecomponent.NodeID(parent.ID), fieldvaluecomponent.FieldIDEQ(f.FieldStorageID)).
+			Where(fieldvaluecomponent.RecordID(parent.ID), fieldvaluecomponent.FieldIDEQ(f.FieldStorageID)).
 			Select(fieldvaluecomponent.FieldItemID).Ints(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("loading the components of field %s (node %d): %w", f.MachineName, parent.ID, err)

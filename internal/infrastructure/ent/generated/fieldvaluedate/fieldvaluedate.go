@@ -12,8 +12,8 @@ const (
 	Label = "field_value_date"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldNodeID holds the string denoting the node_id field in the database.
-	FieldNodeID = "node_id"
+	// FieldRecordID holds the string denoting the record_id field in the database.
+	FieldRecordID = "record_id"
 	// FieldFieldID holds the string denoting the field_id field in the database.
 	FieldFieldID = "field_id"
 	// FieldValue holds the string denoting the value field in the database.
@@ -24,19 +24,19 @@ const (
 	FieldWithTime = "with_time"
 	// FieldDelta holds the string denoting the delta field in the database.
 	FieldDelta = "delta"
-	// EdgeNode holds the string denoting the node edge name in mutations.
-	EdgeNode = "node"
+	// EdgeRecord holds the string denoting the record edge name in mutations.
+	EdgeRecord = "record"
 	// EdgeFieldStorage holds the string denoting the field_storage edge name in mutations.
 	EdgeFieldStorage = "field_storage"
 	// Table holds the table name of the fieldvaluedate in the database.
 	Table = "field_value_date"
-	// NodeTable is the table that holds the node relation/edge.
-	NodeTable = "field_value_date"
-	// NodeInverseTable is the table name for the Node entity.
-	// It exists in this package in order to avoid circular dependency with the "node" package.
-	NodeInverseTable = "nodes"
-	// NodeColumn is the table column denoting the node relation/edge.
-	NodeColumn = "node_id"
+	// RecordTable is the table that holds the record relation/edge.
+	RecordTable = "field_value_date"
+	// RecordInverseTable is the table name for the FieldRecord entity.
+	// It exists in this package in order to avoid circular dependency with the "fieldrecord" package.
+	RecordInverseTable = "field_records"
+	// RecordColumn is the table column denoting the record relation/edge.
+	RecordColumn = "record_id"
 	// FieldStorageTable is the table that holds the field_storage relation/edge.
 	FieldStorageTable = "field_value_date"
 	// FieldStorageInverseTable is the table name for the FieldStorageDef entity.
@@ -49,7 +49,7 @@ const (
 // Columns holds all SQL columns for fieldvaluedate fields.
 var Columns = []string{
 	FieldID,
-	FieldNodeID,
+	FieldRecordID,
 	FieldFieldID,
 	FieldValue,
 	FieldEndValue,
@@ -82,9 +82,9 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByNodeID orders the results by the node_id field.
-func ByNodeID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldNodeID, opts...).ToFunc()
+// ByRecordID orders the results by the record_id field.
+func ByRecordID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecordID, opts...).ToFunc()
 }
 
 // ByFieldID orders the results by the field_id field.
@@ -112,10 +112,10 @@ func ByDelta(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDelta, opts...).ToFunc()
 }
 
-// ByNodeField orders the results by node field.
-func ByNodeField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByRecordField orders the results by record field.
+func ByRecordField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newNodeStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborTerms(s, newRecordStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -125,11 +125,11 @@ func ByFieldStorageField(field string, opts ...sql.OrderTermOption) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newFieldStorageStep(), sql.OrderByField(field, opts...))
 	}
 }
-func newNodeStep() *sqlgraph.Step {
+func newRecordStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(NodeInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, NodeTable, NodeColumn),
+		sqlgraph.To(RecordInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, RecordTable, RecordColumn),
 	)
 }
 func newFieldStorageStep() *sqlgraph.Step {

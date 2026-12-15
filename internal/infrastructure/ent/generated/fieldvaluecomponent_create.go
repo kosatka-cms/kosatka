@@ -9,9 +9,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 )
 
 // FieldValueComponentCreate is the builder for creating a FieldValueComponent entity.
@@ -21,9 +21,9 @@ type FieldValueComponentCreate struct {
 	hooks    []Hook
 }
 
-// SetNodeID sets the "node_id" field.
-func (_c *FieldValueComponentCreate) SetNodeID(v int) *FieldValueComponentCreate {
-	_c.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_c *FieldValueComponentCreate) SetRecordID(v int) *FieldValueComponentCreate {
+	_c.mutation.SetRecordID(v)
 	return _c
 }
 
@@ -59,9 +59,9 @@ func (_c *FieldValueComponentCreate) SetID(v int) *FieldValueComponentCreate {
 	return _c
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_c *FieldValueComponentCreate) SetNode(v *Node) *FieldValueComponentCreate {
-	return _c.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_c *FieldValueComponentCreate) SetRecord(v *FieldRecord) *FieldValueComponentCreate {
+	return _c.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -75,8 +75,8 @@ func (_c *FieldValueComponentCreate) SetFieldStorage(v *FieldStorageDef) *FieldV
 	return _c.SetFieldStorageID(v.ID)
 }
 
-// SetItem sets the "item" edge to the Node entity.
-func (_c *FieldValueComponentCreate) SetItem(v *Node) *FieldValueComponentCreate {
+// SetItem sets the "item" edge to the FieldRecord entity.
+func (_c *FieldValueComponentCreate) SetItem(v *FieldRecord) *FieldValueComponentCreate {
 	return _c.SetItemID(v.ID)
 }
 
@@ -123,8 +123,8 @@ func (_c *FieldValueComponentCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *FieldValueComponentCreate) check() error {
-	if _, ok := _c.mutation.NodeID(); !ok {
-		return &ValidationError{Name: "node_id", err: errors.New(`generated: missing required field "FieldValueComponent.node_id"`)}
+	if _, ok := _c.mutation.RecordID(); !ok {
+		return &ValidationError{Name: "record_id", err: errors.New(`generated: missing required field "FieldValueComponent.record_id"`)}
 	}
 	if _, ok := _c.mutation.FieldID(); !ok {
 		return &ValidationError{Name: "field_id", err: errors.New(`generated: missing required field "FieldValueComponent.field_id"`)}
@@ -135,8 +135,8 @@ func (_c *FieldValueComponentCreate) check() error {
 	if _, ok := _c.mutation.Delta(); !ok {
 		return &ValidationError{Name: "delta", err: errors.New(`generated: missing required field "FieldValueComponent.delta"`)}
 	}
-	if len(_c.mutation.NodeIDs()) == 0 {
-		return &ValidationError{Name: "node", err: errors.New(`generated: missing required edge "FieldValueComponent.node"`)}
+	if len(_c.mutation.RecordIDs()) == 0 {
+		return &ValidationError{Name: "record", err: errors.New(`generated: missing required edge "FieldValueComponent.record"`)}
 	}
 	if len(_c.mutation.FieldStorageIDs()) == 0 {
 		return &ValidationError{Name: "field_storage", err: errors.New(`generated: missing required edge "FieldValueComponent.field_storage"`)}
@@ -180,21 +180,21 @@ func (_c *FieldValueComponentCreate) createSpec() (*FieldValueComponent, *sqlgra
 		_spec.SetField(fieldvaluecomponent.FieldDelta, field.TypeInt, value)
 		_node.Delta = value
 	}
-	if nodes := _c.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluecomponent.NodeTable,
-			Columns: []string{fieldvaluecomponent.NodeColumn},
+			Table:   fieldvaluecomponent.RecordTable,
+			Columns: []string{fieldvaluecomponent.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.NodeID = nodes[0]
+		_node.RecordID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.FieldStorageIDs(); len(nodes) > 0 {
@@ -222,7 +222,7 @@ func (_c *FieldValueComponentCreate) createSpec() (*FieldValueComponent, *sqlgra
 			Columns: []string{fieldvaluecomponent.ItemColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

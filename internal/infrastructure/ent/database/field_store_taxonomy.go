@@ -17,22 +17,22 @@ var taxonomyStore = &fieldStore{
 	table:    taxonomyValues,
 	taxonomy: true,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueTaxonomy.Query().Where(fieldvaluetaxonomy.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluetaxonomy.NodeIDIn(nodeIDs...)).All(ctx)
+		rows, err := c.FieldValueTaxonomy.Query().Where(fieldvaluetaxonomy.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluetaxonomy.RecordIDIn(nodeIDs...)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading taxonomy values: %w", err)
 		}
 		for _, row := range rows {
-			sink.put(row.NodeID, row.FieldID, row.TermID)
+			sink.put(row.RecordID, row.FieldID, row.TermID)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueTaxonomy.Delete().
-			Where(fieldvaluetaxonomy.NodeID(nodeID), fieldvaluetaxonomy.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluetaxonomy.RecordID(nodeID), fieldvaluetaxonomy.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		if termID, ok := v.(int); ok && termID > 0 {
-			return c.FieldValueTaxonomy.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetTermID(termID).Exec(ctx)
+			return c.FieldValueTaxonomy.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetTermID(termID).Exec(ctx)
 		}
 		return nil
 	},
@@ -45,19 +45,19 @@ var taxonomyMultiStore = &fieldStore{
 	table:    taxonomyMultiValues,
 	taxonomy: true,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueTaxonomyMulti.Query().Where(fieldvaluetaxonomymulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluetaxonomymulti.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueTaxonomyMulti.Query().Where(fieldvaluetaxonomymulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluetaxonomymulti.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluetaxonomymulti.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading multi-value taxonomy values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, row.TermID)
+			sink.add(row.RecordID, row.FieldID, row.TermID)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueTaxonomyMulti.Delete().
-			Where(fieldvaluetaxonomymulti.NodeID(nodeID), fieldvaluetaxonomymulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluetaxonomymulti.RecordID(nodeID), fieldvaluetaxonomymulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		termIDs, _ := v.([]int)
@@ -67,7 +67,7 @@ var taxonomyMultiStore = &fieldStore{
 				continue
 			}
 			seen[termID] = true
-			if err := c.FieldValueTaxonomyMulti.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetTermID(termID).Exec(ctx); err != nil {
+			if err := c.FieldValueTaxonomyMulti.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetTermID(termID).Exec(ctx); err != nil {
 				return err
 			}
 		}

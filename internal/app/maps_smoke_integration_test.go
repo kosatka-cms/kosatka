@@ -59,8 +59,8 @@ func TestMaps(t *testing.T) {
 			n, err := client.Node.Create().SetTitle(f.title).SetType("article").SetStatus(1).SetSlug(fmt.Sprintf("article/flat-%d", i)).
 				SetCreatedBy(1).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
 			check(err)
-			check(client.FieldValueLocation.Create().SetNodeID(n.ID).SetFieldID(place).SetLat(f.lat).SetLng(f.lng).SetAddress(f.title + " street").Exec(ctx))
-			check(client.FieldValueNumber.Create().SetNodeID(n.ID).SetFieldID(price).SetValue(f.price).Exec(ctx))
+			check(client.FieldValueLocation.Create().SetRecordID(n.ID).SetFieldID(place).SetLat(f.lat).SetLng(f.lng).SetAddress(f.title + " street").Exec(ctx))
+			check(client.FieldValueNumber.Create().SetRecordID(n.ID).SetFieldID(price).SetValue(f.price).Exec(ctx))
 		}
 
 		// The item's page: its location on a map, with its address.

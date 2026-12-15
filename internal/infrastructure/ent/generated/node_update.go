@@ -19,7 +19,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/previewlink"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/searchword"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyindex"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
 
@@ -253,26 +252,6 @@ func (_u *NodeUpdate) SetNillableParentID(v *int) *NodeUpdate {
 // ClearParentID clears the value of the "parent_id" field.
 func (_u *NodeUpdate) ClearParentID() *NodeUpdate {
 	_u.mutation.ClearParentID()
-	return _u
-}
-
-// SetTermID sets the "term_id" field.
-func (_u *NodeUpdate) SetTermID(v int) *NodeUpdate {
-	_u.mutation.SetTermID(v)
-	return _u
-}
-
-// SetNillableTermID sets the "term_id" field if the given value is not nil.
-func (_u *NodeUpdate) SetNillableTermID(v *int) *NodeUpdate {
-	if v != nil {
-		_u.SetTermID(*v)
-	}
-	return _u
-}
-
-// ClearTermID clears the value of the "term_id" field.
-func (_u *NodeUpdate) ClearTermID() *NodeUpdate {
-	_u.mutation.ClearTermID()
 	return _u
 }
 
@@ -514,11 +493,6 @@ func (_u *NodeUpdate) AddBlockItems(v ...*Node) *NodeUpdate {
 	return _u.AddBlockItemIDs(ids...)
 }
 
-// SetTerm sets the "term" edge to the TaxonomyTermData entity.
-func (_u *NodeUpdate) SetTerm(v *TaxonomyTermData) *NodeUpdate {
-	return _u.SetTermID(v.ID)
-}
-
 // Mutation returns the NodeMutation object of the builder.
 func (_u *NodeUpdate) Mutation() *NodeMutation {
 	return _u.mutation
@@ -651,12 +625,6 @@ func (_u *NodeUpdate) RemoveBlockItems(v ...*Node) *NodeUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveBlockItemIDs(ids...)
-}
-
-// ClearTerm clears the "term" edge to the TaxonomyTermData entity.
-func (_u *NodeUpdate) ClearTerm() *NodeUpdate {
-	_u.mutation.ClearTerm()
-	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1164,35 +1132,6 @@ func (_u *NodeUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.TermCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   node.TermTable,
-			Columns: []string{node.TermColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(taxonomytermdata.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TermIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   node.TermTable,
-			Columns: []string{node.TermColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(taxonomytermdata.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{node.Label}
@@ -1430,26 +1369,6 @@ func (_u *NodeUpdateOne) SetNillableParentID(v *int) *NodeUpdateOne {
 // ClearParentID clears the value of the "parent_id" field.
 func (_u *NodeUpdateOne) ClearParentID() *NodeUpdateOne {
 	_u.mutation.ClearParentID()
-	return _u
-}
-
-// SetTermID sets the "term_id" field.
-func (_u *NodeUpdateOne) SetTermID(v int) *NodeUpdateOne {
-	_u.mutation.SetTermID(v)
-	return _u
-}
-
-// SetNillableTermID sets the "term_id" field if the given value is not nil.
-func (_u *NodeUpdateOne) SetNillableTermID(v *int) *NodeUpdateOne {
-	if v != nil {
-		_u.SetTermID(*v)
-	}
-	return _u
-}
-
-// ClearTermID clears the value of the "term_id" field.
-func (_u *NodeUpdateOne) ClearTermID() *NodeUpdateOne {
-	_u.mutation.ClearTermID()
 	return _u
 }
 
@@ -1691,11 +1610,6 @@ func (_u *NodeUpdateOne) AddBlockItems(v ...*Node) *NodeUpdateOne {
 	return _u.AddBlockItemIDs(ids...)
 }
 
-// SetTerm sets the "term" edge to the TaxonomyTermData entity.
-func (_u *NodeUpdateOne) SetTerm(v *TaxonomyTermData) *NodeUpdateOne {
-	return _u.SetTermID(v.ID)
-}
-
 // Mutation returns the NodeMutation object of the builder.
 func (_u *NodeUpdateOne) Mutation() *NodeMutation {
 	return _u.mutation
@@ -1828,12 +1742,6 @@ func (_u *NodeUpdateOne) RemoveBlockItems(v ...*Node) *NodeUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveBlockItemIDs(ids...)
-}
-
-// ClearTerm clears the "term" edge to the TaxonomyTermData entity.
-func (_u *NodeUpdateOne) ClearTerm() *NodeUpdateOne {
-	_u.mutation.ClearTerm()
-	return _u
 }
 
 // Where appends a list predicates to the NodeUpdate builder.
@@ -2364,35 +2272,6 @@ func (_u *NodeUpdateOne) sqlSave(ctx context.Context) (_node *Node, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TermCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   node.TermTable,
-			Columns: []string{node.TermColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(taxonomytermdata.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TermIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   node.TermTable,
-			Columns: []string{node.TermColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(taxonomytermdata.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

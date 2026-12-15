@@ -38,7 +38,7 @@ type userFileTextSource struct {
 // coreFileTextSources - the core's texts; the modules' come from the
 // registry (userFileTextSources).
 var coreFileTextSources = []userFileTextSource{
-	{entity.UserFileSourceNodeField, "field_value_text", "node_id", []string{"value"}},
+	{entity.UserFileSourceNodeField, "field_value_text", "record_id", []string{"value"}},
 	{entity.UserFileSourceComment, "comments", "id", []string{"content"}},
 	{entity.UserFileSourceSignature, "users", "id", []string{"signature"}},
 	{entity.UserFileSourceUserField, "user_field_values", "user_id", []string{"value"}},
@@ -88,14 +88,16 @@ func (r *UserFileUsageRepository) scan(ctx context.Context, like string, fn func
 	return nil
 }
 
-// nodeOwnerQuery - the nodes (?) with the title and address of what
-// they are a part of: a content item its own; a component the item it
-// is in; a term's record its term (name, ID, vocabulary).
-const nodeOwnerQuery = `SELECT n.id, COALESCE(o.title, t.name, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), COALESCE(t.id, 0), COALESCE(t.vid, 0)
-FROM nodes n
-LEFT JOIN nodes o ON n.term_id IS NULL AND o.id = COALESCE(n.parent_id, n.id)
-LEFT JOIN taxonomy_term_data t ON t.id = n.term_id
-WHERE n.id IN (?)`
+// recordOwnerQuery - the field records (?; a content item's is of its
+// node's number) with the title and address of what they are a part of:
+// a content item its own; a component the item it is in; a term's record
+// its term (name, ID, vocabulary).
+const recordOwnerQuery = `SELECT r.id, COALESCE(o.title, t.name, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), COALESCE(t.id, 0), COALESCE(t.vid, 0)
+FROM field_records r
+LEFT JOIN nodes n ON n.id = r.node_id
+LEFT JOIN nodes o ON o.id = COALESCE(n.parent_id, n.id)
+LEFT JOIN taxonomy_term_data t ON t.id = r.term_id
+WHERE r.id IN (?)`
 
 // Describe gives each usage the title of its text's owner and a link.
 func (r *UserFileUsageRepository) Describe(ctx context.Context, usages []entity.UserFileUsage) ([]entity.UserFileRef, error) {
@@ -129,7 +131,7 @@ func (r *UserFileUsageRepository) Describe(ctx context.Context, usages []entity.
 		}
 		return rows.Err()
 	}
-	// nodeInfo - a row of nodeOwnerQuery: a term's record is its term's
+	// nodeInfo - a row of recordOwnerQuery: a term's record is its term's
 	// (its edit page), a component the content item's it is in.
 	nodeInfo := func(rows *sql.Rows) (int, info, error) {
 		var id, termID, vid int
@@ -157,7 +159,7 @@ func (r *UserFileUsageRepository) Describe(ctx context.Context, usages []entity.
 		}
 	}
 	for _, src := range nodeSources {
-		if err := query(src, nodeOwnerQuery, bySource[src], nodeInfo); err != nil {
+		if err := query(src, recordOwnerQuery, bySource[src], nodeInfo); err != nil {
 			return nil, err
 		}
 	}

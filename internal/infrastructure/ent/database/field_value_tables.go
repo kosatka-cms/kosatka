@@ -2,11 +2,13 @@ package database
 
 import (
 	"context"
+	"fmt"
 
 	"entgo.io/ent/dialect/sql"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluebool"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
@@ -23,26 +25,46 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomymulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetext"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvalueuser"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
 // valueTable - what is done the same way to every field value table
-// (field_value_<type>, the *_multi ones): rows are picked by their node_id
-// and field_id columns (valueOfField, valueOfNodes), whatever the value
-// column. Reading and writing values stays per type: their shapes differ.
+// (field_value_<type>, the *_multi ones): rows are picked by their
+// record_id and field_id columns (valueOfField, valueOfRecords), whatever
+// the value column. Reading and writing values stays per type: their
+// shapes differ.
 type valueTable struct {
 	// name - the table's.
-	name    string
-	delete  func(ctx context.Context, c *generated.Client, where ...func(*sql.Selector)) (int, error)
-	count   func(ctx context.Context, c *generated.Client, where ...func(*sql.Selector)) (int, error)
-	nodeIDs func(ctx context.Context, c *generated.Client, where ...func(*sql.Selector)) ([]int, error)
+	name      string
+	delete    func(ctx context.Context, c *generated.Client, where ...func(*sql.Selector)) (int, error)
+	count     func(ctx context.Context, c *generated.Client, where ...func(*sql.Selector)) (int, error)
+	recordIDs func(ctx context.Context, c *generated.Client, where ...func(*sql.Selector)) ([]int, error)
 }
 
 // valueOfField - the rows of one field (FieldStorageDef.ID).
 func valueOfField(storageID int) func(*sql.Selector) { return sql.FieldEQ("field_id", storageID) }
 
-// valueOfNodes - the rows of these nodes.
-func valueOfNodes(nodeIDs ...int) func(*sql.Selector) { return sql.FieldIn("node_id", nodeIDs...) }
+// valueOfRecords - the rows of these field records (a content item's
+// record is of its node's number).
+func valueOfRecords(recordIDs ...int) func(*sql.Selector) {
+	return sql.FieldIn("record_id", recordIDs...)
+}
+
+// recordsOfSet - the field records of a type's or a field set's items:
+// its nodes' (content items, components: of their numbers) and the
+// records naming it (a vocabulary's set: its terms').
+func recordsOfSet(ctx context.Context, c *generated.Client, set *generated.ContentTypeDef) ([]int, error) {
+	ids, err := c.Node.Query().Where(node.Type(set.MachineName)).IDs(everyNode(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("loading the items of %s: %w", set.MachineName, err)
+	}
+	more, err := c.FieldRecord.Query().Where(fieldrecord.ContentTypeID(set.ID)).IDs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading the records of %s: %w", set.MachineName, err)
+	}
+	return append(ids, more...), nil
+}
 
 // The ent builders of a value table, as newValueTable uses them: P - its
 // predicate type, D - its delete builder, Q - its query, S - its select.
@@ -74,8 +96,8 @@ func newValueTable[P ~func(*sql.Selector), D valueDelete[P, D], Q valueQuery[P, 
 		count: func(ctx context.Context, c *generated.Client, w ...func(*sql.Selector)) (int, error) {
 			return queryOf(c).Where(P(sql.AndPredicates(w...))).Count(ctx)
 		},
-		nodeIDs: func(ctx context.Context, c *generated.Client, w ...func(*sql.Selector)) ([]int, error) {
-			return queryOf(c).Where(P(sql.AndPredicates(w...))).Select("node_id").Ints(ctx)
+		recordIDs: func(ctx context.Context, c *generated.Client, w ...func(*sql.Selector)) ([]int, error) {
+			return queryOf(c).Where(P(sql.AndPredicates(w...))).Select("record_id").Ints(ctx)
 		},
 	}
 }
@@ -160,13 +182,15 @@ func storageValueTable(s entity.FieldStorageDef) (valueTable, bool) {
 	return valueTableOf(s.FieldType, s.Multiple())
 }
 
-// NodeIDsWithField - the nodes having any value of the field, a node with
-// several values repeated; false for a field type without a value table.
+// NodeIDsWithField - the field records having any value of the field
+// (a content item's is of its node's number; a term's is no node's), one
+// with several values repeated; false for a field type without a value
+// table.
 func NodeIDsWithField(ctx context.Context, client *generated.Client, fs entity.FieldStorageDef) ([]int, bool, error) {
 	t, ok := storageValueTable(fs)
 	if !ok {
 		return nil, false, nil
 	}
-	ids, err := t.nodeIDs(ctx, client, valueOfField(fs.ID))
+	ids, err := t.recordIDs(ctx, client, valueOfField(fs.ID))
 	return ids, true, err
 }

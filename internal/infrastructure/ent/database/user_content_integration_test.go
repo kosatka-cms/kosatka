@@ -26,7 +26,7 @@ func TestUserContentRepositories(t *testing.T) {
 		seedRow(t, db, `INSERT INTO galleries (id, nid) VALUES (1, 1)`)
 		seedRow(t, db, `INSERT INTO gallery_items (gallery_id, fid) VALUES (1, 1)`)
 		seedRow(t, db, `INSERT INTO field_storages (id, machine_name, field_type, created_at, updated_at) VALUES (9, 'doc', 'file', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
-		seedRow(t, db, `INSERT INTO field_value_file (node_id, file_id, field_id) VALUES (2, 4, 9)`)
+		seedRow(t, db, `INSERT INTO field_value_file (record_id, file_id, field_id) VALUES (2, 4, 9)`)
 
 		content := database.NewUserContentRepository(db.DB)
 		s, err := content.Summary(ctx, 1)
@@ -76,8 +76,8 @@ func TestNodesWithFile(t *testing.T) {
 		seedRow(t, db, `UPDATE nodes SET parent_id = 1 WHERE id = 5`)
 		seedRow(t, db, `INSERT INTO files (id, uri, created_by) VALUES (7, 'private://content/files/a.pdf', 1), (8, 'private://content/files/b.pdf', 1)`)
 		seedRow(t, db, `INSERT INTO field_storages (id, machine_name, field_type, created_at, updated_at) VALUES (9, 'doc', 'file', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
-		seedRow(t, db, `INSERT INTO field_value_file (node_id, file_id, field_id) VALUES (5, 7, 9)`)
-		seedRow(t, db, `INSERT INTO field_value_file_multi (node_id, file_id, field_id, delta) VALUES (2, 7, 9, 0), (1, 7, 9, 0)`)
+		seedRow(t, db, `INSERT INTO field_value_file (record_id, file_id, field_id) VALUES (5, 7, 9)`)
+		seedRow(t, db, `INSERT INTO field_value_file_multi (record_id, file_id, field_id, delta) VALUES (2, 7, 9, 0), (1, 7, 9, 0)`)
 
 		content := database.NewUserContentRepository(db.DB)
 		ids, err := content.NodesWithFile(ctx, 7)

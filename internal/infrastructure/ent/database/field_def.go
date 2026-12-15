@@ -18,7 +18,6 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfielddef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewfilterdef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/viewsortdef"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/schema"
 )
 
 // FieldsByContentTypeID - the type's fields with their storages, by sort
@@ -325,17 +324,18 @@ func (r ContentTypeRepository) DeleteField(ctx context.Context, id int) error {
 	storageID := instance.Edges.FieldStorage.ID
 	fieldType := entity.ContentTypeFieldType(instance.Edges.FieldStorage.FieldType)
 	multiple, _ := instance.Edges.FieldStorage.Config["multiple"].(bool)
-	machineName := instance.Edges.ContentType.MachineName
 
-	nodeIDs, err := client.Node.Query().Where(node.Type(machineName)).IDs(everyNode(ctx))
+	// The values of the set's items: its content's, its components', its
+	// terms' (recordsOfSet).
+	recordIDs, err := recordsOfSet(ctx, client, instance.Edges.ContentType)
 	if err != nil {
 		return fmt.Errorf("ContentTypeRepository.DeleteField: %w", err)
 	}
 
 	// A components field's components go with it (their rows in the field too).
-	if fieldType == entity.FieldTypeComponents && len(nodeIDs) > 0 {
+	if fieldType == entity.FieldTypeComponents && len(recordIDs) > 0 {
 		items, err := client.FieldValueComponent.Query().
-			Where(fieldvaluecomponent.FieldIDEQ(storageID), fieldvaluecomponent.NodeIDIn(nodeIDs...)).
+			Where(fieldvaluecomponent.FieldIDEQ(storageID), fieldvaluecomponent.RecordIDIn(recordIDs...)).
 			Select(fieldvaluecomponent.FieldItemID).Ints(ctx)
 		if err != nil {
 			return fmt.Errorf("loading the components of field %d: %w", storageID, err)
@@ -346,8 +346,8 @@ func (r ContentTypeRepository) DeleteField(ctx context.Context, id int) error {
 			}
 		}
 	}
-	if t, ok := valueTableOf(fieldType, multiple); ok && len(nodeIDs) > 0 {
-		if _, err := t.delete(ctx, client, valueOfField(storageID), valueOfNodes(nodeIDs...)); err != nil {
+	if t, ok := valueTableOf(fieldType, multiple); ok && len(recordIDs) > 0 {
+		if _, err := t.delete(ctx, client, valueOfField(storageID), valueOfRecords(recordIDs...)); err != nil {
 			return err
 		}
 	}
@@ -431,13 +431,13 @@ func (r ContentTypeRepository) CountFieldValues(ctx context.Context, contentType
 	if err != nil {
 		return 0, notFoundAs(err, "content type with id %d", contentTypeID)
 	}
-	nodeIDs, err := client.Node.Query().Where(node.Type(ct.MachineName)).IDs(schema.WithFieldRecords(ctx))
+	recordIDs, err := recordsOfSet(ctx, client, ct)
 	if err != nil {
 		return 0, fmt.Errorf("ContentTypeRepository.CountFieldValues: %w", err)
 	}
 	t, ok := valueTableOf(fieldType, multiple)
-	if !ok || len(nodeIDs) == 0 {
+	if !ok || len(recordIDs) == 0 {
 		return 0, nil
 	}
-	return t.count(ctx, client, valueOfField(fieldID), valueOfNodes(nodeIDs...))
+	return t.count(ctx, client, valueOfField(fieldID), valueOfRecords(recordIDs...))
 }

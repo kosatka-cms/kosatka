@@ -1241,6 +1241,7 @@ func init() {
 	}()
 	nodeHooks := schema.Node{}.Hooks()
 	node.Hooks[0] = nodeHooks[0]
+	node.Hooks[1] = nodeHooks[1]
 	nodeInters := schema.Node{}.Interceptors()
 	node.Interceptors[0] = nodeInters[0]
 	nodeFields := schema.Node{}.Fields()
@@ -1290,13 +1291,13 @@ func init() {
 	// node.ViewRolesValidator is a validator for the "view_roles" field. It is called by the builders before save.
 	node.ViewRolesValidator = nodeDescViewRoles.Validators[0].(func(string) error)
 	// nodeDescLangcode is the schema descriptor for langcode field.
-	nodeDescLangcode := nodeFields[17].Descriptor()
+	nodeDescLangcode := nodeFields[16].Descriptor()
 	// node.DefaultLangcode holds the default value on creation for the langcode field.
 	node.DefaultLangcode = nodeDescLangcode.Default.(string)
 	// node.LangcodeValidator is a validator for the "langcode" field. It is called by the builders before save.
 	node.LangcodeValidator = nodeDescLangcode.Validators[0].(func(string) error)
 	// nodeDescUpdatedAt is the schema descriptor for updated_at field.
-	nodeDescUpdatedAt := nodeFields[20].Descriptor()
+	nodeDescUpdatedAt := nodeFields[19].Descriptor()
 	// node.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	node.UpdateDefaultUpdatedAt = nodeDescUpdatedAt.UpdateDefault.(func() time.Time)
 	noderevisionFields := schema.NodeRevision{}.Fields()

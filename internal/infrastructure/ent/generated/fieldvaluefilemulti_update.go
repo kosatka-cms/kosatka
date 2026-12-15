@@ -10,10 +10,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluefilemulti"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/file"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -30,16 +30,16 @@ func (_u *FieldValueFileMultiUpdate) Where(ps ...predicate.FieldValueFileMulti) 
 	return _u
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueFileMultiUpdate) SetNodeID(v int) *FieldValueFileMultiUpdate {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueFileMultiUpdate) SetRecordID(v int) *FieldValueFileMultiUpdate {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueFileMultiUpdate) SetNillableNodeID(v *int) *FieldValueFileMultiUpdate {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueFileMultiUpdate) SetNillableRecordID(v *int) *FieldValueFileMultiUpdate {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -93,9 +93,9 @@ func (_u *FieldValueFileMultiUpdate) AddDelta(v int) *FieldValueFileMultiUpdate 
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueFileMultiUpdate) SetNode(v *Node) *FieldValueFileMultiUpdate {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileMultiUpdate) SetRecord(v *FieldRecord) *FieldValueFileMultiUpdate {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFile sets the "file" edge to the File entity.
@@ -119,9 +119,9 @@ func (_u *FieldValueFileMultiUpdate) Mutation() *FieldValueFileMultiMutation {
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueFileMultiUpdate) ClearNode() *FieldValueFileMultiUpdate {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileMultiUpdate) ClearRecord() *FieldValueFileMultiUpdate {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -166,8 +166,8 @@ func (_u *FieldValueFileMultiUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueFileMultiUpdate) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueFileMulti.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueFileMulti.record"`)
 	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueFileMulti.file"`)
@@ -196,28 +196,28 @@ func (_u *FieldValueFileMultiUpdate) sqlSave(ctx context.Context) (_node int, er
 	if value, ok := _u.mutation.AddedDelta(); ok {
 		_spec.AddField(fieldvaluefilemulti.FieldDelta, field.TypeInt, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefilemulti.NodeTable,
-			Columns: []string{fieldvaluefilemulti.NodeColumn},
+			Table:   fieldvaluefilemulti.RecordTable,
+			Columns: []string{fieldvaluefilemulti.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefilemulti.NodeTable,
-			Columns: []string{fieldvaluefilemulti.NodeColumn},
+			Table:   fieldvaluefilemulti.RecordTable,
+			Columns: []string{fieldvaluefilemulti.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -303,16 +303,16 @@ type FieldValueFileMultiUpdateOne struct {
 	mutation *FieldValueFileMultiMutation
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueFileMultiUpdateOne) SetNodeID(v int) *FieldValueFileMultiUpdateOne {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueFileMultiUpdateOne) SetRecordID(v int) *FieldValueFileMultiUpdateOne {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueFileMultiUpdateOne) SetNillableNodeID(v *int) *FieldValueFileMultiUpdateOne {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueFileMultiUpdateOne) SetNillableRecordID(v *int) *FieldValueFileMultiUpdateOne {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -366,9 +366,9 @@ func (_u *FieldValueFileMultiUpdateOne) AddDelta(v int) *FieldValueFileMultiUpda
 	return _u
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueFileMultiUpdateOne) SetNode(v *Node) *FieldValueFileMultiUpdateOne {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileMultiUpdateOne) SetRecord(v *FieldRecord) *FieldValueFileMultiUpdateOne {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFile sets the "file" edge to the File entity.
@@ -392,9 +392,9 @@ func (_u *FieldValueFileMultiUpdateOne) Mutation() *FieldValueFileMultiMutation 
 	return _u.mutation
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueFileMultiUpdateOne) ClearNode() *FieldValueFileMultiUpdateOne {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueFileMultiUpdateOne) ClearRecord() *FieldValueFileMultiUpdateOne {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -452,8 +452,8 @@ func (_u *FieldValueFileMultiUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *FieldValueFileMultiUpdateOne) check() error {
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueFileMulti.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueFileMulti.record"`)
 	}
 	if _u.mutation.FileCleared() && len(_u.mutation.FileIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueFileMulti.file"`)
@@ -499,28 +499,28 @@ func (_u *FieldValueFileMultiUpdateOne) sqlSave(ctx context.Context) (_node *Fie
 	if value, ok := _u.mutation.AddedDelta(); ok {
 		_spec.AddField(fieldvaluefilemulti.FieldDelta, field.TypeInt, value)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefilemulti.NodeTable,
-			Columns: []string{fieldvaluefilemulti.NodeColumn},
+			Table:   fieldvaluefilemulti.RecordTable,
+			Columns: []string{fieldvaluefilemulti.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluefilemulti.NodeTable,
-			Columns: []string{fieldvaluefilemulti.NodeColumn},
+			Table:   fieldvaluefilemulti.RecordTable,
+			Columns: []string{fieldvaluefilemulti.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

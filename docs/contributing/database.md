@@ -48,20 +48,39 @@ PostgreSQL doesn't: without it, deleting the referenced row and listing
 the rows that refer to it scan the whole table. `TestApplyAllSets` fails
 on PostgreSQL when a foreign key has none.
 
+## Field records
+
+The fields' values belong to field records (`field_records`), not to
+the nodes: every value table (`field_value_<type>`) keys its rows by
+`record_id`. A record has one owner, deleted with it (and the record's
+values with the record):
+
+| Owner | Columns |
+|---|---|
+| A content item or a component (a node) | `node_id`: the node of the same number as the record |
+| A term | `term_id`, and `content_type_id`: the vocabulary's field set |
+
+A node's record is of its number, so code that reads or saves a node's
+values passes the node's ID as the record's. The node's create hook
+(`schema/field_record.go`) makes the record first and gives the node its
+number: the nodes take their numbers from `field_records`. A node
+inserted with SQL of your own has no record, and its number may be one
+the hook gives later: insert nodes through the client (a test that
+inserts them with SQL calls `testdb.NodeRecords`). The column
+`component_parent_id`, a record inside another record, isn't used yet.
+
 ## Rows every query leaves out
 
 The `Node` schema's interceptor (`schema/node_records.go`) adds its
 conditions to every node query - lists, search, counts, feeds and edge
 queries alike - so a new query has none to forget. It leaves out:
 
-- The field records: nodes holding a field set's values, but no content
-  of their own - a components field's components (`parent_id` set to
-  the node holding them) and the terms' records (`term_id` set to the
-  term whose fields they hold, deleted with it). Code that works on the
-  records themselves (reading and saving them, or every node of a type:
-  a field set's nodes are records) runs its query with
-  `schema.WithFieldRecords(ctx)`. Hand-written SQL that counts or lists
-  content adds `parent_id IS NULL AND term_id IS NULL` itself.
+- The components: nodes of a field set holding a components field's
+  items, but no content of their own (`parent_id` set to the node
+  holding them). Code that works on them (reading and saving them, or
+  every node of a type: a field set's nodes are components) runs its
+  query with `schema.WithFieldRecords(ctx)`. Hand-written SQL that counts
+  or lists content adds `parent_id IS NULL` itself.
 - The content in the trash (`deleted_at` set). The trash's own pages,
   restoring and deleting for good run with `entity.WithTrashed(ctx)`.
 - What the request's visitor may not view: the types closed to them and

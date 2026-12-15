@@ -885,7 +885,6 @@ package modulekit
 		field PublishOn time.Time
 		field UnpublishOn time.Time
 		field ParentID int
-		field TermID int
 		field ViewRoles []string
 		field DeletedAt time.Time
 		field DeletedBy int

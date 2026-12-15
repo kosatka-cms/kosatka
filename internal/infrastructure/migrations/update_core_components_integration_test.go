@@ -17,7 +17,8 @@ import (
 // block_types setting component_types (another setting kept, another
 // field type untouched), and its rows move to field_value_component,
 // one already there not copied twice; a second run changes nothing and
-// copies only the rows added to field_value_block since.
+// copies only the rows added to field_value_block since. The schema is
+// the step's: the files up to it.
 func TestRenameBlocksField(t *testing.T) {
 	testdb.Each(t, func(t *testing.T, db testdb.DB) {
 		ctx := context.Background()
@@ -30,6 +31,9 @@ func TestRenameBlocksField(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, f := range files {
+			if f.Version > "20261215164200" {
+				break
+			}
 			if err := r.Apply(ctx, migrations.CoreSet, f); err != nil {
 				t.Fatal(err)
 			}

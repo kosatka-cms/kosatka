@@ -155,18 +155,20 @@ func (r *MediaRepository) countUses(ctx context.Context, c fileColumn, in string
 	return rows.Err()
 }
 
-// fieldUsesQuery - a field table's uses of a file: the content item (a
-// component's - the item it is in; a term's record - none), the term (a
-// term's record's) and its vocabulary, the field's label (none if gone).
+// fieldUsesQuery - a field table's uses of a file, by their field
+// record: the content item (a component's - the item it is in; a term's
+// record - none), the term (a term's record's) and its vocabulary, the
+// field's label in the record's field set (none if gone).
 const fieldUsesQuery = `SELECT COALESCE(o.id, 0), COALESCE(o.title, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), o.deleted_at IS NOT NULL,
 COALESCE(fi.label, ''), COALESCE(t.id, 0), COALESCE(t.name, ''), COALESCE(tv.id, 0), COALESCE(tv.name, '')
-FROM %s v JOIN nodes n ON n.id = v.node_id
-LEFT JOIN nodes o ON n.term_id IS NULL AND o.id = COALESCE(n.parent_id, n.id)
-LEFT JOIN taxonomy_term_data t ON t.id = n.term_id
+FROM %s v JOIN field_records r ON r.id = v.record_id
+LEFT JOIN nodes n ON n.id = r.node_id
+LEFT JOIN nodes o ON o.id = COALESCE(n.parent_id, n.id)
+LEFT JOIN taxonomy_term_data t ON t.id = r.term_id
 LEFT JOIN taxonomy_vocabulary tv ON tv.id = t.vid
-LEFT JOIN content_types ct ON ct.machine_name = n.type
+LEFT JOIN content_types ct ON (r.content_type_id IS NOT NULL AND ct.id = r.content_type_id) OR (r.content_type_id IS NULL AND ct.machine_name = n.type)
 LEFT JOIN field_instances fi ON fi.content_type_id = ct.id AND fi.field_storage_id = v.field_id
-WHERE v.file_id = ? ORDER BY n.id`
+WHERE v.file_id = ? ORDER BY r.id`
 
 // MediaUses - see entity.MediaRepository.MediaUses.
 func (r *MediaRepository) MediaUses(ctx context.Context, fileID int) ([]entity.MediaUse, error) {

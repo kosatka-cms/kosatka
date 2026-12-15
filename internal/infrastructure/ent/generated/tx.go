@@ -38,6 +38,8 @@ type Tx struct {
 	DateFormat *DateFormatClient
 	// FieldInstanceDef is the client for interacting with the FieldInstanceDef builders.
 	FieldInstanceDef *FieldInstanceDefClient
+	// FieldRecord is the client for interacting with the FieldRecord builders.
+	FieldRecord *FieldRecordClient
 	// FieldStorageDef is the client for interacting with the FieldStorageDef builders.
 	FieldStorageDef *FieldStorageDefClient
 	// FieldValueBlock is the client for interacting with the FieldValueBlock builders.
@@ -313,6 +315,7 @@ func (tx *Tx) init() {
 	tx.ContentTypeDef = NewContentTypeDefClient(tx.config)
 	tx.DateFormat = NewDateFormatClient(tx.config)
 	tx.FieldInstanceDef = NewFieldInstanceDefClient(tx.config)
+	tx.FieldRecord = NewFieldRecordClient(tx.config)
 	tx.FieldStorageDef = NewFieldStorageDefClient(tx.config)
 	tx.FieldValueBlock = NewFieldValueBlockClient(tx.config)
 	tx.FieldValueBool = NewFieldValueBoolClient(tx.config)

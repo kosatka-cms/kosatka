@@ -10,9 +10,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluetaxonomy"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 )
@@ -30,16 +30,16 @@ func (_u *FieldValueTaxonomyUpdate) Where(ps ...predicate.FieldValueTaxonomy) *F
 	return _u
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueTaxonomyUpdate) SetNodeID(v int) *FieldValueTaxonomyUpdate {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueTaxonomyUpdate) SetRecordID(v int) *FieldValueTaxonomyUpdate {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueTaxonomyUpdate) SetNillableNodeID(v *int) *FieldValueTaxonomyUpdate {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueTaxonomyUpdate) SetNillableRecordID(v *int) *FieldValueTaxonomyUpdate {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -77,9 +77,9 @@ func (_u *FieldValueTaxonomyUpdate) SetTerm(v *TaxonomyTermData) *FieldValueTaxo
 	return _u.SetTermID(v.ID)
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueTaxonomyUpdate) SetNode(v *Node) *FieldValueTaxonomyUpdate {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueTaxonomyUpdate) SetRecord(v *FieldRecord) *FieldValueTaxonomyUpdate {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -104,9 +104,9 @@ func (_u *FieldValueTaxonomyUpdate) ClearTerm() *FieldValueTaxonomyUpdate {
 	return _u
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueTaxonomyUpdate) ClearNode() *FieldValueTaxonomyUpdate {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueTaxonomyUpdate) ClearRecord() *FieldValueTaxonomyUpdate {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -148,8 +148,8 @@ func (_u *FieldValueTaxonomyUpdate) check() error {
 	if _u.mutation.TermCleared() && len(_u.mutation.TermIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.term"`)
 	}
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.field_storage"`)
@@ -198,28 +198,28 @@ func (_u *FieldValueTaxonomyUpdate) sqlSave(ctx context.Context) (_node int, err
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluetaxonomy.NodeTable,
-			Columns: []string{fieldvaluetaxonomy.NodeColumn},
+			Table:   fieldvaluetaxonomy.RecordTable,
+			Columns: []string{fieldvaluetaxonomy.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluetaxonomy.NodeTable,
-			Columns: []string{fieldvaluetaxonomy.NodeColumn},
+			Table:   fieldvaluetaxonomy.RecordTable,
+			Columns: []string{fieldvaluetaxonomy.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -276,16 +276,16 @@ type FieldValueTaxonomyUpdateOne struct {
 	mutation *FieldValueTaxonomyMutation
 }
 
-// SetNodeID sets the "node_id" field.
-func (_u *FieldValueTaxonomyUpdateOne) SetNodeID(v int) *FieldValueTaxonomyUpdateOne {
-	_u.mutation.SetNodeID(v)
+// SetRecordID sets the "record_id" field.
+func (_u *FieldValueTaxonomyUpdateOne) SetRecordID(v int) *FieldValueTaxonomyUpdateOne {
+	_u.mutation.SetRecordID(v)
 	return _u
 }
 
-// SetNillableNodeID sets the "node_id" field if the given value is not nil.
-func (_u *FieldValueTaxonomyUpdateOne) SetNillableNodeID(v *int) *FieldValueTaxonomyUpdateOne {
+// SetNillableRecordID sets the "record_id" field if the given value is not nil.
+func (_u *FieldValueTaxonomyUpdateOne) SetNillableRecordID(v *int) *FieldValueTaxonomyUpdateOne {
 	if v != nil {
-		_u.SetNodeID(*v)
+		_u.SetRecordID(*v)
 	}
 	return _u
 }
@@ -323,9 +323,9 @@ func (_u *FieldValueTaxonomyUpdateOne) SetTerm(v *TaxonomyTermData) *FieldValueT
 	return _u.SetTermID(v.ID)
 }
 
-// SetNode sets the "node" edge to the Node entity.
-func (_u *FieldValueTaxonomyUpdateOne) SetNode(v *Node) *FieldValueTaxonomyUpdateOne {
-	return _u.SetNodeID(v.ID)
+// SetRecord sets the "record" edge to the FieldRecord entity.
+func (_u *FieldValueTaxonomyUpdateOne) SetRecord(v *FieldRecord) *FieldValueTaxonomyUpdateOne {
+	return _u.SetRecordID(v.ID)
 }
 
 // SetFieldStorageID sets the "field_storage" edge to the FieldStorageDef entity by ID.
@@ -350,9 +350,9 @@ func (_u *FieldValueTaxonomyUpdateOne) ClearTerm() *FieldValueTaxonomyUpdateOne 
 	return _u
 }
 
-// ClearNode clears the "node" edge to the Node entity.
-func (_u *FieldValueTaxonomyUpdateOne) ClearNode() *FieldValueTaxonomyUpdateOne {
-	_u.mutation.ClearNode()
+// ClearRecord clears the "record" edge to the FieldRecord entity.
+func (_u *FieldValueTaxonomyUpdateOne) ClearRecord() *FieldValueTaxonomyUpdateOne {
+	_u.mutation.ClearRecord()
 	return _u
 }
 
@@ -407,8 +407,8 @@ func (_u *FieldValueTaxonomyUpdateOne) check() error {
 	if _u.mutation.TermCleared() && len(_u.mutation.TermIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.term"`)
 	}
-	if _u.mutation.NodeCleared() && len(_u.mutation.NodeIDs()) > 0 {
-		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.node"`)
+	if _u.mutation.RecordCleared() && len(_u.mutation.RecordIDs()) > 0 {
+		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.record"`)
 	}
 	if _u.mutation.FieldStorageCleared() && len(_u.mutation.FieldStorageIDs()) > 0 {
 		return errors.New(`generated: clearing a required unique edge "FieldValueTaxonomy.field_storage"`)
@@ -474,28 +474,28 @@ func (_u *FieldValueTaxonomyUpdateOne) sqlSave(ctx context.Context) (_node *Fiel
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.NodeCleared() {
+	if _u.mutation.RecordCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluetaxonomy.NodeTable,
-			Columns: []string{fieldvaluetaxonomy.NodeColumn},
+			Table:   fieldvaluetaxonomy.RecordTable,
+			Columns: []string{fieldvaluetaxonomy.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NodeIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RecordIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   fieldvaluetaxonomy.NodeTable,
-			Columns: []string{fieldvaluetaxonomy.NodeColumn},
+			Table:   fieldvaluetaxonomy.RecordTable,
+			Columns: []string{fieldvaluetaxonomy.RecordColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(node.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(fieldrecord.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

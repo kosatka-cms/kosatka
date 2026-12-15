@@ -11,9 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluecomponent"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -24,9 +24,9 @@ type FieldValueComponentQuery struct {
 	order            []fieldvaluecomponent.OrderOption
 	inters           []Interceptor
 	predicates       []predicate.FieldValueComponent
-	withNode         *NodeQuery
+	withRecord       *FieldRecordQuery
 	withFieldStorage *FieldStorageDefQuery
-	withItem         *NodeQuery
+	withItem         *FieldRecordQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -63,9 +63,9 @@ func (_q *FieldValueComponentQuery) Order(o ...fieldvaluecomponent.OrderOption) 
 	return _q
 }
 
-// QueryNode chains the current query on the "node" edge.
-func (_q *FieldValueComponentQuery) QueryNode() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// QueryRecord chains the current query on the "record" edge.
+func (_q *FieldValueComponentQuery) QueryRecord() *FieldRecordQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -76,8 +76,8 @@ func (_q *FieldValueComponentQuery) QueryNode() *NodeQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.NodeTable, fieldvaluecomponent.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.RecordTable, fieldvaluecomponent.RecordColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -108,8 +108,8 @@ func (_q *FieldValueComponentQuery) QueryFieldStorage() *FieldStorageDefQuery {
 }
 
 // QueryItem chains the current query on the "item" edge.
-func (_q *FieldValueComponentQuery) QueryItem() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+func (_q *FieldValueComponentQuery) QueryItem() *FieldRecordQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -120,7 +120,7 @@ func (_q *FieldValueComponentQuery) QueryItem() *NodeQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluecomponent.Table, fieldvaluecomponent.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluecomponent.ItemTable, fieldvaluecomponent.ItemColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
@@ -321,7 +321,7 @@ func (_q *FieldValueComponentQuery) Clone() *FieldValueComponentQuery {
 		order:            append([]fieldvaluecomponent.OrderOption{}, _q.order...),
 		inters:           append([]Interceptor{}, _q.inters...),
 		predicates:       append([]predicate.FieldValueComponent{}, _q.predicates...),
-		withNode:         _q.withNode.Clone(),
+		withRecord:       _q.withRecord.Clone(),
 		withFieldStorage: _q.withFieldStorage.Clone(),
 		withItem:         _q.withItem.Clone(),
 		// clone intermediate query.
@@ -330,14 +330,14 @@ func (_q *FieldValueComponentQuery) Clone() *FieldValueComponentQuery {
 	}
 }
 
-// WithNode tells the query-builder to eager-load the nodes that are connected to
-// the "node" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *FieldValueComponentQuery) WithNode(opts ...func(*NodeQuery)) *FieldValueComponentQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// WithRecord tells the query-builder to eager-load the nodes that are connected to
+// the "record" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *FieldValueComponentQuery) WithRecord(opts ...func(*FieldRecordQuery)) *FieldValueComponentQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withNode = query
+	_q.withRecord = query
 	return _q
 }
 
@@ -354,8 +354,8 @@ func (_q *FieldValueComponentQuery) WithFieldStorage(opts ...func(*FieldStorageD
 
 // WithItem tells the query-builder to eager-load the nodes that are connected to
 // the "item" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *FieldValueComponentQuery) WithItem(opts ...func(*NodeQuery)) *FieldValueComponentQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+func (_q *FieldValueComponentQuery) WithItem(opts ...func(*FieldRecordQuery)) *FieldValueComponentQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
@@ -369,12 +369,12 @@ func (_q *FieldValueComponentQuery) WithItem(opts ...func(*NodeQuery)) *FieldVal
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.FieldValueComponent.Query().
-//		GroupBy(fieldvaluecomponent.FieldNodeID).
+//		GroupBy(fieldvaluecomponent.FieldRecordID).
 //		Aggregate(generated.Count()).
 //		Scan(ctx, &v)
 func (_q *FieldValueComponentQuery) GroupBy(field string, fields ...string) *FieldValueComponentGroupBy {
@@ -392,11 +392,11 @@ func (_q *FieldValueComponentQuery) GroupBy(field string, fields ...string) *Fie
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //	}
 //
 //	client.FieldValueComponent.Query().
-//		Select(fieldvaluecomponent.FieldNodeID).
+//		Select(fieldvaluecomponent.FieldRecordID).
 //		Scan(ctx, &v)
 func (_q *FieldValueComponentQuery) Select(fields ...string) *FieldValueComponentSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -442,7 +442,7 @@ func (_q *FieldValueComponentQuery) sqlAll(ctx context.Context, hooks ...queryHo
 		nodes       = []*FieldValueComponent{}
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
-			_q.withNode != nil,
+			_q.withRecord != nil,
 			_q.withFieldStorage != nil,
 			_q.withItem != nil,
 		}
@@ -465,9 +465,9 @@ func (_q *FieldValueComponentQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withNode; query != nil {
-		if err := _q.loadNode(ctx, query, nodes, nil,
-			func(n *FieldValueComponent, e *Node) { n.Edges.Node = e }); err != nil {
+	if query := _q.withRecord; query != nil {
+		if err := _q.loadRecord(ctx, query, nodes, nil,
+			func(n *FieldValueComponent, e *FieldRecord) { n.Edges.Record = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -479,18 +479,18 @@ func (_q *FieldValueComponentQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	}
 	if query := _q.withItem; query != nil {
 		if err := _q.loadItem(ctx, query, nodes, nil,
-			func(n *FieldValueComponent, e *Node) { n.Edges.Item = e }); err != nil {
+			func(n *FieldValueComponent, e *FieldRecord) { n.Edges.Item = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *FieldValueComponentQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*FieldValueComponent, init func(*FieldValueComponent), assign func(*FieldValueComponent, *Node)) error {
+func (_q *FieldValueComponentQuery) loadRecord(ctx context.Context, query *FieldRecordQuery, nodes []*FieldValueComponent, init func(*FieldValueComponent), assign func(*FieldValueComponent, *FieldRecord)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*FieldValueComponent)
 	for i := range nodes {
-		fk := nodes[i].NodeID
+		fk := nodes[i].RecordID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -499,7 +499,7 @@ func (_q *FieldValueComponentQuery) loadNode(ctx context.Context, query *NodeQue
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IDIn(ids...))
+	query.Where(fieldrecord.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -507,7 +507,7 @@ func (_q *FieldValueComponentQuery) loadNode(ctx context.Context, query *NodeQue
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "node_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "record_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -544,7 +544,7 @@ func (_q *FieldValueComponentQuery) loadFieldStorage(ctx context.Context, query 
 	}
 	return nil
 }
-func (_q *FieldValueComponentQuery) loadItem(ctx context.Context, query *NodeQuery, nodes []*FieldValueComponent, init func(*FieldValueComponent), assign func(*FieldValueComponent, *Node)) error {
+func (_q *FieldValueComponentQuery) loadItem(ctx context.Context, query *FieldRecordQuery, nodes []*FieldValueComponent, init func(*FieldValueComponent), assign func(*FieldValueComponent, *FieldRecord)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*FieldValueComponent)
 	for i := range nodes {
@@ -557,7 +557,7 @@ func (_q *FieldValueComponentQuery) loadItem(ctx context.Context, query *NodeQue
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IDIn(ids...))
+	query.Where(fieldrecord.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -599,8 +599,8 @@ func (_q *FieldValueComponentQuery) querySpec() *sqlgraph.QuerySpec {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
-		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(fieldvaluecomponent.FieldNodeID)
+		if _q.withRecord != nil {
+			_spec.Node.AddColumnOnce(fieldvaluecomponent.FieldRecordID)
 		}
 		if _q.withFieldStorage != nil {
 			_spec.Node.AddColumnOnce(fieldvaluecomponent.FieldFieldID)

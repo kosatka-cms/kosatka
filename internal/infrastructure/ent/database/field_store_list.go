@@ -16,22 +16,22 @@ import (
 var listStore = &fieldStore{
 	table: listValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueList.Query().Where(fieldvaluelist.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelist.NodeIDIn(nodeIDs...)).All(ctx)
+		rows, err := c.FieldValueList.Query().Where(fieldvaluelist.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelist.RecordIDIn(nodeIDs...)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading list values: %w", err)
 		}
 		for _, row := range rows {
-			sink.put(row.NodeID, row.FieldID, row.Value)
+			sink.put(row.RecordID, row.FieldID, row.Value)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueList.Delete().
-			Where(fieldvaluelist.NodeID(nodeID), fieldvaluelist.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluelist.RecordID(nodeID), fieldvaluelist.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		if s, ok := v.(string); ok && s != "" {
-			return c.FieldValueList.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetValue(s).Exec(ctx)
+			return c.FieldValueList.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetValue(s).Exec(ctx)
 		}
 		return nil
 	},
@@ -42,19 +42,19 @@ var listStore = &fieldStore{
 var listMultiStore = &fieldStore{
 	table: listMultiValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueListMulti.Query().Where(fieldvaluelistmulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelistmulti.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueListMulti.Query().Where(fieldvaluelistmulti.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvaluelistmulti.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvaluelistmulti.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading multi-value list values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, row.Value)
+			sink.add(row.RecordID, row.FieldID, row.Value)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueListMulti.Delete().
-			Where(fieldvaluelistmulti.NodeID(nodeID), fieldvaluelistmulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvaluelistmulti.RecordID(nodeID), fieldvaluelistmulti.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		vals, _ := v.([]string)
@@ -64,7 +64,7 @@ var listMultiStore = &fieldStore{
 				continue
 			}
 			seen[val] = true
-			if err := c.FieldValueListMulti.Create().SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetValue(val).Exec(ctx); err != nil {
+			if err := c.FieldValueListMulti.Create().SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetValue(val).Exec(ctx); err != nil {
 				return err
 			}
 		}

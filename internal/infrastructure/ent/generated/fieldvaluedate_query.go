@@ -11,9 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldstoragedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluedate"
-	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
 
@@ -24,7 +24,7 @@ type FieldValueDateQuery struct {
 	order            []fieldvaluedate.OrderOption
 	inters           []Interceptor
 	predicates       []predicate.FieldValueDate
-	withNode         *NodeQuery
+	withRecord       *FieldRecordQuery
 	withFieldStorage *FieldStorageDefQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -62,9 +62,9 @@ func (_q *FieldValueDateQuery) Order(o ...fieldvaluedate.OrderOption) *FieldValu
 	return _q
 }
 
-// QueryNode chains the current query on the "node" edge.
-func (_q *FieldValueDateQuery) QueryNode() *NodeQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// QueryRecord chains the current query on the "record" edge.
+func (_q *FieldValueDateQuery) QueryRecord() *FieldRecordQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -75,8 +75,8 @@ func (_q *FieldValueDateQuery) QueryNode() *NodeQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(fieldvaluedate.Table, fieldvaluedate.FieldID, selector),
-			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluedate.NodeTable, fieldvaluedate.NodeColumn),
+			sqlgraph.To(fieldrecord.Table, fieldrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, fieldvaluedate.RecordTable, fieldvaluedate.RecordColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -298,7 +298,7 @@ func (_q *FieldValueDateQuery) Clone() *FieldValueDateQuery {
 		order:            append([]fieldvaluedate.OrderOption{}, _q.order...),
 		inters:           append([]Interceptor{}, _q.inters...),
 		predicates:       append([]predicate.FieldValueDate{}, _q.predicates...),
-		withNode:         _q.withNode.Clone(),
+		withRecord:       _q.withRecord.Clone(),
 		withFieldStorage: _q.withFieldStorage.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -306,14 +306,14 @@ func (_q *FieldValueDateQuery) Clone() *FieldValueDateQuery {
 	}
 }
 
-// WithNode tells the query-builder to eager-load the nodes that are connected to
-// the "node" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *FieldValueDateQuery) WithNode(opts ...func(*NodeQuery)) *FieldValueDateQuery {
-	query := (&NodeClient{config: _q.config}).Query()
+// WithRecord tells the query-builder to eager-load the nodes that are connected to
+// the "record" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *FieldValueDateQuery) WithRecord(opts ...func(*FieldRecordQuery)) *FieldValueDateQuery {
+	query := (&FieldRecordClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withNode = query
+	_q.withRecord = query
 	return _q
 }
 
@@ -334,12 +334,12 @@ func (_q *FieldValueDateQuery) WithFieldStorage(opts ...func(*FieldStorageDefQue
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.FieldValueDate.Query().
-//		GroupBy(fieldvaluedate.FieldNodeID).
+//		GroupBy(fieldvaluedate.FieldRecordID).
 //		Aggregate(generated.Count()).
 //		Scan(ctx, &v)
 func (_q *FieldValueDateQuery) GroupBy(field string, fields ...string) *FieldValueDateGroupBy {
@@ -357,11 +357,11 @@ func (_q *FieldValueDateQuery) GroupBy(field string, fields ...string) *FieldVal
 // Example:
 //
 //	var v []struct {
-//		NodeID int `json:"node_id,omitempty"`
+//		RecordID int `json:"record_id,omitempty"`
 //	}
 //
 //	client.FieldValueDate.Query().
-//		Select(fieldvaluedate.FieldNodeID).
+//		Select(fieldvaluedate.FieldRecordID).
 //		Scan(ctx, &v)
 func (_q *FieldValueDateQuery) Select(fields ...string) *FieldValueDateSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -407,7 +407,7 @@ func (_q *FieldValueDateQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 		nodes       = []*FieldValueDate{}
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
-			_q.withNode != nil,
+			_q.withRecord != nil,
 			_q.withFieldStorage != nil,
 		}
 	)
@@ -429,9 +429,9 @@ func (_q *FieldValueDateQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withNode; query != nil {
-		if err := _q.loadNode(ctx, query, nodes, nil,
-			func(n *FieldValueDate, e *Node) { n.Edges.Node = e }); err != nil {
+	if query := _q.withRecord; query != nil {
+		if err := _q.loadRecord(ctx, query, nodes, nil,
+			func(n *FieldValueDate, e *FieldRecord) { n.Edges.Record = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -444,11 +444,11 @@ func (_q *FieldValueDateQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	return nodes, nil
 }
 
-func (_q *FieldValueDateQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*FieldValueDate, init func(*FieldValueDate), assign func(*FieldValueDate, *Node)) error {
+func (_q *FieldValueDateQuery) loadRecord(ctx context.Context, query *FieldRecordQuery, nodes []*FieldValueDate, init func(*FieldValueDate), assign func(*FieldValueDate, *FieldRecord)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*FieldValueDate)
 	for i := range nodes {
-		fk := nodes[i].NodeID
+		fk := nodes[i].RecordID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -457,7 +457,7 @@ func (_q *FieldValueDateQuery) loadNode(ctx context.Context, query *NodeQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IDIn(ids...))
+	query.Where(fieldrecord.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -465,7 +465,7 @@ func (_q *FieldValueDateQuery) loadNode(ctx context.Context, query *NodeQuery, n
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "node_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "record_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -528,8 +528,8 @@ func (_q *FieldValueDateQuery) querySpec() *sqlgraph.QuerySpec {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
-		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(fieldvaluedate.FieldNodeID)
+		if _q.withRecord != nil {
+			_spec.Node.AddColumnOnce(fieldvaluedate.FieldRecordID)
 		}
 		if _q.withFieldStorage != nil {
 			_spec.Node.AddColumnOnce(fieldvaluedate.FieldFieldID)

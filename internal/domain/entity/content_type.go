@@ -65,7 +65,8 @@ type ContentTypeDef struct {
 	// it out (FieldSets lists them).
 	Embedded bool
 	// VocabularyID - an Embedded type that is a vocabulary's field set:
-	// its nodes are the terms' records (Node.TermID). Made with the
+	// the terms' values of its fields are their records'
+	// (TermRecordRepository), no nodes of it. Made with the
 	// vocabulary's first field, gone with the vocabulary; not one of
 	// FieldSets, no components field takes it. 0 - not one.
 	VocabularyID int

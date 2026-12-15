@@ -76,7 +76,7 @@ JOIN field_storages fs ON fs.id = fi.field_storage_id WHERE ct.machine_name = 'a
 				t.Fatalf("create %q: %d", title, resp.StatusCode)
 			}
 			var value int
-			err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT COALESCE(MAX(v.file_id), 0) FROM nodes n LEFT JOIN field_value_file v ON v.node_id = n.id WHERE n.title = ?`), title).Scan(&value)
+			err := db.DB.QueryRow(db.Dialect.Rebind(`SELECT COALESCE(MAX(v.file_id), 0) FROM nodes n LEFT JOIN field_value_file v ON v.record_id = n.id WHERE n.title = ?`), title).Scan(&value)
 			if err != nil {
 				t.Fatal(err)
 			}

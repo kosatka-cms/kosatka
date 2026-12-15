@@ -17,19 +17,19 @@ import (
 var userStore = &fieldStore{
 	table: userValues,
 	read: func(ctx context.Context, c *generated.Client, fields map[int]entity.FieldInstanceDef, nodeIDs []int, sink valueSink) error {
-		rows, err := c.FieldValueUser.Query().Where(fieldvalueuser.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvalueuser.NodeIDIn(nodeIDs...)).
+		rows, err := c.FieldValueUser.Query().Where(fieldvalueuser.FieldIDIn(slices.Collect(maps.Keys(fields))...), fieldvalueuser.RecordIDIn(nodeIDs...)).
 			Order(generated.Asc(fieldvalueuser.FieldDelta), generated.Asc(fieldvalueuser.FieldID)).All(ctx)
 		if err != nil {
 			return fmt.Errorf("loading user values: %w", err)
 		}
 		for _, row := range rows {
-			sink.add(row.NodeID, row.FieldID, row.UserID)
+			sink.add(row.RecordID, row.FieldID, row.UserID)
 		}
 		return nil
 	},
 	write: func(ctx context.Context, c *generated.Client, nodeID int, f entity.FieldInstanceDef, v any, _ int) error {
 		if _, err := c.FieldValueUser.Delete().
-			Where(fieldvalueuser.NodeID(nodeID), fieldvalueuser.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
+			Where(fieldvalueuser.RecordID(nodeID), fieldvalueuser.FieldIDEQ(f.FieldStorageID)).Exec(ctx); err != nil {
 			return err
 		}
 		seen := map[int]bool{}
@@ -40,7 +40,7 @@ var userStore = &fieldStore{
 			}
 			seen[uid] = true
 			if _, err := c.FieldValueUser.Create().
-				SetNodeID(nodeID).SetFieldID(f.FieldStorageID).SetUserID(uid).SetDelta(delta).Save(ctx); err != nil {
+				SetRecordID(nodeID).SetFieldID(f.FieldStorageID).SetUserID(uid).SetDelta(delta).Save(ctx); err != nil {
 				return fmt.Errorf("saving the users of field %s (node %d): %w", f.MachineName, nodeID, err)
 			}
 			delta++
