@@ -36,9 +36,9 @@ var viewFieldTypes = map[entity.ContentTypeFieldType]viewFieldType{
 	entity.FieldTypeDate: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorGte, entity.ViewFilterOperatorLte,
 		entity.ViewFilterOperatorOngoing, entity.ViewFilterOperatorNotEnded, entity.ViewFilterOperatorEnded}, presenceOperators...), shown: true, sortable: true},
 	// Bool: no useful order.
-	entity.FieldTypeBool: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq}, presenceOperators...), shown: true},
+	entity.FieldTypeBool: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorSameAsCurrent}, presenceOperators...), shown: true},
 	// Taxonomy: an order would need the terms' names.
-	entity.FieldTypeTaxonomy: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn, entity.ViewFilterOperatorNotIn}, presenceOperators...), shown: true},
+	entity.FieldTypeTaxonomy: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn, entity.ViewFilterOperatorNotIn, entity.ViewFilterOperatorSameAsCurrent}, presenceOperators...), shown: true},
 	// Image: a stored file has no meaningful comparison, only presenceOperators.
 	entity.FieldTypeImage: {operators: presenceOperators, shown: true},
 	// Reference: contextual only (validateFilter) - "referenced by /
@@ -47,8 +47,9 @@ var viewFieldTypes = map[entity.ContentTypeFieldType]viewFieldType{
 	// User: "names the profile's user" (contextual) or presenceOperators.
 	entity.FieldTypeUser: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorIsProfileUser}, presenceOperators...), shown: true},
 	// List: one of the options' values (eq), one of several (in, not_in,
-	// comma-separated); shown by its label.
-	entity.FieldTypeList: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn, entity.ViewFilterOperatorNotIn}, presenceOperators...), shown: true},
+	// comma-separated), the current node's (same_as_current, as for a
+	// taxonomy and a bool: contextual); shown by its label.
+	entity.FieldTypeList: {operators: append([]entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn, entity.ViewFilterOperatorNotIn, entity.ViewFilterOperatorSameAsCurrent}, presenceOperators...), shown: true},
 	// Link: addresses, nothing to compare; shown by its formatter.
 	entity.FieldTypeLink: {shown: true},
 	// Location: an address, or a map (its formatter); nothing to compare.

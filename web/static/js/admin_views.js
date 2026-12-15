@@ -375,6 +375,9 @@
             }
         }
 
+        // The operators reading the current content instead of a value.
+        var currentOperators = ['referenced_by_current', 'related_to_current', 'is_profile_user', 'same_as_current'];
+
         // Show the value widget matching the chosen target and hide the others:
         // a term picker for taxonomy fields, a content-type picker for the
         // content_type builtin, a vocabulary picker for the builtins comparing
@@ -406,6 +409,13 @@
             } else {
                 filterContextualWrap.classList.add('d-none');
                 filterContextualCheckbox.checked = false;
+            }
+
+            // A field's operator reading the current content takes no value
+            // (entity.ViewFilterOperator.ReadsCurrent).
+            if (currentOperators.indexOf(filterOperatorSelect.value) !== -1) {
+                filterValueInput.value = '';
+                return;
             }
 
             if (fieldType === 'taxonomy') {
@@ -500,7 +510,10 @@
             filterValueInput.value = '';
             updateFilterFoundOnly();
         });
-        filterOperatorSelect.addEventListener('change', updateFilterFoundOnly);
+        filterOperatorSelect.addEventListener('change', function () {
+            updateFilterValueWidget(filterValueInput.value);
+            updateFilterFoundOnly();
+        });
 
         // Contextual and Exposed are mutually exclusive (see
         // entity.ViewFilterDef.Contextual); validateFilter enforces it server-side,

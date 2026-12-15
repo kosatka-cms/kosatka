@@ -290,6 +290,12 @@ func TestCheckFilter(t *testing.T) {
 		{"a wrong one", filter{Operator: entity.ViewFilterOperatorGte, Value: "soon", ValueIsRelative: true}, entity.FieldTypeDate, ErrFilterInvalidRelativeDate},
 		{"one of a text", filter{Operator: entity.ViewFilterOperatorEq, Value: "-7 days", ValueIsRelative: true}, entity.FieldTypeText, ErrFilterFieldTypeUnsupported},
 		{"a reference off its page", filter{Operator: entity.ViewFilterOperatorRelatedToCurrent}, entity.FieldTypeReference, ErrFilterContextualUnsupported},
+		{"the current item's option", filter{Operator: entity.ViewFilterOperatorSameAsCurrent, Contextual: true}, entity.FieldTypeList, nil},
+		{"its term", filter{Operator: entity.ViewFilterOperatorSameAsCurrent, Contextual: true}, entity.FieldTypeTaxonomy, nil},
+		{"its yes or no", filter{Operator: entity.ViewFilterOperatorSameAsCurrent, Contextual: true}, entity.FieldTypeBool, nil},
+		{"its option off its page", filter{Operator: entity.ViewFilterOperatorSameAsCurrent}, entity.FieldTypeList, ErrFilterContextualUnsupported},
+		{"its text", filter{Operator: entity.ViewFilterOperatorSameAsCurrent, Contextual: true}, entity.FieldTypeText, ErrFilterOperatorUnsupported},
+		{"an option from the page", filter{Operator: entity.ViewFilterOperatorEq, Value: "rent", Contextual: true}, entity.FieldTypeList, ErrFilterContextualUnsupported},
 		{"a group", filter{Operator: entity.ViewFilterOperatorEq}, entity.FieldTypeGroup, ErrFilterFieldTypeUnsupported},
 		{"contextual and exposed", filter{BuiltinField: entity.ViewFilterBuiltinCreatedBy, Operator: entity.ViewFilterOperatorEq, Contextual: true, Exposed: true}, "", ErrFilterContextualExposedConflict},
 	} {

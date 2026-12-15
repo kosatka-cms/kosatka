@@ -35,6 +35,7 @@ var viewFilterOperators = []entity.ViewFilterOperator{
 	entity.ViewFilterOperatorReferencedByCurrent,
 	entity.ViewFilterOperatorRelatedToCurrent,
 	entity.ViewFilterOperatorIsProfileUser,
+	entity.ViewFilterOperatorSameAsCurrent,
 }
 
 // viewTagFormats - every entity.ViewTagFormat, for the field form's "Tag

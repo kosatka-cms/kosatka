@@ -86,7 +86,7 @@ var (
 	// ErrFilterContextualUnsupported - Contextual is set on a target
 	// that can't take its value from context, or is missing on one that
 	// requires it (see validateFilter).
-	ErrFilterContextualUnsupported = errors.New("contextual mode isn't valid for this filter: only reference fields, a user field's is_profile_user and the created_by, comment_created_by, similar_to_current_node, shares_terms_with_current and has_current_term builtins can be contextual, and the last three must be")
+	ErrFilterContextualUnsupported = errors.New("contextual mode isn't valid for this filter: only a field's referenced_by_current, related_to_current, is_profile_user and same_as_current and the created_by, comment_created_by, similar_to_current_node, shares_terms_with_current and has_current_term builtins can be contextual, and all but the two authors' must be")
 )
 
 // Service - the Views: their displays, filters, sort criteria and fields,

@@ -180,6 +180,11 @@ func filterFromForm(r *http.Request, displayID int, old *entity.ViewFilterDef) (
 		FoundOnly:         r.FormValue("found_only") == "1",
 		Contextual:        r.FormValue("contextual") == "1",
 	}
+	// A field's operator reading the current page makes the filter
+	// contextual: the form has no box for it there.
+	if f.FieldStorageID != nil {
+		f.Contextual = f.Operator.ReadsCurrent()
+	}
 	if old != nil {
 		f.ID, f.SortOrder = old.ID, old.SortOrder
 	}

@@ -53,7 +53,24 @@ const (
 	// FieldTypeUser field: nodes naming the user of the page (a profile
 	// tab's user, the user of a %-address View) in that field.
 	ViewFilterOperatorIsProfileUser ViewFilterOperator = "is_profile_user"
+	// ViewFilterOperatorSameAsCurrent - only for a Contextual filter on a
+	// field with options (a list, a taxonomy, a boolean): nodes with a
+	// value the current node has in that field - "similar homes" of the
+	// same deal. The current node without a value - nothing.
+	ViewFilterOperatorSameAsCurrent ViewFilterOperator = "same_as_current"
 )
+
+// ReadsCurrent - o takes its value from the page being rendered, never
+// from Value: a filter with it is Contextual, one without it on a field
+// is not (views.CheckFilter).
+func (o ViewFilterOperator) ReadsCurrent() bool {
+	switch o {
+	case ViewFilterOperatorReferencedByCurrent, ViewFilterOperatorRelatedToCurrent,
+		ViewFilterOperatorIsProfileUser, ViewFilterOperatorSameAsCurrent:
+		return true
+	}
+	return false
+}
 
 // IsDateState - o is one of the date state operators (ongoing, not
 // ended, ended): it takes no value.
@@ -152,8 +169,8 @@ type ViewFilterDef struct {
 	FoundOnly bool
 	// Contextual - the value comes from the current page instead of
 	// Value/ExposedParam. Valid only for the created_by builtin, the
-	// *_current builtins and reference fields with the *Current
-	// operators (enforced in views.DefaultService.validateFilter); resolved
+	// *_current builtins and field filters with an operator that
+	// ReadsCurrent (enforced in views.CheckFilter); resolved
 	// from ViewRunParams.Context*. Where no context exists (a page View, a
 	// cache-time block render) the filter yields an empty result, not an
 	// unfiltered one - see RunView.
