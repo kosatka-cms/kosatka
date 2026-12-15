@@ -32,7 +32,8 @@ type mediaPickerItem struct {
 // pickerFilter - the media library's files field may take for the
 // request's user (service.MediaLibrary.PickerFilter); false when the
 // field isn't an image or file field picking from the library, or the
-// user may neither create nor edit content of its type.
+// user may neither create nor edit content of its type (a term's field:
+// nor open the admin, where terms are edited).
 func (c *DynamicContentController) pickerFilter(ctx context.Context, r *http.Request, field entity.FieldInstanceDef) (entity.MediaFilter, bool) {
 	if c.media == nil || (field.FieldType != entity.FieldTypeImage && field.FieldType != entity.FieldTypeFile) || !field.AllowsLibrary() {
 		return entity.MediaFilter{}, false
@@ -50,6 +51,10 @@ func (c *DynamicContentController) pickerFilter(ctx context.Context, r *http.Req
 	may := administers
 	for _, perm := range []string{service.PermCreate(ct.MachineName), service.PermEditOwn(ct.MachineName), service.PermEditAny(ct.MachineName)} {
 		may = may || c.authService.HasPermission(ctx, user, perm)
+	}
+	// A term's field: the terms are edited in the admin.
+	if ct.VocabularyID > 0 {
+		may = may || c.authService.HasPermission(ctx, user, service.PermAccessAdmin)
 	}
 	if !may {
 		return entity.MediaFilter{}, false

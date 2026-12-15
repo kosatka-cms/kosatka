@@ -35,18 +35,24 @@ type MediaFilter struct {
 }
 
 // MediaUse - one place a file is used: a content item's field
-// (NodeID, its Title, Type and Slug, InTrash; Field - the field's label), a
-// content type's default image (Field, TypeLabel), or a module's table
-// (Module - its name; NodeID when the module attaches it to a node).
+// (NodeID, its Title, Type and Slug, InTrash; Field - the field's label;
+// a component's - the item it is in), a term's field (TermID, TermName,
+// VocabularyID, VocabularyName; Field), a content type's default image
+// (Field, TypeLabel), or a module's table (Module - its name; NodeID when
+// the module attaches it to a node).
 type MediaUse struct {
-	NodeID    int
-	Title     string
-	Type      string
-	Slug      string
-	InTrash   bool
-	Field     string
-	TypeLabel string
-	Module    string
+	NodeID         int
+	Title          string
+	Type           string
+	Slug           string
+	InTrash        bool
+	Field          string
+	TermID         int
+	TermName       string
+	VocabularyID   int
+	VocabularyName string
+	TypeLabel      string
+	Module         string
 }
 
 // URL - the content item's address (Node.URL).

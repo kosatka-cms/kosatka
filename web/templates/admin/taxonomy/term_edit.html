@@ -1,3 +1,8 @@
+{{/* A term's edit page (TaxonomyTermEdit): its name, address,
+     description, page title, weight and parent; its vocabulary's fields
+     (.termFieldSections, .termFieldInputs - the content form's inputs,
+     fields/input.html), sent back with what to correct
+     (.termFieldErrors); the modules' sections. */}}
 {{template "layout.html" .}}
 
 {{define "page_actions"}}
@@ -8,6 +13,15 @@
 
 {{define "content"}}
 
+{{if .created}}<div class="alert alert-success" role="status">{{t "Term added. Fill in its fields."}}</div>{{end}}
+{{with .termFieldErrors}}
+<div class="alert alert-danger" role="alert">
+    <p class="mb-1">{{t "The term is not saved. Correct:"}}</p>
+    <ul class="mb-0">
+        {{range .}}<li><strong>{{.Label}}:</strong> {{.Message}}</li>{{end}}
+    </ul>
+</div>
+{{end}}
 {{template "admin_alerts" (dict "Ctx" .
     "Done" (dict
         "success" (t "Saved."))
@@ -18,7 +32,7 @@
     "Warnings" (dict
         "empty" (t "Term name is required.")))}}
 
-<form method="post" action="/admin/config/taxonomy/{{.vocabulary.ID}}/terms/{{.term.ID}}" id="term-form" class="admin-settings">
+<form method="post" action="/admin/config/taxonomy/{{.vocabulary.ID}}/terms/{{.term.ID}}" id="term-form" class="admin-settings"{{if .termFieldSections}} enctype="multipart/form-data"{{end}}>
     <div class="admin-settings-card">
         <div class="admin-setting">
             <div class="admin-setting-text">
@@ -81,10 +95,27 @@
             </div>
         </div>
     </div>
+    {{/* The fields of the vocabulary's terms, a form group's in a card
+         of its own. */}}
+    {{range .termFieldSections}}
+    <section class="admin-settings-group">
+        {{with .Group}}<h2 class="admin-settings-title">{{.Label}}</h2>{{end}}
+        <div class="admin-settings-card admin-term-fields">
+            {{range .Fields}}
+            {{template "dynamicFieldInputIn" (dict "Field" . "In" $.termFieldInputs "TextFormats" $.textFormats "TimeZone" $.timeZone)}}
+            {{end}}
+        </div>
+    </section>
+    {{end}}
     {{/* The modules' sections (interfaces.AddFormSection): form_term_<module>. */}}
     {{moduleHook "form_term" .}}
     <div class="admin-settings-actions">
         <button type="submit" class="btn btn-primary">{{t "Save"}}</button>
     </div>
 </form>
+{{if .termFieldSections}}
+{{template "edit_scripts.html" .}}
+{{range .fieldEditorScripts}}<script src="{{.}}" defer></script>
+{{end}}
+{{end}}
 {{end}}

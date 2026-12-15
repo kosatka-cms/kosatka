@@ -244,6 +244,9 @@ func registerAdminContentModelRoutes(a adminRoutes, ac *admin.Controller) {
 	a.handle("POST /admin/config/taxonomy/{id}", ac.TaxonomyVocabularyUpdate)
 	a.handle("GET /admin/config/taxonomy/{id}/delete", ac.TaxonomyVocabularyDeleteConfirm)
 	a.handle("POST /admin/config/taxonomy/{id}/delete", ac.TaxonomyVocabularyDelete)
+	// The fields of a vocabulary's terms: its field set, made here.
+	a.handle("GET /admin/config/taxonomy/{id}/fields", ac.TaxonomyVocabularyFields)
+	a.handle("POST /admin/config/taxonomy/{id}/fields", ac.TaxonomyVocabularyFieldsCreate)
 	a.handle("GET /admin/config/taxonomy/{vid}/terms", ac.TaxonomyTermList)
 	a.handle("POST /admin/config/taxonomy/{vid}/terms", ac.TaxonomyTermCreate)
 	a.handle("POST /admin/config/taxonomy/{vid}/terms/reorder", ac.TaxonomyTermsSortOrderUpdate)

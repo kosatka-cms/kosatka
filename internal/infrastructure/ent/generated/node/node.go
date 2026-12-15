@@ -41,6 +41,8 @@ const (
 	FieldUnpublishOn = "unpublish_on"
 	// FieldParentID holds the string denoting the parent_id field in the database.
 	FieldParentID = "parent_id"
+	// FieldTermID holds the string denoting the term_id field in the database.
+	FieldTermID = "term_id"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
@@ -71,6 +73,8 @@ const (
 	EdgeParent = "parent"
 	// EdgeBlockItems holds the string denoting the block_items edge name in mutations.
 	EdgeBlockItems = "block_items"
+	// EdgeTerm holds the string denoting the term edge name in mutations.
+	EdgeTerm = "term"
 	// Table holds the table name of the node in the database.
 	Table = "nodes"
 	// UsersTable is the table that holds the users relation/edge.
@@ -130,6 +134,13 @@ const (
 	BlockItemsTable = "nodes"
 	// BlockItemsColumn is the table column denoting the block_items relation/edge.
 	BlockItemsColumn = "parent_id"
+	// TermTable is the table that holds the term relation/edge.
+	TermTable = "nodes"
+	// TermInverseTable is the table name for the TaxonomyTermData entity.
+	// It exists in this package in order to avoid circular dependency with the "taxonomytermdata" package.
+	TermInverseTable = "taxonomy_term_data"
+	// TermColumn is the table column denoting the term relation/edge.
+	TermColumn = "term_id"
 )
 
 // Columns holds all SQL columns for node fields.
@@ -148,6 +159,7 @@ var Columns = []string{
 	FieldPublishOn,
 	FieldUnpublishOn,
 	FieldParentID,
+	FieldTermID,
 	FieldDeletedAt,
 	FieldDeletedBy,
 	FieldLangcode,
@@ -279,6 +291,11 @@ func ByParentID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldParentID, opts...).ToFunc()
 }
 
+// ByTermID orders the results by the term_id field.
+func ByTermID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTermID, opts...).ToFunc()
+}
+
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
@@ -406,6 +423,13 @@ func ByBlockItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newBlockItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByTermField orders the results by term field.
+func ByTermField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTermStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newUsersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -467,5 +491,12 @@ func newBlockItemsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(Table, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, BlockItemsTable, BlockItemsColumn),
+	)
+}
+func newTermStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TermInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, TermTable, TermColumn),
 	)
 }

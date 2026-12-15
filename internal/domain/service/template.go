@@ -182,6 +182,8 @@ var sharedTemplates = []string{
 	"admin/header.html",
 	"admin/footer.html",
 	"admin/content-types/tabs.html",
+	// A vocabulary's tabs, its field set's pages' too.
+	"admin/taxonomy/tabs.html",
 	// The Views page's {{define}} blocks, shared between
 	// the full page render and RenderNamed's AJAX fragment responses.
 	"admin/views/fragments.html",

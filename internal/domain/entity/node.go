@@ -55,6 +55,10 @@ type Node struct {
 	// ParentID - an item of a components field (FieldTypeComponents): the node
 	// holding it; 0 - content of its own.
 	ParentID int
+	// TermID - a term's record: the term whose vocabulary's fields
+	// (ContentTypeDef.VocabularyID) it holds the values of; 0 - not one.
+	// Like a component, no content of its own.
+	TermID int
 	// ViewRoles - the roles who may view the item, of those its type is
 	// for (ContentTypeDef.ViewRoles); none - whoever may view its type.
 	// Its author, who may edit it and who may view every content see it

@@ -13,15 +13,17 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/contenttypedef"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
 )
 
 // ContentTypeDefQuery is the builder for querying ContentTypeDef entities.
 type ContentTypeDefQuery struct {
 	config
-	ctx        *QueryContext
-	order      []contenttypedef.OrderOption
-	inters     []Interceptor
-	predicates []predicate.ContentTypeDef
+	ctx            *QueryContext
+	order          []contenttypedef.OrderOption
+	inters         []Interceptor
+	predicates     []predicate.ContentTypeDef
+	withVocabulary *TaxonomyVocabularyQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -56,6 +58,28 @@ func (_q *ContentTypeDefQuery) Unique(unique bool) *ContentTypeDefQuery {
 func (_q *ContentTypeDefQuery) Order(o ...contenttypedef.OrderOption) *ContentTypeDefQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryVocabulary chains the current query on the "vocabulary" edge.
+func (_q *ContentTypeDefQuery) QueryVocabulary() *TaxonomyVocabularyQuery {
+	query := (&TaxonomyVocabularyClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contenttypedef.Table, contenttypedef.FieldID, selector),
+			sqlgraph.To(taxonomyvocabulary.Table, taxonomyvocabulary.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, contenttypedef.VocabularyTable, contenttypedef.VocabularyColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first ContentTypeDef entity from the query.
@@ -245,15 +269,27 @@ func (_q *ContentTypeDefQuery) Clone() *ContentTypeDefQuery {
 		return nil
 	}
 	return &ContentTypeDefQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]contenttypedef.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.ContentTypeDef{}, _q.predicates...),
+		config:         _q.config,
+		ctx:            _q.ctx.Clone(),
+		order:          append([]contenttypedef.OrderOption{}, _q.order...),
+		inters:         append([]Interceptor{}, _q.inters...),
+		predicates:     append([]predicate.ContentTypeDef{}, _q.predicates...),
+		withVocabulary: _q.withVocabulary.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithVocabulary tells the query-builder to eager-load the nodes that are connected to
+// the "vocabulary" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ContentTypeDefQuery) WithVocabulary(opts ...func(*TaxonomyVocabularyQuery)) *ContentTypeDefQuery {
+	query := (&TaxonomyVocabularyClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withVocabulary = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -332,8 +368,11 @@ func (_q *ContentTypeDefQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *ContentTypeDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*ContentTypeDef, error) {
 	var (
-		nodes = []*ContentTypeDef{}
-		_spec = _q.querySpec()
+		nodes       = []*ContentTypeDef{}
+		_spec       = _q.querySpec()
+		loadedTypes = [1]bool{
+			_q.withVocabulary != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*ContentTypeDef).scanValues(nil, columns)
@@ -341,6 +380,7 @@ func (_q *ContentTypeDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &ContentTypeDef{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -352,7 +392,46 @@ func (_q *ContentTypeDefQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withVocabulary; query != nil {
+		if err := _q.loadVocabulary(ctx, query, nodes, nil,
+			func(n *ContentTypeDef, e *TaxonomyVocabulary) { n.Edges.Vocabulary = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *ContentTypeDefQuery) loadVocabulary(ctx context.Context, query *TaxonomyVocabularyQuery, nodes []*ContentTypeDef, init func(*ContentTypeDef), assign func(*ContentTypeDef, *TaxonomyVocabulary)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*ContentTypeDef)
+	for i := range nodes {
+		if nodes[i].VocabularyID == nil {
+			continue
+		}
+		fk := *nodes[i].VocabularyID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(taxonomyvocabulary.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "vocabulary_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *ContentTypeDefQuery) sqlCount(ctx context.Context) (int, error) {
@@ -379,6 +458,9 @@ func (_q *ContentTypeDefQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != contenttypedef.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withVocabulary != nil {
+			_spec.Node.AddColumnOnce(contenttypedef.FieldVocabularyID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

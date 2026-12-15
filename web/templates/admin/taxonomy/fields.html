@@ -1,0 +1,22 @@
+{{/* admin/config/taxonomy/{id}/fields - the "Fields" tab of a vocabulary
+     whose terms have no fields yet (TaxonomyVocabularyFields): what they
+     are, a button making its field set (TaxonomyVocabularyFieldsCreate);
+     with one the tab is the set's fields page. */}}
+{{template "layout.html" .}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{template "vocabulary_tabs" .}}
+{{template "admin_alerts" (dict "Ctx" .
+    "Errors" (dict
+        "create" (t "Error adding the fields.")))}}
+
+<section class="admin-settings-card admin-add-card" aria-labelledby="term-fields-add">
+    <h2 class="admin-add-title" id="term-fields-add">{{t "Fields of the terms"}}</h2>
+    <p class="admin-setting-help">{{t "The terms of \"@vocabulary\" have a name and a description. Fields add more to each: a picture, a colour, a number, a link - any field a content type can have but components. They are filled in on the term's page." "@vocabulary" .vocabulary.Name}}</p>
+    <form method="post" action="/admin/config/taxonomy/{{.vocabulary.ID}}/fields">
+        <button type="submit" class="btn btn-primary">{{t "Add fields"}}</button>
+    </form>
+</section>
+{{end}}

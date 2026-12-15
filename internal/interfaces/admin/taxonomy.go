@@ -141,6 +141,7 @@ func (c *Controller) TaxonomyVocabularyEdit(w http.ResponseWriter, r *http.Reque
 	data["vocabulary"] = vocabulary
 	data["error"] = r.URL.Query().Get("error")
 	data["success"] = r.URL.Query().Get("success") == "1"
+	c.vocabularyTabs(ctx, data, vocabulary, "settings")
 
 	c.RenderOrFail(w, r, "admin/taxonomy/vocabulary_edit.html", data)
 }
@@ -171,10 +172,15 @@ func (c *Controller) TaxonomyVocabularyUpdate(w http.ResponseWriter, r *http.Req
 
 	termPathPrefix := service.NormalizeTermPathPrefix(r.FormValue("term_path_prefix"))
 	publicTermPages := r.FormValue("public_term_pages") == "1"
-	if _, err := c.taxonomyService.UpdateVocabulary(ctx, id, name, termSlug, termPathPrefix, desc, publicTermPages, weight); err != nil {
+	updated, err := c.taxonomyService.UpdateVocabulary(ctx, id, name, termSlug, termPathPrefix, desc, publicTermPages, weight)
+	if err != nil {
 		c.LogFailure(err, "error updating taxonomy vocabulary", "id", id)
 		http.Redirect(w, r, editRedirect+"?error=update", http.StatusSeeOther)
 		return
+	}
+	// Its field set is labelled as the vocabulary.
+	if err := c.termFields.VocabularyRenamed(ctx, *updated); err != nil {
+		c.LogFailure(err, "error renaming the field set of a vocabulary", "id", id)
 	}
 	http.Redirect(w, r, editRedirect+"?success=1", http.StatusSeeOther)
 }
@@ -205,6 +211,12 @@ func (c *Controller) TaxonomyVocabularyDeleteConfirm(w http.ResponseWriter, r *h
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Delete vocabulary @name - Admin panel", "@name", vocabulary.Name)}
 	data["vocabulary"] = vocabulary
 	data["termCount"] = len(terms)
+	// fieldCount - its terms' fields, deleted with it.
+	if _, fields, err := c.termFields.FieldSet(ctx, id); err != nil {
+		c.LogFailure(err, "loading the fields of a vocabulary for its delete page", "id", id)
+	} else {
+		data["fieldCount"] = len(fields)
+	}
 
 	c.RenderOrFail(w, r, "admin/taxonomy/vocabulary_delete.html", data)
 }
@@ -222,7 +234,7 @@ func (c *Controller) TaxonomyVocabularyDelete(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if err := c.taxonomyService.DeleteVocabulary(ctx, id); err != nil {
+	if err := c.termFields.DeleteVocabulary(ctx, id); err != nil {
 		if errors.Is(err, service.ErrTaxonomyVocabularyHasTerms) {
 			http.Redirect(w, r, "/admin/config/taxonomy/"+strconv.Itoa(id)+"/delete?error=has-terms", http.StatusSeeOther)
 			return

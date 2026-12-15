@@ -542,7 +542,7 @@ func init() {
 	// contenttypedef.DefaultEmbedded holds the default value on creation for the embedded field.
 	contenttypedef.DefaultEmbedded = contenttypedefDescEmbedded.Default.(bool)
 	// contenttypedefDescViewRoles is the schema descriptor for view_roles field.
-	contenttypedefDescViewRoles := contenttypedefFields[18].Descriptor()
+	contenttypedefDescViewRoles := contenttypedefFields[19].Descriptor()
 	// contenttypedef.DefaultViewRoles holds the default value on creation for the view_roles field.
 	contenttypedef.DefaultViewRoles = contenttypedefDescViewRoles.Default.(string)
 	// contenttypedef.ViewRolesValidator is a validator for the "view_roles" field. It is called by the builders before save.
@@ -1290,13 +1290,13 @@ func init() {
 	// node.ViewRolesValidator is a validator for the "view_roles" field. It is called by the builders before save.
 	node.ViewRolesValidator = nodeDescViewRoles.Validators[0].(func(string) error)
 	// nodeDescLangcode is the schema descriptor for langcode field.
-	nodeDescLangcode := nodeFields[16].Descriptor()
+	nodeDescLangcode := nodeFields[17].Descriptor()
 	// node.DefaultLangcode holds the default value on creation for the langcode field.
 	node.DefaultLangcode = nodeDescLangcode.Default.(string)
 	// node.LangcodeValidator is a validator for the "langcode" field. It is called by the builders before save.
 	node.LangcodeValidator = nodeDescLangcode.Validators[0].(func(string) error)
 	// nodeDescUpdatedAt is the schema descriptor for updated_at field.
-	nodeDescUpdatedAt := nodeFields[19].Descriptor()
+	nodeDescUpdatedAt := nodeFields[20].Descriptor()
 	// node.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	node.UpdateDefaultUpdatedAt = nodeDescUpdatedAt.UpdateDefault.(func() time.Time)
 	noderevisionFields := schema.NodeRevision{}.Fields()

@@ -22,9 +22,9 @@ type Repo struct {
 func NewRepo(db *sql.DB) *Repo { return &Repo{db: db} }
 
 // NodeCounts - the number of nodes (the trash's too) of each language,
-// by code.
+// by code; the field records (components, terms' records) aren't content.
 func (r *Repo) NodeCounts(ctx context.Context) (map[string]int, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT langcode, COUNT(*) FROM nodes GROUP BY langcode`)
+	rows, err := r.db.QueryContext(ctx, `SELECT langcode, COUNT(*) FROM nodes WHERE parent_id IS NULL AND term_id IS NULL GROUP BY langcode`)
 	if err != nil {
 		return nil, fmt.Errorf("counting nodes by language: %w", err)
 	}

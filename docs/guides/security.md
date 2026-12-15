@@ -60,7 +60,8 @@ them apart from the public files:
   attached to, checked on every download by the same rules as the
   content's page: a file of an unpublished item opens only for those
   who may see unpublished content (and its editors), and opens for
-  everyone once the item is published. The uploader can always open it.
+  everyone once the item is published. The uploader can always open it;
+  on a term's field, only the uploader can.
 - **A private image's styles are private too:** each derivative is made
   in the private files and served after the same check as the original.
   It is made from that very file only, never from another one with a

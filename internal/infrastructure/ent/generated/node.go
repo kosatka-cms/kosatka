@@ -12,6 +12,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/nodecounter"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/pageseo"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 )
 
@@ -46,6 +47,8 @@ type Node struct {
 	UnpublishOn *time.Time `json:"unpublish_on,omitempty"`
 	// ParentID holds the value of the "parent_id" field.
 	ParentID *int `json:"parent_id,omitempty"`
+	// TermID holds the value of the "term_id" field.
+	TermID *int `json:"term_id,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -84,9 +87,11 @@ type NodeEdges struct {
 	Parent *Node `json:"parent,omitempty"`
 	// BlockItems holds the value of the block_items edge.
 	BlockItems []*Node `json:"block_items,omitempty"`
+	// Term holds the value of the term edge.
+	Term *TaxonomyTermData `json:"term,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [10]bool
 }
 
 // UsersOrErr returns the Users value or an error if the edge
@@ -178,6 +183,17 @@ func (e NodeEdges) BlockItemsOrErr() ([]*Node, error) {
 	return nil, &NotLoadedError{edge: "block_items"}
 }
 
+// TermOrErr returns the Term value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e NodeEdges) TermOrErr() (*TaxonomyTermData, error) {
+	if e.Term != nil {
+		return e.Term, nil
+	} else if e.loadedTypes[9] {
+		return nil, &NotFoundError{label: taxonomytermdata.Label}
+	}
+	return nil, &NotLoadedError{edge: "term"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Node) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -185,7 +201,7 @@ func (*Node) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case node.FieldPathAuto, node.FieldPromote, node.FieldSticky:
 			values[i] = new(sql.NullBool)
-		case node.FieldID, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldDeletedBy, node.FieldCreatedBy:
+		case node.FieldID, node.FieldStatus, node.FieldOnModeration, node.FieldParentID, node.FieldTermID, node.FieldDeletedBy, node.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case node.FieldType, node.FieldTitle, node.FieldSlug, node.FieldCommentMode, node.FieldViewRoles, node.FieldLangcode:
 			values[i] = new(sql.NullString)
@@ -293,6 +309,13 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 				_m.ParentID = new(int)
 				*_m.ParentID = int(value.Int64)
 			}
+		case node.FieldTermID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field term_id", values[i])
+			} else if value.Valid {
+				_m.TermID = new(int)
+				*_m.TermID = int(value.Int64)
+			}
 		case node.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -389,6 +412,11 @@ func (_m *Node) QueryBlockItems() *NodeQuery {
 	return NewNodeClient(_m.config).QueryBlockItems(_m)
 }
 
+// QueryTerm queries the "term" edge of the Node entity.
+func (_m *Node) QueryTerm() *TaxonomyTermDataQuery {
+	return NewNodeClient(_m.config).QueryTerm(_m)
+}
+
 // Update returns a builder for updating this Node.
 // Note that you need to call Node.Unwrap() before calling this method if this Node
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -454,6 +482,11 @@ func (_m *Node) String() string {
 	builder.WriteString(", ")
 	if v := _m.ParentID; v != nil {
 		builder.WriteString("parent_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TermID; v != nil {
+		builder.WriteString("term_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

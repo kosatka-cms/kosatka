@@ -127,6 +127,7 @@
                 {{range $.uses}}
                 <li>
                     {{if .NodeID}}<a href="{{.URL}}">{{.Title}}</a>{{if .InTrash}} <span class="badge text-bg-secondary">{{t "in the trash"}}</span>{{end}}{{end}}
+                    {{if .TermID}}<a href="/admin/config/taxonomy/{{.VocabularyID}}/terms/{{.TermID}}/edit">{{.TermName}}</a> ({{.VocabularyName}}){{end}}
                     {{if .TypeLabel}}{{t "Default image of @field in @type" "@field" .Field "@type" .TypeLabel}}
                     {{else if .Field}} · {{.Field}}
                     {{else if .Module}}{{if .NodeID}} · {{end}}{{or (index $.moduleLabels .Module) .Module}}{{end}}

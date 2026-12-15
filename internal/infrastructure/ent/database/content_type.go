@@ -36,11 +36,11 @@ func (r ContentTypeRepository) FieldSets(ctx context.Context) (entity.ContentTyp
 }
 
 // contentTypes - the content types (embedded false) or the field sets
-// (true), by label.
+// (true; the vocabularies' left out), by label.
 func (r ContentTypeRepository) contentTypes(ctx context.Context, embedded bool) (entity.ContentTypeDefs, error) {
 	client := GetClient(ctx, r.client)
 	res, err := client.ContentTypeDef.Query().
-		Where(contenttypedef.Embedded(embedded)).
+		Where(contenttypedef.Embedded(embedded), contenttypedef.VocabularyIDIsNil()).
 		Order(generated.Asc(contenttypedef.FieldLabel)).
 		All(ctx)
 	if err != nil {
@@ -60,6 +60,13 @@ func (r ContentTypeRepository) ContentTypeByID(ctx context.Context, id int) (*en
 	client := GetClient(ctx, r.client)
 	res, err := client.ContentTypeDef.Get(ctx, id)
 	return one(res, err, dao.ToContentTypeDefEntity, "content type with id %d", id)
+}
+
+// VocabularyFieldSet - see entity.ContentTypeRepository.VocabularyFieldSet.
+func (r ContentTypeRepository) VocabularyFieldSet(ctx context.Context, vocabularyID int) (*entity.ContentTypeDef, error) {
+	client := GetClient(ctx, r.client)
+	res, err := client.ContentTypeDef.Query().Where(contenttypedef.VocabularyID(vocabularyID)).Only(ctx)
+	return one(res, err, dao.ToContentTypeDefEntity, "the field set of vocabulary %d", vocabularyID)
 }
 
 // ContentTypeByMachineName - the content type named machineName;
@@ -109,6 +116,9 @@ func (r ContentTypeRepository) CreateContentType(ctx context.Context, ct entity.
 	}
 	if ct.Embedded {
 		create = create.SetEmbedded(true)
+	}
+	if ct.VocabularyID > 0 {
+		create = create.SetVocabularyID(ct.VocabularyID)
 	}
 	if ct.NoPreview {
 		create = create.SetNoPreview(true)

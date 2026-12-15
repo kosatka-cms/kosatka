@@ -88,6 +88,15 @@ func (r *UserFileUsageRepository) scan(ctx context.Context, like string, fn func
 	return nil
 }
 
+// nodeOwnerQuery - the nodes (?) with the title and address of what
+// they are a part of: a content item its own; a component the item it
+// is in; a term's record its term (name, ID, vocabulary).
+const nodeOwnerQuery = `SELECT n.id, COALESCE(o.title, t.name, ''), COALESCE(o.type, ''), COALESCE(o.slug, ''), COALESCE(t.id, 0), COALESCE(t.vid, 0)
+FROM nodes n
+LEFT JOIN nodes o ON n.term_id IS NULL AND o.id = COALESCE(n.parent_id, n.id)
+LEFT JOIN taxonomy_term_data t ON t.id = n.term_id
+WHERE n.id IN (?)`
+
 // Describe gives each usage the title of its text's owner and a link.
 func (r *UserFileUsageRepository) Describe(ctx context.Context, usages []entity.UserFileUsage) ([]entity.UserFileRef, error) {
 	bySource := map[string][]int{}
@@ -120,11 +129,18 @@ func (r *UserFileUsageRepository) Describe(ctx context.Context, usages []entity.
 		}
 		return rows.Err()
 	}
+	// nodeInfo - a row of nodeOwnerQuery: a term's record is its term's
+	// (its edit page), a component the content item's it is in.
 	nodeInfo := func(rows *sql.Rows) (int, info, error) {
-		var id int
+		var id, termID, vid int
 		var title, typ, slug string
-		err := rows.Scan(&id, &title, &typ, &slug)
-		return id, info{title, "/" + entity.NodeRelPath(entity.ContentType(typ), slug)}, err
+		if err := rows.Scan(&id, &title, &typ, &slug, &termID, &vid); err != nil {
+			return 0, info{}, err
+		}
+		if termID > 0 {
+			return id, info{title, "/admin/config/taxonomy/" + strconv.Itoa(vid) + "/terms/" + strconv.Itoa(termID) + "/edit"}, nil
+		}
+		return id, info{title, "/" + entity.NodeRelPath(entity.ContentType(typ), slug)}, nil
 	}
 	userInfo := func(rows *sql.Rows) (int, info, error) {
 		var id int
@@ -141,7 +157,7 @@ func (r *UserFileUsageRepository) Describe(ctx context.Context, usages []entity.
 		}
 	}
 	for _, src := range nodeSources {
-		if err := query(src, `SELECT id, COALESCE(title, ''), type, COALESCE(slug, '') FROM nodes WHERE id IN (?)`, bySource[src], nodeInfo); err != nil {
+		if err := query(src, nodeOwnerQuery, bySource[src], nodeInfo); err != nil {
 			return nil, err
 		}
 	}

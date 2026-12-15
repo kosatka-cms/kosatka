@@ -69,8 +69,8 @@ func (c *Controller) ContentTypeFieldList(w http.ResponseWriter, r *http.Request
 	data["title"] = i18n.T(r.Context(), "Fields: @label", "@label", contentType.Label)
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Fields @label - Admin panel", "@label", contentType.Label)}
 	data["contentType"] = contentType
-	markFieldSetMenu(data, contentType.Embedded)
 	data["activeTab"] = "fields"
+	c.markTypeMenu(ctx, data, *contentType)
 	data["fields"] = fields
 	// orderedFields: every non-group field plus groups scoped UsableInForm,
 	// SortOrder-sorted with members nested after their group (see
@@ -129,8 +129,8 @@ func (c *Controller) ContentTypeFieldsDetailDisplay(w http.ResponseWriter, r *ht
 	data["title"] = i18n.T(r.Context(), "Display: on the full page - @label", "@label", contentType.Label)
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Full page display @label - Admin panel", "@label", contentType.Label)}
 	data["contentType"] = contentType
-	markFieldSetMenu(data, contentType.Embedded)
 	data["activeTab"] = "detail-display"
+	c.markTypeMenu(ctx, data, *contentType)
 	addFieldFormatters(data)
 	// fields: for the "Parent group" select (every FieldTypeGroup field of
 	// this type).

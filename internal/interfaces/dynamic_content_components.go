@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/imageurl"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/form"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -356,9 +357,16 @@ func (c *DynamicContentController) fieldInputDataOf(ctx context.Context, forms [
 	}
 	k := keyFields(sets, saved)
 	// imageFieldURLs/imageFieldAlts: file inputs can't be pre-filled, so show
-	// the saved image and its alt text.
+	// the saved image and its alt text: in the page's style, a field
+	// without one in the media library's (none - the original).
 	imageURLs, imageAlts, _ := c.imageFieldURLs(ctx, k.fields, k.values, func(f entity.FieldInstanceDef) string {
-		return f.DetailImageStyle
+		switch {
+		case f.DetailImageStyle != "":
+			return f.DetailImageStyle
+		case imageurl.HasStyle(entity.MediaThumbnailStyle):
+			return entity.MediaThumbnailStyle
+		}
+		return imageStyleOriginal
 	})
 	// imageFieldItems: a field with several images lists each (its own
 	// only, not the default image) to keep, reorder, describe or delete.

@@ -163,7 +163,7 @@ func (r *UserContentRepository) NodeFileIDs(ctx context.Context, nodeIDs []int) 
 		return nil, nil
 	}
 	client := GetClient(ctx, r.client)
-	items, err := client.Node.Query().Where(node.ParentIDIn(nodeIDs...)).IDs(schema.WithComponents(ctx))
+	items, err := client.Node.Query().Where(node.ParentIDIn(nodeIDs...)).IDs(schema.WithFieldRecords(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("loading the components of nodes: %w", err)
 	}
@@ -208,7 +208,7 @@ func (r *UserContentRepository) NodesWithFile(ctx context.Context, fileID int) (
 		return nil, nil
 	}
 	nodes, err := client.Node.Query().Where(node.IDIn(ids...)).
-		Select(node.FieldID, node.FieldParentID).All(schema.WithComponents(ctx))
+		Select(node.FieldID, node.FieldParentID).All(schema.WithFieldRecords(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("the nodes with file %d: %w", fileID, err)
 	}

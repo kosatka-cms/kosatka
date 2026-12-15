@@ -12,6 +12,10 @@ func ToContentTypeDefEntity(v *generated.ContentTypeDef) entity.ContentTypeDef {
 	if v == nil {
 		return entity.ContentTypeDef{}
 	}
+	vocabularyID := 0
+	if v.VocabularyID != nil {
+		vocabularyID = *v.VocabularyID
+	}
 	return entity.ContentTypeDef{
 		ID:                 v.ID,
 		MachineName:        v.MachineName,
@@ -31,6 +35,7 @@ func ToContentTypeDefEntity(v *generated.ContentTypeDef) entity.ContentTypeDef {
 		RevisionsKeep:      v.RevisionsKeep,
 		NoPreview:          v.NoPreview,
 		Embedded:           v.Embedded,
+		VocabularyID:       vocabularyID,
 		ViewRoles:          splitViewRoles(v.ViewRoles),
 		CreatedBy:          v.CreatedBy,
 		CreatedAt:          v.CreatedAt,

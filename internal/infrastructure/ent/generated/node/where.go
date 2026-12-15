@@ -120,6 +120,11 @@ func ParentID(v int) predicate.Node {
 	return predicate.Node(sql.FieldEQ(FieldParentID, v))
 }
 
+// TermID applies equality check predicate on the "term_id" field. It's identical to TermIDEQ.
+func TermID(v int) predicate.Node {
+	return predicate.Node(sql.FieldEQ(FieldTermID, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Node {
 	return predicate.Node(sql.FieldEQ(FieldDeletedAt, v))
@@ -725,6 +730,36 @@ func ParentIDNotNil() predicate.Node {
 	return predicate.Node(sql.FieldNotNull(FieldParentID))
 }
 
+// TermIDEQ applies the EQ predicate on the "term_id" field.
+func TermIDEQ(v int) predicate.Node {
+	return predicate.Node(sql.FieldEQ(FieldTermID, v))
+}
+
+// TermIDNEQ applies the NEQ predicate on the "term_id" field.
+func TermIDNEQ(v int) predicate.Node {
+	return predicate.Node(sql.FieldNEQ(FieldTermID, v))
+}
+
+// TermIDIn applies the In predicate on the "term_id" field.
+func TermIDIn(vs ...int) predicate.Node {
+	return predicate.Node(sql.FieldIn(FieldTermID, vs...))
+}
+
+// TermIDNotIn applies the NotIn predicate on the "term_id" field.
+func TermIDNotIn(vs ...int) predicate.Node {
+	return predicate.Node(sql.FieldNotIn(FieldTermID, vs...))
+}
+
+// TermIDIsNil applies the IsNil predicate on the "term_id" field.
+func TermIDIsNil() predicate.Node {
+	return predicate.Node(sql.FieldIsNull(FieldTermID))
+}
+
+// TermIDNotNil applies the NotNil predicate on the "term_id" field.
+func TermIDNotNil() predicate.Node {
+	return predicate.Node(sql.FieldNotNull(FieldTermID))
+}
+
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
 func DeletedAtEQ(v time.Time) predicate.Node {
 	return predicate.Node(sql.FieldEQ(FieldDeletedAt, v))
@@ -1199,6 +1234,29 @@ func HasBlockItems() predicate.Node {
 func HasBlockItemsWith(preds ...predicate.Node) predicate.Node {
 	return predicate.Node(func(s *sql.Selector) {
 		step := newBlockItemsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTerm applies the HasEdge predicate on the "term" edge.
+func HasTerm() predicate.Node {
+	return predicate.Node(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, TermTable, TermColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTermWith applies the HasEdge predicate on the "term" edge with a given conditions (other predicates).
+func HasTermWith(preds ...predicate.TaxonomyTermData) predicate.Node {
+	return predicate.Node(func(s *sql.Selector) {
+		step := newTermStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

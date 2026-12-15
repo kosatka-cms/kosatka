@@ -61,7 +61,7 @@ func (r DynamicContentRepository) loadComponents(ctx context.Context, client *ge
 // node ID): every node's items read together, a query for the items'
 // sets and two per set.
 func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *generated.Client, valuesByNode map[int]map[int]any) error {
-	ctx = schema.WithComponents(ctx)
+	ctx = schema.WithFieldRecords(ctx)
 	var ids []int
 	for _, values := range valuesByNode {
 		for _, f := range r.fields {
@@ -143,7 +143,7 @@ func (r DynamicContentRepository) loadComponentsOf(ctx context.Context, client *
 // fields' - by their instance IDs, or its Snapshot's (a reverted
 // revision).
 func (r DynamicContentRepository) saveComponents(ctx context.Context, client *generated.Client, parent entity.Node, values map[int]any) (map[int]any, error) {
-	ctx = schema.WithComponents(ctx)
+	ctx = schema.WithFieldRecords(ctx)
 	out := values
 	cloned := false
 	for _, f := range r.fields {

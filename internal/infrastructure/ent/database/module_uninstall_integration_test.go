@@ -113,6 +113,18 @@ func TestModuleUninstallRepository(t *testing.T) {
 		if deleted, err := repo.DeleteVocabularyIfUnused(ctx, used.ID); err != nil || deleted {
 			t.Errorf("used vocabulary: %v %v", deleted, err)
 		}
+		// A vocabulary whose terms have fields (its field set): the site's.
+		fielded, err := client.TaxonomyVocabulary.Create().SetName("Fielded").SetSlug("fielded").SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := client.ContentTypeDef.Create().SetMachineName("vocabulary_fielded").SetLabel("Fielded").SetStatus(1).SetEmbedded(true).
+			SetVocabularyID(fielded.ID).SetCreatedBy(1).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if deleted, err := repo.DeleteVocabularyIfUnused(ctx, fielded.ID); err != nil || deleted {
+			t.Errorf("a vocabulary with term fields: %v %v", deleted, err)
+		}
 		if deleted, err := repo.DeleteVocabularyIfUnused(ctx, free.ID); err != nil || !deleted {
 			t.Errorf("free vocabulary: %v %v", deleted, err)
 		}

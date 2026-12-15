@@ -1,6 +1,6 @@
 ---
 title: Taxonomy
-description: Vocabularies and terms, attaching them to content, term pages and the tag cloud.
+description: Vocabularies and terms, the terms' fields, attaching them to content, term pages and the tag cloud.
 sidebar:
   order: 2
 ---
@@ -8,8 +8,9 @@ sidebar:
 Taxonomy classifies content. A **vocabulary** is a set of terms - for
 example "Sections" (News, Reviews, Guides) or "Tags" (free keywords). A
 **term** is one entry of a vocabulary. Terms can form a tree, can have
-their own public page listing the content tagged with them, and are
-attached to content through a taxonomy field of the content type.
+fields of their own (a picture, a colour, a number), can have their own
+public page listing the content tagged with them, and are attached to
+content through a taxonomy field of the content type.
 
 Vocabularies and terms are managed in the admin under **Structure →
 Taxonomy** (`/admin/config/taxonomy`). A new site has no vocabularies;
@@ -34,9 +35,10 @@ order*. A vocabulary's name and its *Terms* button open its terms.
 
 ## Vocabulary settings
 
-Open a vocabulary's settings with the pencil icon in the list, or with
-*Vocabulary settings* on its terms page
-(`/admin/config/taxonomy/{id}/edit`).
+A vocabulary's pages have tabs: *Terms*, *Settings*, *Fields* (see
+[Term fields](#term-fields)) and, once its terms have fields, *Display:
+term page*. Open its settings with the pencil icon in the list, or with
+the *Settings* tab (`/admin/config/taxonomy/{id}/edit`).
 
 | Setting | What it does |
 |---|---|
@@ -47,7 +49,8 @@ Open a vocabulary's settings with the pencil icon in the list, or with
 | Description | A note for administrators. |
 | Weight | The position in the vocabulary list. |
 
-A vocabulary can be deleted only when it has no terms.
+A vocabulary can be deleted only when it has no terms. Its terms'
+fields go with it.
 
 ## Terms
 
@@ -95,6 +98,38 @@ A term can be deleted only when it has no child terms and no content is
 tagged with it. The confirmation page says what is in the way: the child
 terms, or the number of content items using it (published or not). Move
 or delete the children, and remove the term from that content first.
+The term's field values go with it, and so do their files unless
+something else still uses them.
+
+## Term fields
+
+A vocabulary's terms can have fields, as content does: a wood species
+with a sample picture and a hardness, a brand with its logo, a colour
+with its code. Every term of the vocabulary has the same fields.
+
+1. Open the vocabulary's *Fields* tab
+   (`/admin/config/taxonomy/{id}/fields`) and click *Add fields*.
+2. The fields page opens: add fields as on a content type's
+   [*Fields* tab](./content-types.md#add-a-field), any type but
+   `components`. Their settings, their order in the form and their
+   groups work the same way.
+
+The fields are a [field set](./content-types.md#field-sets) of the
+vocabulary's own: it is named after the vocabulary, and it isn't listed
+under *Field sets* or offered to a `components` field. It has no
+settings of its own and goes when the vocabulary is deleted.
+
+The fields are filled in on the term's page, under its name and
+address; a new term added on the *Terms* page opens there. A field
+left empty keeps nothing, and a required one must be filled in before
+the term is saved; the form then comes back with what was typed. Images
+and files come from an upload or the media library, as in the content
+form.
+
+A term's values are its own: they have no history, and the term itself
+is not content - it isn't searched, listed or put in the sitemap
+because of them. A file of a field with *Private files* is given only
+to the person who uploaded it: a term has no viewers' rules to check.
 
 ## Attach a vocabulary to a content type
 

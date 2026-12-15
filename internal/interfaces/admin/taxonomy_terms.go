@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/interfaces"
+	"github.com/kosatka-cms/kosatka/internal/interfaces/form"
 	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
 	"github.com/kosatka-cms/kosatka/pkg/httputil"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
@@ -50,6 +52,7 @@ func (c *Controller) TaxonomyTermList(w http.ResponseWriter, r *http.Request) {
 	data["success"] = r.URL.Query().Get("success") == "1"
 	data["deleted"] = r.URL.Query().Get("deleted") == "1"
 	data["error"] = r.URL.Query().Get("error")
+	c.vocabularyTabs(ctx, data, vocabulary, "terms")
 
 	c.RenderOrFail(w, r, "admin/taxonomy/terms.html", data)
 }
@@ -94,9 +97,18 @@ func (c *Controller) TaxonomyTermCreate(w http.ResponseWriter, r *http.Request) 
 	weight, _ := strconv.Atoi(r.FormValue("weight"))
 	parentID, _ := strconv.Atoi(r.FormValue("parent_id"))
 
-	if _, err := c.taxonomyService.CreateTermFull(ctx, vid, name, termSlug, desc, weight, parentID, currentUser.ID); err != nil {
+	term, err := c.taxonomyService.CreateTermFull(ctx, vid, name, termSlug, desc, weight, parentID, currentUser.ID)
+	if err != nil {
 		c.LogFailure(err, "error creating taxonomy term", "vid", vid)
 		http.Redirect(w, r, redirectBase+"?error=create", http.StatusSeeOther)
+		return
+	}
+	// The vocabulary's terms have fields: on to the new term's page to
+	// fill them in.
+	if _, fields, err := c.termFields.FieldSet(ctx, vid); err != nil {
+		c.LogFailure(err, "loading the fields of a vocabulary's terms", "vid", vid)
+	} else if len(fields) > 0 {
+		http.Redirect(w, r, redirectBase+"/"+strconv.Itoa(term.ID)+"/edit?created=1", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, redirectBase+"?success=1", http.StatusSeeOther)
@@ -131,23 +143,70 @@ func (c *Controller) TaxonomyTermEdit(w http.ResponseWriter, r *http.Request) {
 		c.RenderNotFound(w, r)
 		return
 	}
-	terms, err := c.taxonomyService.TermsByVocabularyID(ctx, vid)
+	fields, err := c.termFieldsOf(ctx, vid, id)
 	if err != nil {
-		c.LogFailure(err, "error loading taxonomy terms for edit page", "vid", vid)
+		c.RenderLoadFailure(w, r, err, "loading the term's fields", "id", id)
+		return
+	}
+	c.renderTermEdit(w, r, vocabulary, *term, fields, form.DynamicForm{}, nil)
+}
+
+// renderTermEdit renders the term's edit page (term: what its form
+// shows): its fields' inputs (fields - the vocabulary's terms' fields
+// with what they show; nil - they have none) and errs - the form sent
+// back (sent) with what to correct, by input.
+func (c *Controller) renderTermEdit(w http.ResponseWriter, r *http.Request, vocabulary *entity.TaxonomyVocabulary, term entity.TaxonomyTerm,
+	fields *interfaces.TermFields, sent form.DynamicForm, errs map[string]string,
+) {
+	ctx := r.Context()
+	terms, err := c.taxonomyService.TermsByVocabularyID(ctx, vocabulary.ID)
+	if err != nil {
+		c.LogFailure(err, "error loading taxonomy terms for edit page", "vid", vocabulary.ID)
 	}
 
 	data := c.getAdminData(r)
-	data["title"] = i18n.T(r.Context(), "Term \"@term\": @vocabulary", "@term", term.Name, "@vocabulary", vocabulary.Name)
-	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Term @term - @vocabulary - Admin panel", "@term", term.Name, "@vocabulary", vocabulary.Name)}
+	data["title"] = i18n.T(ctx, "Term \"@term\": @vocabulary", "@term", term.Name, "@vocabulary", vocabulary.Name)
+	data["pageSEO"] = entity.PageSEO{Title: i18n.T(ctx, "Term @term - @vocabulary - Admin panel", "@term", term.Name, "@vocabulary", vocabulary.Name)}
 	data["vocabulary"] = vocabulary
 	data["term"] = term
 	data["terms"] = terms
 	data["termDisplayNames"] = terms.BuildHierarchy()
 	data["error"] = r.URL.Query().Get("error")
 	data["success"] = r.URL.Query().Get("success") == "1"
-	c.AddFormSectionsData(r.Context(), data, interfaces.FormTerm, strconv.Itoa(term.ID))
+	data["created"] = r.URL.Query().Get("created") == "1"
+	if fields != nil {
+		maps.Copy(data, c.termForm.TermFieldsData(ctx, *fields, sent))
+		// The field inputs' look (components.css) on this admin page.
+		data["fieldInputStyles"] = true
+		data["termFieldErrors"] = termFormErrors(ctx, fields.Fields, errs)
+	}
+	c.AddFormSectionsData(ctx, data, interfaces.FormTerm, strconv.Itoa(term.ID))
 
 	c.RenderOrFail(w, r, "admin/taxonomy/term_edit.html", data)
+}
+
+// termFormError - what to correct in the term form: the input's label
+// and the message.
+type termFormError struct {
+	Label, Message string
+}
+
+// termFormErrors - errs (by input: "name", "field_<id>"…) in the form's
+// order, labelled.
+func termFormErrors(ctx context.Context, fields entity.FieldInstanceDefs, errs map[string]string) []termFormError {
+	if len(errs) == 0 {
+		return nil
+	}
+	out := []termFormError{}
+	if msg, ok := errs["name"]; ok {
+		out = append(out, termFormError{Label: i18n.T(ctx, "Name"), Message: msg})
+	}
+	for _, field := range fields {
+		if msg, ok := errs["field_"+strconv.Itoa(field.ID)]; ok {
+			out = append(out, termFormError{Label: field.Label, Message: msg})
+		}
+	}
+	return out
 }
 
 // TaxonomyTermUpdate handles POST /admin/config/taxonomy/{vid}/terms/{id}
@@ -170,6 +229,31 @@ func (c *Controller) TaxonomyTermUpdate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ctx := r.Context()
+
+	// The term's fields first (their files come in the form's body): a
+	// form to correct comes back with what was sent.
+	fields, err := c.termFieldsOf(ctx, vid, id)
+	if err != nil {
+		c.LogFailure(err, "loading the term's fields", "id", id)
+		http.Redirect(w, r, editRedirect+"?error=update", http.StatusSeeOther)
+		return
+	}
+	var sent *form.DynamicForm
+	if fields != nil {
+		var errs map[string]string
+		if sent, errs, err = c.termForm.ReadTermFields(r, *fields); err != nil {
+			c.LogFailure(err, "reading the term's fields", "id", id)
+			http.Redirect(w, r, editRedirect+"?error=update", http.StatusSeeOther)
+			return
+		}
+		if strings.TrimSpace(r.FormValue("name")) == "" {
+			errs["name"] = i18n.T(ctx, "Term name is required.")
+		}
+		if len(errs) > 0 {
+			c.sendBackTermForm(w, r, vid, id, *fields, sent, errs)
+			return
+		}
+	}
 
 	name := strings.TrimSpace(r.FormValue("name"))
 	if name == "" {
@@ -209,12 +293,55 @@ func (c *Controller) TaxonomyTermUpdate(w http.ResponseWriter, r *http.Request) 
 		http.Redirect(w, r, editRedirect+"?error=update", http.StatusSeeOther)
 		return
 	}
+	if fields != nil {
+		userID := 0
+		if user, err := c.GetCurrentUser(r); err == nil && user != nil {
+			userID = user.ID
+		}
+		err := c.termFields.SaveFrom(ctx, id, fields.Set, fields.Fields, func(ctx context.Context) (map[int]any, map[int]int, error) {
+			return c.termForm.WriteTermFields(ctx, sent, fields.Fields, userID)
+		})
+		if err != nil {
+			c.LogFailure(err, "error saving the term's fields", "id", id)
+			http.Redirect(w, r, editRedirect+"?error=update", http.StatusSeeOther)
+			return
+		}
+	}
 	if err := interfaces.SaveFormSections(ctx, interfaces.FormTerm, strconv.Itoa(id), r); err != nil {
 		c.LogFailure(err, "error saving the modules' sections of a term", "id", id)
 		http.Redirect(w, r, editRedirect+"?error=update", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, editRedirect+"?success=1", http.StatusSeeOther)
+}
+
+// sendBackTermForm renders the term form sent back (sent - its fields
+// read) with what to correct (errs): the term's inputs as sent.
+func (c *Controller) sendBackTermForm(w http.ResponseWriter, r *http.Request, vid, id int, fields interfaces.TermFields, sent *form.DynamicForm, errs map[string]string) {
+	ctx := r.Context()
+	vocabulary, err := c.taxonomyService.VocabularyByID(ctx, vid)
+	if err != nil {
+		c.RenderLoadFailure(w, r, err, "loading the vocabulary", "vocabularyID", vid)
+		return
+	}
+	term, err := c.taxonomyService.TermByID(ctx, id)
+	if err != nil {
+		c.RenderLoadFailure(w, r, err, "loading the term", "id", id)
+		return
+	}
+	if term.Vocabulary.ID != vid {
+		c.RenderNotFound(w, r)
+		return
+	}
+	shown := *term
+	shown.Name = r.FormValue("name")
+	shown.Slug = strings.TrimSpace(r.FormValue("slug"))
+	shown.Desc = r.FormValue("description")
+	shown.PageTitle = r.FormValue("page_title")
+	shown.Weight, _ = strconv.Atoi(r.FormValue("weight"))
+	shown.ParentID, _ = strconv.Atoi(r.FormValue("parent_id"))
+	shownFields := interfaces.SentBackTermFields(ctx, fields, sent)
+	c.renderTermEdit(w, r, vocabulary, shown, &shownFields, *sent, errs)
 }
 
 // TaxonomyTermsSortOrderUpdate handles POST
@@ -370,7 +497,7 @@ func (c *Controller) TaxonomyTermDelete(w http.ResponseWriter, r *http.Request) 
 	}
 	deleteConfirmRedirect := redirectBase + "/" + strconv.Itoa(id) + "/delete"
 
-	if err := c.taxonomyService.DeleteTerm(ctx, id); err != nil {
+	if err := c.termFields.DeleteTerm(ctx, id); err != nil {
 		switch {
 		case errors.Is(err, service.ErrTaxonomyTermInUse):
 			http.Redirect(w, r, deleteConfirmRedirect+"?error=in-use", http.StatusSeeOther)

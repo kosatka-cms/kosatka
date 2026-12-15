@@ -79,7 +79,7 @@ func TestColumnsKnown(t *testing.T) {
 		KindVocabulary:   {Vocabulary{}, nil},
 		KindTerm:         {Term{}, map[string]string{"vid": "the vocabulary it is in"}},
 		KindField:        {Field{}, nil},
-		KindContentType:  {ContentType{}, nil},
+		KindContentType:  {ContentType{}, map[string]string{"vocabulary_id": "a vocabulary's own field set (its terms' fields), not a type"}},
 		KindTypeField:    {TypeField{}, map[string]string{"content_type_id": "the type it is in", "default_image_id": "a file (LeftOut)"}},
 		KindView:         {View{}, ofView},
 		KindDisplay:      {ViewDisplay{}, ofDisplay},

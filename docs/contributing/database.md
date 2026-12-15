@@ -50,15 +50,18 @@ on PostgreSQL when a foreign key has none.
 
 ## Rows every query leaves out
 
-The `Node` schema's interceptor (`schema/node_components.go`) adds its
+The `Node` schema's interceptor (`schema/node_records.go`) adds its
 conditions to every node query - lists, search, counts, feeds and edge
 queries alike - so a new query has none to forget. It leaves out:
 
-- A components field's components: nodes (`parent_id` set to the node
-  holding them), but no content of their own. Code that works on the
-  components themselves (reading and saving them, or every node of a
-  type: a field set's nodes are components) runs its query with
-  `schema.WithComponents(ctx)`.
+- The field records: nodes holding a field set's values, but no content
+  of their own - a components field's components (`parent_id` set to
+  the node holding them) and the terms' records (`term_id` set to the
+  term whose fields they hold, deleted with it). Code that works on the
+  records themselves (reading and saving them, or every node of a type:
+  a field set's nodes are records) runs its query with
+  `schema.WithFieldRecords(ctx)`. Hand-written SQL that counts or lists
+  content adds `parent_id IS NULL AND term_id IS NULL` itself.
 - The content in the trash (`deleted_at` set). The trash's own pages,
   restoring and deleting for good run with `entity.WithTrashed(ctx)`.
 - What the request's visitor may not view: the types closed to them and

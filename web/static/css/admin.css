@@ -1642,6 +1642,18 @@ body.admin-shell .admin-table-subrow > td {
 /* Adding to a list in a card over it (redirects, Views, types, menus…):
    its title, the fields in a row, the rarer ones or another way to add
    folded under it (admin-add-more). */
+/* A term's fields (taxonomy/term_edit.html): the content form's inputs
+   (fields/input.html, components.css) on a card. */
+body.admin-shell .admin-term-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 18px 22px;
+}
+body.admin-shell .admin-term-fields .form-group > label {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
 body.admin-shell .admin-add-card {
     display: flex;
     flex-direction: column;

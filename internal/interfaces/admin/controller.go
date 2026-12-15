@@ -116,6 +116,9 @@ type Controller struct {
 	breadcrumbService   *service.BreadcrumbService
 	seoService          *service.SEOService
 	searchService       *service.SearchService
+	// termFields, termForm - the terms' fields (Deps).
+	termFields *service.TermFieldService
+	termForm   TermFieldsForm
 }
 
 // Deps - what NewController needs besides the BaseDeps.
@@ -187,6 +190,10 @@ type Deps struct {
 	// SettingsRuns - the settings moved from another site (Settings
 	// transfer).
 	SettingsRuns *settingsrun.Runs
+	// TermFields - the vocabularies' field sets and the terms' values;
+	// TermForm - their inputs in the term form, as the content form's.
+	TermFields *service.TermFieldService
+	TermForm   TermFieldsForm
 }
 
 // NewController creates the admin's Controller on deps and d.
@@ -223,6 +230,8 @@ func NewController(deps interfaces.BaseDeps, d Deps) *Controller {
 		imageStorage:        d.ImageStorage,
 		taxonomyService:     d.TaxonomyService,
 		contentTypeService:  d.ContentTypeService,
+		termFields:          d.TermFields,
+		termForm:            d.TermForm,
 		imageStyleService:   d.ImageStyleService,
 		uploadSettingsRepo:  d.UploadSettingsRepo,
 		viewService:         d.ViewService,

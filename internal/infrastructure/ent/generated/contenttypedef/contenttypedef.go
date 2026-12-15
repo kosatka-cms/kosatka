@@ -4,6 +4,7 @@ package contenttypedef
 
 import (
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 )
 
 const (
@@ -45,6 +46,8 @@ const (
 	FieldNoPreview = "no_preview"
 	// FieldEmbedded holds the string denoting the embedded field in the database.
 	FieldEmbedded = "embedded"
+	// FieldVocabularyID holds the string denoting the vocabulary_id field in the database.
+	FieldVocabularyID = "vocabulary_id"
 	// FieldViewRoles holds the string denoting the view_roles field in the database.
 	FieldViewRoles = "view_roles"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
@@ -53,8 +56,17 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// EdgeVocabulary holds the string denoting the vocabulary edge name in mutations.
+	EdgeVocabulary = "vocabulary"
 	// Table holds the table name of the contenttypedef in the database.
 	Table = "content_types"
+	// VocabularyTable is the table that holds the vocabulary relation/edge.
+	VocabularyTable = "content_types"
+	// VocabularyInverseTable is the table name for the TaxonomyVocabulary entity.
+	// It exists in this package in order to avoid circular dependency with the "taxonomyvocabulary" package.
+	VocabularyInverseTable = "taxonomy_vocabulary"
+	// VocabularyColumn is the table column denoting the vocabulary relation/edge.
+	VocabularyColumn = "vocabulary_id"
 )
 
 // Columns holds all SQL columns for contenttypedef fields.
@@ -77,6 +89,7 @@ var Columns = []string{
 	FieldRevisionsKeep,
 	FieldNoPreview,
 	FieldEmbedded,
+	FieldVocabularyID,
 	FieldViewRoles,
 	FieldCreatedBy,
 	FieldCreatedAt,
@@ -235,6 +248,11 @@ func ByEmbedded(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEmbedded, opts...).ToFunc()
 }
 
+// ByVocabularyID orders the results by the vocabulary_id field.
+func ByVocabularyID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVocabularyID, opts...).ToFunc()
+}
+
 // ByViewRoles orders the results by the view_roles field.
 func ByViewRoles(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldViewRoles, opts...).ToFunc()
@@ -253,4 +271,18 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByVocabularyField orders the results by vocabulary field.
+func ByVocabularyField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newVocabularyStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newVocabularyStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(VocabularyInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, VocabularyTable, VocabularyColumn),
+	)
 }
