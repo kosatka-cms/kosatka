@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"html/template"
+	"slices"
 	"sync"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -87,6 +88,43 @@ func FieldFormatterFor(t entity.ContentTypeFieldType, name string) (FieldFormatt
 		}
 	}
 	return FieldFormatter{}, false
+}
+
+// FieldScript - a module's script (static/<Script>.js of Module) the
+// content form loads for the fields of FieldType while the module is on,
+// whatever shows a field on its page: picking a location's point on a
+// map, say.
+type FieldScript struct {
+	Module    string
+	FieldType entity.ContentTypeFieldType
+	Script    string
+}
+
+// fieldScripts - the modules' field scripts (fieldFormattersMu).
+var fieldScripts []FieldScript
+
+// RegisterFieldScript adds a module's field script; the same one again
+// changes nothing (the tests build the app more than once).
+func RegisterFieldScript(s FieldScript) {
+	fieldFormattersMu.Lock()
+	defer fieldFormattersMu.Unlock()
+	if !slices.Contains(fieldScripts, s) {
+		fieldScripts = append(fieldScripts, s)
+	}
+}
+
+// FieldScripts - the scripts of the enabled modules for the fields of
+// type t, in registration order.
+func FieldScripts(t entity.ContentTypeFieldType) []FieldScript {
+	fieldFormattersMu.RLock()
+	defer fieldFormattersMu.RUnlock()
+	var out []FieldScript
+	for _, s := range fieldScripts {
+		if s.FieldType == t && ModuleEnabled(s.Module) {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // moduleFieldFormatters - the names of the module's formatters

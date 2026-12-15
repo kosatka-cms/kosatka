@@ -1,0 +1,75 @@
+{{/* admin/maps.html - the module's settings (Controller.Settings): the
+     tile server, whose map it is, its closest zoom, the tiles loading on
+     a click; in the admin's setting rows (admin.css, .admin-setting), Save
+     at the top and the bottom. .settings - as saved (or as typed, sent
+     back with .error), .defaults - the module's own. */}}
+{{template "layout.html" .}}
+
+{{define "page_actions"}}
+<button type="submit" form="maps-form" class="btn btn-primary">{{t "Save"}}</button>
+{{end}}
+
+{{define "page_body"}}{{template "content" .}}{{end}}
+
+{{define "content"}}
+{{template "admin_alerts" (dict "Ctx" .
+    "Done" (dict "saved" (t "Saved."))
+    "Errors" (dict "placeholders" (t "The address of the tiles needs {z}, {x} and {y}.") "url" (t "The address of the tiles isn't a web address."))
+    "Fallback" (t "Error while saving."))}}
+
+<form method="post" action="/admin/config/maps" id="maps-form" class="admin-settings admin-settings--form">
+    <p class="admin-setting-help mb-0">{{t "A location field shows as a map with the way \"Map\" (its content type's display tab); the block \"Map of a View\" shows what a View finds (the Blocks page). In the content form the point of a location is picked on a map."}}</p>
+
+    <section class="admin-settings-group" aria-labelledby="maps-tiles">
+        <h2 class="admin-settings-title" id="maps-tiles">{{t "Map pictures"}}</h2>
+        <div class="admin-settings-card">
+            <div class="admin-setting admin-setting--stacked">
+                <div class="admin-setting-text">
+                    <label for="tile_url" class="admin-setting-label">{{t "Tile server"}}</label>
+                    <span class="admin-setting-help">{{t "The address of the map's pictures (tiles) with {z}, {x} and {y}; {s} - the server's subdomains, {r} - sharper tiles on sharp screens. Empty - OpenStreetMap's own server: free, with no guarantee, for sites of moderate traffic; a busy site needs a tile service of its own or a paid one (its key goes into the address)."}}</span>
+                </div>
+                <div class="admin-setting-control">
+                    <input type="text" id="tile_url" name="tile_url" value="{{if ne .settings.TileURL .defaults.TileURL}}{{.settings.TileURL}}{{end}}" placeholder="{{.defaults.TileURL}}" maxlength="512" class="form-control{{if or (eq .error "placeholders") (eq .error "url")}} is-invalid{{end}}" autocomplete="off" spellcheck="false">
+                </div>
+            </div>
+            <div class="admin-setting admin-setting--stacked">
+                <div class="admin-setting-text">
+                    <label for="attribution" class="admin-setting-label">{{t "Whose map it is"}}</label>
+                    <span class="admin-setting-help">{{t "Shown in the map's corner, as the tile service asks: a line, links allowed. Empty with OpenStreetMap's server - its own."}}</span>
+                </div>
+                <div class="admin-setting-control">
+                    <input type="text" id="attribution" name="attribution" value="{{.settings.Attribution}}" maxlength="1024" class="form-control" autocomplete="off">
+                </div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="max_zoom" class="admin-setting-label">{{t "Closest zoom"}}</label>
+                    <span class="admin-setting-help">{{t "The closest zoom the server has pictures for (OpenStreetMap's - 19)."}}</span>
+                </div>
+                <div class="admin-setting-control">
+                    <input type="number" id="max_zoom" name="max_zoom" value="{{.settings.MaxZoom}}" min="1" max="22" class="form-control">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-settings-group" aria-labelledby="maps-loading">
+        <h2 class="admin-settings-title" id="maps-loading">{{t "Loading"}}</h2>
+        <div class="admin-settings-card">
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <label for="click_to_load" class="admin-setting-label">{{t "The map on a click"}}</label>
+                    <span class="admin-setting-help">{{t "A button in the map's place until a click: the tile server learns nothing about a visitor who doesn't open the map."}}</span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="click_to_load" name="click_to_load" value="1" class="form-check-input"{{if .settings.ClickToLoad}} checked{{end}}>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="admin-settings-actions">
+        <button type="submit" class="btn btn-primary">{{t "Save"}}</button>
+    </div>
+</form>
+{{end}}

@@ -25,10 +25,36 @@ type ContentTypeService interface {
 	FieldSets(ctx context.Context) (ContentTypeDefs, error)
 	FieldsByContentTypeID(ctx context.Context, contentTypeID int) (FieldInstanceDefs, error)
 	FieldValues(ctx context.Context, nodeID int, fields FieldInstanceDefs) (map[int]any, error)
+	// FieldValuesForNodes - FieldValues of each of nodeIDs, by node ID,
+	// read together (a query a field). A field of the catalogue reads as an
+	// instance of its own: FieldInstanceDef{ID, FieldStorageID - its ID,
+	// FieldType, Config}.
+	FieldValuesForNodes(ctx context.Context, nodeIDs []int, fields FieldInstanceDefs) (map[int]map[int]any, error)
+	// FieldStorages - the fields of the site's catalogue (each used by any
+	// number of content types).
+	FieldStorages(ctx context.Context) (FieldStorageDefs, error)
+	// FieldInstanceLabelsByFieldStorageIDs - a name for each of the
+	// catalogue's fields ids: the label a content type gives it.
+	FieldInstanceLabelsByFieldStorageIDs(ctx context.Context, ids []int) (map[int]string, error)
 	SetFieldValues(ctx context.Context, nodeID int, fields FieldInstanceDefs, values map[int]any, textFormats map[int]int) error
 	// NodeTypeLabels - every node type's label by machine name: the
 	// content types' own and the modules' node types' (translated).
 	NodeTypeLabels(ctx context.Context) map[string]string
+}
+
+// ViewReader - the content Views as a module reads them (Deps.Views).
+type ViewReader interface {
+	// Views - every View's displays, a View's Default among them
+	// (ViewDisplayDef.IsDefault: its name is the View's).
+	Views(ctx context.Context) (ViewDisplayDefs, error)
+	// Found - what the content display id finds for ctx's visitor, as
+	// visitors see it: its exposed filters, its sort and its glossary
+	// letter from query (a page's address: the list it shows), its
+	// contextual filters without a context; at most limit items from its
+	// first, each once, and how many it finds in all. A disabled display,
+	// a comment View's, a View's Default - ErrEntityNotFound. What a module
+	// shows of a whole list (a map of its items, say).
+	Found(ctx context.Context, id int, query map[string]string, limit int) (Nodes, int, error)
 }
 
 // TaxonomyService - the vocabularies and their terms (Deps.Taxonomy).

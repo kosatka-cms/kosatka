@@ -157,7 +157,7 @@ func TestBuildExposedFilterFields(t *testing.T) {
 // checkboxes) - its non-empty values comma-joined; empty - kept empty.
 func TestQueryFilterValues(t *testing.T) {
 	q, _ := url.ParseQuery("type=3&type=5&type=&q=tank&empty=&page=2")
-	got := queryFilterValues(q)
+	got := QueryFilterValues(q)
 	want := map[string]string{"type": "3,5", "q": "tank", "empty": "", "page": "2"}
 	if len(got) != len(want) {
 		t.Fatalf("got %v", got)

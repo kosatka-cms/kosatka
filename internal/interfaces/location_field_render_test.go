@@ -118,7 +118,7 @@ func TestLocationFieldInForm(t *testing.T) {
 		Config: map[string]any{"multiple": true}, WidgetConfig: map[string]any{"max_values": float64(3)}}
 	out := render(several, displayValues(entity.FieldInstanceDefs{several}, map[int]any{7: testLocations}, nil)[7])
 	for _, want := range []string{
-		`data-field-rows data-max="3"`,
+		`data-field-locations data-field-rows data-max="3"`,
 		`id="field_7" name="field_7_coordinates" value="59.9386, 30.3141"`,
 		`name="field_7_address" value="Palace Square &amp; arch"`,
 		`name="field_7_coordinates" value="-33.8568, 151.2153"`,
@@ -143,5 +143,26 @@ func TestLocationFieldInForm(t *testing.T) {
 	// A form sent back keeps what was typed.
 	if out = render(one, []form.LocationInput{{Coordinates: "somewhere", Address: "Palace Square"}}); !strings.Contains(out, `value="somewhere"`) || !strings.Contains(out, `value="Palace Square"`) {
 		t.Errorf("sent back: %s", out)
+	}
+}
+
+// TestLocationFieldScripts - a module's script for location fields (a
+// point picked on a map) is loaded by a content form with one while the
+// module is on, once for several; not by one without.
+func TestLocationFieldScripts(t *testing.T) {
+	withMapFormatter(t)
+	service.RegisterFieldScript(service.FieldScript{Module: "mapfmt", FieldType: entity.FieldTypeLocation, Script: "picker"})
+	place := entity.FieldInstanceDef{ID: 1, FieldType: entity.FieldTypeLocation}
+	other := entity.FieldInstanceDef{ID: 2, FieldType: entity.FieldTypeLocation}
+	got := fieldEditorScripts(entity.FieldInstanceDefs{place, other})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "/static/modules/mapfmt/picker.min.js") {
+		t.Errorf("scripts %v", got)
+	}
+	if got := fieldEditorScripts(entity.FieldInstanceDefs{{ID: 3, FieldType: entity.FieldTypeText}}); len(got) != 0 {
+		t.Errorf("a form without a location: %v", got)
+	}
+	service.SetModules(map[string]bool{"mapfmt": false})
+	if got := fieldEditorScripts(entity.FieldInstanceDefs{place}); len(got) != 0 {
+		t.Errorf("the module off: %v", got)
 	}
 }

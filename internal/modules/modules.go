@@ -31,6 +31,8 @@ import (
 	galleriesm "github.com/kosatka-cms/kosatka/internal/modules/galleries/manifest"
 	"github.com/kosatka-cms/kosatka/internal/modules/languages"
 	languagesm "github.com/kosatka-cms/kosatka/internal/modules/languages/manifest"
+	"github.com/kosatka-cms/kosatka/internal/modules/maps"
+	mapsm "github.com/kosatka-cms/kosatka/internal/modules/maps/manifest"
 	notfoundlog "github.com/kosatka-cms/kosatka/internal/modules/not_found_log"
 	notfoundlogm "github.com/kosatka-cms/kosatka/internal/modules/not_found_log/manifest"
 	"github.com/kosatka-cms/kosatka/internal/modules/polls"
@@ -74,6 +76,7 @@ var registry = map[string]module{
 	ratingsm.Name:         {wire: ratings.Wire, assets: ratings.Assets},
 	subscriptionsm.Name:   {wire: subscriptions.Wire, assets: subscriptions.Assets},
 	videoembedm.Name:      {wire: videoembed.Wire, assets: videoembed.Assets},
+	mapsm.Name:            {wire: maps.Wire, assets: maps.Assets},
 	actionlogm.Name:       {wire: actionlog.Wire, assets: actionlog.Assets},
 	notfoundlogm.Name:     {wire: notfoundlog.Wire, assets: notfoundlog.Assets},
 	languagesm.Name:       {wire: languages.Wire, assets: languages.Assets},

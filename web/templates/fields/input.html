@@ -462,10 +462,11 @@
 {{define "field_input_location"}}{{$p := or .Prefix ""}}
     {{/* Locations: a row each (dynamicFieldLocationRow; .Value - their
          inputs, []form.LocationInput), several as a link field's rows
-         (field-rows in app.js). The script of the formatter showing the
-         field (its EditorScript) may let pick the point on a map:
-         [data-field-location] holds the two inputs. */}}
-    <div class="field-links-edit" data-field-rows data-max="{{if .Field.Multiple}}{{.Field.MaxValues}}{{else}}1{{end}}"{{with .Field.DetailFormatter}} data-field-formatter="{{.}}"{{end}}>
+         (field-rows in app.js). A module's script (a field script, or the
+         EditorScript of the formatter showing the field) may let pick the
+         point on a map: [data-field-locations] - the field,
+         [data-field-location] - a row with its two inputs. */}}
+    <div class="field-links-edit" data-field-locations data-field-rows data-max="{{if .Field.Multiple}}{{.Field.MaxValues}}{{else}}1{{end}}"{{with .Field.DetailFormatter}} data-field-formatter="{{.}}"{{end}}>
         <div class="field-links-rows" data-field-row-list>
             {{range $i, $in := .Value}}{{template "dynamicFieldLocationRow" (dict "Field" $.Field "Prefix" $p "In" $in "First" (eq $i 0))}}{{end}}
             {{if not .Value}}{{template "dynamicFieldLocationRow" (dict "Field" .Field "Prefix" $p "First" true)}}{{end}}

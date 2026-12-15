@@ -1,0 +1,24 @@
+{{/* block_view_map - plugin block "view_map" (the maps module): what a
+     View's display (the block's target) finds, on a map. The markers come
+     from /api/maps/view-map/<placement> with the query of the page's
+     address: on the page of the same list the map follows its filters.
+     Each location of the block's location field is a marker, labelled by
+     its label field's value (none - a pin); a click opens the item's
+     title, label and address. .Data - the map (Service.blockData: its
+     settings, its height). */}}
+{{define "block_view_map"}}{{with .Data}}
+<div class="block-view-map">{{template "maps_map" (dict "Map" .)}}</div>
+{{end}}{{end}}
+
+{{/* maps_map - a map (dict "Map" <mapView>): its tiles' settings, its
+     markers (data-maps-points, JSON) or where its script asks for them
+     (data-maps-source, the page's query added), its height (none - the
+     stylesheet's). maps.js draws it; data-maps-click - the tiles load on
+     a click (the tile server's host named on the button). Here, with the
+     block: every page parses the modules' blocks/, and a location field's
+     map (maps/field.html) shares it. A theme may have its own (templates/
+     blocks/view_map.html), keeping {{attach}} and the data-maps
+     attributes. */}}
+{{define "maps_map"}}{{attach "maps"}}{{with .Map}}
+<div class="maps-map {{.Class}}" data-maps data-maps-tiles="{{.Settings.TileURL}}" data-maps-attribution="{{.Settings.Attribution}}" data-maps-max-zoom="{{.Settings.MaxZoom}}"{{if .Settings.ClickToLoad}} data-maps-click="{{.Settings.TileHost}}"{{end}}{{with .Points}} data-maps-points="{{.}}"{{end}}{{with .Source}} data-maps-source="{{.}}"{{end}}{{with .Height}} style="height: {{.}}px"{{end}} role="region" aria-label="{{t "Map"}}"></div>
+{{end}}{{end}}

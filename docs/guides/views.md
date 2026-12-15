@@ -232,6 +232,11 @@ Exposed filters work on a View's own page only: blocks, attachments,
 term pages, profile tabs and the front page feed show no form and read
 no parameters, so their exposed filters restrict nothing.
 
+The items a page's filters find can also show on a map, beside the
+list: the *Map of a View* block of the [Maps](../modules/builtin/maps.md)
+module, placed on the list's page, shows all of them (not one page) and
+follows the filters the visitor chose.
+
 ### Contextual filters in blocks
 
 A View block with a contextual filter is built for each content page

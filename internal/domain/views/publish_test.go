@@ -27,7 +27,8 @@ type fakeViewRepo struct {
 	failCreateFilterAfter int // fail the Nth CreateFilter call (0 = never)
 	createFilterCalls     int
 
-	runs []entity.ViewRunParams // RunView's and RunCommentView's params, in order
+	runs  []entity.ViewRunParams // RunView's and RunCommentView's params, in order
+	found entity.Nodes           // what RunView finds
 }
 
 func newFakeViewRepo() *fakeViewRepo {
@@ -278,7 +279,7 @@ func (r *fakeViewRepo) UpdateViewField(context.Context, entity.ViewFieldDef) (*e
 }
 func (r *fakeViewRepo) RunView(_ context.Context, params entity.ViewRunParams) (entity.Nodes, int, error) {
 	r.runs = append(r.runs, params)
-	return nil, 0, nil
+	return r.found, len(r.found), nil
 }
 func (r *fakeViewRepo) RunCommentView(_ context.Context, params entity.ViewRunParams) (entity.Comments, int, error) {
 	r.runs = append(r.runs, params)

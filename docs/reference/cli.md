@@ -74,7 +74,7 @@ start again on an empty database.
 | `-demo` | add the demo content: articles with covers, sections, tags, comments from demo users, sidebar blocks, an *About* page in the menu, a footer menu, and the installed modules' own demo content |
 | `-demo-set` | the demo content of another demo set (implies `-demo`): `blog` (the one above), a set of `internal/app/demoset/sets` or a theme's own demo site, by the theme's directory (`themes/<theme>/demo/<lang>.yaml`; the site gets that theme unless the set names another). A set is in the languages it has files for; another `-language` is refused. See [Demo sets](../contributing/demo-sets.md) |
 | `-theme` | the site's theme, a directory of `themes/`: the starter's (and the demo's) blocks and menus go in its regions. Empty - the demo set's, else `kosatka` |
-| `-modules` | the site's modules: names separated by commas, `all` or `none`. Empty - the standard ones (forms, private messages, subscriptions, video embeds, the action log, the 404 log and the WordPress import) and, with `-demo-set`, the modules the set has content for. A module a listed one requires is added. The others are installed later, when enabled on the Modules page |
+| `-modules` | the site's modules: names separated by commas, `all` or `none`. Empty - the standard ones (forms, private messages, subscriptions, video embeds, maps, the action log, the 404 log, the WordPress import and the CSV import and export) and, with `-demo-set`, the modules the set has content for. A module a listed one requires is added. The others are installed later, when enabled on the Modules page |
 
 ## `app migrate`
 

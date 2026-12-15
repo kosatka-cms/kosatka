@@ -1,0 +1,156 @@
+/* Maps module: a map (maps_map in templates/blocks/view_map.html,
+   maps.js), its markers and the content form's map (maps_field.js).
+   Leaflet's own stylesheet comes first (static/leaflet). A theme
+   changes the look with the variables (on .maps-map or above) or with
+   selectors of its own:
+   --maps-height - a map's height without its own (a location field's);
+   --maps-radius - its corners;
+   --maps-tag-bg, --maps-tag-color, --maps-tag-border - a marker's
+   label;
+   --maps-pin - a pin's colour; --maps-cluster-bg, --maps-cluster-color
+   - a group of markers. */
+.maps-map {
+    position: relative;
+    height: var(--maps-height, 360px);
+    margin: 1rem 0;
+    overflow: hidden;
+    border-radius: var(--maps-radius, 10px);
+    background: #e8ecef;
+    z-index: 0;
+}
+.maps-map--field {
+    --maps-height: 320px;
+}
+.maps-map--empty {
+    height: auto;
+    background: none;
+}
+.maps-field-places {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.maps-empty,
+.maps-note {
+    margin: 0.5rem 0;
+    color: #5c6770;
+    font-size: 0.9rem;
+}
+
+/* The tiles on a click: a button in the map's place. */
+.maps-load-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 1rem;
+    text-align: center;
+}
+.maps-load {
+    padding: 0.5rem 1.1rem;
+    border: 1px solid #b9c2c9;
+    border-radius: 999px;
+    background: #fff;
+    color: #1f2a33;
+    font: inherit;
+    cursor: pointer;
+}
+.maps-load:hover,
+.maps-load:focus-visible {
+    border-color: #1f2a33;
+}
+.maps-load-hint {
+    color: #5c6770;
+    font-size: 0.85rem;
+}
+
+/* Markers: Leaflet places .maps-marker (no size of its own) at the point;
+   what's in it stands above the point. */
+.maps-marker {
+    background: none;
+    border: 0;
+}
+.maps-tag,
+.maps-pin,
+.maps-cluster {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    transform: translate(-50%, 0);
+}
+.maps-tag {
+    bottom: 7px;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--maps-tag-border, #1f2a33);
+    border-radius: 6px;
+    background: var(--maps-tag-bg, #fff);
+    color: var(--maps-tag-color, #1f2a33);
+    font: 600 0.8rem/1.2 system-ui, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+.maps-tag::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border: solid var(--maps-tag-border, #1f2a33);
+    border-width: 0 1px 1px 0;
+    background: var(--maps-tag-bg, #fff);
+    transform: rotate(45deg);
+}
+.maps-pin {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 3px;
+    border: 2px solid #fff;
+    border-radius: 50% 50% 50% 0;
+    background: var(--maps-pin, #1b4b96);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+    transform: translate(-50%, 0) rotate(-45deg);
+}
+.maps-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 0.4rem;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--maps-cluster-bg, #1f2a33);
+    color: var(--maps-cluster-color, #fff);
+    font: 700 0.85rem/1 system-ui, sans-serif;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+    transform: translate(-50%, 50%);
+}
+
+/* A marker's card. */
+.maps-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+.maps-popup-title {
+    font-weight: 600;
+}
+.maps-popup-label {
+    font-weight: 600;
+}
+.maps-popup-address {
+    color: #5c6770;
+}
+
+/* The content form's map under a location field's rows. */
+.maps-picker {
+    height: 300px;
+    margin-top: 0.5rem;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    z-index: 0;
+}

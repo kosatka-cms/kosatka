@@ -1,13 +1,54 @@
 package service
 
 import (
+	"context"
 	"html/template"
 	"strconv"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/lib/numberformat"
+	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
+
+// FieldValueText - value of field as a line of plain text, as its page
+// shows it: a number by the field's settings (FieldNumber) in ctx's
+// language, a list's choices by their labels, a text without its markup,
+// locations by their addresses (coordinates without one); "" for the
+// other types. What a module shows of an item in a word or two: a map
+// marker's label, say.
+func FieldValueText(ctx context.Context, field entity.FieldInstanceDef, value any) string {
+	switch field.FieldType {
+	case entity.FieldTypeNumber:
+		return newFieldNumber(field, value, i18n.FromContext(ctx)).Formatted
+	case entity.FieldTypeList:
+		var keys []string
+		switch v := value.(type) {
+		case string:
+			keys = []string{v}
+		case []string:
+			keys = v
+		}
+		labels := make([]string, 0, len(keys))
+		for _, k := range keys {
+			if k != "" {
+				labels = append(labels, field.AllowedValueLabel(k))
+			}
+		}
+		return strings.Join(labels, ", ")
+	case entity.FieldTypeText:
+		s, _ := value.(string)
+		return strings.Join(strings.Fields(GetPlainPreview(s, 0)), " ")
+	case entity.FieldTypeLocation:
+		locations := entity.Locations(value)
+		texts := make([]string, len(locations))
+		for i, l := range locations {
+			texts[i] = l.Text()
+		}
+		return strings.Join(texts, "; ")
+	}
+	return ""
+}
 
 // FieldNumber - a number field's value as the field_number_* templates
 // show it: Value, and Formatted - by the field's kind (whole, its

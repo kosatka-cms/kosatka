@@ -19,6 +19,7 @@ import (
 	forms "github.com/kosatka-cms/kosatka/internal/modules/forms/manifest"
 	galleries "github.com/kosatka-cms/kosatka/internal/modules/galleries/manifest"
 	languages "github.com/kosatka-cms/kosatka/internal/modules/languages/manifest"
+	maps "github.com/kosatka-cms/kosatka/internal/modules/maps/manifest"
 	notfoundlog "github.com/kosatka-cms/kosatka/internal/modules/not_found_log/manifest"
 	polls "github.com/kosatka-cms/kosatka/internal/modules/polls/manifest"
 	privatemessages "github.com/kosatka-cms/kosatka/internal/modules/private_messages/manifest"
@@ -46,6 +47,7 @@ func All() []entity.Module {
 		ratings.Module(),
 		subscriptions.Module(),
 		videoembed.Module(),
+		maps.Module(),
 		actionlog.Module(),
 		notfoundlog.Module(),
 		languages.Module(),
@@ -75,6 +77,7 @@ func Register() {
 		ratings.RegisterSteps()
 		subscriptions.RegisterSteps()
 		videoembed.RegisterSteps()
+		maps.RegisterSteps()
 		actionlog.RegisterSteps()
 		notfoundlog.RegisterSteps()
 		languages.RegisterSteps()

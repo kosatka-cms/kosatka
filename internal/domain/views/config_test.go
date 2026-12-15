@@ -1,6 +1,7 @@
 package views
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -143,5 +144,49 @@ func TestFoundFilterValuesOfConfig(t *testing.T) {
 	// Sorted by the number of views, a list has only what was viewed.
 	if len(got.Sorts) == 0 || got.Sorts[0].Builtin != entity.ViewSortBuiltinViews {
 		t.Errorf("the sorts: %+v, want the one chosen first", got.Sorts)
+	}
+}
+
+// TestFound - what a display finds as visitors see it, for a module's map:
+// its published version, the page's query, the limit as its page size,
+// an item shown on several dates once; a disabled display, a View's
+// Default and a comment View's - not found.
+func TestFound(t *testing.T) {
+	repo := newFakeViewRepo()
+	s := newTestViewService(repo)
+	ctx := t.Context()
+	page := entity.ViewDisplayDef{ID: 1, Status: 1, DisplayType: entity.ViewDisplayTypePage, OverrideSettings: true, OverrideFilters: true, OverrideSort: true, OverrideFields: true, PageSize: 10, SkipItems: 2}
+	repo.displays[page.ID] = page
+	repo.filters[1] = entity.ViewFilterDef{ID: 1, ViewDisplayID: page.ID, BuiltinField: entity.ViewFilterBuiltinStatus, Operator: entity.ViewFilterOperatorEq, Value: "1"}
+	if _, err := s.PublishDisplay(ctx, page.ID); err != nil {
+		t.Fatal(err)
+	}
+	repo.filters[2] = entity.ViewFilterDef{ID: 2, ViewDisplayID: page.ID, BuiltinField: entity.ViewFilterBuiltinPromote, Operator: entity.ViewFilterOperatorEq, Value: "1"}
+	repo.found = entity.Nodes{{ID: 5}, {ID: 6}, {ID: 5}}
+
+	nodes, total, err := s.Found(ctx, page.ID, map[string]string{"rooms": "2"}, 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes) != 2 || nodes[0].ID != 5 || nodes[1].ID != 6 || total != 3 {
+		t.Errorf("found %+v, total %d", nodes, total)
+	}
+	run := repo.runs[len(repo.runs)-1]
+	if run.PageSize != 500 || run.Page != 1 || run.Skip != 2 || run.QueryParams["rooms"] != "2" || len(run.Filters) != 1 {
+		t.Errorf("ran %+v", run)
+	}
+
+	for name, d := range map[string]entity.ViewDisplayDef{
+		"disabled": {ID: 2, Status: 0},
+		"default":  {ID: 3, Status: 1, IsDefault: true},
+		"comments": {ID: 4, Status: 1, BaseEntity: entity.ViewBaseEntityComment},
+	} {
+		repo.displays[d.ID] = d
+		if _, _, err := s.Found(ctx, d.ID, nil, 10); !errors.Is(err, entity.ErrEntityNotFound) {
+			t.Errorf("%s: %v, want not found", name, err)
+		}
+	}
+	if _, _, err := s.Found(ctx, 99, nil, 10); !errors.Is(err, entity.ErrEntityNotFound) {
+		t.Errorf("missing: %v", err)
 	}
 }

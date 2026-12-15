@@ -31,6 +31,7 @@ These modules are built into the engine:
 | [Private messages](./builtin/private-messages.md) | `private_messages` | Conversations between users: the *Messages* tab of the profile (`/me/messages`), the e-mail of a new message, the unread count in the user menu |
 | [Subscriptions](./builtin/subscriptions.md) | `subscriptions` | Following the comments of content and terms: notifications of new comments, replies and new content on the *Notifications* tab of the profile (`/me/notifications`) and by e-mail, at once or as a daily digest |
 | [Video embeds](./builtin/video-embeds.md) | `video_embed` | A link to a YouTube, VK Video, Rutube or Vimeo video on its own line in a text shows as the video: a preview, the player on a click; a *Video* button in the editor |
+| [Maps](./builtin/maps.md) | `maps` | Locations on a map: a location field shown as a map, its point picked on a map in the content form, a *Map of a View* block with what a list finds - markers labelled by a field (a price, say) that follow the list's filters; the map's tile server is a setting |
 | [Action log](./builtin/action-log.md) | `action_log` | Who did what: content deleted or unpublished, users blocked, roles' permissions and settings changed, sign-ins (**Reports → Action log**); other modules add their own actions |
 | [404 log](./builtin/not-found-log.md) | `not_found_log` | The addresses visitors asked for and the site didn't find, with how many times and where from; a redirect from any of them in a click (**Configuration → Redirects**, the *Not found (404)* tab) |
 | [Languages](./builtin/languages.md) | `languages` | The site in several languages: each one besides the default at its own address prefix (`/de/…`) with the interface in it, a *Language switcher* block, `hreflang` links (**Configuration → Languages**) |
@@ -48,8 +49,9 @@ describes what it adds and how to use it.
 ## The modules a new site gets
 
 A new site (`app install`) installs the standard modules: **Forms**,
-**Private messages**, **Subscriptions**, **Video embeds**, **Action
-log**, **404 log**, **WordPress import** and **CSV import and export**.
+**Private messages**, **Subscriptions**, **Video embeds**, **Maps**,
+**Action log**, **404 log**, **WordPress import** and **CSV import and
+export**.
 The others are there but not installed; enabling one on the Modules page
 installs it. To choose a different set at install time, pass `-modules` (see
 [Choose the modules of a new site](./using-modules.md#choose-the-modules-of-a-new-site)).

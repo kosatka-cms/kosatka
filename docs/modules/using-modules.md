@@ -75,7 +75,8 @@ yourself.
 ## Choose the modules of a new site
 
 `app install` installs the standard modules (Forms, Private messages,
-Subscriptions, Video embeds, Action log and 404 log;
+Subscriptions, Video embeds, Maps, Action log, 404 log, WordPress import
+and CSV import and export;
 with `-demo-set`, also those the set has content for) unless `-modules`
 says otherwise:
 
@@ -235,7 +236,7 @@ builds the binary.
    you enable it on the Modules page. A new site installs it when its
    manifest sets `InstallByDefault`; otherwise list it with the standard
    ones:
-   `-modules action_log,csv_import,forms,not_found_log,private_messages,subscriptions,video_embed,wordpress_import,hello`.
+   `-modules action_log,csv_import,forms,maps,not_found_log,private_messages,subscriptions,video_embed,wordpress_import,hello`.
 
 To update a module, run `go run . module add <path>@<new version>`,
 rebuild, deploy, and run `app migrate -apply`.

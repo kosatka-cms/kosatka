@@ -9,7 +9,9 @@ import (
 	"entgo.io/ent/dialect"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
+	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/viewquery"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/migrations"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/sqldialect"
 	"github.com/kosatka-cms/kosatka/internal/modules/manifests"
@@ -48,7 +50,7 @@ func SchemaDB(t *testing.T, fn func(t *testing.T, db DB)) {
 
 // Deps - what Wire gets on a site (modulekit.Deps), the core's
 // repositories and services on db: DB, Logger, NodeRepo, Users, Files,
-// ContentTypes, ImageStyles, Taxonomy, Comments; the rest nil.
+// ContentTypes, ImageStyles, Taxonomy, Comments, Views; the rest nil.
 func Deps(db DB) modulekit.Deps {
 	client := database.ClientFor(db.DB)
 	logger := Logger()
@@ -63,6 +65,8 @@ func Deps(db DB) modulekit.Deps {
 		ImageStyles:  service.NewImageStyleService(database.NewImageStyleRepository(client), logger),
 		Taxonomy:     service.NewTaxonomyService(database.NewTaxonomyRepository(client), logger),
 		Comments:     service.NewCommentsService(database.NewCommentRepository(client), logger),
+		Views: views.NewService(database.NewViewRepository(client), viewquery.New(client), database.NewContentTypeRepository(client),
+			database.NewUnitOfWork(client), nil, logger),
 	}
 }
 
