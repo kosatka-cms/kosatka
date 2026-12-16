@@ -156,7 +156,11 @@ document.addEventListener('DOMContentLoaded', initViewGlossary);
 // them so with the page (without JS - after "Find"); here they follow the
 // form while the visitor fills it in. When a filter changes, the form is
 // asked for anew with the values chosen (?_filters=1) and those fields are
-// taken from it. A choice that finds nothing any more is let go.
+// taken from it. A choice that finds nothing any more is let go. Then the
+// form gets the event "kosatka:filters-found" - detail.total, the number
+// of items the values chosen find (undefined - not counted), and
+// detail.html, the form rendered anew: a theme's own parts of it may
+// follow too (the number on its button).
 function initFoundFilters() {
     document.addEventListener('change', function (e) {
         const form = e.target.closest('form[data-found-filters]');
@@ -173,6 +177,7 @@ async function refreshFoundFilters(form, changed) {
         // once per such filter at most.
         let left = Math.max(1, form.querySelectorAll('[data-found-only]').length);
         let again = true;
+        let data = null;
         while (again && left-- > 0) {
             const query = new URLSearchParams(new FormData(form));
             query.set('_filters', '1');
@@ -180,10 +185,11 @@ async function refreshFoundFilters(form, changed) {
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
-            const data = await response.json();
+            data = await response.json();
             if (run !== form.foundFiltersRun) return;
             again = takeFoundOptions(form, data.html, changed);
         }
+        form.dispatchEvent(new CustomEvent('kosatka:filters-found', {detail: {total: data.total, html: data.html}}));
     } catch (error) {
         // The options stay as they were: "Find" answers with the right ones.
         console.error('Error refreshing the filters:', error);

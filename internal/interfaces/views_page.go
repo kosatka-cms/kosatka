@@ -441,19 +441,33 @@ func (c *DynamicContentController) viewFilterForm(ctx context.Context, cfg views
 }
 
 // renderViewFilters answers a View page asked for its filters' form alone
-// (viewFiltersParam) with {"html": the form}, its values those of the
-// query: a choice offering only what is found follows the others while the
-// visitor fills the form in. The list isn't run.
+// (viewFiltersParam) with {"html": the form, "total": the number of items
+// its values find}, its values those of the query: a choice offering only
+// what is found follows the others while the visitor fills the form in,
+// and a theme may show the number before the list is asked for (the form
+// has it as .total, as on the page). The list is only counted: no total
+// when that fails.
 func (c *DynamicContentController) renderViewFilters(w http.ResponseWriter, r *http.Request, cfg views.Config, rc views.RunContext, path string) {
-	data := withRequestContext(r.Context(), map[string]any{"exposedFilters": c.viewFilterForm(r.Context(), cfg, rc), "viewURLPath": path})
+	ctx := r.Context()
+	data := withRequestContext(ctx, map[string]any{"exposedFilters": c.viewFilterForm(ctx, cfg, rc), "viewURLPath": path})
+	answer := map[string]any{}
+	// A page of one item: only its total is wanted.
+	count := cfg
+	count.View.PageSize = 1
+	if _, total, err := c.viewService.RunConfig(ctx, count, views.RunContext{QueryParams: rc.QueryParams, Page: 1, CreatedByID: rc.CreatedByID}); err != nil {
+		c.LogFailure(err, "error counting what a view's filters find", "viewID", cfg.View.ID)
+	} else {
+		data["total"], answer["total"] = total, total
+	}
 	var buf bytes.Buffer
 	if err := c.templateService.RenderNamed(&buf, "view_exposed_filters", data, "dynamic/list.html", "pagination.html"); err != nil {
 		c.LogFailure(err, "error rendering a view's filters", "viewID", cfg.View.ID)
 		httputil.InternalServerError(w)
 		return
 	}
+	answer["html"] = buf.String()
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.JSON(w, map[string]any{"html": buf.String()}, http.StatusOK)
+	httputil.JSON(w, answer, http.StatusOK)
 }
 
 // glossaryLetterURL builds a glossary bar link: the current query minus "page"
