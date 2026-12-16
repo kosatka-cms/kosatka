@@ -167,6 +167,41 @@ func TestAdditivePrefix(t *testing.T) {
 	}
 }
 
+// TestBeforeRestart - the released files, then the newer ones up to the
+// first that drops or changes something: an adding file after it waits
+// for the restart.
+func TestBeforeRestart(t *testing.T) {
+	file := func(v, stmt string) File { return File{Version: v, Description: "f" + v, Stmts: []string{stmt}} }
+	files := []File{
+		file("1", "CREATE TABLE `a` (`id` int)"),
+		file("2", "ALTER TABLE `a` DROP COLUMN `old`"),
+		file("3", "ALTER TABLE `a` ADD COLUMN `x` int"),
+		file("4", "ALTER TABLE `a` MODIFY COLUMN `x` bigint"),
+		file("5", "ALTER TABLE `a` ADD COLUMN `y` int"),
+	}
+	versions := func(fs []File) string {
+		var v []string
+		for _, f := range fs {
+			v = append(v, f.Version)
+		}
+		return strings.Join(v, ",")
+	}
+	for name, tc := range map[string]struct {
+		released map[string]bool
+		want     string
+	}{
+		"after the release of 1-2":  {map[string]bool{"1": true, "2": true}, "1,2,3"},
+		"after the release of 1":    {map[string]bool{"1": true}, "1"},
+		"everything released":       {map[string]bool{"1": true, "2": true, "3": true, "4": true, "5": true}, "1,2,3,4,5"},
+		"nothing released, 1 adds":  {map[string]bool{}, "1"},
+		"released 1-4, 5 only adds": {map[string]bool{"1": true, "2": true, "3": true, "4": true}, "1,2,3,4,5"},
+	} {
+		if got := versions(BeforeRestart(files, tc.released)); got != tc.want {
+			t.Errorf("%s: %s, want %s", name, got, tc.want)
+		}
+	}
+}
+
 // TestCheckHistory - recorded versions the binary doesn't know, without
 // its first file recorded, are another history (a database set up before
 // the files were squashed): an error naming them and the first file; a

@@ -2,7 +2,9 @@
 # Writes the next schema migration for every set (core, modules) whose ent
 # tables changed, for MySQL and PostgreSQL:
 #   ./scripts/migrations_gen.sh add_feed_language
-#   ./scripts/migrations_gen.sh -check     - fail if files are behind ent
+#   ./scripts/migrations_gen.sh -check     - fail if files are behind ent, or if a
+#                                            site of the latest tag would get a table
+#                                            or column only after its restart
 # Uses the databases of docker-compose.test.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
