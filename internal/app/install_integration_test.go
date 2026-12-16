@@ -476,6 +476,10 @@ func TestInstallDemoSet(t *testing.T) {
 		if got := count(`SELECT COUNT(*) FROM view_filters f JOIN view_displays d ON d.id = f.view_display_id WHERE d.machine_name = ? AND d.base_entity = ? AND f.builtin_field = ? AND f.value = ?`, "topic_list", "term", "term_vocabulary", topics); got != 1 {
 			t.Errorf("the View of terms' vocabulary: %d, want 1 (vocabulary %s)", got, topics)
 		}
+		// What it counts, and the list its terms link to.
+		if got := count(`SELECT COUNT(*) FROM view_displays d JOIN view_displays l ON l.id = d.term_link_display_id WHERE d.machine_name = ? AND d.count_content_types = ? AND l.machine_name = ?`, "topic_list", "item", "items"); got != 1 {
+			t.Errorf("the View of terms' count and link: %d, want 1", got)
+		}
 		named, err := client.BlockPlacementDef.Query().Where(blockplacementdef.Title("Named")).Only(ctx)
 		if err != nil {
 			t.Fatal(err)

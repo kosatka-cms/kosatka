@@ -113,6 +113,9 @@ func validOperatorsForBuiltin(field entity.ViewFilterBuiltinField) []entity.View
 		// eq - contextual, the current term's; the others - a top-level
 		// term or one under another.
 		return []entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorEmpty, entity.ViewFilterOperatorNotEmpty}
+	case entity.ViewFilterBuiltinTermCount:
+		// not_empty - it has items, empty - none, gte/lte - a number.
+		return []entity.ViewFilterOperator{entity.ViewFilterOperatorNotEmpty, entity.ViewFilterOperatorEmpty, entity.ViewFilterOperatorGte, entity.ViewFilterOperatorLte}
 	default:
 		return nil
 	}
@@ -195,14 +198,17 @@ var (
 			entity.ViewFieldBuiltinTermName,
 			entity.ViewFieldBuiltinTermDescription,
 			entity.ViewFieldBuiltinTermLink,
+			entity.ViewFieldBuiltinTermCount,
 		},
 		sorts: []entity.ViewSortBuiltin{
 			entity.ViewSortBuiltinTermTree,
 			entity.ViewSortBuiltinTermName,
+			entity.ViewSortBuiltinTermCount,
 		},
 		filters: []entity.ViewFilterBuiltinField{
 			entity.ViewFilterBuiltinTermVocabulary,
 			entity.ViewFilterBuiltinTermParent,
+			entity.ViewFilterBuiltinTermCount,
 		},
 	}
 )
@@ -217,13 +223,10 @@ func builtinsOf(view entity.ViewDisplayDef) builtins {
 	return contentBuiltins
 }
 
-// OfTerms - a View of terms has the row: a builtin of the terms' (a
-// field of their vocabularies' is none yet). The terms' builtins are a
-// View of terms' only.
-func OfTerms(field bool, builtin string) bool {
-	if field {
-		return false
-	}
+// OfTerms - the builtin is the terms': a View of terms' only, as a
+// View of terms takes no other builtin (but a field of its
+// vocabularies', DefaultService.fitsBase).
+func OfTerms(builtin string) bool {
 	return slices.Contains(termBuiltins.filters, entity.ViewFilterBuiltinField(builtin)) ||
 		slices.Contains(termBuiltins.sorts, entity.ViewSortBuiltin(builtin)) ||
 		slices.Contains(termBuiltins.fields, entity.ViewFieldBuiltinField(builtin))
@@ -288,7 +291,9 @@ func FieldBuiltinLabel(ctx context.Context, b entity.ViewFieldBuiltinField) stri
 	case entity.ViewFieldBuiltinTermDescription:
 		return i18n.T(ctx, "Description")
 	case entity.ViewFieldBuiltinTermLink:
-		return i18n.T(ctx, "Link to the term's page")
+		return i18n.T(ctx, "Link to the term")
+	case entity.ViewFieldBuiltinTermCount:
+		return i18n.T(ctx, "Number of items")
 	}
 	return string(b)
 }

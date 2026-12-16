@@ -88,6 +88,10 @@ const (
 	FieldPageSize = "page_size"
 	// FieldSkipItems holds the string denoting the skip_items field in the database.
 	FieldSkipItems = "skip_items"
+	// FieldCountContentTypes holds the string denoting the count_content_types field in the database.
+	FieldCountContentTypes = "count_content_types"
+	// FieldTermLinkDisplayID holds the string denoting the term_link_display_id field in the database.
+	FieldTermLinkDisplayID = "term_link_display_id"
 	// FieldEachDateFieldStorageID holds the string denoting the each_date_field_storage_id field in the database.
 	FieldEachDateFieldStorageID = "each_date_field_storage_id"
 	// FieldHeaderText holds the string denoting the header_text field in the database.
@@ -224,6 +228,8 @@ var Columns = []string{
 	FieldGlossaryFieldStorageID,
 	FieldPageSize,
 	FieldSkipItems,
+	FieldCountContentTypes,
+	FieldTermLinkDisplayID,
 	FieldEachDateFieldStorageID,
 	FieldHeaderText,
 	FieldFooterText,
@@ -335,6 +341,10 @@ var (
 	DefaultPageSize int
 	// DefaultSkipItems holds the default value on creation for the "skip_items" field.
 	DefaultSkipItems int
+	// DefaultCountContentTypes holds the default value on creation for the "count_content_types" field.
+	DefaultCountContentTypes string
+	// CountContentTypesValidator is a validator for the "count_content_types" field. It is called by the builders before save.
+	CountContentTypesValidator func(string) error
 	// OverflowHeaderTextValidator is a validator for the "overflow_header_text" field. It is called by the builders before save.
 	OverflowHeaderTextValidator func(string) error
 	// GroupByFieldValidator is a validator for the "group_by_field" field. It is called by the builders before save.
@@ -541,6 +551,16 @@ func ByPageSize(opts ...sql.OrderTermOption) OrderOption {
 // BySkipItems orders the results by the skip_items field.
 func BySkipItems(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSkipItems, opts...).ToFunc()
+}
+
+// ByCountContentTypes orders the results by the count_content_types field.
+func ByCountContentTypes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCountContentTypes, opts...).ToFunc()
+}
+
+// ByTermLinkDisplayID orders the results by the term_link_display_id field.
+func ByTermLinkDisplayID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTermLinkDisplayID, opts...).ToFunc()
 }
 
 // ByEachDateFieldStorageID orders the results by the each_date_field_storage_id field.

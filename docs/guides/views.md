@@ -620,7 +620,9 @@ published content only.
 
 With the *Terms* base table a View lists the terms of vocabularies: the
 sections of a catalogue, the makers, the materials - in their tree's
-order, with their names, descriptions and links to their pages.
+order, with their names, descriptions, their vocabularies' fields, the
+number of their items and links to their pages or to a list of their
+items.
 
 - Filters:
   - `term_vocabulary` - the term's vocabulary, `eq` one or `in` several
@@ -629,26 +631,64 @@ order, with their names, descriptions and links to their pages.
     under another; `eq` with *Contextual*: the terms right under the
     term whose page is being viewed - its subsections (see
     [Contextual filters in blocks](#contextual-filters-in-blocks)). Without
-    a term page the contextual one finds nothing, the preview included.
+    a term page the contextual one finds nothing, the preview included;
+  - `term_count` - the number of the term's items: `not_empty` - the
+    terms with items, `empty` - without, `gte`/`lte` - at least/at most
+    so many;
+  - the fields of the vocabularies (see
+    [Term fields](taxonomy.md#term-fields)), with the same operators as on content: a
+    maker's country, a section's flag "featured".
 - Sorting:
   - *Vocabulary order (tree)* - the vocabularies by their weight, then
     name, and in each its terms as the vocabulary's page shows them: a
     parent, then its children by weight and name;
-  - *Name* - in the page's language.
+  - *Name* - in the page's language;
+  - *Number of items* - descending puts the terms with the most items
+    first.
 
-  Without a criterion the terms are in the tree's order.
-- Fields: *Name* (with *Link* *To content* - to the term's page),
-  *Description* (its HTML; with *Trim text* its text, cut) and
-  *Link to the term's page* (its *Label* is the link's text, "Read more"
-  when empty). A term of a vocabulary without term pages has no link.
+  Without a criterion the terms are in the tree's order. A field of the
+  vocabularies is not a sort criterion.
+- Fields: *Name* (with *Link* *To content* - to the term's link),
+  *Description* (its HTML; with *Trim text* its text, cut),
+  *Link to the term* (its *Label* is the link's text, "Read more"
+  when empty), *Number of items* and the fields of the vocabularies,
+  shown as on content (an image with its style, a list's label, a
+  number's format). A term without a value of a field shows nothing
+  there; a term of a vocabulary without term pages has no link.
 - Styles: list, grid, table. Displays: page and block only.
 - Publishing works as for content. No alphabetical index, row template,
   grouping, carousel, items at their dates or AJAX pager (but in a
   block); a *Theme template* gets the terms themselves (see
   [Templates](../themes/templates.md#views-of-terms)).
 
-Every term is public: closed content types don't hide terms. The terms'
-own fields and the number of their items are not in this list yet.
+Every term is public: closed content types don't hide terms.
+
+### The number of a term's items
+
+*Number of items* counts the content that has the term in any of its
+taxonomy fields: published, not on moderation, not in the trash, and
+only what the visitor may view - a guest doesn't count the items of a
+section closed to guests. *Settings* › *Number of items: count the
+content of* narrows it to some content types (the catalogue's
+products, not the news about them); none ticked - every type. The same
+number is the field, the sort and the `term_count` filter, so "the
+sections with products, the fullest first" is the filter `term_count`
+`not_empty` and the sort *Number of items* descending.
+
+### Where a term links to
+
+By default a term's *Name* and *Link to the term* lead to its page.
+*Settings* › *Terms link to* can send them to a list of content
+instead: a *Page* display of content at a path without `%` whose filter
+on a taxonomy field of the term's vocabulary is *Exposed to visitors*
+(`eq` or `in`). The term then links to that list filtered by it, for
+example `/catalog?section=12`: the list's own form, its counts and its
+other filters work as usual. A term of a vocabulary the list doesn't
+filter by keeps its page; with the list unpublished or deleted, the
+terms link to their pages again.
+
+A block of terms is built as a guest's and refreshed when content,
+terms or their values change, like other View blocks.
 
 ## Examples
 
@@ -678,6 +718,14 @@ in the list, on any of its pages.
 on the front page. A second block with `term_parent` `eq` *Contextual*
 instead of `empty`, placed *Everywhere*, shows each section's
 subsections on its page.
+
+**Sections with their products.** The same block of *Terms* with the
+section's picture (an image field of the vocabulary) and *Number of
+items* among its fields, the filter `term_count` `not_empty`, the sort
+*Number of items* descending, *Number of items: count the content of*
+*Product* and *Terms link to* the *Products* page, whose filter on the
+`section` field is exposed: each card shows how many products the
+section has and opens the catalogue filtered by it.
 
 **A catalog with a search box.** A *Page* display at `products` of
 *Product* content with `title` `contains`, *Exposed to visitors*,

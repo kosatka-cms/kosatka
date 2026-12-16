@@ -195,7 +195,8 @@ Some things have no name that lasts:
   display is found by its address, else by its label and type when only
   one has them. It keeps its name on the other site; a new one is named
   by its label. Menus, blocks and texts in the file that refer to it
-  follow. Name the displays you move often: then nothing is guessed.
+  follow, and so does a View of terms' *Terms link to*. Name the
+  displays you move often: then nothing is guessed.
 - **A menu's link** is found by where it leads or by its title in the same
   place of the menu, or by both elsewhere in it. So a link can change its
   title, its target or its place.
@@ -227,6 +228,9 @@ Most often:
   hasn't - take the terms of its vocabulary - or a filter by
   an author with no account there, or a View of terms' filter by a
   vocabulary it hasn't;
+- a View of terms that counts the items of a content type the other
+  site hasn't, or whose terms link to a list that isn't a page of
+  content there;
 - a breadcrumb rule whose menu link isn't there or can't be applied;
 - a text longer than the site takes, such as a term named with more than
   100 characters: an old site may still have some;

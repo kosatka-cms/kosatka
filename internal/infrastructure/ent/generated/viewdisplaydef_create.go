@@ -541,6 +541,34 @@ func (_c *ViewDisplayDefCreate) SetNillableSkipItems(v *int) *ViewDisplayDefCrea
 	return _c
 }
 
+// SetCountContentTypes sets the "count_content_types" field.
+func (_c *ViewDisplayDefCreate) SetCountContentTypes(v string) *ViewDisplayDefCreate {
+	_c.mutation.SetCountContentTypes(v)
+	return _c
+}
+
+// SetNillableCountContentTypes sets the "count_content_types" field if the given value is not nil.
+func (_c *ViewDisplayDefCreate) SetNillableCountContentTypes(v *string) *ViewDisplayDefCreate {
+	if v != nil {
+		_c.SetCountContentTypes(*v)
+	}
+	return _c
+}
+
+// SetTermLinkDisplayID sets the "term_link_display_id" field.
+func (_c *ViewDisplayDefCreate) SetTermLinkDisplayID(v int) *ViewDisplayDefCreate {
+	_c.mutation.SetTermLinkDisplayID(v)
+	return _c
+}
+
+// SetNillableTermLinkDisplayID sets the "term_link_display_id" field if the given value is not nil.
+func (_c *ViewDisplayDefCreate) SetNillableTermLinkDisplayID(v *int) *ViewDisplayDefCreate {
+	if v != nil {
+		_c.SetTermLinkDisplayID(*v)
+	}
+	return _c
+}
+
 // SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
 func (_c *ViewDisplayDefCreate) SetEachDateFieldStorageID(v int) *ViewDisplayDefCreate {
 	_c.mutation.SetEachDateFieldStorageID(v)
@@ -931,6 +959,10 @@ func (_c *ViewDisplayDefCreate) defaults() {
 		v := viewdisplaydef.DefaultSkipItems
 		_c.mutation.SetSkipItems(v)
 	}
+	if _, ok := _c.mutation.CountContentTypes(); !ok {
+		v := viewdisplaydef.DefaultCountContentTypes
+		_c.mutation.SetCountContentTypes(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := viewdisplaydef.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -1098,6 +1130,14 @@ func (_c *ViewDisplayDefCreate) check() error {
 	}
 	if _, ok := _c.mutation.SkipItems(); !ok {
 		return &ValidationError{Name: "skip_items", err: errors.New(`generated: missing required field "ViewDisplayDef.skip_items"`)}
+	}
+	if _, ok := _c.mutation.CountContentTypes(); !ok {
+		return &ValidationError{Name: "count_content_types", err: errors.New(`generated: missing required field "ViewDisplayDef.count_content_types"`)}
+	}
+	if v, ok := _c.mutation.CountContentTypes(); ok {
+		if err := viewdisplaydef.CountContentTypesValidator(v); err != nil {
+			return &ValidationError{Name: "count_content_types", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.count_content_types": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.OverflowHeaderText(); ok {
 		if err := viewdisplaydef.OverflowHeaderTextValidator(v); err != nil {
@@ -1297,6 +1337,14 @@ func (_c *ViewDisplayDefCreate) createSpec() (*ViewDisplayDef, *sqlgraph.CreateS
 	if value, ok := _c.mutation.SkipItems(); ok {
 		_spec.SetField(viewdisplaydef.FieldSkipItems, field.TypeInt, value)
 		_node.SkipItems = value
+	}
+	if value, ok := _c.mutation.CountContentTypes(); ok {
+		_spec.SetField(viewdisplaydef.FieldCountContentTypes, field.TypeString, value)
+		_node.CountContentTypes = value
+	}
+	if value, ok := _c.mutation.TermLinkDisplayID(); ok {
+		_spec.SetField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt, value)
+		_node.TermLinkDisplayID = &value
 	}
 	if value, ok := _c.mutation.HeaderText(); ok {
 		_spec.SetField(viewdisplaydef.FieldHeaderText, field.TypeString, value)

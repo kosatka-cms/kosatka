@@ -503,6 +503,7 @@ func (s *wiring) wirePresentation() {
 	s.teaserBuilder.SetNodes(s.nodeRepo)
 	s.teaserBuilder.SetTermFields(s.termFieldReader)
 	s.cacheService.SetTeasers(s.teaserBuilder)
+	s.cacheService.SetTermFields(s.termFieldReader)
 	s.cacheService.SetFiles(s.fileRepo)
 	s.cacheService.SetUsers(s.userRepo)
 	s.cacheService.SetNodes(s.nodeRepo)

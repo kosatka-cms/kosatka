@@ -168,6 +168,10 @@ type ViewRunParams struct {
 	// ContextTermID - the taxonomy term whose page is being rendered,
 	// for the has_current_term contextual filter (0 = no term context).
 	ContextTermID int
+	// CountContentTypes - a View of terms: the content types whose items
+	// its terms' number of items counts (ViewDisplayDef.CountContentTypes;
+	// none - every type).
+	CountContentTypes []string
 	// ModuleFilters - the filters by modules' values (not in Filters),
 	// AND-combined with them.
 	ModuleFilters []ViewRunModuleFilter

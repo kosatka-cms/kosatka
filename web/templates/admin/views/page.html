@@ -136,7 +136,7 @@
     </div>
     <div class="card-footer text-muted small">
         {{if .view.IsTerm}}
-        {{t "<code>term_vocabulary</code> - the terms of one vocabulary (<code>eq</code>) or of several (<code>in</code>). <code>term_parent</code>: <code>empty</code> - the top-level terms, <code>not_empty</code> - the terms under another, <code>eq</code> - contextual: the terms right under the term whose page is being viewed (a block on term pages). Exposed filter - the value comes from a query parameter, and \"Value\" is not used then. Drag a row by &#9776; to change the order."}}
+        {{t "<code>term_vocabulary</code> - the terms of one vocabulary (<code>eq</code>) or of several (<code>in</code>). <code>term_parent</code>: <code>empty</code> - the top-level terms, <code>not_empty</code> - the terms under another, <code>eq</code> - contextual: the terms right under the term whose page is being viewed (a block on term pages). <code>term_count</code> - the number of a term's items (the content types counted - in the settings): <code>not_empty</code> - the terms with items, <code>empty</code> - without, <code>gte</code>/<code>lte</code> - at least/at most so many. The vocabularies' fields filter as on content. Exposed filter - the value comes from a query parameter, and \"Value\" is not used then. Drag a row by &#9776; to change the order."}}
         {{else}}
         {{t "Operators: <code>eq</code> - equals, <code>in</code> - one of a list (of terms/values), <code>not_in</code> - none of a list (taxonomy fields get a term picker instead of text), <code>contains</code> - substring, <code>gte</code>/<code>lte</code> - comparison, <code>empty</code>/<code>not_empty</code> - the field has no/has a value (the value is not used at all, the filter is always active), <code>ongoing</code>/<code>not_ended</code>/<code>ended</code> - a date field's date is going on now / is going on or to come / has ended (no value either). The operator list is narrowed automatically to those suitable for the selected field. The <code>content_type</code> filter is the only way to limit a view with the \"Content\" base table to specific content type(s); a view with the \"Comments\" base table uses <code>comment_node_type</code> for this (the type of the content the comment was posted on). Exposed filter - the value comes from a query parameter, and \"Value\" is not used then. Drag a row by &#9776; to change the order."}}
         {{end}}
@@ -174,7 +174,7 @@
     </div>
     <div class="card-footer text-muted small">
         {{if .view.IsTerm}}
-        {{t "Multiple criteria are applied in order: the first is the primary sort key, the rest are only tie-breakers. With no criteria - in the vocabularies' tree order, as the vocabulary's page shows the terms. Drag a row by &#9776; to change the order."}}
+        {{t "Multiple criteria are applied in order: the first is the primary sort key, the rest are only tie-breakers. With no criteria - in the vocabularies' tree order, as the vocabulary's page shows the terms. \"Number of items\" - by how many items a term has (descending: the most first). Drag a row by &#9776; to change the order."}}
         {{else}}
         {{t "Multiple criteria are applied in order: the first is the primary sort key, the rest are only tie-breakers (used when content has the same value for all previous criteria). With no criteria - sorted by creation date (newest first). Drag a row by &#9776; to change the order - here the order affects the result, not just how the list is displayed."}}
         {{end}}

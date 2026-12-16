@@ -42,6 +42,9 @@ type TaxonomyService interface {
 	// may view each term is on (entity.TaxonomyRepository.
 	// NodeCountsOfTerms).
 	NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error)
+	// ItemCountsOfTerms - NodeCountsOfTerms of the content of types only
+	// (none - every type): a View of terms' number of items.
+	ItemCountsOfTerms(ctx context.Context, termIDs []int, types []string) (map[int]int, error)
 	// TagCloud - the tag cloud block's terms (tag_cloud.go).
 	TagCloud(ctx context.Context, vocabularyID, count, levels int) ([]entity.TagCloudTerm, error)
 	SearchTermsByName(ctx context.Context, vocabularyID int, query string, limit int) (entity.TaxonomyTerms, error)
@@ -137,6 +140,11 @@ func (s *DefaultTaxonomyService) CountNodesByTermID(ctx context.Context, termID 
 // NodeCountsOfTerms - see TaxonomyService.
 func (s *DefaultTaxonomyService) NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error) {
 	return s.repository.NodeCountsOfTerms(ctx, termIDs)
+}
+
+// ItemCountsOfTerms - see TaxonomyService.ItemCountsOfTerms.
+func (s *DefaultTaxonomyService) ItemCountsOfTerms(ctx context.Context, termIDs []int, types []string) (map[int]int, error) {
+	return s.repository.ItemCountsOfTerms(ctx, termIDs, types)
 }
 
 // SearchTermsByName - at most limit terms of the vocabulary whose name

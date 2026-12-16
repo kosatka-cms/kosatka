@@ -11,6 +11,7 @@ package demoset
 
 import (
 	"bytes"
+	"cmp"
 	"embed"
 	"errors"
 	"fmt"
@@ -273,11 +274,18 @@ type View struct {
 	Header          string `yaml:"header"`
 	// TabPath and TabAccess - a profile tab's (display_type user_tab):
 	// its address under a profile and who sees it (all, owner).
-	TabPath   string       `yaml:"tab_path"`
-	TabAccess string       `yaml:"tab_access"`
-	Fields    []ViewField  `yaml:"fields"`
-	Filters   []ViewFilter `yaml:"filters"`
-	Sorts     []ViewSort   `yaml:"sorts"`
+	TabPath   string `yaml:"tab_path"`
+	TabAccess string `yaml:"tab_access"`
+	// CountTypes - the content types a View of terms' number of items
+	// counts (entity.ViewDisplayDef.CountContentTypes; none - every type);
+	// LinkView - another View of the set, a page of content, whose list
+	// the terms link to, filtered by them (TermLinkDisplayID; "" - their
+	// pages).
+	CountTypes []string     `yaml:"count_types"`
+	LinkView   string       `yaml:"link_view"`
+	Fields     []ViewField  `yaml:"fields"`
+	Filters    []ViewFilter `yaml:"filters"`
+	Sorts      []ViewSort   `yaml:"sorts"`
 }
 
 // ViewField - a View's column: a field storage or a built-in field.
@@ -675,7 +683,7 @@ func (s *Set) check() error {
 	}
 	for _, v := range s.Views {
 		kinds["view"].add(v.Name)
-		errs = append(errs, checkViewBase(v, terms)...)
+		errs = append(errs, checkViewBase(v, terms, s.vocabularyStorages())...)
 		if v.EachDate != "" && s.storageType(v.EachDate) != entity.FieldTypeDate {
 			errs = append(errs, fmt.Errorf("view %q: each_date: no date field storage %q in the set", v.Name, v.EachDate))
 		}
@@ -715,6 +723,7 @@ func (s *Set) check() error {
 				errs = append(errs, fmt.Errorf("view %q: no vocabulary %q", v.Name, voc))
 			}
 		}
+		errs = append(errs, s.checkTermSettings(v, kinds["content type"].seen)...)
 	}
 	for _, b := range s.Blocks {
 		sources := 0
@@ -823,11 +832,60 @@ func (s *Set) vocabularyImage(storage, image string) bool {
 	return false
 }
 
+// vocabularyStorages - the field storages of the set's vocabularies'
+// fields.
+func (s *Set) vocabularyStorages() map[string]bool {
+	out := map[string]bool{}
+	for _, v := range s.Vocabularies {
+		for _, f := range v.Fields {
+			out[f.Storage] = true
+		}
+	}
+	return out
+}
+
 // checkViewBase - v lists content or terms (Base), and the rows of what it
 // lists: a View of terms is a page or a block with the terms' builtins
-// only (and those only it has); term_vocabulary names the set's
+// (and those only it has) and its vocabularies' fields (vocabularyFields)
+// as filters and output, not sorts; term_vocabulary names the set's
 // vocabularies (terms - their terms by vocabulary).
-func checkViewBase(v View, terms map[string]map[string]bool) []error {
+// checkTermSettings - count_types and link_view are a View of terms': the
+// content types of the set or the starter, and another View of the set, a
+// page of content at a path without an argument (views.LinksTerms).
+func (s *Set) checkTermSettings(v View, types map[string]bool) []error {
+	if v.Base != entity.ViewBaseEntityTerm {
+		if len(v.CountTypes) > 0 || v.LinkView != "" {
+			return []error{fmt.Errorf("view %q: count_types and link_view are a View of terms'", v.Name)}
+		}
+		return nil
+	}
+	var errs []error
+	starterTypes := map[string]bool{}
+	if base, err := starter.Load(); err == nil {
+		for _, ct := range base.ContentTypes {
+			starterTypes[ct.Name] = true
+		}
+	}
+	for _, t := range v.CountTypes {
+		if !types[t] && !starterTypes[t] {
+			errs = append(errs, fmt.Errorf("view %q: count_types: no content type %q", v.Name, t))
+		}
+	}
+	if v.LinkView == "" {
+		return errs
+	}
+	i := slices.IndexFunc(s.Views, func(o View) bool { return o.Name == v.LinkView })
+	if i < 0 {
+		return append(errs, fmt.Errorf("view %q: link_view: no view %q in the set", v.Name, v.LinkView))
+	}
+	target := s.Views[i]
+	if !views.LinksTerms(entity.ViewDisplayDef{DisplayType: target.DisplayType, BaseEntity: cmp.Or(target.Base, entity.ViewBaseEntityContent), URLPath: target.Path, Status: 1}) {
+		errs = append(errs, fmt.Errorf("view %q: link_view %q: not a page of content at a path without an argument", v.Name, v.LinkView))
+	}
+	return errs
+}
+
+func checkViewBase(v View, terms map[string]map[string]bool, vocabularyFields map[string]bool) []error {
 	if v.Base != "" && v.Base != entity.ViewBaseEntityContent && v.Base != entity.ViewBaseEntityTerm {
 		return []error{fmt.Errorf("view %q: base %q: content or term", v.Name, v.Base)}
 	}
@@ -837,7 +895,14 @@ func checkViewBase(v View, terms map[string]map[string]bool) []error {
 		errs = append(errs, fmt.Errorf("view %q: a View of terms is a page or a block", v.Name))
 	}
 	row := func(what, storage, builtin string) {
-		if (storage != "" || builtin != "") && views.OfTerms(storage != "", builtin) != ofTerms {
+		fits := true
+		switch {
+		case builtin != "":
+			fits = views.OfTerms(builtin) == ofTerms
+		case storage != "" && ofTerms:
+			fits = what != "sort" && vocabularyFields[storage]
+		}
+		if !fits {
 			errs = append(errs, fmt.Errorf("view %q: %s %s%s: not one of what the View lists", v.Name, what, storage, builtin))
 		}
 	}

@@ -59597,6 +59597,9 @@ type ViewDisplayDefMutation struct {
 	addpage_size                       *int
 	skip_items                         *int
 	addskip_items                      *int
+	count_content_types                *string
+	term_link_display_id               *int
+	addterm_link_display_id            *int
 	header_text                        *string
 	footer_text                        *string
 	overflow_header_text               *string
@@ -61331,6 +61334,112 @@ func (m *ViewDisplayDefMutation) ResetSkipItems() {
 	m.addskip_items = nil
 }
 
+// SetCountContentTypes sets the "count_content_types" field.
+func (m *ViewDisplayDefMutation) SetCountContentTypes(s string) {
+	m.count_content_types = &s
+}
+
+// CountContentTypes returns the value of the "count_content_types" field in the mutation.
+func (m *ViewDisplayDefMutation) CountContentTypes() (r string, exists bool) {
+	v := m.count_content_types
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCountContentTypes returns the old "count_content_types" field's value of the ViewDisplayDef entity.
+// If the ViewDisplayDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewDisplayDefMutation) OldCountContentTypes(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCountContentTypes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCountContentTypes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCountContentTypes: %w", err)
+	}
+	return oldValue.CountContentTypes, nil
+}
+
+// ResetCountContentTypes resets all changes to the "count_content_types" field.
+func (m *ViewDisplayDefMutation) ResetCountContentTypes() {
+	m.count_content_types = nil
+}
+
+// SetTermLinkDisplayID sets the "term_link_display_id" field.
+func (m *ViewDisplayDefMutation) SetTermLinkDisplayID(i int) {
+	m.term_link_display_id = &i
+	m.addterm_link_display_id = nil
+}
+
+// TermLinkDisplayID returns the value of the "term_link_display_id" field in the mutation.
+func (m *ViewDisplayDefMutation) TermLinkDisplayID() (r int, exists bool) {
+	v := m.term_link_display_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTermLinkDisplayID returns the old "term_link_display_id" field's value of the ViewDisplayDef entity.
+// If the ViewDisplayDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewDisplayDefMutation) OldTermLinkDisplayID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTermLinkDisplayID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTermLinkDisplayID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTermLinkDisplayID: %w", err)
+	}
+	return oldValue.TermLinkDisplayID, nil
+}
+
+// AddTermLinkDisplayID adds i to the "term_link_display_id" field.
+func (m *ViewDisplayDefMutation) AddTermLinkDisplayID(i int) {
+	if m.addterm_link_display_id != nil {
+		*m.addterm_link_display_id += i
+	} else {
+		m.addterm_link_display_id = &i
+	}
+}
+
+// AddedTermLinkDisplayID returns the value that was added to the "term_link_display_id" field in this mutation.
+func (m *ViewDisplayDefMutation) AddedTermLinkDisplayID() (r int, exists bool) {
+	v := m.addterm_link_display_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTermLinkDisplayID clears the value of the "term_link_display_id" field.
+func (m *ViewDisplayDefMutation) ClearTermLinkDisplayID() {
+	m.term_link_display_id = nil
+	m.addterm_link_display_id = nil
+	m.clearedFields[viewdisplaydef.FieldTermLinkDisplayID] = struct{}{}
+}
+
+// TermLinkDisplayIDCleared returns if the "term_link_display_id" field was cleared in this mutation.
+func (m *ViewDisplayDefMutation) TermLinkDisplayIDCleared() bool {
+	_, ok := m.clearedFields[viewdisplaydef.FieldTermLinkDisplayID]
+	return ok
+}
+
+// ResetTermLinkDisplayID resets all changes to the "term_link_display_id" field.
+func (m *ViewDisplayDefMutation) ResetTermLinkDisplayID() {
+	m.term_link_display_id = nil
+	m.addterm_link_display_id = nil
+	delete(m.clearedFields, viewdisplaydef.FieldTermLinkDisplayID)
+}
+
 // SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
 func (m *ViewDisplayDefMutation) SetEachDateFieldStorageID(i int) {
 	m.each_date_field_storage = &i
@@ -62309,7 +62418,7 @@ func (m *ViewDisplayDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ViewDisplayDefMutation) Fields() []string {
-	fields := make([]string, 0, 52)
+	fields := make([]string, 0, 54)
 	if m.base_entity != nil {
 		fields = append(fields, viewdisplaydef.FieldBaseEntity)
 	}
@@ -62423,6 +62532,12 @@ func (m *ViewDisplayDefMutation) Fields() []string {
 	}
 	if m.skip_items != nil {
 		fields = append(fields, viewdisplaydef.FieldSkipItems)
+	}
+	if m.count_content_types != nil {
+		fields = append(fields, viewdisplaydef.FieldCountContentTypes)
+	}
+	if m.term_link_display_id != nil {
+		fields = append(fields, viewdisplaydef.FieldTermLinkDisplayID)
 	}
 	if m.each_date_field_storage != nil {
 		fields = append(fields, viewdisplaydef.FieldEachDateFieldStorageID)
@@ -62550,6 +62665,10 @@ func (m *ViewDisplayDefMutation) Field(name string) (ent.Value, bool) {
 		return m.PageSize()
 	case viewdisplaydef.FieldSkipItems:
 		return m.SkipItems()
+	case viewdisplaydef.FieldCountContentTypes:
+		return m.CountContentTypes()
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		return m.TermLinkDisplayID()
 	case viewdisplaydef.FieldEachDateFieldStorageID:
 		return m.EachDateFieldStorageID()
 	case viewdisplaydef.FieldHeaderText:
@@ -62663,6 +62782,10 @@ func (m *ViewDisplayDefMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldPageSize(ctx)
 	case viewdisplaydef.FieldSkipItems:
 		return m.OldSkipItems(ctx)
+	case viewdisplaydef.FieldCountContentTypes:
+		return m.OldCountContentTypes(ctx)
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		return m.OldTermLinkDisplayID(ctx)
 	case viewdisplaydef.FieldEachDateFieldStorageID:
 		return m.OldEachDateFieldStorageID(ctx)
 	case viewdisplaydef.FieldHeaderText:
@@ -62966,6 +63089,20 @@ func (m *ViewDisplayDefMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSkipItems(v)
 		return nil
+	case viewdisplaydef.FieldCountContentTypes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCountContentTypes(v)
+		return nil
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTermLinkDisplayID(v)
+		return nil
 	case viewdisplaydef.FieldEachDateFieldStorageID:
 		v, ok := value.(int)
 		if !ok {
@@ -63090,6 +63227,9 @@ func (m *ViewDisplayDefMutation) AddedFields() []string {
 	if m.addskip_items != nil {
 		fields = append(fields, viewdisplaydef.FieldSkipItems)
 	}
+	if m.addterm_link_display_id != nil {
+		fields = append(fields, viewdisplaydef.FieldTermLinkDisplayID)
+	}
 	if m.addstatus != nil {
 		fields = append(fields, viewdisplaydef.FieldStatus)
 	}
@@ -63116,6 +63256,8 @@ func (m *ViewDisplayDefMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedPageSize()
 	case viewdisplaydef.FieldSkipItems:
 		return m.AddedSkipItems()
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		return m.AddedTermLinkDisplayID()
 	case viewdisplaydef.FieldStatus:
 		return m.AddedStatus()
 	case viewdisplaydef.FieldCreatedBy:
@@ -63171,6 +63313,13 @@ func (m *ViewDisplayDefMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSkipItems(v)
 		return nil
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTermLinkDisplayID(v)
+		return nil
 	case viewdisplaydef.FieldStatus:
 		v, ok := value.(int)
 		if !ok {
@@ -63216,6 +63365,9 @@ func (m *ViewDisplayDefMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(viewdisplaydef.FieldGlossaryFieldStorageID) {
 		fields = append(fields, viewdisplaydef.FieldGlossaryFieldStorageID)
+	}
+	if m.FieldCleared(viewdisplaydef.FieldTermLinkDisplayID) {
+		fields = append(fields, viewdisplaydef.FieldTermLinkDisplayID)
 	}
 	if m.FieldCleared(viewdisplaydef.FieldEachDateFieldStorageID) {
 		fields = append(fields, viewdisplaydef.FieldEachDateFieldStorageID)
@@ -63284,6 +63436,9 @@ func (m *ViewDisplayDefMutation) ClearField(name string) error {
 		return nil
 	case viewdisplaydef.FieldGlossaryFieldStorageID:
 		m.ClearGlossaryFieldStorageID()
+		return nil
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		m.ClearTermLinkDisplayID()
 		return nil
 	case viewdisplaydef.FieldEachDateFieldStorageID:
 		m.ClearEachDateFieldStorageID()
@@ -63436,6 +63591,12 @@ func (m *ViewDisplayDefMutation) ResetField(name string) error {
 		return nil
 	case viewdisplaydef.FieldSkipItems:
 		m.ResetSkipItems()
+		return nil
+	case viewdisplaydef.FieldCountContentTypes:
+		m.ResetCountContentTypes()
+		return nil
+	case viewdisplaydef.FieldTermLinkDisplayID:
+		m.ResetTermLinkDisplayID()
 		return nil
 	case viewdisplaydef.FieldEachDateFieldStorageID:
 		m.ResetEachDateFieldStorageID()

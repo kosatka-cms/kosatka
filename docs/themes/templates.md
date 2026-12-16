@@ -540,18 +540,36 @@ profile tab.
 #### Views of terms
 
 A View of terms ([Views of terms](../guides/views.md#views-of-terms))
-gives its template `.terms` instead of `.items`: the terms in the page's
-language, each with its `.Vocabulary`, `.ParentID`, `.Desc` (HTML) and
-`.Slug`, and `.HasPublicPage` - whether it has a page at `/` + its slug.
+gives its template `.terms` and `.items` instead of content items.
 `.fields` (its fields, the built-in ones with a negative `.ID`) and
 `.total` are as above.
+
+- `.terms` - the terms in the page's language, each with its
+  `.Vocabulary`, `.ParentID`, `.Desc` (HTML), `.Slug`,
+  `.HasPublicPage` - whether it has a page at `/` + its slug - and its
+  values of its vocabulary's fields, `.Text` and `.Image` (see
+  [A term's fields](#a-terms-fields)).
+- `.items` - the same terms as the View's rows, in the same order: each
+  with `.Term`, `.URL` - where the term links (the list of content
+  filtered by it when the display's *Terms link to* names one, else its
+  page; empty - nowhere) - and `.Values`, the value of each of
+  `.fields` by its `.ID`: the number of items for *Number of items*, a
+  vocabulary's field's value as in a content View's row.
+  `dynamic_list_field_value_raw` (from the engine's
+  `fields/view_value.html`) renders a value as the View's own styles
+  do: an image with its style, a list's label, a number's format.
 
 ```html
 {{define "view_sections"}}
 <ul class="sections">
-    {{range .terms}}
-    <li>{{if .HasPublicPage}}<a href="{{localURL (print "/" .Slug)}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}
-        {{with .Desc}}<div>{{rawHTML .}}</div>{{end}}</li>
+    {{range $i, $it := .items}}{{$term := index $.terms $i}}
+    <li>{{with .URL}}<a href="{{.}}">{{$term.Name}}</a>{{else}}{{$term.Name}}{{end}}
+        {{with $term.Text "field_motto"}}<em>{{.}}</em>{{end}}
+        {{range $f := $.fields}}{{if eq $f.MachineName "term_count"}}
+        <small>{{plural (index $it.Values $f.ID) "@count item" "@count items"}}</small>
+        {{else if gt $f.ID 0}}{{with index $it.Values $f.ID}}
+        <span>{{template "dynamic_list_field_value_raw" (dict "Field" $f "Value" . "Item" $it)}}</span>
+        {{end}}{{end}}{{end}}</li>
     {{end}}
 </ul>
 {{if .showPagination}}{{template "pagination.html" .}}{{end}}

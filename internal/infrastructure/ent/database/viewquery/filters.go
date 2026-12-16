@@ -278,27 +278,36 @@ func (q *filterQuery) add(f entity.ViewFilterDef) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("RunView: missing FieldStorageDef for field_storage_id %d", *f.FieldStorageID)
 	}
+	ids, exclude, err := fieldFilterRecords(q.ctx, q.client, fs, f, value)
+	if exclude {
+		return q.exclude(f, ids, err)
+	}
+	return q.require(f, ids, err)
+}
+
+// fieldFilterRecords - the field records (a node's, a term's) filter f on
+// field fs matches, value its value; exclude - those must be left out
+// (empty, not_in), else the rest. A date's state is of today in the site's
+// zone.
+func fieldFilterRecords(ctx context.Context, client *generated.Client, fs entity.FieldStorageDef, f entity.ViewFilterDef, value string) (ids []int, exclude bool, err error) {
 	switch {
 	case f.Operator.IsDateState():
 		if fs.FieldType != entity.FieldTypeDate {
-			return false, fmt.Errorf("RunView: %s on a %s field", f.Operator, fs.FieldType)
+			return nil, false, fmt.Errorf("RunView: %s on a %s field", f.Operator, fs.FieldType)
 		}
-		ids, err := nodeIDsByDateState(q.ctx, q.client, fs, f.Operator, time.Now(), sitetime.Location())
-		return q.require(f, ids, err)
-	case isPresenceOperator:
-		ids, err := nodeIDsWithFieldPresence(q.ctx, q.client, fs)
-		if f.Operator == entity.ViewFilterOperatorEmpty {
-			return q.exclude(f, ids, err)
-		}
-		return q.require(f, ids, err)
+		ids, err = nodeIDsByDateState(ctx, client, fs, f.Operator, time.Now(), sitetime.Location())
+		return ids, false, err
+	case f.Operator == entity.ViewFilterOperatorEmpty || f.Operator == entity.ViewFilterOperatorNotEmpty:
+		ids, err = nodeIDsWithFieldPresence(ctx, client, fs)
+		return ids, f.Operator == entity.ViewFilterOperatorEmpty, err
 	case f.Operator == entity.ViewFilterOperatorNotIn:
 		// Exclusion (see ViewFilterOperatorNotIn): the set "in" would
 		// match, excluded.
-		ids, err := nodeIDsForGenericFilter(q.ctx, q.client, fs, entity.ViewFilterOperatorIn, value, false)
-		return q.exclude(f, ids, err)
+		ids, err = nodeIDsForGenericFilter(ctx, client, fs, entity.ViewFilterOperatorIn, value, false)
+		return ids, true, err
 	}
-	ids, err := nodeIDsForGenericFilter(q.ctx, q.client, fs, f.Operator, value, f.ValueIsRelative)
-	return q.require(f, ids, err)
+	ids, err = nodeIDsForGenericFilter(ctx, client, fs, f.Operator, value, f.ValueIsRelative)
+	return ids, false, err
 }
 
 // only - the nodes must be among ids (viaParents), a predicate of its

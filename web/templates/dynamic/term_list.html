@@ -3,7 +3,9 @@
      admin preview: the terms' counterpart of dynamic/list.html, with the
      same list/grid/table styles and .list-grid card markup. Its rows are
      views.TermListItem (views.TermListData): the term in the page's
-     language, its page's URL and the View's fields' values. */}}
+     language, the address it links to (its page, or a list filtered by
+     it) and the View's fields' values - a field of the vocabularies
+     rendered as a content list's (fields/view_value.html). */}}
 {{template "layout.html" .}}
 
 {{define "title"}}<h1 class="article-title">{{.title}}</h1>{{end}}
@@ -11,12 +13,16 @@
 {{define "breadcrumb"}}{{template "breadcrumbs_nav" .}}{{end}}
 
 {{/* term_list_field_value - one field's value of a row. Expects dict
-     "Field" (entity.FieldInstanceDef) "Item" (views.TermListItem): the
-     name, linked to the term's page with link_to "content"; the
-     description (HTML, or its text cut); the link to the term's page. */}}
+     "Field" (entity.FieldInstanceDef) "Item" (views.TermListItem)
+     "Tokens" (the row's, dynamic_list_row_tokens): a field of the
+     vocabularies (an ID above 0) as a content list's; of the builtins the
+     name, linked with link_to "content"; the description (HTML, or its
+     text cut); the link; the number of items. */}}
 {{define "term_list_field_value"}}
 {{- $value := index .Item.Values .Field.ID -}}
-{{- if eq .Field.MachineName "term_link" -}}
+{{- if gt .Field.ID 0 -}}
+{{template "dynamic_list_field_value" (dict "Field" .Field "Value" $value "Item" .Item "Tokens" .Tokens)}}
+{{- else if eq .Field.MachineName "term_link" -}}
 {{if $value}}<a href="{{.Item.URL}}" class="item-field-value">{{$value}}</a>{{end}}
 {{- else if and (eq (index .Field.Config "link_to") "content") .Item.URL -}}
 <a href="{{.Item.URL}}" class="item-field-value">{{$value}}</a>
@@ -60,15 +66,16 @@
         <table class="table">
             <thead>
                 <tr>
-                    {{range .listFieldsHead}}<th{{with index .Config "css_class"}} class="{{.}}"{{end}}>{{.Label}}</th>{{end}}
+                    {{range .listFieldsHead}}{{if not .ExcludeFromDisplay}}<th{{with index .Config "css_class"}} class="{{.}}"{{end}}>{{.Label}}</th>{{end}}{{end}}
                 </tr>
             </thead>
             <tbody>
                 {{range $item := .items}}
+                {{$tokens := newFieldTokenMap}}{{template "dynamic_list_row_tokens" (dict "Item" $item "Tokens" $tokens)}}
                 <tr>
-                    {{range $item.Fields}}
-                    <td{{with index .Config "css_class"}} class="{{.}}"{{end}}>{{template "term_list_field_value" (dict "Field" . "Item" $item)}}</td>
-                    {{end}}
+                    {{range $item.Fields}}{{if not .ExcludeFromDisplay}}
+                    <td{{with index .Config "css_class"}} class="{{.}}"{{end}}>{{if or (index $item.Values .ID) (and (eq (print .FieldType) "image") (index $item.ImageFieldURLs .ID))}}{{template "term_list_field_value" (dict "Field" . "Item" $item "Tokens" $tokens)}}{{end}}</td>
+                    {{end}}{{end}}
                 </tr>
                 {{else}}
                 <tr><td colspan="{{len .listFieldsHead}}">{{t "No terms found."}}</td></tr>
@@ -79,11 +86,12 @@
     {{else if eq .displayStyle "grid"}}
     <div class="list-grid list-grid-fields"{{if .gridColumns}} style="--list-grid-columns: {{.gridColumns}};"{{end}}>
         {{range $item := .items}}
+        {{$tokens := newFieldTokenMap}}{{template "dynamic_list_row_tokens" (dict "Item" $item "Tokens" $tokens)}}
         <div class="list-grid-item term-list-item">
-            {{range $item.Fields}}{{if index $item.Values .ID}}
-            <div class="item-field item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
+            {{range $item.Fields}}{{if and (not .ExcludeFromDisplay) (or (index $item.Values .ID) (and (eq (print .FieldType) "image") (index $item.ImageFieldURLs .ID)))}}
+            <div class="item-field item-field-{{fieldTypeClass .FieldType}} item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
                 {{if .ShowLabelInList}}<span class="item-field-label">{{.Label}}:</span>{{end}}
-                {{template "term_list_field_value" (dict "Field" . "Item" $item)}}
+                {{template "term_list_field_value" (dict "Field" . "Item" $item "Tokens" $tokens)}}
             </div>
             {{end}}{{end}}
         </div>
@@ -95,11 +103,12 @@
     <div class="item-list">
         <ul>
             {{range $item := .items}}
+            {{$tokens := newFieldTokenMap}}{{template "dynamic_list_row_tokens" (dict "Item" $item "Tokens" $tokens)}}
             <li class="term-list-item">
-                {{range $item.Fields}}{{if index $item.Values .ID}}
-                <div class="item-field item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
+                {{range $item.Fields}}{{if and (not .ExcludeFromDisplay) (or (index $item.Values .ID) (and (eq (print .FieldType) "image") (index $item.ImageFieldURLs .ID)))}}
+                <div class="item-field item-field-{{fieldTypeClass .FieldType}} item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
                     {{if .ShowLabelInList}}<span class="item-field-label">{{.Label}}:</span>{{end}}
-                    {{template "term_list_field_value" (dict "Field" . "Item" $item)}}
+                    {{template "term_list_field_value" (dict "Field" . "Item" $item "Tokens" $tokens)}}
                 </div>
                 {{end}}{{end}}
             </li>

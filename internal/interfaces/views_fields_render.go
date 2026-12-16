@@ -14,6 +14,21 @@ func (c *DynamicContentController) contentListSources() views.ContentListSources
 		Files: c.fileRepo, Comments: c.commentsService, Users: c.userService, Nodes: c.nodeRepo, Logger: c.logger}
 }
 
+// termListSources - what the list of the View of terms view reads
+// (views.TermListSources): contentListSources, the terms' records, their
+// numbers of items and where they link.
+func (c *DynamicContentController) termListSources(ctx context.Context, view entity.ViewDisplayDef) (views.TermListSources, error) {
+	links, err := c.viewService.TermLinksOf(ctx, view)
+	if err != nil {
+		return views.TermListSources{}, err
+	}
+	src := views.TermListSources{ContentListSources: c.contentListSources(), Counts: c.taxonomyService, Links: links}
+	if c.termFields != nil {
+		src.Records = c.termFields
+	}
+	return src, nil
+}
+
 // resolveCarouselLinkURLs - views.CarouselLinkURLs; on failure the slides
 // go without their links.
 func (c *DynamicContentController) resolveCarouselLinkURLs(ctx context.Context, fieldStorageID int, nodes entity.Nodes) map[int]string {

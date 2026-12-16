@@ -348,7 +348,20 @@ func (c *DynamicContentController) renderTermViewPreview(w http.ResponseWriter, 
 	}
 	draft.ShowTotal = req.ShowTotal
 	draft.HeaderText, draft.FooterText, draft.CustomCSS = req.HeaderText, req.FooterText, req.CustomCSS
-	data := views.TermListData(ctx, draft, live.Fields, terms)
+	// What it counts and links to - as saved (its query counted so).
+	draft.CountContentTypes, draft.TermLinkDisplayID = live.View.CountContentTypes, live.View.TermLinkDisplayID
+	src, err := c.termListSources(ctx, draft)
+	if err != nil {
+		c.LogFailure(err, "error resolving where a previewed term view's terms link", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return
+	}
+	data, err := views.TermListData(ctx, src, draft, live.Fields, terms)
+	if err != nil {
+		c.LogFailure(err, "error building term view preview items", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return
+	}
 	data["total"] = total
 	data["showPagination"] = req.ShowPagination
 	data["pagination"] = pagination.New(page, total, pageSize, "", nil)

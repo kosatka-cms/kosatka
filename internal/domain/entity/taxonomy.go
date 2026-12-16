@@ -207,6 +207,9 @@ type TaxonomyRepository interface {
 	// NodeCountsOfTerms - TermNodeCounts of the terms given (of any
 	// vocabulary), by term ID; a term on none is left out.
 	NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error)
+	// ItemCountsOfTerms - NodeCountsOfTerms of the content of types only
+	// (none - every type).
+	ItemCountsOfTerms(ctx context.Context, termIDs []int, types []string) (map[int]int, error)
 	SearchTermsByName(ctx context.Context, vocabularyID int, query string, limit int) (TaxonomyTerms, error)
 	TermsByVocabularyID(ctx context.Context, vocabularyID int) (TaxonomyTerms, error)
 	CreateTerm(ctx context.Context, vocabularyID int, name, slug string, createdBy int) (*TaxonomyTerm, error)

@@ -2120,20 +2120,26 @@ func init() {
 	viewdisplaydefDescSkipItems := viewdisplaydefFields[38].Descriptor()
 	// viewdisplaydef.DefaultSkipItems holds the default value on creation for the skip_items field.
 	viewdisplaydef.DefaultSkipItems = viewdisplaydefDescSkipItems.Default.(int)
+	// viewdisplaydefDescCountContentTypes is the schema descriptor for count_content_types field.
+	viewdisplaydefDescCountContentTypes := viewdisplaydefFields[39].Descriptor()
+	// viewdisplaydef.DefaultCountContentTypes holds the default value on creation for the count_content_types field.
+	viewdisplaydef.DefaultCountContentTypes = viewdisplaydefDescCountContentTypes.Default.(string)
+	// viewdisplaydef.CountContentTypesValidator is a validator for the "count_content_types" field. It is called by the builders before save.
+	viewdisplaydef.CountContentTypesValidator = viewdisplaydefDescCountContentTypes.Validators[0].(func(string) error)
 	// viewdisplaydefDescOverflowHeaderText is the schema descriptor for overflow_header_text field.
-	viewdisplaydefDescOverflowHeaderText := viewdisplaydefFields[42].Descriptor()
+	viewdisplaydefDescOverflowHeaderText := viewdisplaydefFields[44].Descriptor()
 	// viewdisplaydef.OverflowHeaderTextValidator is a validator for the "overflow_header_text" field. It is called by the builders before save.
 	viewdisplaydef.OverflowHeaderTextValidator = viewdisplaydefDescOverflowHeaderText.Validators[0].(func(string) error)
 	// viewdisplaydefDescGroupByField is the schema descriptor for group_by_field field.
-	viewdisplaydefDescGroupByField := viewdisplaydefFields[45].Descriptor()
+	viewdisplaydefDescGroupByField := viewdisplaydefFields[47].Descriptor()
 	// viewdisplaydef.GroupByFieldValidator is a validator for the "group_by_field" field. It is called by the builders before save.
 	viewdisplaydef.GroupByFieldValidator = viewdisplaydefDescGroupByField.Validators[0].(func(string) error)
 	// viewdisplaydefDescGroupDateFormat is the schema descriptor for group_date_format field.
-	viewdisplaydefDescGroupDateFormat := viewdisplaydefFields[46].Descriptor()
+	viewdisplaydefDescGroupDateFormat := viewdisplaydefFields[48].Descriptor()
 	// viewdisplaydef.GroupDateFormatValidator is a validator for the "group_date_format" field. It is called by the builders before save.
 	viewdisplaydef.GroupDateFormatValidator = viewdisplaydefDescGroupDateFormat.Validators[0].(func(string) error)
 	// viewdisplaydefDescStatus is the schema descriptor for status field.
-	viewdisplaydefDescStatus := viewdisplaydefFields[49].Descriptor()
+	viewdisplaydefDescStatus := viewdisplaydefFields[51].Descriptor()
 	// viewdisplaydef.DefaultStatus holds the default value on creation for the status field.
 	viewdisplaydef.DefaultStatus = viewdisplaydefDescStatus.Default.(int)
 	viewfielddefFields := schema.ViewFieldDef{}.Fields()

@@ -138,6 +138,10 @@ const (
 	// right under the term being rendered (ViewRunParams.ContextTermID: a
 	// term page's sections; no term in context - an empty result).
 	ViewFilterBuiltinTermParent ViewFilterBuiltinField = "term_parent"
+	// ViewFilterBuiltinTermCount - the term's number of items
+	// (ViewFieldBuiltinTermCount): not_empty - it has some, empty - none,
+	// gte/lte - at least/at most Value.
+	ViewFilterBuiltinTermCount ViewFilterBuiltinField = "term_count"
 )
 
 // ReadsCurrentTerm - the filter's value is the term being rendered

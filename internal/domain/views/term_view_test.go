@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"html/template"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -56,9 +58,33 @@ func TestTermViewRows(t *testing.T) {
 	if _, err := s.CreateViewField(ctx, entity.ViewFieldDef{ViewDisplayID: 1, BuiltinField: entity.ViewFieldBuiltinTermName, LinkTo: entity.ViewFieldLinkContent}); err != nil {
 		t.Errorf("the name: %v", err)
 	}
-	storage := 5
-	if _, err := s.CreateViewField(ctx, entity.ViewFieldDef{ViewDisplayID: 1, FieldStorageID: &storage}); !errors.Is(err, ErrNotOfBase) {
-		t.Errorf("a field on terms: %v", err)
+	// Of fields, the vocabularies' as filters and output, not sorts.
+	s.contentTypeRepo = &fakeListTypes{
+		vocabularySets: map[int]entity.ContentTypeDef{7: {ID: 5, MachineName: "sections_fields", VocabularyID: 7}},
+		fieldsByType:   map[int]entity.FieldInstanceDefs{5: {{ID: 31, FieldStorageID: 6}}},
+		storages: map[int]entity.FieldStorageDef{
+			5: {ID: 5, MachineName: "body", FieldType: entity.FieldTypeText},
+			6: {ID: 6, MachineName: "price_from", FieldType: entity.FieldTypeNumber},
+		},
+	}
+	vocabularyField, contentField := 6, 5
+	if _, err := s.CreateViewField(ctx, entity.ViewFieldDef{ViewDisplayID: 1, FieldStorageID: &contentField}); !errors.Is(err, ErrNotOfBase) {
+		t.Errorf("a content field on terms: %v", err)
+	}
+	if _, err := s.CreateViewField(ctx, entity.ViewFieldDef{ViewDisplayID: 1, FieldStorageID: &vocabularyField}); err != nil {
+		t.Errorf("a vocabulary's field on terms: %v", err)
+	}
+	if _, err := s.CreateFilter(ctx, entity.ViewFilterDef{ViewDisplayID: 1, FieldStorageID: &vocabularyField, Operator: entity.ViewFilterOperatorGte, Value: "10"}); err != nil {
+		t.Errorf("a filter by a vocabulary's field: %v", err)
+	}
+	if _, err := s.CreateSort(ctx, entity.ViewSortDef{ViewDisplayID: 1, FieldStorageID: &vocabularyField, Direction: "asc"}); !errors.Is(err, ErrNotOfBase) {
+		t.Errorf("a sort by a vocabulary's field: %v", err)
+	}
+	if _, err := s.CreateFilter(ctx, entity.ViewFilterDef{ViewDisplayID: 1, BuiltinField: entity.ViewFilterBuiltinTermCount, Operator: entity.ViewFilterOperatorNotEmpty}); err != nil {
+		t.Errorf("has items: %v", err)
+	}
+	if _, err := s.CreateSort(ctx, entity.ViewSortDef{ViewDisplayID: 1, BuiltinField: entity.ViewSortBuiltinTermCount, Direction: "desc"}); err != nil {
+		t.Errorf("by the number of items: %v", err)
 	}
 }
 
@@ -110,14 +136,17 @@ func TestBuildTermListItems(t *testing.T) {
 		{ID: 5, BuiltinField: entity.ViewFieldBuiltinTermLink, Label: "All of them", SortOrder: 4},
 		{ID: 6, BuiltinField: entity.ViewFieldBuiltinTermName, ExcludeFromDisplay: true, SortOrder: 5},
 	}
-	fields := BuildTermFieldInstances(ctx, viewFields)
+	fields := BuildTermListFields(ctx, ContentListSources{}, 0, viewFields)
 	if len(fields) != 5 || fields[0].ID != -1 || fields[0].Config["link_to"] != "content" || fields[0].Label != "Name" {
 		t.Fatalf("fields: %+v", fields)
 	}
 	paged := entity.TaxonomyTerm{ID: 1, Name: "Chairs", Slug: "sections/chairs", Desc: "<p>Seats with a back</p>",
 		Vocabulary: entity.TaxonomyVocabulary{PublicTermPages: true}}
 	pageless := entity.TaxonomyTerm{ID: 2, Name: "Oak", Slug: "oak"}
-	items := BuildTermListItems(ctx, entity.TaxonomyTerms{paged, pageless}, fields)
+	items, err := BuildTermListItems(ctx, TermListSources{}, nil, entity.TaxonomyTerms{paged, pageless}, fields)
+	if err != nil {
+		t.Fatal(err)
+	}
 	chairs, oak := items[0], items[1]
 	if chairs.URL != "/sections/chairs" || oak.URL != "" {
 		t.Errorf("addresses: %q %q", chairs.URL, oak.URL)
@@ -135,5 +164,94 @@ func TestBuildTermListItems(t *testing.T) {
 	}
 	if oak.Values[-4] != "" || oak.Values[-5] != "" {
 		t.Errorf("a link without a page: %#v %#v", oak.Values[-4], oak.Values[-5])
+	}
+}
+
+// fakeItemCounts - how many items each term is on; types - the types of
+// the last query.
+type fakeItemCounts struct {
+	counts map[int]int
+	types  []string
+}
+
+func (f *fakeItemCounts) ItemCountsOfTerms(_ context.Context, _ []int, types []string) (map[int]int, error) {
+	f.types = types
+	return f.counts, nil
+}
+
+// fakeRecordIDs - the terms' field records by term ID.
+type fakeRecordIDs map[int]int
+
+func (f fakeRecordIDs) RecordIDs(context.Context, []int) (map[int]int, error) { return f, nil }
+
+// TestBuildTermListItemsOfFields - a View of terms shows its vocabulary's
+// fields as a content list does, read from the terms' records (an image
+// with its style, the default image of a term without one); its number
+// of items of the content types the View counts; its link to a list
+// filtered by it when the list filters by its vocabulary, else to its
+// page.
+func TestBuildTermListItemsOfFields(t *testing.T) {
+	ctx := context.Background()
+	const price, picture = 21, 22
+	set := entity.ContentTypeDef{ID: 5, MachineName: "sections_fields", VocabularyID: 7}
+	types := &fakeListTypes{
+		storages: map[int]entity.FieldStorageDef{
+			price:   {ID: price, MachineName: "price_from", FieldType: entity.FieldTypeNumber},
+			picture: {ID: picture, MachineName: "picture", FieldType: entity.FieldTypeImage},
+		},
+		fieldsByType: map[int]entity.FieldInstanceDefs{5: {
+			{ID: 31, FieldStorageID: price, MachineName: "price_from", FieldType: entity.FieldTypeNumber},
+			{ID: 32, FieldStorageID: picture, MachineName: "picture", FieldType: entity.FieldTypeImage, DefaultImageID: new(90)},
+		}},
+		values: map[int]map[int]any{
+			101: {price: 120, picture: []int{91}},
+		},
+	}
+	types.vocabularySets = map[int]entity.ContentTypeDef{7: set}
+	viewFields := entity.ViewFieldDefs{
+		{ID: 1, BuiltinField: entity.ViewFieldBuiltinTermName, LinkTo: entity.ViewFieldLinkContent},
+		{ID: 2, FieldStorageID: new(price), SortOrder: 1},
+		{ID: 3, FieldStorageID: new(picture), ImageStyle: "thumbnail", SortOrder: 2},
+		{ID: 4, BuiltinField: entity.ViewFieldBuiltinTermCount, SortOrder: 3},
+	}
+	src := TermListSources{
+		ContentListSources: ContentListSources{Types: types, Files: fakeListFiles{
+			90: {ID: 90, URI: "public://default.png"}, 91: {ID: 91, URI: "public://chairs.png", Alt: "Chairs"},
+		}},
+		Records: fakeRecordIDs{1: 101},
+		Counts:  &fakeItemCounts{counts: map[int]int{1: 4}},
+		Links:   TermLinks{path: "catalog", params: map[int]string{7: "section"}},
+	}
+	view := entity.ViewDisplayDef{ID: 9, BaseEntity: entity.ViewBaseEntityTerm, CountContentTypes: "product, kit"}
+	chairs := entity.TaxonomyTerm{ID: 1, Name: "Chairs", Slug: "sections/chairs", Vocabulary: entity.TaxonomyVocabulary{ID: 7, PublicTermPages: true}}
+	tables := entity.TaxonomyTerm{ID: 2, Name: "Tables", Slug: "sections/tables", Vocabulary: entity.TaxonomyVocabulary{ID: 7, PublicTermPages: true}}
+	brand := entity.TaxonomyTerm{ID: 3, Name: "Oakworks", Slug: "brands/oakworks", Vocabulary: entity.TaxonomyVocabulary{ID: 8, PublicTermPages: true}}
+	fields, items, err := BuildTermList(ctx, src, view, viewFields, entity.TaxonomyTerms{chairs, tables, brand})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fields) != 4 || fields[1].ID != price || fields[2].FieldType != entity.FieldTypeImage || fields[3].FieldType != entity.FieldTypeNumber {
+		t.Fatalf("fields: %+v", fields)
+	}
+	got := items[0]
+	if got.Values[price] != 120 || got.Values[-4] != 4 || got.Values[-1] != "Chairs" || got.Set != "sections_fields" {
+		t.Errorf("chairs: %+v", got.Values)
+	}
+	if got.ImageFieldAlts[picture] != "Chairs" || !strings.Contains(got.ImageFieldURLs[picture], "chairs") {
+		t.Errorf("chairs' picture: %q %q", got.ImageFieldURLs[picture], got.ImageFieldAlts[picture])
+	}
+	if got.URL != "/catalog?section=1" || got.LinkURL() != got.URL {
+		t.Errorf("chairs link to %q", got.URL)
+	}
+	if !slices.Equal(src.Counts.(*fakeItemCounts).types, []string{"product", "kit"}) {
+		t.Errorf("counted types: %v", src.Counts.(*fakeItemCounts).types)
+	}
+	// No record: no values but the default image; no items: 0.
+	if got := items[1]; got.Values[price] != nil || got.Values[-4] != 0 || !strings.Contains(got.ImageFieldURLs[picture], "default") {
+		t.Errorf("tables: %+v %v", got.Values, got.ImageFieldURLs)
+	}
+	// The list doesn't filter by brands: the term's page.
+	if items[2].URL != "/brands/oakworks" {
+		t.Errorf("a brand links to %q", items[2].URL)
 	}
 }

@@ -176,6 +176,16 @@ type ViewDisplayDef struct {
 	// story shown by one display and "the rest" by another, without
 	// repeats. 0 = none skipped.
 	SkipItems int
+	// CountContentTypes - a View of terms: comma-separated content types
+	// whose items a term's number of items counts (its field, sort and
+	// filter, ViewFieldBuiltinTermCount); empty - every type.
+	CountContentTypes string
+	// TermLinkDisplayID - a View of terms: the page display whose list a
+	// term links to, with its exposed filter by the term's vocabulary
+	// (/catalog?section=12) instead of the term's page; nil - the term's
+	// page. A display without such a filter, not a page or not published
+	// leaves the term's page.
+	TermLinkDisplayID *int
 	// EachDateFieldStorageID - a date field with several dates: an item
 	// is listed at each of its dates, every row showing its own, instead
 	// of once (an item without dates - once). The filters on the field
@@ -412,6 +422,32 @@ func (v ViewDisplayDef) AttachContentTypeList() []string {
 		}
 	}
 	return out
+}
+
+// CountContentTypeList - CountContentTypes split into machine names
+// (none - every type).
+func (v ViewDisplayDef) CountContentTypeList() []string {
+	var out []string
+	for _, t := range strings.Split(v.CountContentTypes, ",") {
+		if t = strings.TrimSpace(t); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// CountsContentType - a View of terms' number of items counts the
+// content of type t (CountContentTypes names it).
+func (v ViewDisplayDef) CountsContentType(t string) bool {
+	return slices.Contains(v.CountContentTypeList(), t)
+}
+
+// TermLinkDisplayIDValue - TermLinkDisplayID, 0 when nil.
+func (v ViewDisplayDef) TermLinkDisplayIDValue() int {
+	if v.TermLinkDisplayID == nil {
+		return 0
+	}
+	return *v.TermLinkDisplayID
 }
 
 // TermVocabularyIDs - TermVocabularies parsed into IDs (invalid

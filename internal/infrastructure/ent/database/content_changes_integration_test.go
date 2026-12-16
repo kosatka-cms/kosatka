@@ -7,6 +7,7 @@ import (
 	"errors"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
@@ -67,11 +68,25 @@ func TestOnContentChange(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := client.TaxonomyTermData.Create().SetVid(vocabulary.ID).SetName("Tables").SetSlug("tables").SetCreatedBy(1).Exec(ctx); err != nil {
+		term, err := client.TaxonomyTermData.Create().SetVid(vocabulary.ID).SetName("Tables").SetSlug("tables").SetCreatedBy(1).Save(ctx)
+		if err != nil {
 			t.Fatal(err)
 		}
 		if got := changes.Load(); got != 4 {
 			t.Errorf("a vocabulary and a term: %d changes, want 4", got)
+		}
+		// A term's values of its vocabulary's fields: their record.
+		set, err := client.ContentTypeDef.Create().SetMachineName("sections_fields").SetLabel("Sections").SetStatus(1).SetEmbedded(true).
+			SetVocabularyID(vocabulary.ID).SetCreatedBy(1).SetCreatedAt(time.Now()).SetUpdatedAt(time.Now()).Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before := changes.Load()
+		if err := client.FieldRecord.Create().SetTermID(term.ID).SetContentTypeID(set.ID).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got := changes.Load(); got != before+1 {
+			t.Errorf("a term's record: %d changes, want %d", got, before+1)
 		}
 	})
 }

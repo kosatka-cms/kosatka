@@ -1373,6 +1373,8 @@ package modulekit
 		field GlossaryFieldStorageID *int
 		field PageSize int
 		field SkipItems int
+		field CountContentTypes string
+		field TermLinkDisplayID *int
 		field EachDateFieldStorageID *int
 		field HeaderText string
 		field FooterText string
@@ -1393,6 +1395,8 @@ package modulekit
 		method CanEditSettings() bool
 		method CanEditSort() bool
 		method CarouselLinkFieldStorageIDValue() int
+		method CountContentTypeList() []string
+		method CountsContentType(t string) bool
 		method EachDateFieldStorageIDValue() int
 		method GlossaryFieldStorageIDValue() int
 		method HasGroup() bool
@@ -1402,6 +1406,7 @@ package modulekit
 		method IsTerm() bool
 		method MatchesContentType(contentType string) bool
 		method MatchesVocabulary(vid int) bool
+		method TermLinkDisplayIDValue() int
 		method TermVocabularyIDs() []int
 		method ViewIDValue() int
 		method WithSettingsOf(from internal/domain/entity.ViewDisplayDef) internal/domain/entity.ViewDisplayDef

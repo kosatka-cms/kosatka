@@ -35,6 +35,8 @@ type ViewSnapshotSettings struct {
 	GlossaryFieldStorageID     *int             `json:"glossary_field_storage_id"`
 	PageSize                   int              `json:"page_size"`
 	SkipItems                  int              `json:"skip_items"`
+	CountContentTypes          string           `json:"count_content_types"`
+	TermLinkDisplayID          *int             `json:"term_link_display_id"`
 	EachDateFieldStorageID     *int             `json:"each_date_field_storage_id"`
 	HeaderText                 string           `json:"header_text"`
 	FooterText                 string           `json:"footer_text"`
@@ -69,6 +71,8 @@ func (s ViewSnapshotSettings) ApplyTo(display ViewDisplayDef) ViewDisplayDef {
 	display.GlossaryFieldStorageID = s.GlossaryFieldStorageID
 	display.PageSize = s.PageSize
 	display.SkipItems = s.SkipItems
+	display.CountContentTypes = s.CountContentTypes
+	display.TermLinkDisplayID = s.TermLinkDisplayID
 	display.EachDateFieldStorageID = s.EachDateFieldStorageID
 	display.HeaderText = s.HeaderText
 	display.FooterText = s.FooterText
@@ -104,6 +108,8 @@ func SnapshotSettingsOf(display ViewDisplayDef) ViewSnapshotSettings {
 		GlossaryFieldStorageID:     display.GlossaryFieldStorageID,
 		PageSize:                   display.PageSize,
 		SkipItems:                  display.SkipItems,
+		CountContentTypes:          display.CountContentTypes,
+		TermLinkDisplayID:          display.TermLinkDisplayID,
 		EachDateFieldStorageID:     display.EachDateFieldStorageID,
 		HeaderText:                 display.HeaderText,
 		FooterText:                 display.FooterText,

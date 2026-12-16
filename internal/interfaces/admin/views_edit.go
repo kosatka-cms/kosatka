@@ -65,7 +65,7 @@ func (c *Controller) renderSettingsSummaryFragment(ctx context.Context, w io.Wri
 		c.LogFailure(err, "error resolving effective settings for summary", "viewID", view.ID)
 		effective = *view
 	}
-	data := map[string]any{"view": &effective}
+	data := map[string]any{"view": &effective, "termLinkLabel": c.termLinkLabel(ctx, effective)}
 	// fieldLabels - needed only for the labels of the glossary's field and
 	// of the one whose dates items are listed at (ViewEdit's full render has
 	// the whole catalog's labels).
@@ -175,6 +175,8 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["tagFormatLabels"] = viewTagFormatLabels(ctx)
 	data["glossaryFieldOptions"] = cat.glossaryOptions
 	data["eachDateFieldOptions"] = cat.eachDateOptions
+	data["termLinkTargets"] = cat.termLinkTargets
+	data["termLinkLabel"] = c.termLinkLabel(ctx, *view)
 	data["groupFieldOptions"] = viewGroupFieldOptions(ctx, fields, fieldStorageMachineNames(cat.allStorages))
 	if c.dateFormats != nil {
 		if formats, dfErr := c.dateFormats.DateFormats(ctx); dfErr != nil {
@@ -267,6 +269,9 @@ type viewCatalog struct {
 	// componentFilters - the fields of the components fields' sets: filters in
 	// the components ("Cast › Actor").
 	componentFilters []componentFilterOption
+	// termLinkTargets - a View of terms': the lists its terms may link to
+	// (views.LinksTerms), by label.
+	termLinkTargets entity.ViewDisplayDefs
 }
 
 // viewCatalogFor - view's viewCatalog; an error - one it can't do
@@ -287,6 +292,9 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 	}
 	for _, bf := range cat.filterBuiltins {
 		cat.filterTargetOperators["builtin:"+string(bf)] = operatorsAttr(views.FilterBuiltinOperators(bf))
+	}
+	if view.IsTerm() {
+		return cat, c.termViewCatalog(ctx, &cat, view)
 	}
 	if !view.IsContent() {
 		return cat, nil
@@ -324,6 +332,90 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 		slices.SortFunc(*opts, byLabel)
 	}
 	return cat, nil
+}
+
+// termViewCatalog fills cat for the View of terms view: of the fields,
+// the vocabularies' ones, to filter by and show (not to sort by), and the
+// lists its terms may link to.
+func (c *Controller) termViewCatalog(ctx context.Context, cat *viewCatalog, view *entity.ViewDisplayDef) error {
+	all, err := c.contentTypeService.FieldStorages(ctx)
+	if err != nil {
+		return fmt.Errorf("loading field storages: %w", err)
+	}
+	ids, err := c.vocabularyStorageIDs(ctx)
+	if err != nil {
+		return fmt.Errorf("loading the vocabularies' fields: %w", err)
+	}
+	for _, fs := range all {
+		if ids[fs.ID] {
+			cat.allStorages = append(cat.allStorages, fs)
+			c.addCatalogStorage(ctx, cat, fs)
+		}
+	}
+	cat.sortOptions, cat.glossaryOptions, cat.eachDateOptions = nil, nil, nil
+	if cat.imageStyles, err = c.imageStyleService.ImageStyles(ctx); err != nil {
+		c.LogFailure(err, "error loading image styles for view page", "viewID", view.ID)
+	}
+	if cat.termImageFields, err = c.termImageFields(ctx, cat.allStorages); err != nil {
+		c.LogFailure(err, "error loading the vocabularies' image fields for view page", "viewID", view.ID)
+	}
+	cat.fieldLabels = c.resolveFieldStorageLabels(ctx, cat.allStorages)
+	byLabel := func(a, b entity.FieldStorageDef) int {
+		return strings.Compare(strings.ToLower(cat.fieldLabels[a.ID]), strings.ToLower(cat.fieldLabels[b.ID]))
+	}
+	slices.SortFunc(cat.filterOptions, byLabel)
+	slices.SortFunc(cat.fieldOptions, byLabel)
+	if cat.termLinkTargets, err = c.termLinkTargets(ctx); err != nil {
+		c.LogFailure(err, "error loading the lists a View's terms may link to", "viewID", view.ID)
+	}
+	return nil
+}
+
+// vocabularyStorageIDs - the field storages of the vocabularies' field
+// sets (views.VocabularyStorageIDs).
+func (c *Controller) vocabularyStorageIDs(ctx context.Context) (map[int]bool, error) {
+	sets, err := c.contentTypeService.VocabularyFieldSets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := map[int]bool{}
+	for _, set := range sets {
+		fields, err := c.contentTypeService.FieldsByContentTypeID(ctx, set.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range fields {
+			ids[f.FieldStorageID] = true
+		}
+	}
+	return ids, nil
+}
+
+// termLinkTargets - the page displays the terms of a View of terms may
+// link to (views.LinksTerms), by label.
+func (c *Controller) termLinkTargets(ctx context.Context) (entity.ViewDisplayDefs, error) {
+	pages, err := c.viewService.PublicPageViews(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pages = slices.DeleteFunc(pages, func(d entity.ViewDisplayDef) bool { return !views.LinksTerms(d) })
+	slices.SortFunc(pages, func(a, b entity.ViewDisplayDef) int {
+		return strings.Compare(strings.ToLower(a.Label), strings.ToLower(b.Label))
+	})
+	return pages, nil
+}
+
+// termLinkLabel - the label of the list the View of terms view links its
+// terms to ("" - none: their pages).
+func (c *Controller) termLinkLabel(ctx context.Context, view entity.ViewDisplayDef) string {
+	if !view.IsTerm() || view.TermLinkDisplayID == nil {
+		return ""
+	}
+	target, err := c.viewService.ViewByID(ctx, *view.TermLinkDisplayID)
+	if err != nil || !views.LinksTerms(*target) {
+		return ""
+	}
+	return target.Label
 }
 
 // termImageFields - viewCatalog.termImageFields of storages.
@@ -577,7 +669,34 @@ func (c *Controller) viewSettingsFromForm(ctx context.Context, r *http.Request, 
 	if !entity.ValidViewGroupDateFormat(v.GroupDateFormat) {
 		v.GroupDateFormat = ""
 	}
+	if v.IsTerm() {
+		c.termSettingsFromForm(ctx, r, v)
+	}
 	return ""
+}
+
+// termSettingsFromForm sets a View of terms' own settings from the form:
+// the content types its number of items counts (count_content_types: the
+// known ones; none - every type), the list its terms link to
+// (term_link_display_id: one LinksTerms allows; else their pages).
+func (c *Controller) termSettingsFromForm(ctx context.Context, r *http.Request, v *entity.ViewDisplayDef) {
+	types, err := c.contentTypeService.ContentTypes(ctx)
+	if err != nil {
+		c.LogFailure(err, "error loading content types for a View's number of items", "viewID", v.ID)
+	}
+	var counted []string
+	for _, name := range strings.Split(joinFormList(r, "count_content_types"), ",") {
+		if slices.ContainsFunc(types, func(t entity.ContentTypeDef) bool { return t.MachineName == name }) {
+			counted = append(counted, name)
+		}
+	}
+	v.CountContentTypes = strings.Join(counted, ",")
+	v.TermLinkDisplayID = nil
+	if id, err := strconv.Atoi(r.FormValue("term_link_display_id")); err == nil && id > 0 {
+		if target, err := c.viewService.ViewByID(ctx, id); err == nil && views.LinksTerms(*target) {
+			v.TermLinkDisplayID = &id
+		}
+	}
 }
 
 // viewUpdateErrorCode - the form's error code of UpdateView's refusal;

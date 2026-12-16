@@ -111,6 +111,8 @@ func (w *writer) write(ctx context.Context) error {
 		{KindRole, w.saveRole},
 		{KindView, w.saveView},
 		{KindDisplay, w.saveDisplay},
+		{KindView, w.linkTerms},
+		{KindDisplay, w.linkTerms},
 		{KindMenu, w.saveMenu},
 		{KindMenuLink, w.saveMenuLink},
 		{KindBlock, w.saveBlock},

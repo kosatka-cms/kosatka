@@ -287,6 +287,16 @@ func TestTransferSiteRefuses(t *testing.T) {
 					d.Filters = []ViewFilter{{Builtin: "term_vocabulary", Operator: entity.ViewFilterOperatorIn, Vocabularies: []string{"makers"}}}
 				}),
 				show("vocabularies_of_status", block, filter(ViewFilter{Builtin: "status", Operator: entity.ViewFilterOperatorEq, Vocabularies: []string{"cuisines"}})),
+				show("terms_by_cuisine", block, func(d *ViewDisplay) {
+					d.Base, d.Filters = entity.ViewBaseEntityTerm, []ViewFilter{{Field: "cuisine", Operator: entity.ViewFilterOperatorIn, Value: "1"}}
+				}),
+				show("counts_content", block, func(d *ViewDisplay) { d.Settings.CountTypes = []string{"dish"} }),
+				show("counts_nothing", block, func(d *ViewDisplay) {
+					d.Base, d.Settings.CountTypes = entity.ViewBaseEntityTerm, []string{"no_such"}
+				}),
+				show("links_to_block", block, func(d *ViewDisplay) {
+					d.Base, d.Settings.LinkView = entity.ViewBaseEntityTerm, "fine"
+				}),
 			},
 			Fields: []Field{{Name: "cuisine", Type: entity.FieldTypeTaxonomy, Settings: map[string]any{"vocabulary": "cuisines"}}},
 			ContentTypes: []ContentType{{Name: "dish", Label: "Dish", Publishing: entity.NodePublished, Comments: entity.CommentModeOpen,
@@ -343,6 +353,10 @@ func TestTransferSiteRefuses(t *testing.T) {
 			{KindDisplay, "content_by_name", "sort term_name: not one of what the View lists (content)"},
 			{KindDisplay, "no_vocabulary", `filter term_vocabulary: no vocabulary "makers"`},
 			{KindDisplay, "vocabularies_of_status", "filter status: vocabularies are term_vocabulary's"},
+			{KindDisplay, "terms_by_cuisine", "filter cuisine: not one of what the View lists (terms)"},
+			{KindDisplay, "counts_content", "count_types and link_view: a View of terms' settings"},
+			{KindDisplay, "counts_nothing", `count_types: no content type "no_such"`},
+			{KindDisplay, "links_to_block", `link_view "fine": not a page of content`},
 			{KindMenuLink, "club: Gone", `no content at the address "club/gone"`},
 			{KindMenuLink, "club: Gone / Below", "the link it is below can't be applied"},
 			{KindMenuLink, "club: Number", `which View "view_77" is`},

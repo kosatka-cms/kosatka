@@ -95,6 +95,10 @@ type ViewDisplayDef struct {
 	PageSize int `json:"page_size,omitempty"`
 	// SkipItems holds the value of the "skip_items" field.
 	SkipItems int `json:"skip_items,omitempty"`
+	// CountContentTypes holds the value of the "count_content_types" field.
+	CountContentTypes string `json:"count_content_types,omitempty"`
+	// TermLinkDisplayID holds the value of the "term_link_display_id" field.
+	TermLinkDisplayID *int `json:"term_link_display_id,omitempty"`
 	// EachDateFieldStorageID holds the value of the "each_date_field_storage_id" field.
 	EachDateFieldStorageID *int `json:"each_date_field_storage_id,omitempty"`
 	// HeaderText holds the value of the "header_text" field.
@@ -228,9 +232,9 @@ func (*ViewDisplayDef) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case viewdisplaydef.FieldIsDefault, viewdisplaydef.FieldOverrideSettings, viewdisplaydef.FieldOverrideFilters, viewdisplaydef.FieldOverrideSort, viewdisplaydef.FieldOverrideFields, viewdisplaydef.FieldAttachShowTitle, viewdisplaydef.FieldCarouselAutoplay, viewdisplaydef.FieldCarouselLoop, viewdisplaydef.FieldCarouselShowNavigation, viewdisplaydef.FieldCarouselShowPagination, viewdisplaydef.FieldShowPagination, viewdisplaydef.FieldPaginationAjax, viewdisplaydef.FieldShowTotal, viewdisplaydef.FieldShowGlossary:
 			values[i] = new(sql.NullBool)
-		case viewdisplaydef.FieldID, viewdisplaydef.FieldViewID, viewdisplaydef.FieldAttachWeight, viewdisplaydef.FieldGridColumns, viewdisplaydef.FieldOverflowAfter, viewdisplaydef.FieldCarouselSlidesPerView, viewdisplaydef.FieldCarouselLinkFieldStorageID, viewdisplaydef.FieldGlossaryFieldStorageID, viewdisplaydef.FieldPageSize, viewdisplaydef.FieldSkipItems, viewdisplaydef.FieldEachDateFieldStorageID, viewdisplaydef.FieldStatus, viewdisplaydef.FieldCreatedBy:
+		case viewdisplaydef.FieldID, viewdisplaydef.FieldViewID, viewdisplaydef.FieldAttachWeight, viewdisplaydef.FieldGridColumns, viewdisplaydef.FieldOverflowAfter, viewdisplaydef.FieldCarouselSlidesPerView, viewdisplaydef.FieldCarouselLinkFieldStorageID, viewdisplaydef.FieldGlossaryFieldStorageID, viewdisplaydef.FieldPageSize, viewdisplaydef.FieldSkipItems, viewdisplaydef.FieldTermLinkDisplayID, viewdisplaydef.FieldEachDateFieldStorageID, viewdisplaydef.FieldStatus, viewdisplaydef.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case viewdisplaydef.FieldBaseEntity, viewdisplaydef.FieldMachineName, viewdisplaydef.FieldLabel, viewdisplaydef.FieldMetaTitle, viewdisplaydef.FieldMetaDescription, viewdisplaydef.FieldURLPath, viewdisplaydef.FieldDisplayType, viewdisplaydef.FieldAttachContentTypes, viewdisplaydef.FieldTermVocabularies, viewdisplaydef.FieldProfileTabPath, viewdisplaydef.FieldProfileTabAccess, viewdisplaydef.FieldThemeTemplate, viewdisplaydef.FieldAttachTitle, viewdisplaydef.FieldDisplayStyle, viewdisplaydef.FieldCarouselEffect, viewdisplaydef.FieldHeaderText, viewdisplaydef.FieldFooterText, viewdisplaydef.FieldOverflowHeaderText, viewdisplaydef.FieldCustomCSS, viewdisplaydef.FieldRowTemplate, viewdisplaydef.FieldGroupByField, viewdisplaydef.FieldGroupDateFormat, viewdisplaydef.FieldPublishedSnapshot:
+		case viewdisplaydef.FieldBaseEntity, viewdisplaydef.FieldMachineName, viewdisplaydef.FieldLabel, viewdisplaydef.FieldMetaTitle, viewdisplaydef.FieldMetaDescription, viewdisplaydef.FieldURLPath, viewdisplaydef.FieldDisplayType, viewdisplaydef.FieldAttachContentTypes, viewdisplaydef.FieldTermVocabularies, viewdisplaydef.FieldProfileTabPath, viewdisplaydef.FieldProfileTabAccess, viewdisplaydef.FieldThemeTemplate, viewdisplaydef.FieldAttachTitle, viewdisplaydef.FieldDisplayStyle, viewdisplaydef.FieldCarouselEffect, viewdisplaydef.FieldCountContentTypes, viewdisplaydef.FieldHeaderText, viewdisplaydef.FieldFooterText, viewdisplaydef.FieldOverflowHeaderText, viewdisplaydef.FieldCustomCSS, viewdisplaydef.FieldRowTemplate, viewdisplaydef.FieldGroupByField, viewdisplaydef.FieldGroupDateFormat, viewdisplaydef.FieldPublishedSnapshot:
 			values[i] = new(sql.NullString)
 		case viewdisplaydef.FieldPublishedAt, viewdisplaydef.FieldCreatedAt, viewdisplaydef.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -485,6 +489,19 @@ func (_m *ViewDisplayDef) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field skip_items", values[i])
 			} else if value.Valid {
 				_m.SkipItems = int(value.Int64)
+			}
+		case viewdisplaydef.FieldCountContentTypes:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field count_content_types", values[i])
+			} else if value.Valid {
+				_m.CountContentTypes = value.String
+			}
+		case viewdisplaydef.FieldTermLinkDisplayID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field term_link_display_id", values[i])
+			} else if value.Valid {
+				_m.TermLinkDisplayID = new(int)
+				*_m.TermLinkDisplayID = int(value.Int64)
 			}
 		case viewdisplaydef.FieldEachDateFieldStorageID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -762,6 +779,14 @@ func (_m *ViewDisplayDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("skip_items=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SkipItems))
+	builder.WriteString(", ")
+	builder.WriteString("count_content_types=")
+	builder.WriteString(_m.CountContentTypes)
+	builder.WriteString(", ")
+	if v := _m.TermLinkDisplayID; v != nil {
+		builder.WriteString("term_link_display_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	if v := _m.EachDateFieldStorageID; v != nil {
 		builder.WriteString("each_date_field_storage_id=")

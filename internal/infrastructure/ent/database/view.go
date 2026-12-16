@@ -189,6 +189,7 @@ func (r ViewRepository) CreateView(ctx context.Context, v entity.ViewDisplayDef)
 		SetShowGlossary(v.ShowGlossary).
 		SetPageSize(v.PageSize).
 		SetSkipItems(v.SkipItems).
+		SetCountContentTypes(v.CountContentTypes).
 		SetHeaderText(v.HeaderText).
 		SetFooterText(v.FooterText).
 		SetOverflowHeaderText(v.OverflowHeaderText).
@@ -216,6 +217,9 @@ func (r ViewRepository) CreateView(ctx context.Context, v entity.ViewDisplayDef)
 	}
 	if v.GlossaryFieldStorageID != nil {
 		create = create.SetGlossaryFieldStorageID(*v.GlossaryFieldStorageID)
+	}
+	if v.TermLinkDisplayID != nil {
+		create = create.SetTermLinkDisplayID(*v.TermLinkDisplayID)
 	}
 	if v.EachDateFieldStorageID != nil {
 		create = create.SetEachDateFieldStorageID(*v.EachDateFieldStorageID)
@@ -263,6 +267,7 @@ func (r ViewRepository) UpdateView(ctx context.Context, v entity.ViewDisplayDef)
 		SetShowGlossary(v.ShowGlossary).
 		SetPageSize(v.PageSize).
 		SetSkipItems(v.SkipItems).
+		SetCountContentTypes(v.CountContentTypes).
 		SetHeaderText(v.HeaderText).
 		SetFooterText(v.FooterText).
 		SetOverflowHeaderText(v.OverflowHeaderText).
@@ -291,6 +296,11 @@ func (r ViewRepository) UpdateView(ctx context.Context, v entity.ViewDisplayDef)
 		update = update.SetGlossaryFieldStorageID(*v.GlossaryFieldStorageID)
 	} else {
 		update = update.ClearGlossaryFieldStorageID()
+	}
+	if v.TermLinkDisplayID != nil {
+		update = update.SetTermLinkDisplayID(*v.TermLinkDisplayID)
+	} else {
+		update = update.ClearTermLinkDisplayID()
 	}
 	if v.EachDateFieldStorageID != nil {
 		update = update.SetEachDateFieldStorageID(*v.EachDateFieldStorageID)

@@ -140,6 +140,9 @@ Where the values show:
   Views, on a content page, in the tag cloud - and puts them where it
   wants: a brand's logo beside each product, say
   ([A term's fields](../themes/templates.md#a-terms-fields)).
+- A [View of terms](./views.md#views-of-terms) shows them as its fields
+  and filters the terms by them: the makers of one country, the
+  featured sections.
 - The SEO templates of term pages take them as `[term:field:<name>]`, an
   image's as the term page's `og:image`
   ([Term pages](./urls-and-seo.md#term-pages)).
