@@ -1,7 +1,8 @@
 // Package demoset - the demo sets of "app install -demo-set <name>": a
 // whole demo site as data, sets/<name>/<lang>.yaml (or a theme's own,
 // <theme>/demo/<lang>.yaml) - its theme, users,
-// vocabularies, fields, content types, Views, blocks, menus and content
+// vocabularies, fields, content types, Views, blocks, menus, breadcrumb
+// rules and content
 // (nodes with their field values, comments, view counts), in one
 // language. Apply creates it on top of the starter set (starter.yaml),
 // whose fields and content types it may use. Everything it creates is
@@ -62,6 +63,7 @@ type Set struct {
 	Views         []View               `yaml:"views"`
 	Blocks        []Block              `yaml:"blocks"`
 	Menus         []Menu               `yaml:"menus"`
+	Breadcrumbs   []Breadcrumb         `yaml:"breadcrumbs"`
 	// Permissions - what roles may (their names) beyond the starter's:
 	// "create blog content", "use_text_format_basic_html"…
 	Permissions map[string][]string `yaml:"permissions"`
@@ -389,6 +391,19 @@ type Link struct {
 	Node  string `yaml:"node"`
 	View  string `yaml:"view"`
 	Term  string `yaml:"term"`
+}
+
+// Breadcrumb - a breadcrumb rule: the pages of a content type (Type;
+// with Field - only its nodes with one of Terms in that taxonomy field)
+// have the trail of a menu link of the set (Menu, by the link's Title -
+// Link) before their title. The first matching rule (in the set's order)
+// gives the trail, as the admin's rules do.
+type Breadcrumb struct {
+	Type  string   `yaml:"type"`
+	Field string   `yaml:"field"`
+	Terms []string `yaml:"terms"`
+	Menu  string   `yaml:"menu"`
+	Link  string   `yaml:"link"`
 }
 
 // themeSetDir - the directory of a theme's own demo set,
@@ -751,9 +766,12 @@ func (s *Set) check() error {
 			errs = append(errs, fmt.Errorf("block %q: one of visibility, types or pages", b.Title))
 		}
 	}
+	links := map[string]map[string]bool{}
 	for _, m := range s.Menus {
 		kinds["menu"].add(m.Name)
+		links[m.Name] = map[string]bool{}
 		for _, l := range m.Links {
+			links[m.Name][l.Title] = true
 			switch {
 			case l.Node != "" && !kinds["node"].seen[l.Node]:
 				errs = append(errs, fmt.Errorf("menu %q: no node %q", m.Name, l.Node))
@@ -764,6 +782,34 @@ func (s *Set) check() error {
 				if !terms[voc][term] {
 					errs = append(errs, fmt.Errorf("menu %q: no term %q", m.Name, l.Term))
 				}
+			}
+		}
+	}
+	for i, b := range s.Breadcrumbs {
+		rule := fmt.Sprintf("breadcrumb %d (%s)", i+1, b.Type)
+		switch {
+		case b.Type == "":
+			errs = append(errs, fmt.Errorf("%s: no content type", rule))
+		case links[b.Menu] == nil:
+			errs = append(errs, fmt.Errorf("%s: no menu %q in the set", rule, b.Menu))
+		case !links[b.Menu][b.Link]:
+			errs = append(errs, fmt.Errorf("%s: no link %q in menu %q", rule, b.Link, b.Menu))
+		}
+		if (b.Field == "") != (len(b.Terms) == 0) {
+			errs = append(errs, fmt.Errorf("%s: field and terms go together", rule))
+			continue
+		}
+		if b.Field == "" {
+			continue
+		}
+		voc, ok := vocabularyOf[b.Field]
+		if !ok {
+			errs = append(errs, fmt.Errorf("%s: no taxonomy field storage %q in the set", rule, b.Field))
+			continue
+		}
+		for _, t := range b.Terms {
+			if !terms[voc][t] {
+				errs = append(errs, fmt.Errorf("%s: no term %q in vocabulary %q", rule, t, voc))
 			}
 		}
 	}
