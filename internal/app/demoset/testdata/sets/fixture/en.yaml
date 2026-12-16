@@ -258,6 +258,8 @@ menus:
   - name: footer
     label: Footer links
     region: footer
+    show_title: true
+    weight: 30
     links:
       - {title: About, node: about}
 

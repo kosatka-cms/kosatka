@@ -1085,7 +1085,8 @@ func (a *applier) menus(ctx context.Context) error {
 			}
 			if m.Region != "" {
 				if err := a.Client.BlockPlacementDef.Create().SetPlacementType(string(entity.BlockPlacementMenu)).SetMenuID(menu.ID).
-					SetTheme(entity.ThemeKey(a.Theme)).SetRegion(m.Region).SetCreatedAt(a.Now).SetUpdatedAt(a.Now).Exec(ctx); err != nil {
+					SetTheme(entity.ThemeKey(a.Theme)).SetRegion(m.Region).SetShowTitle(m.ShowTitle).SetWeight(m.Weight).
+					SetCreatedAt(a.Now).SetUpdatedAt(a.Now).Exec(ctx); err != nil {
 					return fmt.Errorf("%s: %w", m.Name, err)
 				}
 			}

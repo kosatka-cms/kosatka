@@ -368,13 +368,16 @@ type Block struct {
 	Body       string            `yaml:"body"`
 }
 
-// Menu - a menu with its links, placed in a region of the theme; a menu
-// of the starter (main) gets the links after its own.
+// Menu - a menu with its links, placed in a region of the theme (with
+// its label as the block's title - ShowTitle - and a weight, as a
+// block's); a menu of the starter (main) gets the links after its own.
 type Menu struct {
-	Name   string `yaml:"name"`
-	Label  string `yaml:"label"`
-	Region string `yaml:"region"`
-	Links  []Link `yaml:"links"`
+	Name      string `yaml:"name"`
+	Label     string `yaml:"label"`
+	Region    string `yaml:"region"`
+	ShowTitle bool   `yaml:"show_title"`
+	Weight    int    `yaml:"weight"`
+	Links     []Link `yaml:"links"`
 }
 
 // Link - a menu link: to an address (URL), a node of the set (Node, its
