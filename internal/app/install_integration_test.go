@@ -389,7 +389,7 @@ func galleriesClient(db testdb.DB) *galleriesent.Client {
 // its comments and a picture of the set's own (a node without its own comment mode has its type's),
 // its text format (the content's texts in it),
 // Views (a theme template too), blocks in the site's theme, menus (a new
-// one too), slogan, front page, permissions and the modules' content (a
+// one too), breadcrumb rules, slogan, front page, permissions and the modules' content (a
 // form with its block and a question filled from the address) are there.
 func TestInstallDemoSet(t *testing.T) {
 	paths.SetPublicFiles(t.TempDir(), "/files")
@@ -432,6 +432,7 @@ func TestInstallDemoSet(t *testing.T) {
 			"the new menu":           {1, `SELECT COUNT(*) FROM menus WHERE machine_name = ? AND label = ?`, []any{"footer", "Footer links"}},
 			"its block":              {1, `SELECT COUNT(*) FROM block_placements p JOIN menus m ON m.id = p.menu_id WHERE m.machine_name = ? AND p.region = ? AND p.show_title = ? AND p.weight = ?`, []any{"footer", "footer", true, 30}},
 			"a link to a View":       {1, `SELECT COUNT(*) FROM menu_links WHERE title = ? AND link_view_id IS NOT NULL`, []any{"All items"}},
+			"the breadcrumbs":        {2, `SELECT COUNT(*) FROM breadcrumb_rules r JOIN menu_links l ON l.id = r.menu_link_id WHERE r.content_type = ? AND ((r.weight = 0 AND l.title = ? AND r.term_ids <> '') OR (r.weight = 1 AND l.title = ? AND r.term_ids = '' AND r.field_storage_id IS NULL))`, []any{"item", "About", "All items"}},
 			"a link to content":      {1, `SELECT COUNT(*) FROM menu_links WHERE title = ? AND link_node_id IS NOT NULL`, []any{"About"}},
 			"the slogan":             {1, `SELECT COUNT(*) FROM site_information WHERE slogan = ?`, []any{"Notes from the field"}},
 			"the type's comments":    {1, `SELECT COUNT(*) FROM nodes WHERE title = ? AND comment_mode = ?`, []any{"About these notes", "hidden"}},

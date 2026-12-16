@@ -75,7 +75,8 @@ var (
 // styles, text formats, users, vocabularies, field storages, content types
 // (and the field sets of the vocabularies with fields), nodes with their
 // values, view counts and comments, the terms' values, Views, blocks,
-// menus and the site's slogan and front page, the roles' permissions,
+// menus, breadcrumb rules and the site's slogan and front page, the
+// roles' permissions,
 // then the modules' demo steps with the set's content for them.
 //
 // A term's values are as a node's.
@@ -90,7 +91,7 @@ var (
 func (s *Set) Apply(ctx context.Context, t Target) (Result, error) {
 	a := &applier{Target: t, set: s, users: map[string]int{}, vocabularies: map[string]demo.VocabularyRows{}, vocabularySets: map[string]string{},
 		storages: map[string]entity.FieldStorageDef{}, types: map[string]typeRows{}, nodes: map[string]int{}, views: map[string]int{},
-		repo: database.NewContentTypeRepository(t.Client)}
+		links: map[string]map[string]int{}, repo: database.NewContentTypeRepository(t.Client)}
 	steps := []struct {
 		name string
 		run  func(context.Context) error
@@ -106,6 +107,7 @@ func (s *Set) Apply(ctx context.Context, t Target) (Result, error) {
 		{"views", a.createViews},
 		{"blocks", a.blocks},
 		{"menus", a.menus},
+		{"breadcrumbs", a.breadcrumbs},
 		{"site", a.site},
 		{"permissions", a.permissions},
 		{"modules", a.modules},
@@ -141,7 +143,9 @@ type applier struct {
 	types          map[string]typeRows
 	nodes          map[string]int
 	views          map[string]int
-	repo           *database.ContentTypeRepository
+	// links - the set's menu links' IDs by menu and title.
+	links map[string]map[string]int
+	repo  *database.ContentTypeRepository
 }
 
 func (a *applier) imageStyles(ctx context.Context) error {
@@ -1093,6 +1097,7 @@ func (a *applier) menus(ctx context.Context) error {
 		default:
 			return err
 		}
+		a.links[m.Name] = map[string]int{}
 		for i, l := range m.Links {
 			q := a.Client.MenuLinkDef.Create().SetMenuID(menu.ID).SetTitle(l.Title).SetWeight(first + i).
 				SetCreatedAt(a.Now).SetUpdatedAt(a.Now)
@@ -1107,9 +1112,48 @@ func (a *applier) menus(ctx context.Context) error {
 			default:
 				q = q.SetLinkType(string(entity.MenuLinkURL)).SetLinkURL(l.URL)
 			}
-			if err := q.Exec(ctx); err != nil {
+			link, err := q.Save(ctx)
+			if err != nil {
 				return fmt.Errorf("%s: %q: %w", m.Name, l.Title, err)
 			}
+			a.links[m.Name][l.Title] = link.ID
+		}
+	}
+	return nil
+}
+
+// breadcrumbs creates the set's breadcrumb rules, weighted in its order.
+func (a *applier) breadcrumbs(ctx context.Context) error {
+	for i, b := range a.set.Breadcrumbs {
+		if _, ok := a.types[b.Type]; !ok {
+			return fmt.Errorf("%s: no content type", b.Type)
+		}
+		q := a.Client.BreadcrumbRuleDef.Create().SetContentType(b.Type).SetMenuLinkID(a.links[b.Menu][b.Link]).
+			SetWeight(i).SetCreatedAt(a.Now).SetUpdatedAt(a.Now)
+		if b.Field != "" {
+			fs, err := a.storage(b.Field)
+			if err != nil {
+				return fmt.Errorf("%s: %w", b.Type, err)
+			}
+			// The field is the set's (check): its vocabulary is too.
+			var voc demo.VocabularyRows
+			for _, st := range a.set.FieldStorages {
+				if st.Name == b.Field {
+					voc = a.vocabularies[st.Vocabulary]
+				}
+			}
+			ids := make([]string, len(b.Terms))
+			for j, t := range b.Terms {
+				id, ok := voc.Terms[t]
+				if !ok {
+					return fmt.Errorf("%s: %s: no term %q", b.Type, b.Field, t)
+				}
+				ids[j] = strconv.Itoa(id)
+			}
+			q = q.SetFieldStorageID(fs.ID).SetTermIds(strings.Join(ids, ","))
+		}
+		if err := q.Exec(ctx); err != nil {
+			return fmt.Errorf("%s: %w", b.Type, err)
 		}
 	}
 	return nil

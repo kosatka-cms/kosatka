@@ -263,6 +263,12 @@ menus:
     links:
       - {title: About, node: about}
 
+# The first matching rule gives a page its trail: the items about rivers
+# under "About", the other items under "All items".
+breadcrumbs:
+  - {type: item, field: field_topic, terms: [Rivers], menu: footer, link: About}
+  - {type: item, menu: main, link: All items}
+
 permissions:
   user: [create item content, edit own item content]
 

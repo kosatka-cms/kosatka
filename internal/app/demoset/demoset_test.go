@@ -103,6 +103,12 @@ func TestParseChecks(t *testing.T) {
 		"format script":     {"text_formats: [{name: code_html, label: C, allowed_tags: p SCRIPT}]\n", "no script or style"},
 		"format twice":      {"text_formats: [{name: c, label: C}, {name: c, label: D}]\n", `text format "c"`},
 		"type format":       {"content_types: [{name: t, comments: open, fields: [{storage: f, text_formats: [basic_html, nope]}]}]\n", `no text format "nope"`},
+		"crumb no type":     {"menus: [{name: m, links: [{title: T, url: /t}]}]\nbreadcrumbs: [{menu: m, link: T}]\n", "breadcrumb 1 (): no content type"},
+		"crumb no menu":     {"breadcrumbs: [{type: page, menu: main, link: T}]\n", `breadcrumb 1 (page): no menu "main" in the set`},
+		"crumb no link":     {"menus: [{name: m, links: [{title: T, url: /t}]}]\nbreadcrumbs: [{type: page, menu: m, link: U}]\n", `no link "U" in menu "m"`},
+		"crumb no terms":    {"menus: [{name: m, links: [{title: T, url: /t}]}]\nbreadcrumbs: [{type: page, menu: m, link: T, field: f}]\n", "field and terms go together"},
+		"crumb no field":    {"menus: [{name: m, links: [{title: T, url: /t}]}]\nbreadcrumbs: [{type: page, menu: m, link: T, field: f, terms: [a]}]\n", `no taxonomy field storage "f" in the set`},
+		"crumb term":        {"vocabularies: [{name: v, label: V, terms: [a]}]\nfield_storages: [{name: f, type: taxonomy, vocabulary: v}]\nmenus: [{name: m, links: [{title: T, url: /t}]}]\nbreadcrumbs: [{type: page, menu: m, link: T, field: f, terms: [a, b]}]\n", `breadcrumb 1 (page): no term "b" in vocabulary "v"`},
 	} {
 		_, err := Parse([]byte(c.yaml))
 		if err == nil || !strings.Contains(err.Error(), c.want) {
