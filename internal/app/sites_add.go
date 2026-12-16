@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kosatka-cms/kosatka/internal/config"
 	"github.com/kosatka-cms/kosatka/internal/paths"
 )
 
@@ -29,9 +30,11 @@ var siteNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 const defaultStart = "systemctl enable --now kosatka-site@{site}"
 
 // newSite - what app sites add makes: the site's name and directory, its
-// config and secrets, and app install's flags.
+// config and secrets, and app install's flags (none - the web installer).
 type newSite struct {
 	Name string
+	// Port - the port it listens on; 0 - the first free one from
+	// config.DefaultPort (checkNewSite).
 	Port int
 	// MetricsPort - the port of its metrics (metrics.listen on
 	// 127.0.0.1); 0 - none.
@@ -43,18 +46,25 @@ type newSite struct {
 	DBName, DBUser string
 	DBPassword     string
 	Install        []string
+	// InstallCode - the web installer's code (INSTALL_CODE in site.env)
+	// for a site installed in the browser (no Install).
+	InstallCode string
 }
+
+// sitePortsTried - how many ports from config.DefaultPort a new site
+// without -port may take.
+const sitePortsTried = 1000
 
 // runSitesAdd is "app sites add <name> …".
 func (h *sitesHost) runSitesAdd(args []string) int {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
-		fmt.Fprintln(os.Stderr, "usage: app sites add <name> -port <n> -url <address> -db-name <name> -site-name … -admin-name … -admin-email … (app sites add -h)")
+		fmt.Fprintln(os.Stderr, "usage: app sites add <name> -url <address> -db-name <name> [-site-name … -admin-name … -admin-email …] (app sites add -h)")
 		return 2
 	}
 	s := newSite{Name: args[0]}
 	fs := flag.NewFlagSet("sites add", flag.ContinueOnError)
 	fs.StringVar(&h.root, "root", h.root, "the sites root: a directory per site")
-	fs.IntVar(&s.Port, "port", 0, "the port the site listens on (required; each site its own)")
+	fs.IntVar(&s.Port, "port", 0, fmt.Sprintf("the port the site listens on, each site its own (empty - the first free one from %d)", config.DefaultPort))
 	fs.IntVar(&s.MetricsPort, "metrics-port", 0, "the port of the site's metrics, /metrics on 127.0.0.1 (metrics.listen; empty - none; each site its own)")
 	fs.StringVar(&s.URL, "url", "", "the site's address, e.g. https://blog.example.com (required)")
 	fs.StringVar(&s.DBDriver, "db-driver", "mysql", "the database: mysql or postgres")
@@ -62,12 +72,12 @@ func (h *sitesHost) runSitesAdd(args []string) int {
 	fs.IntVar(&s.DBPort, "db-port", 0, "the database port (empty - the driver's usual)")
 	fs.StringVar(&s.DBName, "db-name", "", "the site's database, created beforehand (required)")
 	fs.StringVar(&s.DBUser, "db-user", "", "the database user (empty - the site's name)")
-	siteName := fs.String("site-name", "", "the site name (required)")
-	adminName := fs.String("admin-name", "", "the administrator's username (required)")
-	adminEmail := fs.String("admin-email", "", "the administrator's e-mail (required)")
-	language := fs.String("language", "en", "the site's language")
-	demo := fs.Bool("demo", false, "add demo content")
-	modules := fs.String("modules", "", `the site's modules: comma-separated, "all" or "none" (empty - the standard ones)`)
+	siteName := fs.String("site-name", "", "the site name (with -admin-name and -admin-email; none of them - the site is installed in the browser)")
+	adminName := fs.String("admin-name", "", "the administrator's username")
+	adminEmail := fs.String("admin-email", "", "the administrator's e-mail")
+	language := fs.String("language", "en", "the site's language (with -site-name)")
+	demo := fs.Bool("demo", false, "add demo content (with -site-name)")
+	modules := fs.String("modules", "", `the site's modules: comma-separated, "all" or "none" (empty - the standard ones; with -site-name)`)
 	start := fs.String("start", defaultStart, `how to start the site, {site} - its name ("" - don't)`)
 	wait := fs.Duration("wait", time.Minute, "how long the started site may take to answer /healthz")
 	owner := fs.String("user", "www-data", "the service's user, owning the site's file directories (when run as root)")
@@ -78,38 +88,53 @@ func (h *sitesHost) runSitesAdd(args []string) int {
 	// The password from the environment, not the command line, which
 	// other users of the server see.
 	s.DBPassword = os.Getenv("DB_PASSWORD")
-	s.Install = []string{"install", "-site-name", *siteName, "-admin-name", *adminName, "-admin-email", *adminEmail, "-language", *language}
-	if *demo {
-		s.Install = append(s.Install, "-demo")
-	}
-	if *modules != "" {
-		s.Install = append(s.Install, "-modules", *modules)
-	}
-	if *siteName == "" || *adminName == "" || *adminEmail == "" {
-		fmt.Fprintln(os.Stderr, "sites add: -site-name, -admin-name and -admin-email are required")
+	given := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	switch {
+	case *siteName != "" && *adminName != "" && *adminEmail != "":
+		s.Install = []string{"install", "-site-name", *siteName, "-admin-name", *adminName, "-admin-email", *adminEmail, "-language", *language}
+		if *demo {
+			s.Install = append(s.Install, "-demo")
+		}
+		if *modules != "" {
+			s.Install = append(s.Install, "-modules", *modules)
+		}
+	case *siteName != "" || *adminName != "" || *adminEmail != "":
+		fmt.Fprintln(os.Stderr, "sites add: -site-name, -admin-name and -admin-email go together (none of them - the site is installed in the browser)")
+		return 2
+	case given["language"] || given["demo"] || given["modules"]:
+		fmt.Fprintln(os.Stderr, "sites add: -language, -demo and -modules go with -site-name, -admin-name and -admin-email: without them the web installer asks")
 		return 2
 	}
-	if err := h.add(context.Background(), s, *start, *wait, *owner); err != nil {
+	if err := h.add(context.Background(), &s, *start, *wait, *owner); err != nil {
 		fmt.Fprintln(os.Stderr, "sites add:", err)
 		return 1
 	}
 	return 0
 }
 
-// add makes site s: checks it, writes its directory, installs it, starts
-// it (start, {site} - its name; "" - not) and waits for /healthz, then
-// prints its nginx site. A failure before the install is done removes the
-// directory again.
-func (h *sitesHost) add(ctx context.Context, s newSite, start string, wait time.Duration, owner string) error {
+// add makes site s: checks it (its port, when not given, is chosen
+// then), writes its directory, installs it - or leaves that to the web
+// installer, its code in site.env - starts it (start, {site} - its name;
+// "" - not) and waits for /healthz, then prints its nginx site. A failure
+// before the install is done removes the directory again.
+func (h *sitesHost) add(ctx context.Context, s *newSite, start string, wait time.Duration, owner string) error {
 	if err := h.checkNewSite(ctx, s); err != nil {
 		return err
 	}
+	if len(s.Install) == 0 {
+		code, err := newInstallCode()
+		if err != nil {
+			return err
+		}
+		s.InstallCode = code
+	}
 	dir := filepath.Join(h.root, s.Name)
-	if err := writeSiteDir(dir, s); err != nil {
+	if err := writeSiteDir(dir, *s); err != nil {
 		_ = os.RemoveAll(dir)
 		return err
 	}
-	_, _ = fmt.Fprintf(h.out, "==> %s: %s\n", s.Name, dir)
+	_, _ = fmt.Fprintf(h.out, "==> %s: %s\n  port: %d\n", s.Name, dir, s.Port)
 	// A release: the site runs this one, through its engine link.
 	if h.release != "" {
 		if err := setLink(dir, siteEngineLink, h.release); err != nil {
@@ -118,17 +143,19 @@ func (h *sitesHost) add(ctx context.Context, s newSite, start string, wait time.
 		}
 		_, _ = fmt.Fprintf(h.out, "  release: %s\n", releaseName(h.release))
 	}
-	site := hostSite{Name: s.Name, Dir: dir}
-	out, err := h.run(ctx, site, "", s.Install...)
-	h.indent(out)
-	if err != nil {
-		_ = os.RemoveAll(dir)
-		return fmt.Errorf("installing it: %w (its directory is removed; the database may hold a part of it - empty it before trying again)", err)
+	if len(s.Install) > 0 {
+		out, err := h.run(ctx, hostSite{Name: s.Name, Dir: dir}, "", s.Install...)
+		h.indent(out)
+		if err != nil {
+			_ = os.RemoveAll(dir)
+			return fmt.Errorf("installing it: %w (its directory is removed; the database may hold a part of it - empty it before trying again)", err)
+		}
 	}
 	if err := chownSiteFiles(dir, owner); err != nil {
 		return err
 	}
-	if cmd := siteCommand(start, s.Name); len(cmd) > 0 {
+	cmd := siteCommand(start, s.Name)
+	if len(cmd) > 0 {
 		_, _ = fmt.Fprintf(h.out, "  start: %s\n", strings.Join(cmd, " "))
 		out, err := h.command(ctx, cmd[0], cmd[1:]...)
 		h.indent(out)
@@ -139,20 +166,76 @@ func (h *sitesHost) add(ctx context.Context, s newSite, start string, wait time.
 			return err
 		}
 	}
-	// The engine's static files through the site's engine link (a release):
-	// they follow it to each release it moves to.
-	engine := h.engine
-	if h.release != "" {
-		engine = filepath.Join(dir, siteEngineLink)
+	if s.InstallCode != "" {
+		when := "install it in the browser"
+		if len(cmd) == 0 {
+			when = "once it is started, install it in the browser"
+		}
+		_, _ = fmt.Fprintf(h.out, "  installer: %s (the code is a key to the site until it is installed: use it soon)\n    %s\n", when, installerLink(s.URL, s.InstallCode))
 	}
-	_, _ = fmt.Fprintf(h.out, "\nThe nginx site (see the guide: docs/guides/multisite.md); its certificate: certbot certonly --nginx -d %s\n\n%s", hostOf(s.URL), nginxSite(engine, dir, s))
+	_, _ = fmt.Fprintf(h.out, "\nThe nginx site (app sites nginx %s; see the guide: docs/guides/multisite.md)", s.Name)
+	if isHTTPS(s.URL) {
+		_, _ = fmt.Fprintf(h.out, "; its certificate: certbot certonly --nginx -d %s", hostOf(s.URL))
+	}
+	_, _ = fmt.Fprintf(h.out, "\n\n%s", nginxSite(h.siteEngine(hostSite{Name: s.Name, Dir: dir}), dir, *s))
 	return nil
 }
 
+// runSitesNginx is "app sites nginx <name>": the site's nginx server
+// blocks on standard output, to save as its nginx site.
+func (h *sitesHost) runSitesNginx(args []string) int {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		fmt.Fprintln(os.Stderr, "usage: app sites nginx <name> [-root <dir>]")
+		return 2
+	}
+	fs := flag.NewFlagSet("sites nginx", flag.ContinueOnError)
+	fs.StringVar(&h.root, "root", h.root, "the sites root: a directory per site")
+	if err := fs.Parse(args[1:]); err != nil {
+		return 2
+	}
+	if err := h.nginx(context.Background(), args[0]); err != nil {
+		fmt.Fprintln(os.Stderr, "sites nginx:", err)
+		return 1
+	}
+	return 0
+}
+
+// nginx prints site name's nginx server blocks: its port and address
+// from its config, its files where app sites add puts them.
+func (h *sitesHost) nginx(ctx context.Context, name string) error {
+	sites, err := h.sites([]string{name})
+	if err != nil {
+		return err
+	}
+	site := sites[0]
+	info, err := h.siteInfo(ctx, site)
+	if err != nil {
+		return err
+	}
+	if info.PublicBaseURL == "" {
+		return errors.New("its config has no public_base_url: the server name comes from it")
+	}
+	_, err = fmt.Fprint(h.out, nginxSite(h.siteEngine(site), site.Dir, newSite{Name: site.Name, Port: info.Port, URL: info.PublicBaseURL}))
+	return err
+}
+
+// installerLink - the web installer's address on a site's address,
+// with its code.
+func installerLink(address, code string) string {
+	return strings.TrimSuffix(address, "/") + "/install?code=" + displayCode(code)
+}
+
+// isHTTPS - whether address is an https:// one.
+func isHTTPS(address string) bool {
+	u, err := url.Parse(address)
+	return err == nil && u.Scheme == "https"
+}
+
 // checkNewSite - whether s can be made: a valid name not taken, its
-// address, a database, a port no other site has and nothing listens on,
-// the database password.
-func (h *sitesHost) checkNewSite(ctx context.Context, s newSite) error {
+// address, a database, a port no other site has and nothing listens on
+// (none given - the first such from config.DefaultPort, set in s), the
+// database password.
+func (h *sitesHost) checkNewSite(ctx context.Context, s *newSite) error {
 	if !siteNameRe.MatchString(s.Name) {
 		return fmt.Errorf("site name %q: lower-case letters, digits and hyphens", s.Name)
 	}
@@ -171,8 +254,11 @@ func (h *sitesHost) checkNewSite(ctx context.Context, s newSite) error {
 	if s.DBPassword == "" {
 		return errors.New("DB_PASSWORD is empty: give the database password in the environment (DB_PASSWORD=… app sites add …)")
 	}
-	if s.Port <= 0 || s.Port > 65535 {
-		return errors.New("-port is required: the port the site listens on, each site its own")
+	if s.Port < 0 || s.Port > 65535 {
+		return fmt.Errorf("-port %d: a port, each site its own", s.Port)
+	}
+	if s.MetricsPort < 0 || s.MetricsPort > 65535 || (s.MetricsPort != 0 && s.MetricsPort == s.Port) {
+		return fmt.Errorf("-metrics-port %d: a port of its own, not the site's", s.MetricsPort)
 	}
 	if err := os.MkdirAll(h.root, 0o755); err != nil {
 		return fmt.Errorf("the sites root: %w", err)
@@ -181,35 +267,46 @@ func (h *sitesHost) checkNewSite(ctx context.Context, s newSite) error {
 	if err != nil {
 		return err
 	}
-	if s.MetricsPort < 0 || s.MetricsPort > 65535 || (s.MetricsPort != 0 && s.MetricsPort == s.Port) {
-		return fmt.Errorf("-metrics-port %d: a port of its own, not the site's", s.MetricsPort)
-	}
+	// The ports of the other sites, stopped ones too: by their config.
+	taken := map[int]string{}
 	for _, other := range sites {
 		info, err := h.siteInfo(ctx, other)
 		if err != nil {
 			continue
 		}
-		taken := []int{info.Port}
+		taken[info.Port] = other.Name
 		if p := listenPort(info.MetricsListen); p > 0 {
-			taken = append(taken, p)
-		}
-		for _, p := range taken {
-			if p == s.Port || (s.MetricsPort != 0 && p == s.MetricsPort) {
-				return fmt.Errorf("port %d is site %s's", p, other.Name)
-			}
+			taken[p] = other.Name
 		}
 	}
 	for _, p := range []int{s.Port, s.MetricsPort} {
-		if p == 0 {
-			continue
+		if other, ok := taken[p]; ok && p != 0 {
+			return fmt.Errorf("port %d is site %s's", p, other)
 		}
-		l, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(p))
-		if err != nil {
+		if p != 0 && !portFree(p) {
 			return fmt.Errorf("port %d is in use", p)
 		}
-		_ = l.Close()
+	}
+	if s.Port == 0 {
+		for p := config.DefaultPort; p < config.DefaultPort+sitePortsTried; p++ {
+			if _, ok := taken[p]; !ok && p != s.MetricsPort && portFree(p) {
+				s.Port = p
+				return nil
+			}
+		}
+		return fmt.Errorf("no free port from %d to %d: give one (-port)", config.DefaultPort, config.DefaultPort+sitePortsTried-1)
 	}
 	return nil
+}
+
+// portFree - whether nothing listens on port p of 127.0.0.1.
+func portFree(p int) bool {
+	l, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(p))
+	if err != nil {
+		return false
+	}
+	_ = l.Close()
+	return true
 }
 
 // listenPort - the port of an address like 127.0.0.1:9101, 0 when there
@@ -261,6 +358,9 @@ func writeSiteDir(dir string, s newSite) error {
 	}
 	env := fmt.Sprintf("# The site %s's secrets (app sites add): its service reads them (EnvironmentFile).\nDB_USER=%s\nDB_PASSWORD=%s\nSESSION_SECRET_KEY=%s\nSECRETS_KEY=%s\n",
 		s.Name, envQuote(s.DBUser), envQuote(s.DBPassword), hex.EncodeToString(key), secretsKey)
+	if s.InstallCode != "" {
+		env += "# The web installer's code, until the site is installed.\nINSTALL_CODE=" + s.InstallCode + "\n"
+	}
 	return os.WriteFile(filepath.Join(dir, siteEnvFile), []byte(env), 0o600)
 }
 
@@ -320,33 +420,17 @@ func hostOf(address string) string {
 	return u.Hostname()
 }
 
-// nginxSite - site s's nginx server block over HTTPS (dir - its
-// directory, engine - the engine's, or its engine link): its static and
-// public files from disk, its themes and everything else from its port.
+// nginxSite - site s's nginx server blocks (dir - its directory, engine
+// - the engine's, or its engine link): its static and public files from
+// disk, its themes and everything else from its port. An https:// site
+// is served over HTTPS with a Let's Encrypt certificate (certbot), plain
+// HTTP sent there; an http:// one over plain HTTP only (a local network,
+// a test server).
 func nginxSite(engine, dir string, s newSite) string {
 	host := hostOf(s.URL)
 	app := "http://127.0.0.1:" + strconv.Itoa(s.Port)
 	proxy := "        proxy_pass " + app + ";\n        proxy_http_version 1.1;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $remote_addr;\n        proxy_set_header X-Forwarded-Proto $scheme;\n"
-	return `server {
-    listen 80;
-    listen [::]:80;
-    server_name ` + host + `;
-    location / {
-        return 301 https://` + host + `$request_uri;
-    }
-}
-
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    server_name ` + host + `;
-
-    ssl_certificate     /etc/letsencrypt/live/` + host + `/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/` + host + `/privkey.pem;
-    include /etc/letsencrypt/options-ssl-nginx.conf;
-    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-
-    client_max_body_size 16m;
+	locations := `    client_max_body_size 16m;
 
     # The site's themes: its own, else the engine's.
     location ^~ /static/themes/ {
@@ -392,4 +476,33 @@ server {
 ` + proxy + `    }
 }
 `
+	header := "# The site " + s.Name + " of Kosatka (app sites nginx " + s.Name + ").\n"
+	if !isHTTPS(s.URL) {
+		return header + `server {
+    listen 80;
+    listen [::]:80;
+    server_name ` + host + `;
+
+` + locations
+	}
+	return header + `server {
+    listen 80;
+    listen [::]:80;
+    server_name ` + host + `;
+    location / {
+        return 301 https://` + host + `$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ` + host + `;
+
+    ssl_certificate     /etc/letsencrypt/live/` + host + `/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/` + host + `/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+` + locations
 }

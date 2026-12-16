@@ -3,12 +3,16 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kosatka-cms/kosatka/internal/config"
 )
 
 // addFixture - a host over an empty sites root whose engine runs answer
@@ -48,7 +52,8 @@ func testNewSite(name string, port int) newSite {
 // through the engine, its start and the nginx site.
 func TestSitesAdd(t *testing.T) {
 	h, runs, commands := addFixture(t, "install: done\n")
-	if err := h.add(context.Background(), testNewSite("shop", 18732), defaultStart, time.Second, ""); err != nil {
+	s := testNewSite("shop", 18732)
+	if err := h.add(context.Background(), &s, defaultStart, time.Second, ""); err != nil {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(h.root, "shop")
@@ -107,7 +112,7 @@ func TestSitesAddChecks(t *testing.T) {
 		"another database":               func(s *newSite) { s.DBDriver = "sqlite" },
 		"no database":                    func(s *newSite) { s.DBName = "" },
 		"no password":                    func(s *newSite) { s.DBPassword = "" },
-		"no port":                        func(s *newSite) { s.Port = 0 },
+		"a port out of range":            func(s *newSite) { s.Port = 70000 },
 		"another site's port":            func(s *newSite) { s.Port = 8101 },
 		"metrics on its port":            func(s *newSite) { s.MetricsPort = s.Port },
 		"another site's metrics port":    func(s *newSite) { s.MetricsPort = 9101 },
@@ -116,7 +121,7 @@ func TestSitesAddChecks(t *testing.T) {
 	} {
 		s := testNewSite("shop", 18733)
 		mod(&s)
-		if err := h.add(context.Background(), s, "", time.Second, ""); err == nil {
+		if err := h.add(context.Background(), &s, "", time.Second, ""); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
@@ -129,7 +134,8 @@ func TestSitesAddChecks(t *testing.T) {
 // starts nothing.
 func TestSitesAddInstallFails(t *testing.T) {
 	h, _, commands := addFixture(t, "ERR install: the database has the core already\n")
-	err := h.add(context.Background(), testNewSite("shop", 18734), defaultStart, time.Second, "")
+	s := testNewSite("shop", 18734)
+	err := h.add(context.Background(), &s, defaultStart, time.Second, "")
 	if err == nil || !strings.Contains(err.Error(), "installing it") {
 		t.Fatalf("error %v", err)
 	}
@@ -171,7 +177,7 @@ func TestSitesAddMetricsPort(t *testing.T) {
 	h, _, _ := addFixture(t, "install: done\n")
 	s := testNewSite("shop", 18735)
 	s.MetricsPort = 18736
-	if err := h.add(context.Background(), s, "", time.Second, ""); err != nil {
+	if err := h.add(context.Background(), &s, "", time.Second, ""); err != nil {
 		t.Fatal(err)
 	}
 	cfg, _ := os.ReadFile(filepath.Join(h.root, "shop", siteConfigFile))
@@ -185,5 +191,153 @@ func TestListenPort(t *testing.T) {
 		if got := listenPort(addr); got != want {
 			t.Errorf("listenPort(%q) = %d, want %d", addr, got, want)
 		}
+	}
+}
+
+// TestSitesAddWebInstaller - without app install's flags the site isn't
+// installed but started: its installation code in site.env, the
+// installer's link printed.
+func TestSitesAddWebInstaller(t *testing.T) {
+	h, runs, commands := addFixture(t, "install: done\n")
+	s := testNewSite("shop", 18737)
+	s.Install = nil
+	if err := h.add(context.Background(), &s, defaultStart, time.Second, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, run := range *runs {
+		if run[1] == "install" {
+			t.Errorf("ran %q", run)
+		}
+	}
+	if want := []string{"systemctl enable --now kosatka-site@shop"}; !reflect.DeepEqual(*commands, want) {
+		t.Errorf("commands %q, want %q", *commands, want)
+	}
+	f, _ := os.Open(filepath.Join(h.root, "shop", siteEnvFile))
+	vars, err := parseEnvFile(f)
+	_ = f.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := ""
+	for _, v := range vars {
+		if c, ok := strings.CutPrefix(v, "INSTALL_CODE="); ok {
+			code = c
+		}
+	}
+	if len(code) != installCodeLength || strings.Trim(code, installCodeAlphabet) != "" {
+		t.Fatalf("INSTALL_CODE %q in %q", code, vars)
+	}
+	out := h.out.(*strings.Builder).String()
+	if want := "https://shop.example.com/install?code=" + displayCode(code); !strings.Contains(out, want) {
+		t.Errorf("output lacks %q:\n%s", want, out)
+	}
+	if s.InstallCode != code {
+		t.Errorf("the site's code %q, site.env's %q", s.InstallCode, code)
+	}
+}
+
+// TestSitesAddFreePort - without -port a site takes the first port from
+// the default one that no other site has and nothing listens on.
+func TestSitesAddFreePort(t *testing.T) {
+	h, _, _ := addFixture(t, "install: done\n")
+	if err := os.MkdirAll(filepath.Join(h.root, "blog"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(h.root, "blog", siteConfigFile), []byte("port: 3333\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := h.run
+	h.run = func(ctx context.Context, s hostSite, engine string, args ...string) (string, error) {
+		if args[0] == "config" {
+			return fmt.Sprintf(`{"port": %d}`, config.DefaultPort), nil
+		}
+		return run(ctx, s, engine, args...)
+	}
+	// Something listens on the first port after the other site's (or did
+	// already).
+	if busy, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", config.DefaultPort+1)); err == nil {
+		defer func() { _ = busy.Close() }()
+	}
+	want := config.DefaultPort + 2
+	for !portFree(want) {
+		want++
+	}
+	s := testNewSite("shop", 0)
+	if err := h.add(context.Background(), &s, "", time.Second, ""); err != nil {
+		t.Fatal(err)
+	}
+	if s.Port != want {
+		t.Errorf("port %d, want %d", s.Port, want)
+	}
+	cfg, _ := os.ReadFile(filepath.Join(h.root, "shop", siteConfigFile))
+	if !strings.Contains(string(cfg), fmt.Sprintf("port: %d\n", want)) {
+		t.Errorf("site.yaml lacks the port %d:\n%s", want, cfg)
+	}
+}
+
+// TestSitesAddInstallFlags - app install's flags go together, and the
+// ones of its content only with them.
+func TestSitesAddInstallFlags(t *testing.T) {
+	for name, args := range map[string][]string{
+		"a site name alone":            {"-site-name", "Shop"},
+		"no administrator's e-mail":    {"-site-name", "Shop", "-admin-name", "admin"},
+		"demo for the web installer":   {"-demo"},
+		"a language for the installer": {"-language", "de"},
+		"modules for the installer":    {"-modules", "all"},
+	} {
+		h, _, _ := addFixture(t, "")
+		args := append([]string{"shop", "-url", "https://shop.example.com", "-db-name", "shop", "-start", ""}, args...)
+		if code := h.runSitesAdd(args); code != 2 {
+			t.Errorf("%s: exit %d, want 2", name, code)
+		}
+	}
+}
+
+// TestNginxSiteHTTP - a site on an http:// address is served over plain
+// HTTP: no certificate, no redirect.
+func TestNginxSiteHTTP(t *testing.T) {
+	s := testNewSite("shop", 18738)
+	s.URL = "http://shop.lan"
+	out := nginxSite("/opt/kosatka/engine", "/opt/kosatka/sites/shop", s)
+	for _, unwanted := range []string{"443", "ssl", "letsencrypt", "return 301"} {
+		if strings.Contains(out, unwanted) {
+			t.Errorf("an http site with %q:\n%s", unwanted, out)
+		}
+	}
+	for _, want := range []string{"listen 80;", "server_name shop.lan;", "proxy_pass http://127.0.0.1:18738;", "location ^~ /static/ {"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("an http site lacks %q:\n%s", want, out)
+		}
+	}
+	if got := strings.Count(out, "server {"); got != 1 {
+		t.Errorf("%d server blocks, want 1", got)
+	}
+}
+
+// TestSitesNginx - app sites nginx prints a site's server blocks from
+// its config.
+func TestSitesNginx(t *testing.T) {
+	h, _, _ := addFixture(t, "")
+	dir := filepath.Join(h.root, "blog")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, siteConfigFile), []byte("port: 8101\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.run = func(_ context.Context, _ hostSite, _ string, args ...string) (string, error) {
+		return `{"port": 8101, "public_base_url": "https://blog.example.com"}`, nil
+	}
+	if err := h.nginx(context.Background(), "blog"); err != nil {
+		t.Fatal(err)
+	}
+	out := h.out.(*strings.Builder).String()
+	for _, want := range []string{"# The site blog of Kosatka", "server_name blog.example.com;", "listen 443 ssl;", "proxy_pass http://127.0.0.1:8101;", "root " + filepath.Join(dir, "web") + ";"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	if err := h.nginx(context.Background(), "shop"); err == nil {
+		t.Error("no error for a site that isn't there")
 	}
 }
