@@ -45,6 +45,9 @@ const (
 	// ViewSortBuiltinTermName - term base entity only: the term's name in
 	// the page's language.
 	ViewSortBuiltinTermName ViewSortBuiltin = "term_name"
+	// ViewSortBuiltinTermCount - term base entity only: the term's number
+	// of items (ViewFieldBuiltinTermCount).
+	ViewSortBuiltinTermCount ViewSortBuiltin = "term_count"
 )
 
 // ViewDays - the days of views a sort counts (ViewSortBuiltinViewsWeek

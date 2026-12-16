@@ -131,6 +131,54 @@ func (w *writer) setSettings(d *entity.ViewDisplayDef, s *ViewSettings) {
 	d.CarouselSlidesPerView, d.CarouselEffect, d.CarouselAutoplay, d.CarouselLoop = c.Slides, c.Effect, c.Autoplay, c.Loop
 	d.CarouselShowNavigation, d.CarouselShowPagination, d.CarouselLinkFieldStorageID = c.Navigation, c.Pagination, w.storageID(c.LinkField)
 	d.HeaderText, d.FooterText, d.CustomCSS, d.RowTemplate = s.Header, s.Footer, s.CSS, s.RowTemplate
+	d.CountContentTypes = strings.Join(s.CountTypes, ",")
+	// A list the file brings is linked once written (linkTerms).
+	d.TermLinkDisplayID = nil
+	if t, ok := w.here.displays[s.LinkView]; ok && s.LinkView != "" {
+		id := t.ID
+		d.TermLinkDisplayID = &id
+	}
+}
+
+// linkTerms links the rows of a View of terms (a View's or a display's
+// own settings) to the list link_view names, once the displays are
+// written: the file may bring the list.
+func (w *writer) linkTerms(ctx context.Context, e entry) error {
+	var s *ViewSettings
+	switch v := e.value.(type) {
+	case *View:
+		s = v.Settings
+	case *ViewDisplay:
+		s = v.Settings
+	}
+	if s == nil || s.LinkView == "" {
+		return nil
+	}
+	target := w.here.displays[s.LinkView].ID
+	if e.kind == KindView {
+		d := w.here.views[e.name]
+		if d.TermLinkDisplayID != nil && *d.TermLinkDisplayID == target {
+			return nil
+		}
+		d.TermLinkDisplayID = &target
+		updated, err := w.site.viewRows.UpdateView(ctx, d)
+		if err != nil {
+			return err
+		}
+		w.here.views[e.name] = *updated
+		return nil
+	}
+	d := w.here.displays[e.name]
+	if d.TermLinkDisplayID != nil && *d.TermLinkDisplayID == target {
+		return nil
+	}
+	d.TermLinkDisplayID = &target
+	updated, err := w.site.views.UpdateView(ctx, d)
+	if err != nil {
+		return err
+	}
+	w.here.displays[e.name] = *updated
+	return nil
 }
 
 // storageID - the ID of the field named name; nil - none.

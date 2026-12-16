@@ -159,6 +159,11 @@ type Service interface {
 	// RunTermConfig - RunConfig of a term display: the page's terms
 	// (rc.TermID - the term being rendered, for term_parent).
 	RunTermConfig(ctx context.Context, cfg Config, rc RunContext) (entity.TaxonomyTerms, int, error)
+	// TermLinksOf - where the rows of the View of terms view link (its
+	// TermLinkDisplayID): the list's path and its filters by the
+	// vocabularies' terms, as visitors see it (PublishedConfig); none
+	// (zero) when it isn't one LinksTerms allows or is gone.
+	TermLinksOf(ctx context.Context, view entity.ViewDisplayDef) (TermLinks, error)
 	// GlossaryOf - the glossary letters of cfg (none when it shows no
 	// glossary).
 	GlossaryOf(ctx context.Context, cfg Config, queryParams map[string]string) (entity.GlossaryData, error)

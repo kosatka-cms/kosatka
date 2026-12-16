@@ -97,14 +97,22 @@ func (s *DefaultService) RunTermConfig(ctx context.Context, cfg Config, rc RunCo
 	for i, sd := range sorts {
 		runSorts[i] = entity.ViewRunSort{Builtin: sd.BuiltinField, Direction: sd.Direction}
 	}
+	// The filters by the vocabularies' fields with their storages (one
+	// gone is left out); no sort is by a field.
+	plan, err := s.planRun(ctx, cfg.Filters, nil)
+	if err != nil {
+		return nil, 0, fmt.Errorf("loading the field storages of a term view's filters (viewID %v): %w", cfg.View.ID, err)
+	}
 	terms, total, err := s.query.RunTermView(ctx, entity.ViewRunParams{
-		Filters:       cfg.Filters,
-		Sorts:         runSorts,
-		QueryParams:   rc.QueryParams,
-		PageSize:      cfg.View.PageSize,
-		Page:          max(rc.Page, 1),
-		Skip:          cfg.View.SkipItems,
-		ContextTermID: rc.TermID,
+		Filters:           plan.filters,
+		FieldStorages:     plan.fieldStorages,
+		Sorts:             runSorts,
+		QueryParams:       rc.QueryParams,
+		PageSize:          cfg.View.PageSize,
+		Page:              max(rc.Page, 1),
+		Skip:              cfg.View.SkipItems,
+		ContextTermID:     rc.TermID,
+		CountContentTypes: cfg.View.CountContentTypeList(),
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("running term view (viewID %v): %w", cfg.View.ID, err)

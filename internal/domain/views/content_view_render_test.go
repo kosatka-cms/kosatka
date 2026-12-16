@@ -122,6 +122,12 @@ type fakeListTypes struct {
 	// terms - storage ID → node ID → its term IDs (a field of one - the
 	// first).
 	terms map[int]map[int][]int
+	// vocabularySets - the vocabularies' field sets by vocabulary ID.
+	vocabularySets map[int]entity.ContentTypeDef
+}
+
+func (f *fakeListTypes) VocabularyFieldSets(context.Context) (map[int]entity.ContentTypeDef, error) {
+	return f.vocabularySets, nil
 }
 
 func (f *fakeListTypes) FieldTaxonomyMultiValuesForNodes(_ context.Context, storageID int, _ []int) (map[int][]int, error) {

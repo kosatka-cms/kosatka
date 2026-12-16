@@ -30,6 +30,10 @@
     {{if .view.ShowTotal}}
     <div class="admin-summary-item"><dt>{{t "Number of items found"}}</dt><dd>{{t "Shown"}}</dd></div>
     {{end}}
+    {{if .view.IsTerm}}
+    <div class="admin-summary-item"><dt>{{t "Number of items counts"}}</dt><dd>{{with .view.CountContentTypeList}}{{range $i, $t := .}}{{if $i}}, {{end}}<code>{{$t}}</code>{{end}}{{else}}{{t "every content type"}}{{end}}</dd></div>
+    <div class="admin-summary-item"><dt>{{t "Terms link to"}}</dt><dd>{{with .termLinkLabel}}{{t "the list \"@label\", filtered by the term" "@label" .}}{{else}}{{t "their pages"}}{{end}}</dd></div>
+    {{end}}
     {{with .view.EachDateFieldStorageIDValue}}
     <div class="admin-summary-item"><dt>{{t "Show an item at each of its dates"}}</dt><dd>{{index $.fieldLabels .}}</dd></div>
     {{end}}

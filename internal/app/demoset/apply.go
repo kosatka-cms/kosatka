@@ -766,6 +766,15 @@ func (a *applier) createViews(ctx context.Context) error {
 		}
 		a.views[v.Name] = id
 	}
+	// The lists the Views of terms link to, all of them there now.
+	for _, v := range a.set.Views {
+		if v.LinkView == "" {
+			continue
+		}
+		if err := a.Client.ViewDisplayDef.UpdateOneID(a.views[v.Name]).SetTermLinkDisplayID(a.views[v.LinkView]).Exec(ctx); err != nil {
+			return fmt.Errorf("%s: link_view: %w", v.Name, err)
+		}
+	}
 	return nil
 }
 
@@ -785,6 +794,7 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 		SetGridColumns(v.GridColumns).
 		SetShowPagination(v.Pager).
 		SetShowTotal(v.Total).
+		SetCountContentTypes(strings.Join(v.CountTypes, ",")).
 		SetPageSize(v.PageSize).
 		SetSkipItems(v.Skip).
 		SetThemeTemplate(v.ThemeTemplate).

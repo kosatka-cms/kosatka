@@ -59,6 +59,8 @@ func ToViewDisplayDefEntity(v *generated.ViewDisplayDef) entity.ViewDisplayDef {
 		CarouselEffect:             v.CarouselEffect,
 		PageSize:                   v.PageSize,
 		SkipItems:                  v.SkipItems,
+		CountContentTypes:          v.CountContentTypes,
+		TermLinkDisplayID:          v.TermLinkDisplayID,
 		EachDateFieldStorageID:     v.EachDateFieldStorageID,
 		HeaderText:                 v.HeaderText,
 		FooterText:                 v.FooterText,

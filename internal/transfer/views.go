@@ -92,6 +92,11 @@ type ViewSettings struct {
 	Footer         string                  `yaml:"footer,omitempty"`
 	CSS            string                  `yaml:"css,omitempty"`
 	RowTemplate    string                  `yaml:"row_template,omitempty"`
+	// CountTypes - the content types a View of terms' number of items
+	// counts (none - every type); LinkView - the page display whose list
+	// its terms link to, filtered by them ("" - their pages).
+	CountTypes []string `yaml:"count_types,omitempty,flow"`
+	LinkView   string   `yaml:"link_view,omitempty"`
 }
 
 // ViewCarousel - the settings of the carousel style; LinkField - the field
@@ -355,6 +360,18 @@ func (s *Site) readViewConfig(ctx context.Context, h *snapshot, d entity.ViewDis
 				Navigation: d.CarouselShowNavigation, Pagination: d.CarouselShowPagination, LinkField: h.storageName(d.CarouselLinkFieldStorageIDValue()),
 			},
 			Header: d.HeaderText, Footer: d.FooterText, CSS: d.CustomCSS, RowTemplate: d.RowTemplate,
+			CountTypes: d.CountContentTypeList(),
+		}
+		if d.TermLinkDisplayID != nil {
+			target, err := s.views.ViewByID(ctx, *d.TermLinkDisplayID)
+			switch {
+			case entity.IsNotFound(err):
+				left(i18n.N("link_view: the list deleted since"))
+			case err != nil:
+				return c, err
+			default:
+				c.Settings.LinkView = target.MachineName
+			}
 		}
 		for _, text := range []string{d.HeaderText, d.FooterText, d.CustomCSS, d.RowTemplate} {
 			h.leaveFiles(SectionViews, name, text)

@@ -152,6 +152,10 @@ const (
 	// ViewFieldBuiltinTermLink - a link to the term's page, its text the
 	// field's label ("Read more" when empty); none without a page.
 	ViewFieldBuiltinTermLink ViewFieldBuiltinField = "term_link"
+	// ViewFieldBuiltinTermCount - how many items the term is on: the
+	// published ones the visitor may view, of the display's
+	// CountContentTypes.
+	ViewFieldBuiltinTermCount ViewFieldBuiltinField = "term_count"
 )
 
 // ViewTagFormat - how a taxonomy field renders: "plain" (comma-joined

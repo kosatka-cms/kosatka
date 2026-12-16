@@ -240,6 +240,16 @@ func SkipItems(v int) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldSkipItems, v))
 }
 
+// CountContentTypes applies equality check predicate on the "count_content_types" field. It's identical to CountContentTypesEQ.
+func CountContentTypes(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldCountContentTypes, v))
+}
+
+// TermLinkDisplayID applies equality check predicate on the "term_link_display_id" field. It's identical to TermLinkDisplayIDEQ.
+func TermLinkDisplayID(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldTermLinkDisplayID, v))
+}
+
 // EachDateFieldStorageID applies equality check predicate on the "each_date_field_storage_id" field. It's identical to EachDateFieldStorageIDEQ.
 func EachDateFieldStorageID(v int) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldEQ(FieldEachDateFieldStorageID, v))
@@ -1803,6 +1813,121 @@ func SkipItemsLT(v int) predicate.ViewDisplayDef {
 // SkipItemsLTE applies the LTE predicate on the "skip_items" field.
 func SkipItemsLTE(v int) predicate.ViewDisplayDef {
 	return predicate.ViewDisplayDef(sql.FieldLTE(FieldSkipItems, v))
+}
+
+// CountContentTypesEQ applies the EQ predicate on the "count_content_types" field.
+func CountContentTypesEQ(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldCountContentTypes, v))
+}
+
+// CountContentTypesNEQ applies the NEQ predicate on the "count_content_types" field.
+func CountContentTypesNEQ(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNEQ(FieldCountContentTypes, v))
+}
+
+// CountContentTypesIn applies the In predicate on the "count_content_types" field.
+func CountContentTypesIn(vs ...string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldIn(FieldCountContentTypes, vs...))
+}
+
+// CountContentTypesNotIn applies the NotIn predicate on the "count_content_types" field.
+func CountContentTypesNotIn(vs ...string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNotIn(FieldCountContentTypes, vs...))
+}
+
+// CountContentTypesGT applies the GT predicate on the "count_content_types" field.
+func CountContentTypesGT(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldGT(FieldCountContentTypes, v))
+}
+
+// CountContentTypesGTE applies the GTE predicate on the "count_content_types" field.
+func CountContentTypesGTE(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldGTE(FieldCountContentTypes, v))
+}
+
+// CountContentTypesLT applies the LT predicate on the "count_content_types" field.
+func CountContentTypesLT(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldLT(FieldCountContentTypes, v))
+}
+
+// CountContentTypesLTE applies the LTE predicate on the "count_content_types" field.
+func CountContentTypesLTE(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldLTE(FieldCountContentTypes, v))
+}
+
+// CountContentTypesContains applies the Contains predicate on the "count_content_types" field.
+func CountContentTypesContains(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldContains(FieldCountContentTypes, v))
+}
+
+// CountContentTypesHasPrefix applies the HasPrefix predicate on the "count_content_types" field.
+func CountContentTypesHasPrefix(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldHasPrefix(FieldCountContentTypes, v))
+}
+
+// CountContentTypesHasSuffix applies the HasSuffix predicate on the "count_content_types" field.
+func CountContentTypesHasSuffix(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldHasSuffix(FieldCountContentTypes, v))
+}
+
+// CountContentTypesEqualFold applies the EqualFold predicate on the "count_content_types" field.
+func CountContentTypesEqualFold(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEqualFold(FieldCountContentTypes, v))
+}
+
+// CountContentTypesContainsFold applies the ContainsFold predicate on the "count_content_types" field.
+func CountContentTypesContainsFold(v string) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldContainsFold(FieldCountContentTypes, v))
+}
+
+// TermLinkDisplayIDEQ applies the EQ predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDEQ(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldEQ(FieldTermLinkDisplayID, v))
+}
+
+// TermLinkDisplayIDNEQ applies the NEQ predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDNEQ(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNEQ(FieldTermLinkDisplayID, v))
+}
+
+// TermLinkDisplayIDIn applies the In predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDIn(vs ...int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldIn(FieldTermLinkDisplayID, vs...))
+}
+
+// TermLinkDisplayIDNotIn applies the NotIn predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDNotIn(vs ...int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNotIn(FieldTermLinkDisplayID, vs...))
+}
+
+// TermLinkDisplayIDGT applies the GT predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDGT(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldGT(FieldTermLinkDisplayID, v))
+}
+
+// TermLinkDisplayIDGTE applies the GTE predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDGTE(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldGTE(FieldTermLinkDisplayID, v))
+}
+
+// TermLinkDisplayIDLT applies the LT predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDLT(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldLT(FieldTermLinkDisplayID, v))
+}
+
+// TermLinkDisplayIDLTE applies the LTE predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDLTE(v int) predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldLTE(FieldTermLinkDisplayID, v))
+}
+
+// TermLinkDisplayIDIsNil applies the IsNil predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDIsNil() predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldIsNull(FieldTermLinkDisplayID))
+}
+
+// TermLinkDisplayIDNotNil applies the NotNil predicate on the "term_link_display_id" field.
+func TermLinkDisplayIDNotNil() predicate.ViewDisplayDef {
+	return predicate.ViewDisplayDef(sql.FieldNotNull(FieldTermLinkDisplayID))
 }
 
 // EachDateFieldStorageIDEQ applies the EQ predicate on the "each_date_field_storage_id" field.

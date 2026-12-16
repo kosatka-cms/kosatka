@@ -12,6 +12,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/dao"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomytermdata"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyvocabulary"
@@ -20,25 +21,36 @@ import (
 
 // RunTermView implements entity.ViewQuery.RunTermView. Every matching
 // term is read by its few columns (a site's vocabularies hold hundreds or
-// thousands of terms, not millions) and ordered in Go - by the
-// vocabulary's tree, by the name in the page's language - and then the
-// page's terms are read whole. Without a sort criterion the terms are in
-// their vocabulary's order.
+// thousands of terms, not millions), filtered by its number of items and
+// ordered in Go - by the vocabulary's tree, by the name in the page's
+// language, by the number - and then the page's terms are read whole.
+// Without a sort criterion the terms are in their vocabulary's order.
 func (e *Engine) RunTermView(ctx context.Context, params entity.ViewRunParams) (entity.TaxonomyTerms, int, error) {
 	client := database.GetClient(ctx, e.client)
 
-	predicates, impossible, err := termFilterPredicates(params.Filters, params.QueryParams, params.ContextTermID)
+	tf, err := termFilterPredicates(ctx, client, params)
 	if err != nil {
 		return nil, 0, err
 	}
-	if impossible {
+	if tf.impossible {
 		return entity.TaxonomyTerms{}, 0, nil
 	}
-	matching, err := termRows(ctx, client, predicates...)
+	matching, err := termRows(ctx, client, tf.predicates...)
 	if err != nil {
 		return nil, 0, err
 	}
-	sorted, err := sortTerms(ctx, client, matching, params.Sorts)
+	var counts map[int]int
+	if len(tf.byCount) > 0 || slices.ContainsFunc(params.Sorts, func(s entity.ViewRunSort) bool { return s.Builtin == entity.ViewSortBuiltinTermCount }) {
+		ids := make([]int, len(matching))
+		for i, t := range matching {
+			ids[i] = t.id
+		}
+		if counts, err = database.TermItemCounts(ctx, client, ids, params.CountContentTypes); err != nil {
+			return nil, 0, fmt.Errorf("RunTermView: %w", err)
+		}
+		matching = slices.DeleteFunc(matching, func(t termRow) bool { return !tf.countFits(counts[t.id]) })
+	}
+	sorted, err := sortTerms(ctx, client, matching, params.Sorts, counts)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -98,43 +110,151 @@ func termRows(ctx context.Context, client *generated.Client, predicates ...predi
 	return rows, nil
 }
 
-// termFilterPredicates is buildFilterPredicates' counterpart for base
-// entity "term": every filter is a builtin, one predicate each,
-// AND-combined. impossible - a filter on the current term without one
-// (an empty result, not an unfiltered one).
-func termFilterPredicates(filters entity.ViewFilterDefs, queryParams map[string]string, contextTermID int) (predicates []predicate.TaxonomyTermData, impossible bool, err error) {
-	for _, f := range filters {
-		switch {
-		case f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Contextual:
-			if contextTermID <= 0 {
-				return nil, true, nil
-			}
-			predicates = append(predicates, taxonomytermdata.ParentID(contextTermID))
-		case f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Operator == entity.ViewFilterOperatorEmpty:
-			predicates = append(predicates, taxonomytermdata.ParentIDIsNil())
-		case f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Operator == entity.ViewFilterOperatorNotEmpty:
-			predicates = append(predicates, taxonomytermdata.ParentIDNotNil())
-		case f.BuiltinField == entity.ViewFilterBuiltinTermVocabulary:
-			value, ok := resolveViewFilterValue(f, queryParams)
-			if !ok {
-				continue
-			}
-			ids, err := parseIntList(value)
-			if err != nil {
-				return nil, false, fmt.Errorf("RunTermView: invalid term_vocabulary filter value %q: %w", value, err)
-			}
-			predicates = append(predicates, taxonomytermdata.VidIn(ids...))
-		default:
-			return nil, false, fmt.Errorf("RunTermView: unknown filter %q %q", f.BuiltinField, f.Operator)
+// termFilters - the filters of a View of terms as RunTermView applies
+// them: predicates, AND-combined; byCount - the bounds of the number of
+// items (the filters by it, applied in Go); impossible - nothing can
+// match (a filter on the current term without one, a field filter
+// matching no term).
+type termFilters struct {
+	predicates []predicate.TaxonomyTermData
+	byCount    []countBound
+	impossible bool
+}
+
+// countBound - a filter by a term's number of items: at least min, at
+// most max (-1 - no bound).
+type countBound struct{ min, max int }
+
+// countFits - a term on count items passes every filter by the number.
+func (tf termFilters) countFits(count int) bool {
+	for _, b := range tf.byCount {
+		if count < b.min || (b.max >= 0 && count > b.max) {
+			return false
 		}
 	}
-	return predicates, false, nil
+	return true
+}
+
+// termFilterPredicates is buildFilterPredicates' counterpart for base
+// entity "term": the builtins and the vocabularies' fields (a field
+// filter's records - fieldFilterRecords - as their terms), one predicate
+// each, AND-combined; the filters by the number of items as bounds. An
+// exposed filter without its parameter is left out.
+func termFilterPredicates(ctx context.Context, client *generated.Client, params entity.ViewRunParams) (termFilters, error) {
+	var tf termFilters
+	for _, f := range params.Filters {
+		presence := f.Operator == entity.ViewFilterOperatorEmpty || f.Operator == entity.ViewFilterOperatorNotEmpty
+		value, hasValue := "", true
+		if !presence && !f.Operator.IsDateState() && !f.Contextual {
+			value, hasValue = resolveViewFilterValue(f, params.QueryParams)
+		}
+		switch {
+		case !hasValue:
+			continue
+		case f.FieldStorageID != nil:
+			fs, ok := params.FieldStorages[*f.FieldStorageID]
+			if !ok {
+				return tf, fmt.Errorf("RunTermView: missing FieldStorageDef for field_storage_id %d", *f.FieldStorageID)
+			}
+			records, exclude, err := fieldFilterRecords(ctx, client, fs, f, value)
+			if err != nil {
+				return tf, err
+			}
+			ids, err := termsOfRecords(ctx, client, records)
+			if err != nil {
+				return tf, err
+			}
+			if exclude {
+				if len(ids) > 0 {
+					tf.predicates = append(tf.predicates, taxonomytermdata.IDNotIn(ids...))
+				}
+				continue
+			}
+			if len(ids) == 0 {
+				tf.impossible = true
+				return tf, nil
+			}
+			tf.predicates = append(tf.predicates, taxonomytermdata.IDIn(ids...))
+		case f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Contextual:
+			if params.ContextTermID <= 0 {
+				tf.impossible = true
+				return tf, nil
+			}
+			tf.predicates = append(tf.predicates, taxonomytermdata.ParentID(params.ContextTermID))
+		case f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Operator == entity.ViewFilterOperatorEmpty:
+			tf.predicates = append(tf.predicates, taxonomytermdata.ParentIDIsNil())
+		case f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Operator == entity.ViewFilterOperatorNotEmpty:
+			tf.predicates = append(tf.predicates, taxonomytermdata.ParentIDNotNil())
+		case f.BuiltinField == entity.ViewFilterBuiltinTermVocabulary:
+			ids, err := parseIntList(value)
+			if err != nil {
+				return tf, fmt.Errorf("RunTermView: invalid term_vocabulary filter value %q: %w", value, err)
+			}
+			tf.predicates = append(tf.predicates, taxonomytermdata.VidIn(ids...))
+		case f.BuiltinField == entity.ViewFilterBuiltinTermCount:
+			bound, err := countBoundOf(f.Operator, value)
+			if err != nil {
+				return tf, err
+			}
+			tf.byCount = append(tf.byCount, bound)
+		default:
+			return tf, fmt.Errorf("RunTermView: unknown filter %q %q", f.BuiltinField, f.Operator)
+		}
+	}
+	return tf, nil
+}
+
+// countBoundOf - the bound of a filter by the number of items with
+// operator op and value (a whole number for gte and lte).
+func countBoundOf(op entity.ViewFilterOperator, value string) (countBound, error) {
+	switch op {
+	case entity.ViewFilterOperatorNotEmpty:
+		return countBound{min: 1, max: -1}, nil
+	case entity.ViewFilterOperatorEmpty:
+		return countBound{min: 0, max: 0}, nil
+	case entity.ViewFilterOperatorGte, entity.ViewFilterOperatorLte:
+		n, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil {
+			return countBound{}, fmt.Errorf("RunTermView: invalid term_count filter value %q: %w", value, err)
+		}
+		if op == entity.ViewFilterOperatorGte {
+			return countBound{min: n, max: -1}, nil
+		}
+		return countBound{min: 0, max: n}, nil
+	}
+	return countBound{}, fmt.Errorf("RunTermView: term_count with %q", op)
+}
+
+// termRecordBatch - how many records termsOfRecords asks about in a
+// query.
+const termRecordBatch = 5000
+
+// termsOfRecords - the terms whose field records are among records (a
+// node's record left out), each once.
+func termsOfRecords(ctx context.Context, client *generated.Client, records []int) ([]int, error) {
+	var ids []int
+	for chunk := range slices.Chunk(dedupeInts(records), termRecordBatch) {
+		rows, err := client.FieldRecord.Query().
+			Where(fieldrecord.IDIn(chunk...), fieldrecord.TermIDNotNil()).
+			Select(fieldrecord.FieldTermID).
+			All(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("RunTermView: the terms of %d field records: %w", len(chunk), err)
+		}
+		for _, r := range rows {
+			if r.TermID != nil {
+				ids = append(ids, *r.TermID)
+			}
+		}
+	}
+	return dedupeInts(ids), nil
 }
 
 // sortTerms - the IDs of terms in the order of sorts (none - the
 // vocabulary's tree), the next criterion breaking the previous one's
-// ties, the IDs the last ones.
-func sortTerms(ctx context.Context, client *generated.Client, terms []termRow, sorts []entity.ViewRunSort) ([]int, error) {
+// ties, the IDs the last ones; counts - the terms' numbers of items (a
+// sort by the number's).
+func sortTerms(ctx context.Context, client *generated.Client, terms []termRow, sorts []entity.ViewRunSort, counts map[int]int) ([]int, error) {
 	if len(sorts) == 0 {
 		sorts = []entity.ViewRunSort{{Builtin: entity.ViewSortBuiltinTermTree, Direction: "asc"}}
 	}
@@ -159,6 +279,12 @@ func sortTerms(ctx context.Context, client *generated.Client, terms []termRow, s
 				names[t.id] = strings.ToLower(entity.TranslatedText(lang, entity.TextTermName, strconv.Itoa(t.id), t.name))
 			}
 			keys = append(keys, sortKey{str: names, desc: desc})
+		case entity.ViewSortBuiltinTermCount:
+			numbers := make(map[int]float64, len(terms))
+			for _, t := range terms {
+				numbers[t.id] = float64(counts[t.id])
+			}
+			keys = append(keys, sortKey{num: numbers, isNum: true, desc: desc})
 		default:
 			return nil, fmt.Errorf("RunTermView: unknown sort %q", s.Builtin)
 		}

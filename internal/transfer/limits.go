@@ -32,7 +32,7 @@ var displayKeys = map[string]string{
 	"attach_content_types": "content_types", "attach_weight": "weight", "attach_title": "title", "attach_show_title": "show_title",
 	"term_vocabularies": "vocabularies", "profile_tab_path": "tab_path", "profile_tab_access": "tab_access", "theme_template": "template",
 	"display_style": "style", "grid_columns": "columns", "skip_items": "skip", "each_date_field_storage_id": "each_date", "show_pagination": "pager", "pagination_ajax": "pager_ajax",
-	"show_total": "total", "show_glossary": "glossary", "glossary_field_storage_id": "glossary_field", "group_by_field": "group_by", "group_date_format": "group_dates",
+	"show_total": "total", "count_content_types": "count_types", "term_link_display_id": "link_view", "show_glossary": "glossary", "glossary_field_storage_id": "glossary_field", "group_by_field": "group_by", "group_date_format": "group_dates",
 	"header_text": "header", "footer_text": "footer", "overflow_header_text": "overflow_header", "custom_css": "css",
 	"carousel_slides_per_view": "slides", "carousel_autoplay": "autoplay", "carousel_loop": "loop", "carousel_show_navigation": "navigation",
 	"carousel_show_pagination": "pagination", "carousel_link_field_storage_id": "link_field", "carousel_effect": "effect",

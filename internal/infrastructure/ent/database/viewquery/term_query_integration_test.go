@@ -7,9 +7,11 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/viewquery"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
 	"github.com/kosatka-cms/kosatka/internal/testdb"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
@@ -125,5 +127,119 @@ func TestRunTermView(t *testing.T) {
 		if err != nil || len(got) != 1 || got[0].Vocabulary.Slug != "makers" {
 			t.Errorf("the vocabulary: %+v %v", got, err)
 		}
+	})
+}
+
+// TestRunTermViewFieldsAndCounts - a View of terms filtered by its
+// vocabulary's fields (their values in the terms' records) and by the
+// number of a term's items, sorted by it: the published items the
+// visitor may view, not on moderation nor in the trash, of the counted
+// types only when named.
+func TestRunTermViewFieldsAndCounts(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		seedUser(t, db)
+		client := entClient(db)
+		now := time.Now()
+		check := func(err error) {
+			t.Helper()
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		sections, err := client.TaxonomyVocabulary.Create().SetName("Sections").SetSlug("sections").Save(ctx)
+		check(err)
+		ids := map[string]int{}
+		for i, name := range []string{"tables", "chairs", "stools", "shelves"} {
+			term, err := client.TaxonomyTermData.Create().SetVid(sections.ID).SetName(name).SetSlug(name).SetWeight(i).SetCreatedBy(1).Save(ctx)
+			check(err)
+			ids[name] = term.ID
+		}
+
+		// The items: tables - two chairs-type items, one page, one
+		// unpublished, one on moderation, one in the trash; chairs - one
+		// item and one only editors view; stools - one page.
+		nid := 0
+		item := func(typ string, terms []string, set func(*generated.NodeUpdateOne) *generated.NodeUpdateOne) {
+			t.Helper()
+			nid++
+			seedNode(t, db, nid, typ, typ, typ+"/"+strconv.Itoa(nid))
+			if set != nil {
+				check(set(client.Node.UpdateOneID(nid)).Exec(ctx))
+			}
+			for _, name := range terms {
+				check(client.TaxonomyIndex.Create().SetNid(nid).SetTid(ids[name]).SetCreatedAt(now).Exec(ctx))
+			}
+		}
+		item("chair", []string{"tables", "chairs"}, nil)
+		item("chair", []string{"tables"}, nil)
+		item("page", []string{"tables", "stools"}, nil)
+		item("chair", []string{"tables"}, func(u *generated.NodeUpdateOne) *generated.NodeUpdateOne { return u.SetStatus(0) })
+		item("chair", []string{"tables"}, func(u *generated.NodeUpdateOne) *generated.NodeUpdateOne { return u.SetOnModeration(1) })
+		item("chair", []string{"tables"}, func(u *generated.NodeUpdateOne) *generated.NodeUpdateOne { return u.SetDeletedAt(now) })
+		item("chair", []string{"chairs"}, func(u *generated.NodeUpdateOne) *generated.NodeUpdateOne { return u.SetViewRoles("editor") })
+
+		// The vocabulary's field: tables 3, chairs 1, stools none, shelves 5.
+		rank, err := client.FieldStorageDef.Create().SetMachineName("field_rank").SetFieldType(string(entity.FieldTypeNumber)).
+			SetConfig(map[string]any{}).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		check(err)
+		set, err := client.ContentTypeDef.Create().SetMachineName("sections_fields").SetLabel("Sections").SetStatus(1).SetEmbedded(true).
+			SetVocabularyID(sections.ID).SetCreatedBy(1).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		check(err)
+		for name, value := range map[string]float64{"tables": 3, "chairs": 1, "shelves": 5} {
+			record, err := client.FieldRecord.Create().SetTermID(ids[name]).SetContentTypeID(set.ID).Save(ctx)
+			check(err)
+			check(client.FieldValueNumber.Create().SetRecordID(record.ID).SetFieldID(rank.ID).SetValue(value).Exec(ctx))
+		}
+		check(client.FieldRecord.Create().SetTermID(ids["stools"]).SetContentTypeID(set.ID).Exec(ctx))
+		storages := map[int]entity.FieldStorageDef{rank.ID: {ID: rank.ID, MachineName: "field_rank", FieldType: entity.FieldTypeNumber, Config: map[string]any{}}}
+
+		engine := viewquery.New(client)
+		guest := entity.WithContentVisitor(ctx, entity.ContentVisitor{ItemRoles: true})
+		names := func(terms entity.TaxonomyTerms) []string {
+			out := make([]string, len(terms))
+			for i, t := range terms {
+				out[i] = t.Name
+			}
+			return out
+		}
+		run := func(ctx context.Context, what string, params entity.ViewRunParams, want ...string) {
+			t.Helper()
+			params.FieldStorages = storages
+			got, n, err := engine.RunTermView(ctx, params)
+			if err != nil {
+				t.Fatalf("%s: %v", what, err)
+			}
+			if n != len(want) || !slices.Equal(names(got), want) {
+				t.Errorf("%s: %d %v, want %v", what, n, names(got), want)
+			}
+		}
+		byField := func(op entity.ViewFilterOperator, value string) entity.ViewFilterDef {
+			return entity.ViewFilterDef{FieldStorageID: &rank.ID, Operator: op, Value: value}
+		}
+		byCount := func(op entity.ViewFilterOperator, value string) entity.ViewFilterDef {
+			return entity.ViewFilterDef{BuiltinField: entity.ViewFilterBuiltinTermCount, Operator: op, Value: value}
+		}
+		mostFirst := []entity.ViewRunSort{{Builtin: entity.ViewSortBuiltinTermCount, Direction: "desc"}, {Builtin: entity.ViewSortBuiltinTermName, Direction: "asc"}}
+
+		run(ctx, "a field, at least", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byField(entity.ViewFilterOperatorGte, "3")}}, "tables", "shelves")
+		run(ctx, "a field, set", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byField(entity.ViewFilterOperatorNotEmpty, "")}}, "tables", "chairs", "shelves")
+		run(ctx, "a field, not set", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byField(entity.ViewFilterOperatorEmpty, "")}}, "stools")
+		run(ctx, "a field, none matches", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byField(entity.ViewFilterOperatorGte, "9")}})
+
+		run(ctx, "with items", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorNotEmpty, "")}}, "tables", "chairs", "stools")
+		run(guest, "with items a guest views", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorNotEmpty, "")}}, "tables", "chairs", "stools")
+		run(ctx, "without items", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorEmpty, "")}}, "shelves")
+		run(ctx, "at least 2", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorGte, "2")}}, "tables", "chairs")
+		run(guest, "at least 2 a guest views", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorGte, "2")}}, "tables")
+		run(ctx, "at most 1", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorLte, "1")}}, "stools", "shelves")
+		run(ctx, "of chairs, with items", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byCount(entity.ViewFilterOperatorNotEmpty, "")}, CountContentTypes: []string{"chair"}}, "tables", "chairs")
+
+		run(ctx, "the most items first", entity.ViewRunParams{Sorts: mostFirst}, "tables", "chairs", "stools", "shelves")
+		run(ctx, "the fewest first", entity.ViewRunParams{Sorts: []entity.ViewRunSort{{Builtin: entity.ViewSortBuiltinTermCount, Direction: "asc"}, {Builtin: entity.ViewSortBuiltinTermName, Direction: "asc"}}},
+			"shelves", "stools", "chairs", "tables")
+		run(guest, "of pages, the most first", entity.ViewRunParams{Sorts: mostFirst, CountContentTypes: []string{"page"}}, "stools", "tables", "chairs", "shelves")
+		run(ctx, "a field and a number", entity.ViewRunParams{Filters: entity.ViewFilterDefs{byField(entity.ViewFilterOperatorNotEmpty, ""), byCount(entity.ViewFilterOperatorNotEmpty, "")}, Sorts: mostFirst},
+			"tables", "chairs")
 	})
 }

@@ -65,8 +65,13 @@ func (s *DefaultService) checkExposedParam(ctx context.Context, f entity.ViewFil
 // ExposedParam valid when Exposed (checkExposedParam), valid Contextual
 // usage.
 func (s *DefaultService) validateFilter(ctx context.Context, f entity.ViewFilterDef) error {
-	if err := s.fitsBase(ctx, f.ViewDisplayID, f.FieldStorageID != nil, string(f.BuiltinField)); err != nil {
+	if err := s.fitsBase(ctx, f.ViewDisplayID, rowFilter, f.FieldStorageID, string(f.BuiltinField)); err != nil {
 		return err
+	}
+	if f.ViaFieldStorageID != nil {
+		if err := s.fitsBase(ctx, f.ViewDisplayID, rowVia, f.ViaFieldStorageID, ""); err != nil {
+			return err
+		}
 	}
 	if f.Exposed {
 		if err := s.checkExposedParam(ctx, f); err != nil {
@@ -164,10 +169,24 @@ var contextualBuiltins = []entity.ViewFilterBuiltinField{
 	entity.ViewFilterBuiltinTermParent,
 }
 
-// fitsBase - ErrNotOfBase unless the row of display displayID (a field's
-// - field, else builtin's) is one of what it lists (OfTerms). No display,
-// or one not found, is left to the repository to refuse.
-func (s *DefaultService) fitsBase(ctx context.Context, displayID int, field bool, builtin string) error {
+// baseRow - what kind of row fitsBase checks.
+type baseRow int
+
+const (
+	rowFilter baseRow = iota
+	rowSort
+	rowField
+	// rowVia - a filter's components field (ViaFieldStorageID).
+	rowVia
+)
+
+// fitsBase - ErrNotOfBase unless the row of display displayID (of field
+// storage storageID, else builtin) is one of what it lists: a builtin of
+// its base (OfTerms); a field - any for content, for a View of terms one
+// of its vocabularies' (VocabularyStorageIDs), as a filter or an output,
+// not a sort. No display, or one not found, is left to the repository to
+// refuse.
+func (s *DefaultService) fitsBase(ctx context.Context, displayID int, row baseRow, storageID *int, builtin string) error {
 	if displayID <= 0 {
 		return nil
 	}
@@ -178,10 +197,52 @@ func (s *DefaultService) fitsBase(ctx context.Context, displayID int, field bool
 		}
 		return err
 	}
-	if view.IsTerm() != OfTerms(field, builtin) {
-		return fmt.Errorf("%w: %q", ErrNotOfBase, builtin)
+	if storageID == nil {
+		if view.IsTerm() != OfTerms(builtin) {
+			return fmt.Errorf("%w: %q", ErrNotOfBase, builtin)
+		}
+		return nil
+	}
+	if !view.IsTerm() {
+		return nil
+	}
+	switch row {
+	case rowSort:
+		return fmt.Errorf("%w: a sort by a field", ErrNotOfBase)
+	case rowVia:
+		return fmt.Errorf("%w: a field of components", ErrNotOfBase)
+	}
+	ids, err := VocabularyStorageIDs(ctx, s.contentTypeRepo)
+	if err != nil {
+		return err
+	}
+	if !ids[*storageID] {
+		return fmt.Errorf("%w: a field no vocabulary has", ErrNotOfBase)
 	}
 	return nil
+}
+
+// VocabularyStorageIDs - the field storages the vocabularies' field sets
+// have: what a View of terms may filter by and show (nil types - none).
+func VocabularyStorageIDs(ctx context.Context, types entity.ContentTypeRepository) (map[int]bool, error) {
+	out := map[int]bool{}
+	if types == nil {
+		return out, nil
+	}
+	sets, err := types.VocabularyFieldSets(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading the vocabularies' field sets: %w", err)
+	}
+	for _, set := range sets {
+		fields, err := types.FieldsByContentTypeID(ctx, set.ID)
+		if err != nil {
+			return nil, fmt.Errorf("loading the fields of vocabulary set %d: %w", set.ID, err)
+		}
+		for _, f := range fields {
+			out[f.FieldStorageID] = true
+		}
+	}
+	return out, nil
 }
 
 // validateFilterVia - a filter in a components field's components
@@ -341,7 +402,7 @@ func (s *DefaultService) SortByID(ctx context.Context, id int) (*entity.ViewSort
 // (BuiltinField set) - same either/or validation shape as
 // resolveViewFieldTarget, and sets its Params (moduleSortParams).
 func (s *DefaultService) resolveSortTarget(ctx context.Context, sd *entity.ViewSortDef) error {
-	if err := s.fitsBase(ctx, sd.ViewDisplayID, sd.FieldStorageID != nil, string(sd.BuiltinField)); err != nil {
+	if err := s.fitsBase(ctx, sd.ViewDisplayID, rowSort, sd.FieldStorageID, string(sd.BuiltinField)); err != nil {
 		return err
 	}
 	if sd.FieldStorageID == nil && IsModuleKey(string(sd.BuiltinField)) {
@@ -475,7 +536,7 @@ func (s *DefaultService) resolveViewFieldTarget(ctx context.Context, f *entity.V
 	if f.LinkTo != entity.ViewFieldLinkNone && f.LinkTo != entity.ViewFieldLinkContent && f.LinkTo != entity.ViewFieldLinkFile {
 		return fmt.Errorf("%w: %q", ErrFieldLinkTargetUnsupported, f.LinkTo)
 	}
-	if err := s.fitsBase(ctx, f.ViewDisplayID, f.FieldStorageID != nil, string(f.BuiltinField)); err != nil {
+	if err := s.fitsBase(ctx, f.ViewDisplayID, rowField, f.FieldStorageID, string(f.BuiltinField)); err != nil {
 		return err
 	}
 

@@ -122,6 +122,14 @@ func (ViewDisplayDef) Fields() []ent.Field {
 		// skip_items - the first skip_items items of the result are left out
 		// (entity.ViewDisplayDef.SkipItems); 0 = none.
 		field.Int("skip_items").SchemaType(mysqlType("int")).Default(0),
+		// count_content_types - a View of terms: the content types whose
+		// items a term's number counts (entity.ViewDisplayDef.CountContentTypes);
+		// empty - every type.
+		field.String("count_content_types").MaxRuneLen(255).Default(""),
+		// term_link_display_id - a View of terms: the page display whose list
+		// its terms link to (entity.ViewDisplayDef.TermLinkDisplayID); nil -
+		// the terms' pages. No foreign key: a display gone leaves the pages.
+		field.Int("term_link_display_id").SchemaType(map[string]string{dialect.MySQL: "int unsigned"}).Optional().Nillable(),
 		// each_date_field_storage_id - a date field at each of whose dates an
 		// item is listed (entity.ViewDisplayDef.EachDateFieldStorageID); nil -
 		// every item once.

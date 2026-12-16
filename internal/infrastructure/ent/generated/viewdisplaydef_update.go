@@ -655,6 +655,47 @@ func (_u *ViewDisplayDefUpdate) AddSkipItems(v int) *ViewDisplayDefUpdate {
 	return _u
 }
 
+// SetCountContentTypes sets the "count_content_types" field.
+func (_u *ViewDisplayDefUpdate) SetCountContentTypes(v string) *ViewDisplayDefUpdate {
+	_u.mutation.SetCountContentTypes(v)
+	return _u
+}
+
+// SetNillableCountContentTypes sets the "count_content_types" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdate) SetNillableCountContentTypes(v *string) *ViewDisplayDefUpdate {
+	if v != nil {
+		_u.SetCountContentTypes(*v)
+	}
+	return _u
+}
+
+// SetTermLinkDisplayID sets the "term_link_display_id" field.
+func (_u *ViewDisplayDefUpdate) SetTermLinkDisplayID(v int) *ViewDisplayDefUpdate {
+	_u.mutation.ResetTermLinkDisplayID()
+	_u.mutation.SetTermLinkDisplayID(v)
+	return _u
+}
+
+// SetNillableTermLinkDisplayID sets the "term_link_display_id" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdate) SetNillableTermLinkDisplayID(v *int) *ViewDisplayDefUpdate {
+	if v != nil {
+		_u.SetTermLinkDisplayID(*v)
+	}
+	return _u
+}
+
+// AddTermLinkDisplayID adds value to the "term_link_display_id" field.
+func (_u *ViewDisplayDefUpdate) AddTermLinkDisplayID(v int) *ViewDisplayDefUpdate {
+	_u.mutation.AddTermLinkDisplayID(v)
+	return _u
+}
+
+// ClearTermLinkDisplayID clears the value of the "term_link_display_id" field.
+func (_u *ViewDisplayDefUpdate) ClearTermLinkDisplayID() *ViewDisplayDefUpdate {
+	_u.mutation.ClearTermLinkDisplayID()
+	return _u
+}
+
 // SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
 func (_u *ViewDisplayDefUpdate) SetEachDateFieldStorageID(v int) *ViewDisplayDefUpdate {
 	_u.mutation.SetEachDateFieldStorageID(v)
@@ -1181,6 +1222,11 @@ func (_u *ViewDisplayDefUpdate) check() error {
 			return &ValidationError{Name: "carousel_effect", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.carousel_effect": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.CountContentTypes(); ok {
+		if err := viewdisplaydef.CountContentTypesValidator(v); err != nil {
+			return &ValidationError{Name: "count_content_types", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.count_content_types": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.OverflowHeaderText(); ok {
 		if err := viewdisplaydef.OverflowHeaderTextValidator(v); err != nil {
 			return &ValidationError{Name: "overflow_header_text", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.overflow_header_text": %w`, err)}
@@ -1348,6 +1394,18 @@ func (_u *ViewDisplayDefUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.AddedSkipItems(); ok {
 		_spec.AddField(viewdisplaydef.FieldSkipItems, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CountContentTypes(); ok {
+		_spec.SetField(viewdisplaydef.FieldCountContentTypes, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TermLinkDisplayID(); ok {
+		_spec.SetField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTermLinkDisplayID(); ok {
+		_spec.AddField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt, value)
+	}
+	if _u.mutation.TermLinkDisplayIDCleared() {
+		_spec.ClearField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt)
 	}
 	if value, ok := _u.mutation.HeaderText(); ok {
 		_spec.SetField(viewdisplaydef.FieldHeaderText, field.TypeString, value)
@@ -2314,6 +2372,47 @@ func (_u *ViewDisplayDefUpdateOne) AddSkipItems(v int) *ViewDisplayDefUpdateOne 
 	return _u
 }
 
+// SetCountContentTypes sets the "count_content_types" field.
+func (_u *ViewDisplayDefUpdateOne) SetCountContentTypes(v string) *ViewDisplayDefUpdateOne {
+	_u.mutation.SetCountContentTypes(v)
+	return _u
+}
+
+// SetNillableCountContentTypes sets the "count_content_types" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdateOne) SetNillableCountContentTypes(v *string) *ViewDisplayDefUpdateOne {
+	if v != nil {
+		_u.SetCountContentTypes(*v)
+	}
+	return _u
+}
+
+// SetTermLinkDisplayID sets the "term_link_display_id" field.
+func (_u *ViewDisplayDefUpdateOne) SetTermLinkDisplayID(v int) *ViewDisplayDefUpdateOne {
+	_u.mutation.ResetTermLinkDisplayID()
+	_u.mutation.SetTermLinkDisplayID(v)
+	return _u
+}
+
+// SetNillableTermLinkDisplayID sets the "term_link_display_id" field if the given value is not nil.
+func (_u *ViewDisplayDefUpdateOne) SetNillableTermLinkDisplayID(v *int) *ViewDisplayDefUpdateOne {
+	if v != nil {
+		_u.SetTermLinkDisplayID(*v)
+	}
+	return _u
+}
+
+// AddTermLinkDisplayID adds value to the "term_link_display_id" field.
+func (_u *ViewDisplayDefUpdateOne) AddTermLinkDisplayID(v int) *ViewDisplayDefUpdateOne {
+	_u.mutation.AddTermLinkDisplayID(v)
+	return _u
+}
+
+// ClearTermLinkDisplayID clears the value of the "term_link_display_id" field.
+func (_u *ViewDisplayDefUpdateOne) ClearTermLinkDisplayID() *ViewDisplayDefUpdateOne {
+	_u.mutation.ClearTermLinkDisplayID()
+	return _u
+}
+
 // SetEachDateFieldStorageID sets the "each_date_field_storage_id" field.
 func (_u *ViewDisplayDefUpdateOne) SetEachDateFieldStorageID(v int) *ViewDisplayDefUpdateOne {
 	_u.mutation.SetEachDateFieldStorageID(v)
@@ -2853,6 +2952,11 @@ func (_u *ViewDisplayDefUpdateOne) check() error {
 			return &ValidationError{Name: "carousel_effect", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.carousel_effect": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.CountContentTypes(); ok {
+		if err := viewdisplaydef.CountContentTypesValidator(v); err != nil {
+			return &ValidationError{Name: "count_content_types", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.count_content_types": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.OverflowHeaderText(); ok {
 		if err := viewdisplaydef.OverflowHeaderTextValidator(v); err != nil {
 			return &ValidationError{Name: "overflow_header_text", err: fmt.Errorf(`generated: validator failed for field "ViewDisplayDef.overflow_header_text": %w`, err)}
@@ -3037,6 +3141,18 @@ func (_u *ViewDisplayDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewDisp
 	}
 	if value, ok := _u.mutation.AddedSkipItems(); ok {
 		_spec.AddField(viewdisplaydef.FieldSkipItems, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CountContentTypes(); ok {
+		_spec.SetField(viewdisplaydef.FieldCountContentTypes, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TermLinkDisplayID(); ok {
+		_spec.SetField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTermLinkDisplayID(); ok {
+		_spec.AddField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt, value)
+	}
+	if _u.mutation.TermLinkDisplayIDCleared() {
+		_spec.ClearField(viewdisplaydef.FieldTermLinkDisplayID, field.TypeInt)
 	}
 	if value, ok := _u.mutation.HeaderText(); ok {
 		_spec.SetField(viewdisplaydef.FieldHeaderText, field.TypeString, value)

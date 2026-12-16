@@ -199,6 +199,7 @@ views:
       - {builtin: content_type, operator: in, value: item}
       - {builtin: status, operator: eq, value: "1"}
       - {storage: field_rating, operator: in, exposed: rating, exposed_label: Rating, found_only: true}
+      - {storage: field_topic, operator: in, exposed: topic, exposed_label: Topic}
     sorts:
       - {builtin: created_at, direction: desc}
   # A vocabulary named for a contextual filter.
@@ -214,7 +215,9 @@ views:
       - {builtin: shares_terms_with_current, operator: eq, value: tags, contextual: true}
     sorts:
       - {builtin: created_at, direction: desc}
-  # A View of terms: the top topics, their vocabulary named.
+  # A View of terms: the top topics with items, their vocabulary named,
+  # with their own fields and their number of items, linking to the items
+  # of each.
   - name: topic_list
     label: Topics
     base: term
@@ -222,13 +225,19 @@ views:
     style: grid
     grid_columns: 3
     page_size: 6
+    count_types: [item]
+    link_view: items
     fields:
       - {builtin: term_name, link_to: content}
+      - {storage: field_cover, image_style: item_cover, link_to: content}
       - {builtin: term_description, trim_length: 60}
+      - {builtin: term_count, label: Items, show_label: true}
     filters:
       - {builtin: term_vocabulary, operator: in, value: topics}
       - {builtin: term_parent, operator: empty}
+      - {builtin: term_count, operator: not_empty}
     sorts:
+      - {builtin: term_count, direction: desc}
       - {builtin: term_tree, direction: asc}
 
 blocks:

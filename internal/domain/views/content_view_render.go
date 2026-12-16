@@ -73,6 +73,11 @@ type ContentListItem struct {
 	TermOthers map[int]int
 }
 
+// LinkURL - where the row links (a field with link_to "content"): its
+// node's address (Node.URL, not "/"+Slug: some slugs aren't the full
+// path). A View of terms' row has its own (TermListItem.LinkURL).
+func (it ContentListItem) LinkURL() string { return it.Node.URL() }
+
 // ListImage - one image of a View row's image field: its styled URL
 // (Picture - with the style's other widths and its size), alt text and
 // the original file's URL.
@@ -181,33 +186,48 @@ func BuildContentList(ctx context.Context, src ContentListSources, viewID int, v
 // fails to load is logged and left out.
 func BuildContentListFields(ctx context.Context, src ContentListSources, viewID int, viewFields entity.ViewFieldDefs) entity.FieldInstanceDefs {
 	sorted := viewFields.SortBySortOrder()
-	storages := make(map[int]entity.FieldStorageDef, len(sorted))
-	var storageIDs []int
-	if src.Types != nil {
-		for _, vf := range sorted {
-			if vf.BuiltinField != "" {
-				continue
-			}
-			fs, err := src.Types.FieldStorageByID(ctx, vf.FieldStorageIDValue())
-			if err != nil {
-				fallback.Log(src.Logger, err, "loading a View field's storage (the field left out)", "viewID", viewID, "fieldStorageID", vf.FieldStorageIDValue())
-				continue
-			}
-			storages[vf.FieldStorageIDValue()] = *fs
-			storageIDs = append(storageIDs, vf.FieldStorageIDValue())
-		}
+	storages := listFieldStorages(ctx, src, viewID, sorted)
+	return BuildContentFieldInstances(ctx, sorted, storages.defs, storages.labels, storages.rich)
+}
+
+// fieldStorages - the storages of a View's fields (defs, by ID), their
+// labels (the instances' first) and which text ones hold HTML.
+type fieldStorages struct {
+	defs   map[int]entity.FieldStorageDef
+	labels map[int]string
+	rich   map[int]bool
+}
+
+// listFieldStorages - the storages of viewFields (a builtin has none). A
+// part that fails to load is logged and left out: a field without its
+// storage, the labels (the machine names shown), the HTML (every text
+// escaped: safe, if plainer).
+func listFieldStorages(ctx context.Context, src ContentListSources, viewID int, viewFields entity.ViewFieldDefs) fieldStorages {
+	out := fieldStorages{defs: make(map[int]entity.FieldStorageDef, len(viewFields))}
+	if src.Types == nil {
+		return out
 	}
-	var labels map[int]string
-	var rich map[int]bool
-	if src.Types != nil && len(storageIDs) > 0 {
+	var storageIDs []int
+	for _, vf := range viewFields {
+		if vf.BuiltinField != "" {
+			continue
+		}
+		fs, err := src.Types.FieldStorageByID(ctx, vf.FieldStorageIDValue())
+		if err != nil {
+			fallback.Log(src.Logger, err, "loading a View field's storage (the field left out)", "viewID", viewID, "fieldStorageID", vf.FieldStorageIDValue())
+			continue
+		}
+		out.defs[vf.FieldStorageIDValue()] = *fs
+		storageIDs = append(storageIDs, vf.FieldStorageIDValue())
+	}
+	if len(storageIDs) > 0 {
 		var err error
-		labels, err = src.Types.FieldInstanceLabelsByFieldStorageIDs(ctx, storageIDs)
+		out.labels, err = src.Types.FieldInstanceLabelsByFieldStorageIDs(ctx, storageIDs)
 		fallback.Log(src.Logger, err, "loading the View fields' labels (their machine names shown)", "viewID", viewID)
-		// Without it every text field is escaped: safe, if plainer.
-		rich, err = src.Types.RichTextFieldStorageIDs(ctx, storageIDs)
+		out.rich, err = src.Types.RichTextFieldStorageIDs(ctx, storageIDs)
 		fallback.Log(src.Logger, err, "loading which text fields hold HTML (all escaped)", "viewID", viewID)
 	}
-	return BuildContentFieldInstances(ctx, sorted, storages, labels, rich)
+	return out
 }
 
 // addModuleFieldValues fills the modules' fields of items: each module's
@@ -363,58 +383,62 @@ func BuildContentFieldInstances(ctx context.Context, viewFields entity.ViewField
 			continue
 		}
 
-		fs, ok := fieldStorages[vf.FieldStorageIDValue()]
-		if !ok {
-			continue
+		if fs, ok := fieldStorages[vf.FieldStorageIDValue()]; ok {
+			listFields = append(listFields, storageFieldInstance(vf, fs, fieldStorageLabels, richStorages))
 		}
-		label := vf.Label
-		if label == "" {
-			label = fieldStorageLabels[fs.ID]
-		}
-		if label == "" {
-			label = fs.MachineName
-		}
-		// config: a copy of fs.Config (never mutate the cached map) plus
-		// View-only display hints read by dynamic/list.html.
-		config := make(map[string]any, len(fs.Config)+9)
-		maps.Copy(config, fs.Config)
-		config["tag_format"] = string(vf.TagFormat)
-		config["image_display"] = string(vf.ImageDisplay)
-		// formatter/layout - a link field's formatter and the layout of
-		// its several values (fields/link.html).
-		config["formatter"] = vf.Formatter
-		config["layout"] = string(vf.Layout)
-		config["link_to"] = string(vf.LinkTo)
-		config["css_class"] = vf.CSSClass
-		config["rewrite_html"] = vf.RewriteHTML
-		config["hide_in_overflow"] = vf.HideInOverflow
-		// date_format - the View's date format; empty falls back to the field
-		// instance's format at render time (viewDateFormat).
-		config["date_format"] = vf.DateFormat
-		// trim_length - a text field as plain text cut to it (plainExcerpt).
-		config["trim_length"] = vf.TrimLength
-		// A text field is HTML (the "safe_html" widget, RichText) only when
-		// every instance of its storage stores sanitized HTML; plain text
-		// is escaped (dynamic/list.html).
-		widget := map[string]any{"widget": string(entity.WidgetSafeHTML)}
-		if fs.FieldType == entity.FieldTypeText && !richStorages[fs.ID] {
-			widget = nil
-		}
-		listFields = append(listFields, entity.FieldInstanceDef{
-			ID:                 vf.FieldStorageIDValue(),
-			FieldStorageID:     vf.FieldStorageIDValue(),
-			MachineName:        fs.MachineName,
-			Label:              label,
-			FieldType:          fs.FieldType,
-			ShowLabelInList:    vf.ShowLabel,
-			ExcludeFromDisplay: vf.ExcludeFromDisplay,
-			FallbackFieldKey:   vf.FallbackFieldKey,
-			ListImageStyle:     vf.ImageStyle,
-			Config:             config,
-			WidgetConfig:       widget,
-		})
 	}
 	return listFields
+}
+
+// storageFieldInstance - the field instance of View field vf of storage
+// fs (BuildContentFieldInstances).
+func storageFieldInstance(vf entity.ViewFieldDef, fs entity.FieldStorageDef, fieldStorageLabels map[int]string, richStorages map[int]bool) entity.FieldInstanceDef {
+	label := vf.Label
+	if label == "" {
+		label = fieldStorageLabels[fs.ID]
+	}
+	if label == "" {
+		label = fs.MachineName
+	}
+	// config: a copy of fs.Config (never mutate the cached map) plus
+	// View-only display hints read by dynamic/list.html.
+	config := make(map[string]any, len(fs.Config)+9)
+	maps.Copy(config, fs.Config)
+	config["tag_format"] = string(vf.TagFormat)
+	config["image_display"] = string(vf.ImageDisplay)
+	// formatter/layout - a link field's formatter and the layout of
+	// its several values (fields/link.html).
+	config["formatter"] = vf.Formatter
+	config["layout"] = string(vf.Layout)
+	config["link_to"] = string(vf.LinkTo)
+	config["css_class"] = vf.CSSClass
+	config["rewrite_html"] = vf.RewriteHTML
+	config["hide_in_overflow"] = vf.HideInOverflow
+	// date_format - the View's date format; empty falls back to the field
+	// instance's format at render time (viewDateFormat).
+	config["date_format"] = vf.DateFormat
+	// trim_length - a text field as plain text cut to it (plainExcerpt).
+	config["trim_length"] = vf.TrimLength
+	// A text field is HTML (the "safe_html" widget, RichText) only when
+	// every instance of its storage stores sanitized HTML; plain text
+	// is escaped (dynamic/list.html).
+	widget := map[string]any{"widget": string(entity.WidgetSafeHTML)}
+	if fs.FieldType == entity.FieldTypeText && !richStorages[fs.ID] {
+		widget = nil
+	}
+	return entity.FieldInstanceDef{
+		ID:                 vf.FieldStorageIDValue(),
+		FieldStorageID:     vf.FieldStorageIDValue(),
+		MachineName:        fs.MachineName,
+		Label:              label,
+		FieldType:          fs.FieldType,
+		ShowLabelInList:    vf.ShowLabel,
+		ExcludeFromDisplay: vf.ExcludeFromDisplay,
+		FallbackFieldKey:   vf.FallbackFieldKey,
+		ListImageStyle:     vf.ImageStyle,
+		Config:             config,
+		WidgetConfig:       widget,
+	}
 }
 
 // BuildContentListItems pairs each node with listFields
@@ -453,6 +477,9 @@ type listBatch struct {
 	commentCounts     map[int]int
 	// lang - the page's language (the terms' names).
 	lang string
+	// sets - the types the rows are of (a View of terms' rows: the
+	// vocabularies' field sets); nil - the content types.
+	sets entity.ContentTypeDefs
 	// readingTimes - node → its reading time as the list shows it ("5
 	// min read"), when the list has the reading time field.
 	readingTimes map[int]string
@@ -543,7 +570,7 @@ func (b *listBatch) load(ctx context.Context, src ContentListSources, nodes enti
 	if files == nil {
 		return nil
 	}
-	if b.imageDefaults, err = contentImageDefaults(ctx, contentTypeRepo, nodes, b.fields); err != nil {
+	if b.imageDefaults, err = contentImageDefaults(ctx, contentTypeRepo, nodes, b.fields, b.sets); err != nil {
 		return err
 	}
 	var ids []int
@@ -977,8 +1004,9 @@ func viewRowTerms(ctx context.Context, contentTypeRepo entity.ContentTypeReposit
 
 // contentImageDefaults - node type → field storage → the default image
 // (FieldInstanceDef.DefaultImageID) of that type's image field, for the
-// image fields among listFields; types without one are left out.
-func contentImageDefaults(ctx context.Context, repo entity.ContentTypeRepository, nodes entity.Nodes, listFields entity.FieldInstanceDefs) (map[string]map[int]int, error) {
+// image fields among listFields; types without one are left out. sets -
+// the types the nodes are of (nil - the content types).
+func contentImageDefaults(ctx context.Context, repo entity.ContentTypeRepository, nodes entity.Nodes, listFields entity.FieldInstanceDefs, sets entity.ContentTypeDefs) (map[string]map[int]int, error) {
 	storages := map[int]bool{}
 	for _, lf := range listFields {
 		if lf.FieldType == entity.FieldTypeImage {
@@ -993,9 +1021,12 @@ func contentImageDefaults(ctx context.Context, repo entity.ContentTypeRepository
 	for _, n := range nodes {
 		types[string(n.Type)] = true
 	}
-	defs, err := repo.ContentTypes(ctx)
-	if err != nil {
-		return nil, err
+	defs := sets
+	if defs == nil {
+		var err error
+		if defs, err = repo.ContentTypes(ctx); err != nil {
+			return nil, err
+		}
 	}
 	for _, d := range defs {
 		if !types[d.MachineName] {

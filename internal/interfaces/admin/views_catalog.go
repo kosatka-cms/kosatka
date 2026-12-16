@@ -74,8 +74,9 @@ var sortBuiltinLabels = map[entity.ViewSortBuiltin]string{
 	// --- base_entity == comment ---
 	entity.ViewSortBuiltinCommentSubject: i18n.N("Subject"),
 	// --- base_entity == term ---
-	entity.ViewSortBuiltinTermTree: i18n.N("Vocabulary order (tree)"),
-	entity.ViewSortBuiltinTermName: i18n.N("Name"),
+	entity.ViewSortBuiltinTermTree:  i18n.N("Vocabulary order (tree)"),
+	entity.ViewSortBuiltinTermName:  i18n.N("Name"),
+	entity.ViewSortBuiltinTermCount: i18n.N("Number of items"),
 }
 
 // translatedLabelMap - a copy of an i18n.N-marked label map with every

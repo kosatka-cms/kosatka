@@ -276,6 +276,30 @@
                         <label for="settings-show-total" class="form-check-label">{{t "Show the number of items found"}}</label>
                         <div class="form-text">{{t "Above the list: how many items it has on all its pages, with the filters the visitor has set."}}</div>
                     </div>
+                    {{/* count_content_types, term_link_display_id - a View of terms': the
+                         content types its number of items counts (the term_count field,
+                         sort and filter; none ticked - every type) and the list its terms
+                         link to (views.TermLinks; none - their pages). */}}
+                    {{if .view.IsTerm}}
+                    <div class="mb-3">
+                        <label class="form-label d-block">{{t "Number of items: count the content of"}}</label>
+                        {{range .contentTypes}}
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" name="count_content_types" id="settings-count-type-{{.MachineName}}" value="{{.MachineName}}"{{if $.view.CountsContentType .MachineName}} checked{{end}}>
+                            <label class="form-check-label" for="settings-count-type-{{.MachineName}}">{{.Label}}</label>
+                        </div>
+                        {{end}}
+                        <div class="form-text">{{t "None ticked - every type. A term's number of items is how much published content the visitor may view has the term (the field, sort and filter \"Number of items\")."}}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="settings-term-link" class="form-label">{{t "Terms link to"}}</label>
+                        <select id="settings-term-link" name="term_link_display_id" class="form-select admin-max-sm">
+                            <option value="0">{{t "Their pages"}}</option>
+                            {{range .termLinkTargets}}<option value="{{.ID}}"{{if eq .ID $.view.TermLinkDisplayIDValue}} selected{{end}}>{{.Label}} (/{{.URLPath}})</option>{{end}}
+                        </select>
+                        <div class="form-text">{{t "A page listing content: a term links to the list filtered by it, when the list has a filter exposed to visitors by a field of the term's vocabulary; a term of another vocabulary links to its page. The \"Name\" field linked to the term and the \"Link to the term\" field lead there."}}</div>
+                    </div>
+                    {{end}}
                     {{/* skip_items (entity.ViewDisplayDef.SkipItems) - the first N of the result
                          left out on every page; 0 = none. */}}
                     <div class="mb-3">

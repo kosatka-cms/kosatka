@@ -38,9 +38,22 @@ func (c *DynamicContentController) renderTermViewPage(w http.ResponseWriter, r *
 		return true
 	}
 
+	src, err := c.termListSources(ctx, *view)
+	if err != nil {
+		c.LogFailure(err, "error resolving where a term view's terms link", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return true
+	}
+	list, err := views.TermListData(ctx, src, *view, cfg.Fields, terms)
+	if err != nil {
+		c.LogFailure(err, "error building term view items", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return true
+	}
+
 	label, pageSEO := viewPageSEO(view, nil, nil, r.URL.Query())
 	data := c.GetCommonData(r)
-	maps.Copy(data, views.TermListData(ctx, *view, cfg.Fields, terms))
+	maps.Copy(data, list)
 	data["total"] = total
 	data["title"] = label
 	c.setPathTrail(data, "/"+view.URLPath, label)
@@ -55,7 +68,7 @@ func (c *DynamicContentController) renderTermViewPage(w http.ResponseWriter, r *
 		if view.ShowPagination {
 			themePager = pager
 		}
-		html, ok, err := c.renderThemeTermViewList(ctx, view.ThemeTemplate, cfg.Fields, terms, total, themePager)
+		html, ok, err := c.renderThemeTermViewList(ctx, src, *view, cfg.Fields, terms, total, themePager)
 		if err != nil {
 			c.LogFailure(err, "error rendering term view theme template", "viewID", view.ID)
 		} else if ok {
@@ -66,19 +79,19 @@ func (c *DynamicContentController) renderTermViewPage(w http.ResponseWriter, r *
 	return true
 }
 
-// renderThemeTermViewList - renderThemeViewList for a View of terms: the
-// template gets the terms themselves in the page's language (with their
-// vocabulary) as "terms" and the View's fields as "fields".
-func (c *DynamicContentController) renderThemeTermViewList(ctx context.Context, name string, viewFields entity.ViewFieldDefs, terms entity.TaxonomyTerms, total int, pager *pagination.Pagination) (template.HTML, bool, error) {
-	if !views.ThemeTemplateExists(ctx, name) {
+// renderThemeTermViewList - renderThemeViewList for a View of terms (its
+// theme template, view.ThemeTemplate): the template gets
+// service.ThemeTermListData and the total.
+func (c *DynamicContentController) renderThemeTermViewList(ctx context.Context, src views.TermListSources, view entity.ViewDisplayDef, viewFields entity.ViewFieldDefs, terms entity.TaxonomyTerms, total int, pager *pagination.Pagination) (template.HTML, bool, error) {
+	if !views.ThemeTemplateExists(ctx, view.ThemeTemplate) {
 		return "", false, nil
 	}
-	data := map[string]any{
-		"terms":  views.LocalizedTerms(ctx, terms),
-		"fields": views.BuildTermFieldInstances(ctx, viewFields.SortBySortOrder()),
-		"total":  total,
+	data, err := service.ThemeTermListData(ctx, src, c.termFields, view, viewFields, terms)
+	if err != nil {
+		return "", true, err
 	}
-	return c.renderThemeView(ctx, name, withRequestContext(ctx, data), pager)
+	data["total"] = total
+	return c.renderThemeView(ctx, view.ThemeTemplate, withRequestContext(ctx, data), pager)
 }
 
 // renderTermViewBlock - a View block of terms on the page of the term
@@ -90,12 +103,19 @@ func (c *DynamicContentController) renderTermViewBlock(ctx context.Context, cfg 
 	if err != nil {
 		return "", fmt.Errorf("error running term view for a term page's block: %w", err)
 	}
+	src, err := c.termListSources(ctx, view)
+	if err != nil {
+		return "", err
+	}
 	if view.ThemeTemplate != "" {
-		if html, ok, err := c.renderThemeTermViewList(ctx, view.ThemeTemplate, cfg.Fields, terms, total, nil); ok {
+		if html, ok, err := c.renderThemeTermViewList(ctx, src, view, cfg.Fields, terms, total, nil); ok {
 			return views.WithViewTexts(ctx, view, total, html), err
 		}
 	}
-	data := views.TermListData(ctx, view, cfg.Fields, terms)
+	data, err := views.TermListData(ctx, src, view, cfg.Fields, terms)
+	if err != nil {
+		return "", fmt.Errorf("error building a term page's term view block items: %w", err)
+	}
 	data["total"] = total
 	data["isViewBlock"] = true
 	data["viewID"] = view.ID

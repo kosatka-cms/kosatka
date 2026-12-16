@@ -186,7 +186,10 @@ type CacheService struct {
 	contentTypeRepo entity.ContentTypeRepository
 	// taxonomyService - term names for taxonomy fields of View block rows.
 	taxonomyService TaxonomyService
-	logger          *slog.Logger
+	// termFields - the terms' values of their vocabularies' fields, for
+	// the blocks of Views of terms (SetTermFields; nil - none).
+	termFields *TermFieldReader
+	logger     *slog.Logger
 }
 
 // NewCacheService creates a CacheService.
@@ -455,6 +458,12 @@ func (s *CacheService) SetNodes(n views.NodesLoader) {
 // SetFiles gives View blocks their image fields' files (wiring).
 func (s *CacheService) SetFiles(f views.FileLoader) {
 	s.files = f
+}
+
+// SetTermFields gives the blocks of Views of terms their terms' values
+// of the vocabularies' fields (wiring).
+func (s *CacheService) SetTermFields(r *TermFieldReader) {
+	s.termFields = r
 }
 
 // SetTeasers gives View blocks with a theme template their teaser
@@ -786,22 +795,32 @@ func (s *CacheService) renderCommentViewBlock(ctx context.Context, cfg views.Con
 
 // renderTermViewBlock - renderCommentViewBlock for a View of terms
 // (dynamic/term_list.html; part.body: its "term_list_body"); a theme
-// template gets the terms in the page's language as "terms" and the
-// View's fields as "fields".
+// template gets ThemeTermListData.
 func (s *CacheService) renderTermViewBlock(ctx context.Context, cfg views.Config, part viewBlockPart, zone *time.Location) (template.HTML, error) {
 	view := cfg.View
 	terms, total, err := s.viewService.RunTermConfig(ctx, cfg, views.RunContext{Page: part.page})
 	if err != nil {
 		return "", fmt.Errorf("error running term view for block: %w", err)
 	}
+	src, err := s.termListSources(ctx, view)
+	if err != nil {
+		return "", err
+	}
 	pager := viewBlockPager(view, part, total)
 	if view.ThemeTemplate != "" && views.ThemeTemplateExists(ctx, view.ThemeTemplate) {
-		data := map[string]any{"terms": views.LocalizedTerms(ctx, terms), "fields": views.BuildTermFieldInstances(ctx, cfg.Fields.SortBySortOrder()),
-			"total": total, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}
+		data, err := ThemeTermListData(ctx, src, s.termFields, view, cfg.Fields, terms)
+		if err != nil {
+			return "", err
+		}
+		data["total"], data["pagerCompact"] = total, true
+		data[RequestLocationKey], data[RequestLanguageKey], data[RequestThemeKey] = zone, i18n.FromContext(ctx), RequestTheme(ctx)
 		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, data, pager)
 		return pagedThemeBlock(views.WithViewTexts(ctx, view, total, html), pager, part), err
 	}
-	data := views.TermListData(ctx, view, cfg.Fields, terms)
+	data, err := views.TermListData(ctx, src, view, cfg.Fields, terms)
+	if err != nil {
+		return "", fmt.Errorf("error building term view block items: %w", err)
+	}
 	data["total"] = total
 	data["viewUnpublished"] = false
 	data["showPagination"] = pager != nil
@@ -823,6 +842,26 @@ func (s *CacheService) renderTermViewBlock(ctx context.Context, cfg views.Config
 		return "", fmt.Errorf("error rendering term view block: %w", err)
 	}
 	return template.HTML(buf.String()), nil
+}
+
+// termListSources - what the list of the View of terms view reads (its
+// rows' fields, numbers of items and links).
+func (s *CacheService) termListSources(ctx context.Context, view entity.ViewDisplayDef) (views.TermListSources, error) {
+	links, err := s.viewService.TermLinksOf(ctx, view)
+	if err != nil {
+		return views.TermListSources{}, err
+	}
+	src := views.TermListSources{
+		ContentListSources: views.ContentListSources{Types: s.contentTypeRepo, Files: s.files, Users: s.users, Nodes: s.nodes, Logger: s.logger},
+		Links:              links,
+	}
+	if s.taxonomyService != nil {
+		src.Terms, src.TermCounts, src.Counts = s.taxonomyService, s.taxonomyService, s.taxonomyService
+	}
+	if s.termFields != nil {
+		src.Records = s.termFields
+	}
+	return src, nil
 }
 
 // renderContentViewBlock renders a content-based View block through the

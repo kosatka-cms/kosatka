@@ -270,23 +270,36 @@ func (c *comparison) checkViewConfig(ctx context.Context, p *Messages, v ViewCon
 	}
 	if v.Settings != nil {
 		c.checkViewSettings(p, v.Settings)
+		c.checkTermSettings(p, v.Settings, base)
 	} else if !slices.Contains(follows, followSettings) {
 		p.add(i18n.Errorf("no settings"))
 	}
-	// A View of terms has the terms' rows, and they are its only.
-	ofBase := func(what, field, builtin string) {
-		if (field != "" || builtin != "") && views.OfTerms(field != "", builtin) != (base == entity.ViewBaseEntityTerm) {
+	// A View of terms has the terms' builtins, and they are its only; of
+	// fields, its vocabularies' as filters and output, not sorts.
+	ofTerms := base == entity.ViewBaseEntityTerm
+	ofBase := func(what string, sort bool, field, builtin string) {
+		fits := true
+		switch {
+		case builtin != "":
+			fits = views.OfTerms(builtin) == ofTerms
+		case field != "" && ofTerms:
+			fits = !sort && c.vocabularyField(field)
+		}
+		if !fits {
 			p.add(i18n.Errorf("@row: not one of what the View lists (@base)", "@row", what, "@base", baseName(base)))
 		}
 	}
 	for _, f := range v.Filters {
-		ofBase("filter "+f.target(), f.Field, f.Builtin)
+		ofBase("filter "+f.target(), false, f.Field, f.Builtin)
+		if ofTerms && f.In != "" {
+			ofBase("filter "+f.target(), true, f.In, "")
+		}
 	}
 	for _, s := range v.Sorts {
-		ofBase("sort "+s.target(), s.Field, s.Builtin)
+		ofBase("sort "+s.target(), true, s.Field, s.Builtin)
 	}
 	for _, f := range v.Fields {
-		ofBase("field "+f.target(), f.Field, f.Builtin)
+		ofBase("field "+f.target(), false, f.Field, f.Builtin)
 	}
 	exposed := map[string]bool{}
 	for _, f := range v.Filters {
@@ -310,6 +323,40 @@ func (c *comparison) checkViewConfig(ctx context.Context, p *Messages, v ViewCon
 		c.checkShownField(p, f)
 	}
 	return nil
+}
+
+// checkTermSettings - count_types and link_view are a View of terms':
+// content types known once the file is applied, and a page display of
+// content at a path without an argument (views.LinksTerms).
+func (c *comparison) checkTermSettings(p *Messages, s *ViewSettings, base entity.ViewBaseEntity) {
+	if base != entity.ViewBaseEntityTerm {
+		if len(s.CountTypes) > 0 || s.LinkView != "" {
+			p.add(i18n.Errorf("count_types and link_view: a View of terms' settings"))
+		}
+		return
+	}
+	for _, t := range s.CountTypes {
+		if !c.hasPages(t) {
+			p.add(i18n.Errorf("count_types: no content type \"@name\"", "@name", t))
+		}
+	}
+	if s.LinkView == "" {
+		return
+	}
+	if !c.available(KindDisplay, s.LinkView) {
+		p.add(i18n.Errorf("link_view: no view display \"@name\"", "@name", s.LinkView))
+		return
+	}
+	d := c.here.displays[s.LinkView]
+	if e, ok := c.all[entryKey{KindDisplay, s.LinkView}]; ok && c.brought(KindDisplay, s.LinkView) {
+		v := e.value.(*ViewDisplay)
+		d = entity.ViewDisplayDef{DisplayType: v.Type, BaseEntity: v.Base, URLPath: v.Path}
+	}
+	// Enabled or not: a disabled list's terms link to their pages.
+	d.Status = 1
+	if !views.LinksTerms(d) {
+		p.add(i18n.Errorf("link_view \"@name\": not a page of content at a path without an argument", "@name", s.LinkView))
+	}
 }
 
 func (c *comparison) checkViewSettings(p *Messages, s *ViewSettings) {
@@ -458,6 +505,25 @@ func (c *comparison) checkFilterFacets(p *Messages, what string, f ViewFilter, d
 	case !c.termImageField(f.Field, f.OptionImage):
 		p.add(i18n.Errorf("@row: option_image: the vocabulary of \"@field\" has no image field \"@name\"", "@row", what, "@field", f.Field, "@name", f.OptionImage))
 	}
+}
+
+// vocabularyField - field is a field of a vocabulary's field set once
+// the file is applied: the file's sets, then the site's.
+func (c *comparison) vocabularyField(field string) bool {
+	var sets []string
+	for _, e := range c.entries {
+		if t, ok := e.value.(*ContentType); ok && t.Vocabulary != "" && c.brought(KindContentType, t.Name) {
+			sets = append(sets, t.Name)
+		}
+	}
+	for name, t := range c.here.types {
+		if t.VocabularyID != 0 {
+			sets = append(sets, name)
+		}
+	}
+	return slices.ContainsFunc(sets, func(set string) bool {
+		return slices.ContainsFunc(c.fieldsOf(set), func(f entity.FieldInstanceDef) bool { return f.MachineName == field })
+	})
 }
 
 // termImageField - image is an image field of the vocabulary of the field

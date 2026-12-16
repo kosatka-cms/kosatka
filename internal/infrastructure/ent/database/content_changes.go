@@ -6,11 +6,15 @@ import (
 	"entgo.io/ent"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldrecord"
+	enthook "github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/hook"
 )
 
 // OnContentChange calls changed after each change of the content written
-// through client - a node's, a comment's, a term's or a vocabulary's (the
-// View blocks of terms list them), created, updated or deleted:
+// through client - a node's, a comment's, a term's (its values of its
+// vocabulary's fields too: their record is written with them) or a
+// vocabulary's (the View blocks of terms list them, with their fields and
+// numbers of items), created, updated or deleted:
 // once its transaction commits (never on a rollback), at once outside
 // one. It runs for each change, a bulk update's once: changed should be
 // cheap (a debounced refresh). Writes through clients of their own
@@ -44,4 +48,12 @@ func OnContentChange(client *generated.Client, changed func()) {
 	client.Comment.Use(hook)
 	client.TaxonomyTermData.Use(hook)
 	client.TaxonomyVocabulary.Use(hook)
+	// A record naming a term or a field set: a term's (or a component's,
+	// written with its content item); a content item's own, bound to its
+	// node as the node is created, is the node's change.
+	client.FieldRecord.Use(enthook.If(hook, enthook.Or(
+		enthook.HasFields(fieldrecord.FieldTermID),
+		enthook.HasFields(fieldrecord.FieldContentTypeID),
+		enthook.HasOp(ent.OpDelete|ent.OpDeleteOne),
+	)))
 }

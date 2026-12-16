@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
+	"github.com/kosatka-cms/kosatka/internal/domain/views"
 )
 
 // TermFieldReader reads the terms' values of their vocabularies' fields
@@ -75,6 +76,33 @@ func (r *TermFieldReader) Records(ctx context.Context, terms []entity.TaxonomyTe
 		}
 	}
 	return out, nil
+}
+
+// RecordIDs - the terms' field records by term ID, one without left out
+// (views.TermRecordIDs).
+func (r *TermFieldReader) RecordIDs(ctx context.Context, termIDs []int) (map[int]int, error) {
+	if r == nil || len(termIDs) == 0 {
+		return map[int]int{}, nil
+	}
+	return r.records.RecordIDs(ctx, termIDs)
+}
+
+// ThemeTermListData - what a theme's template for a View of terms reads
+// (but its total and pager): "terms" - the terms in the page's language
+// with their values of the vocabularies' fields as themes read them
+// (TermFields, attached by fields), "items" - their rows as the list's
+// (views.TermListItem: the values of the View's fields by their ID, the
+// link) and "fields" - the View's fields.
+func ThemeTermListData(ctx context.Context, src views.TermListSources, fields *TermFieldReader, view entity.ViewDisplayDef, viewFields entity.ViewFieldDefs, terms entity.TaxonomyTerms) (map[string]any, error) {
+	listFields, items, err := views.BuildTermList(ctx, src, view, viewFields, terms)
+	if err != nil {
+		return nil, fmt.Errorf("building the rows of a View of terms: %w", err)
+	}
+	localized := views.LocalizedTerms(ctx, terms)
+	if err := fields.Attach(ctx, localized); err != nil {
+		return nil, fmt.Errorf("reading the field values of a View's terms: %w", err)
+	}
+	return map[string]any{"terms": localized, "items": items, "fields": listFields}, nil
 }
 
 // Attach gives terms their values as a theme reads them

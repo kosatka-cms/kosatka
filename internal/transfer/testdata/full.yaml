@@ -279,14 +279,18 @@ view_displays:
     base: term
     type: block
     enabled: true
-    settings: {style: grid, columns: 3, page_size: 12, carousel: {slides: 1, effect: slide}}
+    settings: {style: grid, columns: 3, page_size: 12, carousel: {slides: 1, effect: slide}, count_types: [dish], link_view: dishes_page}
     filters:
       - {builtin: term_vocabulary, operator: in, vocabularies: [cuisines]}
       - {builtin: term_parent, operator: empty}
-    sorts: [{builtin: term_tree, direction: asc}, {builtin: term_name, direction: asc}]
+      - {builtin: term_count, operator: not_empty}
+      - {field: club_price, operator: lte, value: "30"}
+    sorts: [{builtin: term_tree, direction: asc}, {builtin: term_count, direction: desc}, {builtin: term_name, direction: asc}]
     fields:
       - {builtin: term_name, link_to: content}
       - {builtin: term_description, trim_length: 80}
+      - {field: club_price, label: Average price}
+      - {builtin: term_count, label: Dishes}
       - {builtin: term_link, label: All dishes}
 menus:
   - name: club

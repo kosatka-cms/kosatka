@@ -2638,6 +2638,8 @@ var (
 		{Name: "show_glossary", Type: field.TypeBool, Default: false},
 		{Name: "page_size", Type: field.TypeInt, Default: 30, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "skip_items", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
+		{Name: "count_content_types", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "term_link_display_id", Type: field.TypeInt, Nullable: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
 		{Name: "header_text", Type: field.TypeString, Nullable: true, Size: 2147483647, SchemaType: map[string]string{"mysql": "mediumtext"}},
 		{Name: "footer_text", Type: field.TypeString, Nullable: true, Size: 2147483647, SchemaType: map[string]string{"mysql": "mediumtext"}},
 		{Name: "overflow_header_text", Type: field.TypeString, Nullable: true, Size: 255},
@@ -2664,25 +2666,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "view_displays_views_view",
-				Columns:    []*schema.Column{ViewDisplaysColumns[49]},
+				Columns:    []*schema.Column{ViewDisplaysColumns[51]},
 				RefColumns: []*schema.Column{ViewsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "view_displays_field_storages_glossary_field_storage",
-				Columns:    []*schema.Column{ViewDisplaysColumns[50]},
+				Columns:    []*schema.Column{ViewDisplaysColumns[52]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "view_displays_field_storages_each_date_field_storage",
-				Columns:    []*schema.Column{ViewDisplaysColumns[51]},
+				Columns:    []*schema.Column{ViewDisplaysColumns[53]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "view_displays_field_storages_carousel_link_field_storage",
-				Columns:    []*schema.Column{ViewDisplaysColumns[52]},
+				Columns:    []*schema.Column{ViewDisplaysColumns[54]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2691,22 +2693,22 @@ var (
 			{
 				Name:    "viewdisplaydef_carousel_link_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewDisplaysColumns[52]},
+				Columns: []*schema.Column{ViewDisplaysColumns[54]},
 			},
 			{
 				Name:    "viewdisplaydef_each_date_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewDisplaysColumns[51]},
+				Columns: []*schema.Column{ViewDisplaysColumns[53]},
 			},
 			{
 				Name:    "viewdisplaydef_glossary_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewDisplaysColumns[50]},
+				Columns: []*schema.Column{ViewDisplaysColumns[52]},
 			},
 			{
 				Name:    "viewdisplaydef_view_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewDisplaysColumns[49]},
+				Columns: []*schema.Column{ViewDisplaysColumns[51]},
 			},
 		},
 	}

@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -141,21 +142,48 @@ func (r TaxonomyRepository) TermNodeCounts(ctx context.Context, vocabularyID int
 
 // NodeCountsOfTerms - see entity.TaxonomyRepository.NodeCountsOfTerms.
 func (r TaxonomyRepository) NodeCountsOfTerms(ctx context.Context, termIDs []int) (map[int]int, error) {
+	return TermItemCounts(ctx, GetClient(ctx, r.client), termIDs, nil)
+}
+
+// ItemCountsOfTerms - see entity.TaxonomyRepository.ItemCountsOfTerms.
+func (r TaxonomyRepository) ItemCountsOfTerms(ctx context.Context, termIDs []int, types []string) (map[int]int, error) {
+	return TermItemCounts(ctx, GetClient(ctx, r.client), termIDs, types)
+}
+
+// termCountBatch - how many terms TermItemCounts asks about in a query.
+const termCountBatch = 5000
+
+// TermItemCounts - how many items each of termIDs is on, by term ID (one
+// on none is left out): the published content ctx's visitor may view,
+// out of the trash, of types (none - every type). A query per
+// termCountBatch terms.
+func TermItemCounts(ctx context.Context, client *generated.Client, termIDs []int, types []string) (map[int]int, error) {
 	termIDs = positiveIDs(termIDs)
-	if len(termIDs) == 0 {
-		return map[int]int{}, nil
+	counts := map[int]int{}
+	var visible []predicate.Node
+	if len(types) > 0 {
+		visible = append(visible, node.TypeIn(types...))
 	}
-	counts, err := r.termNodeCounts(ctx, taxonomyindex.TidIn(termIDs...))
-	if err != nil {
-		return nil, fmt.Errorf("counting materials of terms %v: %w", termIDs, err)
+	for chunk := range slices.Chunk(termIDs, termCountBatch) {
+		some, err := termNodeCounts(ctx, client, visible, taxonomyindex.TidIn(chunk...))
+		if err != nil {
+			return nil, fmt.Errorf("counting the items of %d terms: %w", len(chunk), err)
+		}
+		maps.Copy(counts, some)
 	}
 	return counts, nil
 }
 
 // termNodeCounts - TermNodeCounts of the index rows where says.
 func (r TaxonomyRepository) termNodeCounts(ctx context.Context, where ...predicate.TaxonomyIndex) (map[int]int, error) {
-	visible := append([]predicate.Node{node.Status(1), node.OnModeration(0)}, schema.LiveNodes(ctx)...)
-	query := GetClient(ctx, r.client).TaxonomyIndex.Query().
+	return termNodeCounts(ctx, GetClient(ctx, r.client), nil, where...)
+}
+
+// termNodeCounts - the items per term of the index rows where says, of
+// the nodes nodes says too.
+func termNodeCounts(ctx context.Context, client *generated.Client, nodes []predicate.Node, where ...predicate.TaxonomyIndex) (map[int]int, error) {
+	visible := append(append([]predicate.Node{node.Status(1), node.OnModeration(0)}, schema.LiveNodes(ctx)...), nodes...)
+	query := client.TaxonomyIndex.Query().
 		Where(taxonomyindex.HasNodeWith(visible...)).
 		Where(where...)
 	var rows []struct {

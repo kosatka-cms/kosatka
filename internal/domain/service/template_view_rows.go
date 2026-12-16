@@ -196,8 +196,12 @@ func (d FieldDate) Formatted() string {
 }
 
 // viewRowNodeType - the content type of a View row (a struct with a
-// Node entity.Node field).
+// Node entity.Node field), or the field set it names (RowType: a View of
+// terms' row, views.TermListItem).
 func viewRowNodeType(item any) (string, bool) {
+	if r, ok := item.(interface{ RowType() string }); ok {
+		return r.RowType(), r.RowType() != ""
+	}
 	v := reflect.Indirect(reflect.ValueOf(item))
 	if v.Kind() != reflect.Struct {
 		return "", false
