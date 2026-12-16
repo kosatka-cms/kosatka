@@ -23,8 +23,8 @@ import (
 // set: the counts follow the other filters (their own value left out),
 // an option finding none is pale, the range leaves out both ends of the
 // price; a type closed to guests counts for its members alone. The
-// filters alone (?_filters=1) have them too; the admin tells of them and
-// saves them.
+// filters alone (?_filters=1) have them too, with the number of items
+// their values find; the admin tells of them and saves them.
 func TestViewFilterFacets(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
@@ -171,12 +171,19 @@ views:
 			t.Fatal(err)
 		}
 		defer func() { _ = resp.Body.Close() }()
-		var form struct{ HTML string }
+		var form struct {
+			HTML  string
+			Total *int
+		}
 		if err := json.NewDecoder(resp.Body).Decode(&form); err != nil {
 			t.Fatal(err)
 		}
 		if option(form.HTML, "Oak") != `[swatch]Oak <span class="view-filter-count">1</span>` || rangeOf(form.HTML) != "80 - 300" {
 			t.Errorf("the filters alone: %s", form.HTML)
+		}
+		// The oak chair and the elm one (the prototype is closed to guests).
+		if form.Total == nil || *form.Total != 2 {
+			t.Errorf("the filters alone find %v items, want 2", form.Total)
 		}
 
 		// The admin: the filters tell of their settings; the wood's

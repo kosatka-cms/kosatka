@@ -627,6 +627,30 @@ contents and a drop-down's options, and of a box to type in only the
 `.view-filter-range` (one that wasn't there goes after the field's
 `<label>`).
 
+The form has `.total` too: the number of items its values find (on the
+page - the list's). The script asks for the form anew only with a
+filter that follows; then the form gets the event
+`kosatka:filters-found` - `detail.total` (`undefined` - not counted) and
+`detail.html`, the form rendered anew - so the theme's own parts of it
+may follow too, such as the number on a phone's button that sends the
+form:
+
+```html
+<button type="submit" class="show-found">{{if eq (print .total) "<nil>"}}{{t "Find"}}{{else}}{{plural .total "Show @count item" "Show @count items"}}{{end}}</button>
+```
+
+```js
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.querySelector('form[data-found-filters]');
+    if (!form) return;
+    form.addEventListener('kosatka:filters-found', function (e) {
+        var fresh = new DOMParser().parseFromString(e.detail.html, 'text/html').querySelector('.show-found');
+        var button = form.querySelector('.show-found');
+        if (fresh && button) button.textContent = fresh.textContent;
+    });
+});
+```
+
 ### Regions and blocks
 
 `region_blocks` outputs a region's blocks, checking each block's
