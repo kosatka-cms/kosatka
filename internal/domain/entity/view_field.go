@@ -140,6 +140,18 @@ const (
 	ViewFieldBuiltinCommentCreatedAt ViewFieldBuiltinField = "comment_created_at"
 	// ViewFieldBuiltinCommentNodeTitle - the parent node's title.
 	ViewFieldBuiltinCommentNodeTitle ViewFieldBuiltinField = "comment_node_title"
+
+	// Term base entity builtins, in the page's language.
+
+	// ViewFieldBuiltinTermName - the term's name; LinkTo "content" links
+	// it to the term's page (one of a vocabulary with term pages).
+	ViewFieldBuiltinTermName ViewFieldBuiltinField = "term_name"
+	// ViewFieldBuiltinTermDescription - the term's description (HTML;
+	// with TrimLength its text, cut).
+	ViewFieldBuiltinTermDescription ViewFieldBuiltinField = "term_description"
+	// ViewFieldBuiltinTermLink - a link to the term's page, its text the
+	// field's label ("Read more" when empty); none without a page.
+	ViewFieldBuiltinTermLink ViewFieldBuiltinField = "term_link"
 )
 
 // ViewTagFormat - how a taxonomy field renders: "plain" (comma-joined

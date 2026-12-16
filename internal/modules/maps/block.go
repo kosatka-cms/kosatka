@@ -46,7 +46,7 @@ func (s *Service) blockTargets(ctx context.Context) ([]modulekit.PluginBlockTarg
 	}
 	var out []modulekit.PluginBlockTarget
 	for _, d := range displays {
-		if d.IsDefault || d.IsComment() {
+		if d.IsDefault || !d.IsContent() {
 			continue
 		}
 		label := d.Label

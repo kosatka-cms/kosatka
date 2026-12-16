@@ -655,9 +655,9 @@ func (s *wiring) wireModules() {
 		s.baseLogger.Warn("error loading the statistics settings", "error", err)
 	}
 
-	// contentChanged - content saved or deleted (a node's, a comment's:
-	// every write through the client, OnContentChange; the deletions'
-	// own paths call it): the sidebar/View-block cache would otherwise
+	// contentChanged - content saved or deleted (a node's, a comment's, a
+	// term's: every write through the client, OnContentChange; the
+	// deletions' own paths call it): the sidebar/View-block cache would otherwise
 	// show it as it was until its next refresh. Debounced, so a burst of
 	// changes costs one refresh, at most 10 s late in a steady stream.
 	contentChanged := debounce.New(2*time.Second, func() {

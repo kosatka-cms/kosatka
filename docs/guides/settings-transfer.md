@@ -225,7 +225,8 @@ Most often:
   content first, then apply the file again;
 - a View's filter, an SEO or a breadcrumb rule by a term the other site
   hasn't - take the terms of its vocabulary - or a filter by
-  an author with no account there;
+  an author with no account there, or a View of terms' filter by a
+  vocabulary it hasn't;
 - a breadcrumb rule whose menu link isn't there or can't be applied;
 - a text longer than the site takes, such as a term named with more than
   100 characters: an old site may still have some;

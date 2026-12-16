@@ -108,7 +108,8 @@ type ViewCarousel struct {
 
 // ViewFilter - a filter (entity.ViewFilterDef) by a field, one of a blocks
 // field's (In), or a builtin (a module's - "<module>.<name>"). Its value -
-// Value, or what it names: Terms, Users, Vocabulary. Exposed - the query
+// Value, or what it names: Terms, Users, Vocabulary, Vocabularies (a View
+// of terms' term_vocabulary). Exposed - the query
 // parameter visitors filter by; FoundOnly - offering them only the values
 // that find something, OptionCounts - with the number of items of each,
 // OptionImage - an image field of the vocabulary's terms the options show
@@ -123,6 +124,7 @@ type ViewFilter struct {
 	Terms        []TermRef                 `yaml:"terms,omitempty"`
 	Users        []string                  `yaml:"users,omitempty"`
 	Vocabulary   string                    `yaml:"vocabulary,omitempty"`
+	Vocabularies []string                  `yaml:"vocabularies,omitempty"`
 	Relative     bool                      `yaml:"relative,omitempty"`
 	Contextual   bool                      `yaml:"contextual,omitempty"`
 	Exposed      string                    `yaml:"exposed,omitempty"`
@@ -205,6 +207,11 @@ func typeBuiltin(b string) bool {
 	return b == string(entity.ViewFilterBuiltinContentType) || b == string(entity.ViewFilterBuiltinCommentNodeType)
 }
 
+// vocabulariesBuiltin - a builtin filter whose value names vocabularies.
+func vocabulariesBuiltin(b string) bool {
+	return b == string(entity.ViewFilterBuiltinTermVocabulary)
+}
+
 // trimmedList - the parts of a comma-separated list, none empty.
 func trimmedList(s string) []string {
 	var out []string
@@ -278,8 +285,11 @@ func (s *Site) readViews(ctx context.Context, h *snapshot) error {
 
 // baseOf - what the display lists; the column may be empty.
 func baseOf(d entity.ViewDisplayDef) entity.ViewBaseEntity {
-	if d.IsComment() {
+	switch {
+	case d.IsComment():
 		return entity.ViewBaseEntityComment
+	case d.IsTerm():
+		return entity.ViewBaseEntityTerm
 	}
 	return entity.ViewBaseEntityContent
 }
@@ -444,6 +454,14 @@ func (s *Site) viewFilter(ctx context.Context, h *snapshot, r entity.ViewFilterD
 			f.Vocabulary, f.lost = name, !ok
 		}
 	case r.Exposed, r.Contextual, !hasValue(r.Operator):
+	case vocabulariesBuiltin(f.Builtin):
+		for _, id := range idList(r.Value) {
+			if name, ok := h.vocabularyName(id); ok {
+				f.Vocabularies = append(f.Vocabularies, name)
+			} else {
+				f.lost = true
+			}
+		}
 	case userBuiltin(f.Builtin):
 		ids := idList(r.Value)
 		users, err := s.users.ByIDs(ctx, ids)

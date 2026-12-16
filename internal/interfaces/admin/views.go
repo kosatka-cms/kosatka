@@ -153,16 +153,20 @@ func (c *Controller) ViewCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	displayType := parseViewDisplayType(r.FormValue("display_type"))
+	// baseEntity is immutable after creation (see entity.ViewBaseEntity).
+	// A View of terms is a page or a block: of another type, a page.
+	baseEntity := entity.ViewBaseEntity(r.FormValue("base_entity"))
+	if baseEntity != entity.ViewBaseEntityComment && baseEntity != entity.ViewBaseEntityTerm {
+		baseEntity = entity.ViewBaseEntityContent
+	}
+	if !baseEntity.AllowsDisplayType(displayType) {
+		displayType = entity.ViewDisplayTypePage
+	}
 	// A block has no URL, so url_path isn't generated; a page's is generated
 	// from the label when left empty.
 	var urlPath string
 	if displayType.HasURL() {
 		urlPath = resolveSlug(r.FormValue("url_path"), label)
-	}
-	// baseEntity is immutable after creation (see entity.ViewBaseEntity).
-	baseEntity := entity.ViewBaseEntity(r.FormValue("base_entity"))
-	if baseEntity != entity.ViewBaseEntityComment {
-		baseEntity = entity.ViewBaseEntityContent
 	}
 
 	// MachineName is left unset: CreateView assigns "view_"+id once the ID is

@@ -46,7 +46,9 @@ func (c *DynamicContentController) attachContextualViewBlocks(ctx context.Contex
 				c.LogFailure(err, "error loading view settings for contextual block", "placementID", bp.Placement.ID, "nodeID", n.ID)
 				continue
 			}
-			if !cfg.Filters.HasContextual() {
+			// A View of terms lists a term page's sections
+			// (AttachTermViewBlocks).
+			if !cfg.Filters.HasContextual() || !cfg.View.IsContent() {
 				continue
 			}
 			html, _, err := c.renderContextualView(ctx, cfg, n)
@@ -227,7 +229,7 @@ func (c *DynamicContentController) enabledViewByMachineName(ctx context.Context,
 		return nil, false
 	}
 	view, err := c.viewService.ViewByMachineName(ctx, machineName)
-	if err != nil || view == nil || view.Status != 1 || view.IsComment() {
+	if err != nil || view == nil || view.Status != 1 || !view.IsContent() {
 		c.LogFailure(err, "loading the View display", "machineName", machineName)
 		return nil, false
 	}

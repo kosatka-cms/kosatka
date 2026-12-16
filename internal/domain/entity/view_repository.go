@@ -112,6 +112,12 @@ type ViewQuery interface {
 	// filters/sorts).
 	RunCommentView(ctx context.Context, params ViewRunParams) (Comments, int, error)
 
+	// RunTermView - RunView for a term base entity display: the page's
+	// terms, each with its vocabulary, and how many there are. The order
+	// by name compares the names in ctx's language. FieldStorages is
+	// empty: its filters and sorts are builtins.
+	RunTermView(ctx context.Context, params ViewRunParams) (TaxonomyTerms, int, error)
+
 	// GlossaryForView computes per-letter counts for the glossary bar
 	// using RunView's filter semantics (params as for RunView, its
 	// filters without the synthetic letter filter, the page isn't read and

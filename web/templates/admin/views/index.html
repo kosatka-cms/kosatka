@@ -45,11 +45,12 @@
             <select name="base_entity" class="form-select">
                 <option value="content">{{t "Content items"}}</option>
                 <option value="comment">{{t "Comments"}}</option>
+                <option value="term">{{t "Terms"}}</option>
             </select>
         </label>
         <button type="submit" class="btn btn-primary">{{t "Add"}}</button>
     </form>
-    <p class="admin-setting-help">{{t "The URL is generated from the name and can be changed later on the view page. machine_name is assigned automatically from the ID and can be changed on the view page. The base table (\"Content items\"/\"Comments\") is set at creation and does not change afterwards - the other settings (sorting, page size, display, pagination, content type(s) via a filter, filters, fields) are on the view page after creation."}}</p>
+    <p class="admin-setting-help">{{t "The URL is generated from the name and can be changed later on the view page. machine_name is assigned automatically from the ID and can be changed on the view page. The base table (\"Content items\"/\"Comments\"/\"Terms\") is set at creation and does not change afterwards; a View of terms is a page or a block - the other settings (sorting, page size, display, pagination, content type(s) via a filter, filters, fields) are on the view page after creation."}}</p>
 </section>
 
 <div class="admin-table-card">
@@ -73,7 +74,7 @@
                     {{if .HasGroup}}<span class="admin-pill" title="{{t "Part of a displays group - settings shared with other displays"}}">{{t "group"}}</span>{{end}}
                 </td>
                 <td>{{if eq (print .DisplayType) "block"}}{{t "Block"}}{{else if eq (print .DisplayType) "attachment"}}{{t "Attachment"}}{{else if eq (print .DisplayType) "term"}}{{t "Term"}}{{else if eq (print .DisplayType) "user_tab"}}{{t "Profile tab"}}{{else}}{{t "Page"}}{{end}}</td>
-                <td>{{if eq (print .BaseEntity) "comment"}}{{t "Comments"}}{{else}}{{t "Content items"}}{{end}}</td>
+                <td>{{if eq (print .BaseEntity) "comment"}}{{t "Comments"}}{{else if eq (print .BaseEntity) "term"}}{{t "Terms"}}{{else}}{{t "Content items"}}{{end}}</td>
                 {{/* A grouped row is its View's Default (see ViewRepository.Views):
                      its URLPath is an internal placeholder, never a real
                      page, so it's not shown; each display's real URL is on
@@ -108,7 +109,7 @@
             <tr class="admin-table-subrow">
                 <td class="ps-4"><a href="/admin/config/views/{{.ID}}">↳ {{.Label}}</a></td>
                 <td class="text-muted">{{if eq (print .DisplayType) "block"}}{{t "Block"}}{{else if eq (print .DisplayType) "attachment"}}{{t "Attachment"}}{{else if eq (print .DisplayType) "term"}}{{t "Term"}}{{else if eq (print .DisplayType) "user_tab"}}{{t "Profile tab"}}{{else}}{{t "Page"}}{{end}}</td>
-                <td class="text-muted">{{if eq (print .BaseEntity) "comment"}}{{t "Comments"}}{{else}}{{t "Content items"}}{{end}}</td>
+                <td class="text-muted">{{if eq (print .BaseEntity) "comment"}}{{t "Comments"}}{{else if eq (print .BaseEntity) "term"}}{{t "Terms"}}{{else}}{{t "Content items"}}{{end}}</td>
                 <td class="text-muted">{{if ne (print .DisplayType) "page"}}<span class="text-muted">-</span>{{else}}<a href="/{{.URLPath}}" target="_blank" rel="noopener"><code>/{{.URLPath}}</code></a>{{end}}</td>
                 <td>{{if eq .Status 1}}<span class="admin-pill admin-pill--ok">{{t "Published"}}</span>{{else}}<span class="admin-pill">{{t "Unpublished"}}</span>{{end}}</td>
                 <td></td>

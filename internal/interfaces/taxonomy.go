@@ -186,6 +186,10 @@ func (c *TaxonomyController) termPageData(ctx context.Context, r *http.Request, 
 
 	maps.Copy(data, newData)
 	c.setPathTrail(data, r.URL.Path, displayTitle)
+	// The blocks that read the term: its sections, its items.
+	if c.content != nil {
+		c.content.AttachTermViewBlocks(ctx, data, term.ID)
+	}
 
 	return data, nil
 }

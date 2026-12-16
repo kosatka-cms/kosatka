@@ -1,6 +1,6 @@
 ---
 title: Views
-description: Lists of content and comments built in the admin, shown as pages, blocks, attachments, term pages and profile tabs.
+description: Lists of content, comments and terms built in the admin, shown as pages, blocks, attachments, term pages and profile tabs.
 sidebar:
   order: 3
 ---
@@ -21,7 +21,7 @@ Views are managed in the admin under **Structure → Views (lists)**
 1. Open `/admin/config/views`.
 2. Under *Add view* enter a *Name*, choose the *Type* of the display
    (*Page*, *Block*, *Attachment to content* or *Term page*) and the
-   *Base table*: *Content items* or *Comments*.
+   *Base table*: *Content items*, *Comments* or *Terms*.
 3. Press *Add*. The View page opens.
 4. Add at least one field (*Fields* → *Add field*, for example `Title`),
    filters (*Add filter*) and sort criteria (*Add sort criterion*).
@@ -285,6 +285,14 @@ articles" follows the page. Such a block works only with the visibility
 *Everywhere* or *Only on specific content types* (see
 [Visibility](./blocks.md#visibility)) and shows nothing on pages without
 a content item.
+
+A block whose contextual filters all read the current term - a View of
+terms with `term_parent` (the term's sections, see
+[Views of terms](#views-of-terms)) or a content View with
+`has_current_term` (the term's items) - is built on each term page
+instead, from the term being viewed. It shows on the term pages its
+visibility allows (*Everywhere*, or *Show only on* the term pages'
+addresses).
 
 ### Similar content
 
@@ -577,7 +585,8 @@ notice.
 
 View blocks are built ahead of time and kept in memory. Saving anything
 in a View rebuilds them at once. Content created, edited, published or
-deleted - and comments - reach them within a few seconds (a burst of
+deleted - and comments, terms and vocabularies - reach them within a few
+seconds (a burst of
 changes rebuilds them once); the rest is refreshed every 15 minutes. To
 refresh them right away, use *Clear cache* on the Performance page
 (`/admin/config/performance`). Pages, attachments and blocks with a
@@ -607,6 +616,40 @@ published content only.
 - No publishing, alphabetical index, AJAX pager (but in a block) or
   exposed filters form (exposed filters still work from the address).
 
+## Views of terms
+
+With the *Terms* base table a View lists the terms of vocabularies: the
+sections of a catalogue, the makers, the materials - in their tree's
+order, with their names, descriptions and links to their pages.
+
+- Filters:
+  - `term_vocabulary` - the term's vocabulary, `eq` one or `in` several
+    (picked from a list);
+  - `term_parent` - `empty`: the top-level terms; `not_empty`: the terms
+    under another; `eq` with *Contextual*: the terms right under the
+    term whose page is being viewed - its subsections (see
+    [Contextual filters in blocks](#contextual-filters-in-blocks)). Without
+    a term page the contextual one finds nothing, the preview included.
+- Sorting:
+  - *Vocabulary order (tree)* - the vocabularies by their weight, then
+    name, and in each its terms as the vocabulary's page shows them: a
+    parent, then its children by weight and name;
+  - *Name* - in the page's language.
+
+  Without a criterion the terms are in the tree's order.
+- Fields: *Name* (with *Link* *To content* - to the term's page),
+  *Description* (its HTML; with *Trim text* its text, cut) and
+  *Link to the term's page* (its *Label* is the link's text, "Read more"
+  when empty). A term of a vocabulary without term pages has no link.
+- Styles: list, grid, table. Displays: page and block only.
+- Publishing works as for content. No alphabetical index, row template,
+  grouping, carousel, items at their dates or AJAX pager (but in a
+  block); a *Theme template* gets the terms themselves (see
+  [Templates](../themes/templates.md#views-of-terms)).
+
+Every term is public: closed content types don't hide terms. The terms'
+own fields and the number of their items are not in this list yet.
+
 ## Examples
 
 **Latest articles in the sidebar.** A *Block* display. Filters:
@@ -627,6 +670,14 @@ sort (a group shares them): a block with *Items per page* 1 for the lead
 story, shown large, and a page or a block with *Skip the first N items*
 1 for the rest, in a grid with a pager. The lead story is not repeated
 in the list, on any of its pages.
+
+**The sections of a catalogue.** A *Block* display of *Terms*. Filters:
+`term_vocabulary` `eq` *Sections*, `term_parent` `empty`. Sort:
+*Vocabulary order (tree)*. Fields: *Name* with *Link* *To content*,
+*Description* with *Trim text* 100. *Grid (cards)*, 3 columns. Place it
+on the front page. A second block with `term_parent` `eq` *Contextual*
+instead of `empty`, placed *Everywhere*, shows each section's
+subsections on its page.
 
 **A catalog with a search box.** A *Page* display at `products` of
 *Product* content with `title` `contains`, *Exposed to visitors*,

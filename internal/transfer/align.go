@@ -212,8 +212,11 @@ func (c *comparison) renamedNote(name string, isNew bool) error {
 
 // baseName - what the display or View lists, for messages.
 func baseName(b entity.ViewBaseEntity) error {
-	if b == entity.ViewBaseEntityComment {
+	switch b {
+	case entity.ViewBaseEntityComment:
 		return i18n.Errorf("comments")
+	case entity.ViewBaseEntityTerm:
+		return i18n.Errorf("terms")
 	}
 	return i18n.Errorf("content")
 }

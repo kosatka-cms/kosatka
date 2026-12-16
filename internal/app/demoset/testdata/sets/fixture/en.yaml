@@ -214,6 +214,22 @@ views:
       - {builtin: shares_terms_with_current, operator: eq, value: tags, contextual: true}
     sorts:
       - {builtin: created_at, direction: desc}
+  # A View of terms: the top topics, their vocabulary named.
+  - name: topic_list
+    label: Topics
+    base: term
+    display_type: block
+    style: grid
+    grid_columns: 3
+    page_size: 6
+    fields:
+      - {builtin: term_name, link_to: content}
+      - {builtin: term_description, trim_length: 60}
+    filters:
+      - {builtin: term_vocabulary, operator: in, value: topics}
+      - {builtin: term_parent, operator: empty}
+    sorts:
+      - {builtin: term_tree, direction: asc}
 
 blocks:
   - {region: sidebar, view: latest, title: Latest notes, show_title: true}

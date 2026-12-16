@@ -168,6 +168,9 @@ func (w *writer) setRows(ctx context.Context, id int, c ViewConfig) error {
 			}
 			ids = append(ids, id)
 		}
+		for _, name := range f.Vocabularies {
+			ids = append(ids, w.here.vocabularies[name].ID)
+		}
 		if len(ids) > 0 {
 			d.Value = idText(ids)
 		}

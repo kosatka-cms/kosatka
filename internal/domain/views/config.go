@@ -90,6 +90,28 @@ func (s *DefaultService) RunCommentConfig(ctx context.Context, cfg Config, rc Ru
 	return s.runCommentView(ctx, cfg.View, cfg.Filters, cfg.Sorts, rc.QueryParams, max(rc.Page, 1), rc.CreatedByID)
 }
 
+// RunTermConfig - see Service.RunTermConfig.
+func (s *DefaultService) RunTermConfig(ctx context.Context, cfg Config, rc RunContext) (entity.TaxonomyTerms, int, error) {
+	sorts := cfg.Sorts.SortBySortOrder().WithChoice(rc.QueryParams[entity.ViewSortParam])
+	runSorts := make([]entity.ViewRunSort, len(sorts))
+	for i, sd := range sorts {
+		runSorts[i] = entity.ViewRunSort{Builtin: sd.BuiltinField, Direction: sd.Direction}
+	}
+	terms, total, err := s.query.RunTermView(ctx, entity.ViewRunParams{
+		Filters:       cfg.Filters,
+		Sorts:         runSorts,
+		QueryParams:   rc.QueryParams,
+		PageSize:      cfg.View.PageSize,
+		Page:          max(rc.Page, 1),
+		Skip:          cfg.View.SkipItems,
+		ContextTermID: rc.TermID,
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("running term view (viewID %v): %w", cfg.View.ID, err)
+	}
+	return terms, total, nil
+}
+
 // GlossaryOf - see Service.GlossaryOf.
 func (s *DefaultService) GlossaryOf(ctx context.Context, cfg Config, queryParams map[string]string) (entity.GlossaryData, error) {
 	if !cfg.View.ShowGlossary {
@@ -125,7 +147,7 @@ func (s *DefaultService) Found(ctx context.Context, id int, query map[string]str
 	if err != nil {
 		return nil, 0, err
 	}
-	if view.IsDefault || view.IsComment() || view.Status != 1 {
+	if view.IsDefault || !view.IsContent() || view.Status != 1 {
 		return nil, 0, fmt.Errorf("finding with a display that isn't shown (viewID %v): %w", id, entity.ErrEntityNotFound)
 	}
 	cfg, err := s.publishedConfig(ctx, *view, false)

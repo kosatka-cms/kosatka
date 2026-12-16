@@ -239,10 +239,13 @@ type Node struct {
 
 // View - a View of content: a page (Path), a block (placed by Blocks), an
 // attachment to the pages of content types (AttachTypes) or the pages of
-// terms (TermVocabularies); its fields, filters and sorts in order.
+// terms (TermVocabularies); its fields, filters and sorts in order. Base
+// "term" - a View of the vocabularies' terms (a page or a block, the
+// terms' builtins only).
 type View struct {
 	Name        string                  `yaml:"name"`
 	Label       string                  `yaml:"label"`
+	Base        entity.ViewBaseEntity   `yaml:"base"`
 	DisplayType entity.ViewDisplayType  `yaml:"display_type"`
 	Path        string                  `yaml:"path"`
 	Style       entity.ViewDisplayStyle `yaml:"style"`
@@ -303,7 +306,7 @@ type ViewField struct {
 // ShowRange - a number's smallest and largest value found) or contextual. A value names what the
 // set names: a taxonomy field's terms, a reference field's nodes (their
 // keys), the vocabulary of shares_terms_with_current and
-// similar_to_current_node.
+// similar_to_current_node, the vocabularies of term_vocabulary.
 type ViewFilter struct {
 	Storage      string `yaml:"storage"`
 	Builtin      string `yaml:"builtin"`
@@ -672,6 +675,7 @@ func (s *Set) check() error {
 	}
 	for _, v := range s.Views {
 		kinds["view"].add(v.Name)
+		errs = append(errs, checkViewBase(v, terms)...)
 		if v.EachDate != "" && s.storageType(v.EachDate) != entity.FieldTypeDate {
 			errs = append(errs, fmt.Errorf("view %q: each_date: no date field storage %q in the set", v.Name, v.EachDate))
 		}
@@ -817,4 +821,41 @@ func (s *Set) vocabularyImage(storage, image string) bool {
 		}
 	}
 	return false
+}
+
+// checkViewBase - v lists content or terms (Base), and the rows of what it
+// lists: a View of terms is a page or a block with the terms' builtins
+// only (and those only it has); term_vocabulary names the set's
+// vocabularies (terms - their terms by vocabulary).
+func checkViewBase(v View, terms map[string]map[string]bool) []error {
+	if v.Base != "" && v.Base != entity.ViewBaseEntityContent && v.Base != entity.ViewBaseEntityTerm {
+		return []error{fmt.Errorf("view %q: base %q: content or term", v.Name, v.Base)}
+	}
+	var errs []error
+	ofTerms := v.Base == entity.ViewBaseEntityTerm
+	if !v.Base.AllowsDisplayType(v.DisplayType) {
+		errs = append(errs, fmt.Errorf("view %q: a View of terms is a page or a block", v.Name))
+	}
+	row := func(what, storage, builtin string) {
+		if (storage != "" || builtin != "") && views.OfTerms(storage != "", builtin) != ofTerms {
+			errs = append(errs, fmt.Errorf("view %q: %s %s%s: not one of what the View lists", v.Name, what, storage, builtin))
+		}
+	}
+	for _, f := range v.Fields {
+		row("field", f.Storage, f.Builtin)
+	}
+	for _, f := range v.Filters {
+		row("filter", f.Storage, f.Builtin)
+		if f.Builtin == string(entity.ViewFilterBuiltinTermVocabulary) {
+			for _, name := range strings.Split(f.Value, ",") {
+				if name = strings.TrimSpace(name); name != "" && terms[name] == nil {
+					errs = append(errs, fmt.Errorf("view %q: filter term_vocabulary: no vocabulary %q", v.Name, name))
+				}
+			}
+		}
+	}
+	for _, st := range v.Sorts {
+		row("sort", st.Storage, st.Builtin)
+	}
+	return errs
 }

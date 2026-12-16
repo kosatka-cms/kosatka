@@ -65,6 +65,9 @@ func (s *DefaultService) checkExposedParam(ctx context.Context, f entity.ViewFil
 // ExposedParam valid when Exposed (checkExposedParam), valid Contextual
 // usage.
 func (s *DefaultService) validateFilter(ctx context.Context, f entity.ViewFilterDef) error {
+	if err := s.fitsBase(ctx, f.ViewDisplayID, f.FieldStorageID != nil, string(f.BuiltinField)); err != nil {
+		return err
+	}
 	if f.Exposed {
 		if err := s.checkExposedParam(ctx, f); err != nil {
 			return err
@@ -104,9 +107,13 @@ func CheckFilter(f entity.ViewFilterDef, fieldType entity.ContentTypeFieldType) 
 		}
 	}
 	// These read the page being rendered: contextual only. The first two's
-	// Value is a vocabulary scope, not a comparison value.
+	// Value is a vocabulary scope, not a comparison value. A term's parent
+	// is the current term's (eq) or there or not (empty, not_empty).
 	if !onField && !f.Contextual && f.BuiltinField != entity.ViewFilterBuiltinCreatedBy && f.BuiltinField != entity.ViewFilterBuiltinCommentCreatedBy &&
-		slices.Contains(contextualBuiltins, f.BuiltinField) {
+		f.BuiltinField != entity.ViewFilterBuiltinTermParent && slices.Contains(contextualBuiltins, f.BuiltinField) {
+		return ErrFilterContextualUnsupported
+	}
+	if !onField && f.BuiltinField == entity.ViewFilterBuiltinTermParent && f.Contextual != (f.Operator == entity.ViewFilterOperatorEq) {
 		return ErrFilterContextualUnsupported
 	}
 	if !onField && (f.BuiltinField == entity.ViewFilterBuiltinSharesTermsWithCurrentNode || f.BuiltinField == entity.ViewFilterBuiltinSimilarToCurrentNode) {
@@ -154,6 +161,27 @@ func CheckFilter(f entity.ViewFilterDef, fieldType entity.ContentTypeFieldType) 
 var contextualBuiltins = []entity.ViewFilterBuiltinField{
 	entity.ViewFilterBuiltinCreatedBy, entity.ViewFilterBuiltinCommentCreatedBy,
 	entity.ViewFilterBuiltinSimilarToCurrentNode, entity.ViewFilterBuiltinSharesTermsWithCurrentNode, entity.ViewFilterBuiltinHasCurrentTerm,
+	entity.ViewFilterBuiltinTermParent,
+}
+
+// fitsBase - ErrNotOfBase unless the row of display displayID (a field's
+// - field, else builtin's) is one of what it lists (OfTerms). No display,
+// or one not found, is left to the repository to refuse.
+func (s *DefaultService) fitsBase(ctx context.Context, displayID int, field bool, builtin string) error {
+	if displayID <= 0 {
+		return nil
+	}
+	view, err := s.repository.ViewByID(ctx, displayID)
+	if err != nil {
+		if entity.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+	if view.IsTerm() != OfTerms(field, builtin) {
+		return fmt.Errorf("%w: %q", ErrNotOfBase, builtin)
+	}
+	return nil
 }
 
 // validateFilterVia - a filter in a components field's components
@@ -313,6 +341,9 @@ func (s *DefaultService) SortByID(ctx context.Context, id int) (*entity.ViewSort
 // (BuiltinField set) - same either/or validation shape as
 // resolveViewFieldTarget, and sets its Params (moduleSortParams).
 func (s *DefaultService) resolveSortTarget(ctx context.Context, sd *entity.ViewSortDef) error {
+	if err := s.fitsBase(ctx, sd.ViewDisplayID, sd.FieldStorageID != nil, string(sd.BuiltinField)); err != nil {
+		return err
+	}
 	if sd.FieldStorageID == nil && IsModuleKey(string(sd.BuiltinField)) {
 		if _, ok := ModuleSort(string(sd.BuiltinField)); !ok {
 			return fmt.Errorf("%w: %q", ErrSortFieldTypeUnsupported, sd.BuiltinField)
@@ -443,6 +474,9 @@ func (s *DefaultService) ViewFieldByID(ctx context.Context, id int) (*entity.Vie
 func (s *DefaultService) resolveViewFieldTarget(ctx context.Context, f *entity.ViewFieldDef) error {
 	if f.LinkTo != entity.ViewFieldLinkNone && f.LinkTo != entity.ViewFieldLinkContent && f.LinkTo != entity.ViewFieldLinkFile {
 		return fmt.Errorf("%w: %q", ErrFieldLinkTargetUnsupported, f.LinkTo)
+	}
+	if err := s.fitsBase(ctx, f.ViewDisplayID, f.FieldStorageID != nil, string(f.BuiltinField)); err != nil {
+		return err
 	}
 
 	if f.BuiltinField != "" && IsModuleKey(string(f.BuiltinField)) {

@@ -33,7 +33,9 @@
     {{with .view.EachDateFieldStorageIDValue}}
     <div class="admin-summary-item"><dt>{{t "Show an item at each of its dates"}}</dt><dd>{{index $.fieldLabels .}}</dd></div>
     {{end}}
+    {{if .view.IsContent}}
     <div class="admin-summary-item"><dt>{{t "Glossary"}}</dt><dd>{{if .view.ShowGlossary}}{{$glossaryField := (t "Name")}}{{if .view.GlossaryFieldStorageID}}{{$glossaryField = index .fieldLabels .view.GlossaryFieldStorageIDValue}}{{end}}{{t "Enabled - by field \"@field\"" "@field" $glossaryField}}{{else}}{{tc "glossary" "Disabled"}}{{end}}</dd></div>
+    {{end}}
     <div class="admin-summary-item"><dt>{{t "Status"}}</dt><dd>{{if eq .view.Status 1}}{{t "Published"}}{{else}}{{t "Unpublished"}}{{end}}</dd></div>
     {{if .view.MetaTitle}}
     <div class="admin-summary-item"><dt>{{t "SEO title"}}</dt><dd>{{.view.MetaTitle}}</dd></div>
@@ -47,7 +49,7 @@
 {{define "view_filters_list"}}
 {{/* A content list without a status filter lists unpublished items too:
      a View has no filter it isn't given (said here, not changed). */}}
-{{if and .view (not .view.IsComment)}}
+{{if and .view .view.IsContent}}
 {{$status := false}}{{range .filters}}{{if eq (print .BuiltinField) "status"}}{{$status = true}}{{end}}{{end}}
 {{if not $status}}<div class="alert alert-warning py-2" role="status" id="filters-no-status">{{t "No <code>status</code> filter: the list shows unpublished content too, to everyone who sees it. Add <code>status</code> equal to 1 to list only published items."}}</div>{{end}}
 {{end}}
@@ -111,7 +113,7 @@
                 <th>{{t "Link"}}</th>
                 <th>{{t "CSS class"}}</th>
                 <th>{{t "Rewrite HTML"}}</th>
-                {{if .view.IsComment}}<th>{{t "Trimming"}}</th>{{end}}
+                {{if not .view.IsContent}}<th>{{t "Trimming"}}</th>{{end}}
                 <th class="text-end">{{t "Operations"}}</th>
             </tr>
         </thead>
@@ -138,7 +140,7 @@
                 <td>{{$linkToLabel}}</td>
                 <td><code>{{.CSSClass}}</code></td>
                 <td class="text-center">{{if .RewriteHTML}}{{t "Yes"}}{{else}}-{{end}}</td>
-                {{if $.view.IsComment}}<td>{{if .TrimLength}}{{t "@length chars" "@length" .TrimLength}}{{else}}-{{end}}</td>{{end}}
+                {{if not $.view.IsContent}}<td>{{if .TrimLength}}{{t "@length chars" "@length" .TrimLength}}{{else}}-{{end}}</td>{{end}}
                 <td class="text-nowrap text-end">
                     {{if $.view.CanEditFields}}
                     <button type="button" class="admin-icon-btn field-edit-btn" title="{{t "Change"}}" aria-label="{{t "Change"}}">
@@ -151,7 +153,7 @@
                 </td>
             </tr>
             {{else}}
-            <tr><td colspan="{{if .view.IsComment}}11{{else}}10{{end}}">{{t "No fields selected - the page will show nothing. Add at least the built-in \"Title\"."}}</td></tr>
+            <tr><td colspan="{{if not .view.IsContent}}11{{else}}10{{end}}">{{if .view.IsTerm}}{{t "No fields selected - the page will show nothing. Add at least the built-in \"Name\"."}}{{else}}{{t "No fields selected - the page will show nothing. Add at least the built-in \"Title\"."}}{{end}}</td></tr>
             {{end}}
         </tbody>
     </table>

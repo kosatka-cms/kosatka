@@ -123,6 +123,7 @@ The ones a theme most often replaces:
 | `home/index.html` | the front page |
 | `dynamic/page.html` | a content item's page (built from parts, see [below](#content-pages)) |
 | `dynamic/list.html` | a View's page and list |
+| `dynamic/term_list.html` | the page and list of a View of terms: `.items`, each with `.Term`, `.URL` (the term's page, empty without one) and `.Values` by field ID |
 | `taxonomy/term.html` | a term's page with teasers. A theme's copy keeps `{{moduleHook "term_actions" .}}` under the title (the modules' buttons, such as *Follow*) |
 | `teaser/default.html` | a teaser card |
 | `fields/date.html`, `fields/bool.html`, `fields/list.html` | how date, yes/no and list values are printed |
@@ -535,6 +536,27 @@ the display style; without the file the display style is used.
 
 It works wherever the View shows: its page, a block, an attachment, a
 profile tab.
+
+#### Views of terms
+
+A View of terms ([Views of terms](../guides/views.md#views-of-terms))
+gives its template `.terms` instead of `.items`: the terms in the page's
+language, each with its `.Vocabulary`, `.ParentID`, `.Desc` (HTML) and
+`.Slug`, and `.HasPublicPage` - whether it has a page at `/` + its slug.
+`.fields` (its fields, the built-in ones with a negative `.ID`) and
+`.total` are as above.
+
+```html
+{{define "view_sections"}}
+<ul class="sections">
+    {{range .terms}}
+    <li>{{if .HasPublicPage}}<a href="{{localURL (print "/" .Slug)}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}
+        {{with .Desc}}<div>{{rawHTML .}}</div>{{end}}</li>
+    {{end}}
+</ul>
+{{if .showPagination}}{{template "pagination.html" .}}{{end}}
+{{end}}
+```
 
 ### The filters' form
 

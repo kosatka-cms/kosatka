@@ -186,7 +186,7 @@ func (c *Controller) SiteInformationSettings(w http.ResponseWriter, r *http.Requ
 	var feedViews entity.ViewDisplayDefs
 	if views, err := c.viewService.Views(ctx); err == nil {
 		for _, v := range views {
-			if !v.IsDefault && !v.IsComment() {
+			if !v.IsDefault && v.IsContent() {
 				feedViews = append(feedViews, v)
 			}
 		}

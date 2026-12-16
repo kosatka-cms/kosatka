@@ -1398,6 +1398,8 @@ package modulekit
 		method HasGroup() bool
 		method HasPublishedSnapshot() bool
 		method IsComment() bool
+		method IsContent() bool
+		method IsTerm() bool
 		method MatchesContentType(contentType string) bool
 		method MatchesVocabulary(vid int) bool
 		method TermVocabularyIDs() []int

@@ -336,6 +336,9 @@
         var filterValueModuleOptionsSelect = document.getElementById('filter-value-module-options');
         var filterValueVocabularyWrap = document.getElementById('filter-value-vocabulary-wrap');
         var filterValueVocabularySelect = document.getElementById('filter-value-vocabulary');
+        // The vocabularies of a View of terms' term_vocabulary filter.
+        var filterValueVocabulariesWrap = document.getElementById('filter-value-vocabularies-wrap');
+        var filterValueVocabulariesSelect = document.getElementById('filter-value-vocabularies');
         var filterValueRelativeWrap = document.getElementById('filter-value-relative-wrap');
         var filterValueRelativeCheckbox = document.getElementById('filter-value-relative');
         var filterContextualWrap = document.getElementById('filter-contextual-wrap');
@@ -426,6 +429,7 @@
             filterValueContentTypesWrap.classList.add('d-none');
             filterValueModuleOptionsWrap.classList.add('d-none');
             filterValueVocabularyWrap.classList.add('d-none');
+            if (filterValueVocabulariesWrap) filterValueVocabulariesWrap.classList.add('d-none');
             filterValueRelativeWrap.classList.add('d-none');
             filterValueRelativeCheckbox.checked = false;
 
@@ -433,7 +437,11 @@
             // read the current content (entity.ViewFilterDef.Contextual); hidden
             // and unchecked otherwise. The last three builtins are contextual
             // only (views.validateFilter), so it is checked for them.
-            var contextualOnly = target === 'builtin:similar_to_current_node' || target === 'builtin:shares_terms_with_current' || target === 'builtin:has_current_term';
+            // A term's parent: eq - the current term's (contextual), the
+            // others - none or some (no value).
+            var termParent = target === 'builtin:term_parent';
+            var contextualOnly = target === 'builtin:similar_to_current_node' || target === 'builtin:shares_terms_with_current' || target === 'builtin:has_current_term' ||
+                (termParent && filterOperatorSelect.value === 'eq');
             if (contextualOnly || target === 'builtin:created_by' || target === 'builtin:comment_created_by' || fieldType === 'reference') {
                 filterContextualWrap.classList.remove('d-none');
                 if (contextualOnly) filterContextualCheckbox.checked = true;
@@ -444,8 +452,16 @@
 
             // A field's operator reading the current content takes no value
             // (entity.ViewFilterOperator.ReadsCurrent).
-            if (currentOperators.indexOf(filterOperatorSelect.value) !== -1) {
+            if (currentOperators.indexOf(filterOperatorSelect.value) !== -1 || termParent) {
                 filterValueInput.value = '';
+                return;
+            }
+
+            if (target === 'builtin:term_vocabulary' && filterValueVocabulariesSelect) {
+                Array.prototype.forEach.call(filterValueVocabulariesSelect.options, function (o) {
+                    o.selected = selected.indexOf(o.value) !== -1;
+                });
+                filterValueVocabulariesWrap.classList.remove('d-none');
                 return;
             }
 
@@ -534,6 +550,13 @@
         filterValueVocabularySelect.addEventListener('change', function () {
             filterValueInput.value = filterValueVocabularySelect.value;
         });
+
+        if (filterValueVocabulariesSelect) {
+            filterValueVocabulariesSelect.addEventListener('change', function () {
+                filterValueInput.value = Array.prototype.filter.call(filterValueVocabulariesSelect.options, function (o) { return o.selected; })
+                    .map(function (o) { return o.value; }).join(',');
+            });
+        }
 
         filterTargetSelect.addEventListener('change', function () {
             updateFilterOperatorOptions();
