@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -133,7 +134,7 @@ func Main() {
 	}
 
 	serverOne := &http.Server{
-		Addr:    fmt.Sprintf(":%d", cfg.Port),
+		Addr:    net.JoinHostPort(cfg.ListenAddress, strconv.Itoa(cfg.Port)),
 		Handler: srv,
 		BaseContext: func(l net.Listener) context.Context {
 			return ctx
@@ -148,7 +149,7 @@ func Main() {
 
 	serveErr := make(chan error, 1)
 	go func() {
-		log.Info(fmt.Sprintf("Listening on port: %d", cfg.Port))
+		log.Info(fmt.Sprintf("Listening on port: %d", cfg.Port), "address", cfg.ListenAddress)
 		serveErr <- serverOne.ListenAndServe()
 	}()
 

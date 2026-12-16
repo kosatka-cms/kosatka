@@ -43,6 +43,9 @@ web/uploads/
 # Private files (files sent with forms; config files.private_dir).
 /private/
 
+# deploy/install.sh, copied for the documentation site (scripts/docs.sh).
+/website/public/install.sh
+
 # Coverage profiles (scripts/coverage_summary.sh)
 cover-*.out
 

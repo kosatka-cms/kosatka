@@ -2,7 +2,7 @@
 title: Install in the browser
 description: The web installer - a new site set up in the browser, without commands.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 A server whose database has no site yet serves the web installer in

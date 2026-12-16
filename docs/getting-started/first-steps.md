@@ -2,7 +2,7 @@
 title: After installation
 description: Signing in, the admin and the first settings of a new site.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 ## Sign in

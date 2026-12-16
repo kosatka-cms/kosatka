@@ -56,7 +56,10 @@ The workflow starts only on a tag of three numbers
   laid out as a release directory of [multisite](../guides/multisite.md):
   the binary `kosatka` (with the tag as its version), `web/templates`,
   `web/static` (minified, with the modules' and the themes' static files
-  from `app assets export`), `themes/`, `LICENSE` and `README.md`. The binary
+  from `app assets export`), `themes/`, `systemd/kosatka-site@.service`
+  (the sites' service, which [the install script](../getting-started/install-script.md)
+  sets up), `LICENSE` and `README.md`; `scripts/release_archive.sh`
+  builds one. The binary
   is for a Linux with glibc (Debian, Ubuntu and the like): the WebP
   encoder loads `libwebp` when the server has it, so the binary links
   dynamically. On Alpine, use the image.

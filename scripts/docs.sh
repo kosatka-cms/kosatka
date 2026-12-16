@@ -13,6 +13,8 @@ case "${1:-build}" in
   dev) run="npm run dev" port="-p 4321:4321" ;;
   *) echo "usage: $0 [build|dev]" >&2; exit 2 ;;
 esac
+# The install script at the site's root, as Pages serves it.
+cp deploy/install.sh website/public/install.sh
 # npm ci every time: node_modules may hold another platform's binaries
 # (Docker's Linux ones on a Mac).
 cmd="npm ci --no-fund --no-audit && ASTRO_TELEMETRY_DISABLED=1 $run"

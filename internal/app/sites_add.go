@@ -345,7 +345,9 @@ func writeSiteDir(dir string, s newSite) error {
 	if err != nil {
 		return err
 	}
-	cfg := fmt.Sprintf("# The site %s of this engine (app sites add); its secrets are in site.env.\nenv: prod\nport: %d\npublic_base_url: %s\ndb:\n  driver: %s\n  host: %s\n", s.Name, s.Port, s.URL, s.DBDriver, s.DBHost)
+	// Its port on this host only: nginx, on the same host, is in front of
+	// it.
+	cfg := fmt.Sprintf("# The site %s of this engine (app sites add); its secrets are in site.env.\nenv: prod\nport: %d\nlisten_address: 127.0.0.1\npublic_base_url: %s\ndb:\n  driver: %s\n  host: %s\n", s.Name, s.Port, s.URL, s.DBDriver, s.DBHost)
 	if s.DBPort > 0 {
 		cfg += fmt.Sprintf("  port: %d\n", s.DBPort)
 	}
