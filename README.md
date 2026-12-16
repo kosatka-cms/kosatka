@@ -92,6 +92,9 @@
 
 ## Running
 
+- **[Install on a server](https://kosatka-cms.github.io/kosatka/getting-started/install-script/)** -
+  one command on a Debian or Ubuntu server: nginx, PostgreSQL, a Let's
+  Encrypt certificate, the engine and `kosatka-update` for new releases.
 - **MySQL or PostgreSQL** - the schema migrations are built into the
   binary (`app migrate`).
 - **[Web installer](https://kosatka-cms.github.io/kosatka/getting-started/web-installer/)** -
@@ -109,6 +112,18 @@
   health check.
 
 ## Quick start
+
+On a Debian or Ubuntu server, with a domain pointing at it:
+
+```bash
+curl -fsSL https://kosatka-cms.github.io/kosatka/install.sh | sudo bash
+```
+
+It installs nginx, PostgreSQL, a Let's Encrypt certificate and the
+engine, and prints a link to set the site up in the browser
+([Install on a server](https://kosatka-cms.github.io/kosatka/getting-started/install-script/)).
+
+To look around on your own machine, with Docker:
 
 ```bash
 git clone https://github.com/kosatka-cms/kosatka.git && cd kosatka

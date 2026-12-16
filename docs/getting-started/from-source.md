@@ -2,7 +2,7 @@
 title: Run from source
 description: Build Kosatka with Go and run it on your own database.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 ## Requirements

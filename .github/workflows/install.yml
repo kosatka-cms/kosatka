@@ -1,0 +1,41 @@
+# The install script (deploy/install.sh) on clean Debian and Ubuntu
+# servers - containers with systemd (scripts/test_install.sh) - and
+# shellcheck over it, on the pull requests and pushes to main that touch
+# it, the sites' commands it runs or the release's layout.
+name: install
+
+on:
+  pull_request:
+    paths: [deploy/install.sh, deploy/systemd/**, scripts/release_archive.sh, scripts/test_install.sh, internal/app/sites*.go, internal/app/installer*.go, .github/workflows/install.yml]
+  push:
+    branches: [main]
+    paths: [deploy/install.sh, deploy/systemd/**, scripts/release_archive.sh, scripts/test_install.sh, internal/app/sites*.go, internal/app/installer*.go, .github/workflows/install.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck deploy/install.sh scripts/release_archive.sh scripts/test_install.sh
+
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [debian:12, debian:13, ubuntu:22.04, ubuntu:24.04]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # The pages link the minified CSS and JS, as in a release.
+      - run: go install github.com/tdewolff/minify/v2/cmd/minify@v2.24.22
+      - run: ./scripts/minify_css.sh && ./scripts/minify_js.sh
+      - env:
+          IMAGE: ${{ matrix.image }}
+        run: ./scripts/test_install.sh "$IMAGE"

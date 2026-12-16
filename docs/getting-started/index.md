@@ -40,6 +40,9 @@ in the admin from the parts below; modules and themes extend it.
 
 ## Where to start
 
+- [Install on a server](./install-script.md) - one command on a clean
+  Debian or Ubuntu server: nginx, PostgreSQL, HTTPS and the engine, then
+  the site set up in the browser.
 - [Run Kosatka in Docker](./docker.md) - the quickest way to look around:
   one command, a site with demo content.
 - [Run it from source](./from-source.md) - Go and a database of your own.

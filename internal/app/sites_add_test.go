@@ -58,7 +58,7 @@ func TestSitesAdd(t *testing.T) {
 	}
 	dir := filepath.Join(h.root, "shop")
 	cfg, _ := os.ReadFile(filepath.Join(dir, siteConfigFile))
-	for _, want := range []string{"port: 18732", "public_base_url: https://shop.example.com", "driver: postgres", "scheme: shop"} {
+	for _, want := range []string{"port: 18732", "listen_address: 127.0.0.1", "public_base_url: https://shop.example.com", "driver: postgres", "scheme: shop"} {
 		if !strings.Contains(string(cfg), want) {
 			t.Errorf("site.yaml lacks %q:\n%s", want, cfg)
 		}

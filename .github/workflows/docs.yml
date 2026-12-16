@@ -1,16 +1,17 @@
 # The documentation site: built (website/, the pages are docs/) on every
 # pull request and push to main that touches it - a link to a missing page
 # fails the build - and published to GitHub Pages from main of
-# kosatka-cms/kosatka (Settings → Pages → Source: GitHub Actions).
+# kosatka-cms/kosatka (Settings → Pages → Source: GitHub Actions), with
+# deploy/install.sh at its root (…/kosatka/install.sh).
 # Locally: scripts/docs.sh.
 name: docs
 
 on:
   pull_request:
-    paths: [docs/**, website/**, .github/workflows/docs.yml]
+    paths: [docs/**, website/**, deploy/install.sh, .github/workflows/docs.yml]
   push:
     branches: [main]
-    paths: [docs/**, website/**, .github/workflows/docs.yml]
+    paths: [docs/**, website/**, deploy/install.sh, .github/workflows/docs.yml]
   workflow_dispatch:
 
 concurrency:
@@ -31,6 +32,8 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci --no-fund --no-audit
+      # The install script, served as it is (website/public/).
+      - run: cp ../deploy/install.sh public/install.sh
       - run: npm run build
         env:
           ASTRO_TELEMETRY_DISABLED: 1

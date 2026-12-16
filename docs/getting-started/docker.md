@@ -2,7 +2,7 @@
 title: Run in Docker
 description: A local Kosatka site with MySQL in one command.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 All you need is Docker. From the repository's directory:

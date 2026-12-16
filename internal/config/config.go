@@ -31,16 +31,18 @@ const (
 // Config - the site's configuration: the YAML file Load reads, with the
 // environment variables (the env tags) over its values. Env - the
 // environment, EnvProd (the default) or EnvLocal; Port - the port the
-// site's HTTP server listens on.
+// site's HTTP server listens on, ListenAddress - on which address (empty
+// - every one; 127.0.0.1 - this host only, behind a web server on it).
 type Config struct {
-	Env       string          `yaml:"env" env:"APP_ENV" env-default:"prod"`
-	Port      int             `yaml:"port" env:"APP_PORT"`
-	DB        DBConfig        `yaml:"db"`
-	Session   SessionConfig   `yaml:"session"`
-	Timeouts  TimeoutConfig   `yaml:"timeouts"`
-	Email     EmailConfig     `yaml:"email"`
-	Recaptcha RecaptchaConfig `yaml:"recaptcha"`
-	OAuth     OAuthConfig     `yaml:"oauth"`
+	Env           string          `yaml:"env" env:"APP_ENV" env-default:"prod"`
+	Port          int             `yaml:"port" env:"APP_PORT"`
+	ListenAddress string          `yaml:"listen_address" env:"LISTEN_ADDRESS"`
+	DB            DBConfig        `yaml:"db"`
+	Session       SessionConfig   `yaml:"session"`
+	Timeouts      TimeoutConfig   `yaml:"timeouts"`
+	Email         EmailConfig     `yaml:"email"`
+	Recaptcha     RecaptchaConfig `yaml:"recaptcha"`
+	OAuth         OAuthConfig     `yaml:"oauth"`
 	// SecretsKey - the key the secrets kept in the database are sealed
 	// with (the outside services' keys saved in the admin, the users'
 	// two-factor secrets; internal/lib/secretbox): a long random string. "new,old"

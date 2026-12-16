@@ -30,7 +30,10 @@ each site runs the one its link points to, so updating is safe:
   before.
 
 This guide builds on [Running in production](./production.md): the
-server, nginx and HTTPS are set up the same way. The examples use the
+server, nginx and HTTPS are set up the same way.
+[The install script](../getting-started/install-script.md) sets up this
+layout on a clean Debian or Ubuntu server in one command, a site per
+domain. The examples use the
 directory `/opt/kosatka` and two sites, `blog` and `shop`.
 
 ## The layout
@@ -174,7 +177,8 @@ own, as in [Running in production](./production.md).
      and that no other site has the port and nothing listens on it;
      without `-port` it takes the first such port from 3333;
    - writes `sites/blog/`: its `engine` link to the release it is run
-     from, `site.yaml`, `site.env` with the database user and password
+     from, `site.yaml` (with `listen_address: 127.0.0.1`: the site's port
+     is for nginx on the same host only), `site.env` with the database user and password
      and generated session and secrets keys (`chmod 600`: systemd reads it before
      dropping to the service's user) - and, for the web installer, its
      installation code (`INSTALL_CODE`) - `themes/`, the public and

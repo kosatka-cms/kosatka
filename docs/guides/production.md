@@ -11,6 +11,9 @@ first install, updates and backups. The examples use the site
 `www.example.com`, the directory `/opt/kosatka` and the service user
 `www-data`; change them to yours. Several sites on one server share one
 engine and update together: see [Several sites on one server](./multisite.md).
+On a clean Debian or Ubuntu server, [the install script](../getting-started/install-script.md)
+does all this in one command: the sites' layout, nginx, PostgreSQL and
+HTTPS.
 
 ## What runs where
 
@@ -38,9 +41,9 @@ not serve it. Their paths are `files.public_dir` and
 `files.private_dir` in the config (see
 [the configuration](../reference/configuration.md)).
 
-The application listens on the config's `port` on every interface. Keep
-that port closed in the firewall: only nginx, on the same host, talks to
-it.
+The application listens on the config's `port` on every interface. Only
+nginx, on the same host, should talk to it: set `listen_address:
+127.0.0.1` in the config, or keep that port closed in the firewall.
 
 The service also runs the site's background jobs (the scheduled
 publishing, emptying the trash, the modules' own), checking every minute
