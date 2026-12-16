@@ -719,6 +719,6 @@ WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -o /out/kosatka .
 
-FROM ghcr.io/kosatka-cms/kosatka:0.1.1
+FROM ghcr.io/kosatka-cms/kosatka:1.2.0
 COPY --from=build /out/kosatka /app/kosatka
 ```

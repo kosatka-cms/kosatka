@@ -297,7 +297,7 @@ vocabularies:
 }
 
 // TestParseOldComponentsField - a components field in a file of an
-// engine before 0.2.6 (type "blocks", block_types) reads as one of now.
+// engine before 0.3.0 (type "blocks", block_types) reads as one of now.
 func TestParseOldComponentsField(t *testing.T) {
 	f, err := Parse([]byte(`format: kosatka-settings
 version: 1

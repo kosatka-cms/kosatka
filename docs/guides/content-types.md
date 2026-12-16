@@ -480,10 +480,6 @@ component shows as links to the content). A set taken out of the field
 keeps the components already made of it: they stay in the content and
 its form until removed, but no new ones are added.
 
-Before 0.2.6 this field type was called `blocks`: a site updated to
-0.2.6 has its fields renamed, and a settings file of an older engine
-(`type: blocks`, `block_types`) is read as one of now.
-
 **group** - *Available in the form* and *Available on the detail page*;
 see [Form order and groups](#form-order-and-groups).
 
