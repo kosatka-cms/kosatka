@@ -430,6 +430,7 @@ func TestInstallDemoSet(t *testing.T) {
 			"the Views":              {2, `SELECT COUNT(*) FROM view_displays WHERE machine_name IN (?, ?)`, []any{"latest", "items"}},
 			"the blocks":             {3, `SELECT COUNT(*) FROM block_placements WHERE theme = ? AND region = ? AND title IN (?, ?, ?)`, []any{"kosatka", "sidebar", "Latest notes", "Tags", "Hello"}},
 			"the new menu":           {1, `SELECT COUNT(*) FROM menus WHERE machine_name = ? AND label = ?`, []any{"footer", "Footer links"}},
+			"its block":              {1, `SELECT COUNT(*) FROM block_placements p JOIN menus m ON m.id = p.menu_id WHERE m.machine_name = ? AND p.region = ? AND p.show_title = ? AND p.weight = ?`, []any{"footer", "footer", true, 30}},
 			"a link to a View":       {1, `SELECT COUNT(*) FROM menu_links WHERE title = ? AND link_view_id IS NOT NULL`, []any{"All items"}},
 			"a link to content":      {1, `SELECT COUNT(*) FROM menu_links WHERE title = ? AND link_node_id IS NOT NULL`, []any{"About"}},
 			"the slogan":             {1, `SELECT COUNT(*) FROM site_information WHERE slogan = ?`, []any{"Notes from the field"}},
