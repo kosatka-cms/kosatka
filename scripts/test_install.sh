@@ -37,9 +37,11 @@ v2="kosatka-v0.0.2-linux-$arch.tar.gz"
 # A server: the image with systemd as its first process.
 server_image() {
   local tag="kosatka-install-test:${1//[:\/]/-}"
-  docker build -q -t "$tag" - >/dev/null <<EOF
+  # Called in $(…), where set -e doesn't reach: a failed build is
+  # returned, not left to the next docker run.
+  docker build -q -t "$tag" - >/dev/null <<EOF || { echo "the server image of $1 isn't built" >&2; return 1; }
 FROM $1
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends systemd systemd-sysv dbus ca-certificates curl >/dev/null && rm -rf /var/lib/apt/lists/*
+RUN apt-get -o Acquire::Retries=3 update -qq && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends systemd systemd-sysv dbus ca-certificates curl >/dev/null && rm -rf /var/lib/apt/lists/*
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
 EOF

@@ -253,8 +253,9 @@ install_packages() {
   fi
   say "Installing ${packages[*]}"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null
+  # A mirror that fails a download now and then is tried again.
+  apt-get -o Acquire::Retries=3 update -qq
+  apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends "${packages[@]}" >/dev/null
   local service
   for service in postgresql nginx; do
     systemctl enable --now "$service" >/dev/null 2>&1 || true
