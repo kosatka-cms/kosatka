@@ -274,6 +274,20 @@ view_displays:
     weight: 1
     settings: {style: list, columns: 1, page_size: 10, carousel: {slides: 1, effect: slide}}
     fields: [{builtin: comment_content}]
+  - name: kitchens
+    label: Kitchens
+    base: term
+    type: block
+    enabled: true
+    settings: {style: grid, columns: 3, page_size: 12, carousel: {slides: 1, effect: slide}}
+    filters:
+      - {builtin: term_vocabulary, operator: in, vocabularies: [cuisines]}
+      - {builtin: term_parent, operator: empty}
+    sorts: [{builtin: term_tree, direction: asc}, {builtin: term_name, direction: asc}]
+    fields:
+      - {builtin: term_name, link_to: content}
+      - {builtin: term_description, trim_length: 80}
+      - {builtin: term_link, label: All dishes}
 menus:
   - name: club
     label: Club

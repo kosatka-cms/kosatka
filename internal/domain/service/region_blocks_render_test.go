@@ -113,7 +113,8 @@ func TestRegionBlocksDispatch_PluginAndCustomPlacements(t *testing.T) {
 // ShowTitle=true renders ViewDisplay.Label as <h2> and its pre-rendered
 // content from .Ctx.viewBlockContent by Placement.ID (built by
 // CacheService.resolveViewBlockContent, supplied directly here). A nil
-// ViewDisplay (deleted View) renders nothing rather than panicking.
+// ViewDisplay (deleted View) renders nothing rather than panicking, and
+// so does a placement without content (but in the blocks' demo).
 func TestRegionBlocksDispatch_ViewPlacement(t *testing.T) {
 	zzChdirToProjectRoot(t)
 	svc := NewTemplateService(false)
@@ -156,6 +157,20 @@ func TestRegionBlocksDispatch_ViewPlacement(t *testing.T) {
 	}
 	if bytes.Contains(buf2.Bytes(), []byte("<h2>")) {
 		t.Fatalf("expected no output for a placement with nil ViewDisplay, got: %s", buf2.String())
+	}
+
+	// No content for it - a contextual block on a page without its
+	// content item or term: no block, not even its title; the blocks'
+	// demo still frames it.
+	for _, demo := range []bool{false, true} {
+		ctx3 := map[string]any{"blockPlacements": bp, "viewBlockContent": map[int]template.HTML{}, "isHomepage": false, "blockDemoMode": demo, "regionLabels": map[entity.Region]string{entity.Region("sidebar"): "Sidebar"}}
+		var buf3 bytes.Buffer
+		if err := svc.RenderNamed(&buf3, "region_blocks", map[string]any{"Region": entity.Region("sidebar"), "Ctx": ctx3}, zzBlockTemplateFiles...); err != nil {
+			t.Fatalf("render error without content: %v", err)
+		}
+		if got := bytes.Contains(buf3.Bytes(), []byte("<h2>Recent comments</h2>")); got != demo {
+			t.Fatalf("demo %v: title shown %v, got: %s", demo, got, buf3.String())
+		}
 	}
 }
 

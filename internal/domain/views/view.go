@@ -86,7 +86,13 @@ var (
 	// ErrFilterContextualUnsupported - Contextual is set on a target
 	// that can't take its value from context, or is missing on one that
 	// requires it (see validateFilter).
-	ErrFilterContextualUnsupported = errors.New("contextual mode isn't valid for this filter: only a field's referenced_by_current, related_to_current, is_profile_user and same_as_current and the created_by, comment_created_by, similar_to_current_node, shares_terms_with_current and has_current_term builtins can be contextual, and all but the two authors' must be")
+	ErrFilterContextualUnsupported = errors.New("contextual mode isn't valid for this filter: only a field's referenced_by_current, related_to_current, is_profile_user and same_as_current and the created_by, comment_created_by, similar_to_current_node, shares_terms_with_current, has_current_term and term_parent (eq) builtins can be contextual, and all but the two authors' must be")
+	// ErrNotOfBase - a View of terms has only the terms' filters, sorts
+	// and fields, and those only a View of terms has.
+	ErrNotOfBase = errors.New("the row isn't one of what the View lists")
+	// ErrDisplayTypeOfBase - a View of terms is a page or a block
+	// (entity.ViewBaseEntity.AllowsDisplayType).
+	ErrDisplayTypeOfBase = errors.New("a View of terms is a page or a block")
 )
 
 // Service - the Views: their displays, filters, sort criteria and fields,
@@ -150,6 +156,9 @@ type Service interface {
 	// for rc; RunCommentConfig - a comment display's.
 	RunConfig(ctx context.Context, cfg Config, rc RunContext) (entity.Nodes, int, error)
 	RunCommentConfig(ctx context.Context, cfg Config, rc RunContext) (entity.Comments, int, error)
+	// RunTermConfig - RunConfig of a term display: the page's terms
+	// (rc.TermID - the term being rendered, for term_parent).
+	RunTermConfig(ctx context.Context, cfg Config, rc RunContext) (entity.TaxonomyTerms, int, error)
 	// GlossaryOf - the glossary letters of cfg (none when it shows no
 	// glossary).
 	GlossaryOf(ctx context.Context, cfg Config, queryParams map[string]string) (entity.GlossaryData, error)
@@ -420,6 +429,9 @@ func (s *DefaultService) checkEachDateField(ctx context.Context, v entity.ViewDi
 // without a URL) and checked, its glossary target validated, named
 // "view_"+id (createNamed); ErrDuplicate when the path is taken.
 func (s *DefaultService) CreateView(ctx context.Context, v entity.ViewDisplayDef) (*entity.ViewDisplayDef, error) {
+	if !v.BaseEntity.AllowsDisplayType(v.DisplayType) {
+		return nil, ErrDisplayTypeOfBase
+	}
 	v.URLPath = strings.Trim(strings.TrimSpace(v.URLPath), "/")
 	// Displays without a URL (e.g. blocks) never keep a url_path,
 	// whatever the caller passed.
@@ -451,6 +463,9 @@ func (s *DefaultService) CreateView(ctx context.Context, v entity.ViewDisplayDef
 // glossary target and machine name checked; a renamed display's
 // references follow its new name in the same transaction (SetRenamed).
 func (s *DefaultService) UpdateView(ctx context.Context, v entity.ViewDisplayDef) (*entity.ViewDisplayDef, error) {
+	if !v.BaseEntity.AllowsDisplayType(v.DisplayType) {
+		return nil, ErrDisplayTypeOfBase
+	}
 	v.URLPath = strings.Trim(strings.TrimSpace(v.URLPath), "/")
 	// Displays without a URL never keep a url_path (the form may still
 	// submit a hidden value after switching page→block), and skip the

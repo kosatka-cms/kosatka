@@ -90,8 +90,8 @@ var (
 )
 
 func checkBase(p *Messages, b entity.ViewBaseEntity) {
-	if b != entity.ViewBaseEntityContent && b != entity.ViewBaseEntityComment {
-		p.add(i18n.Errorf("base \"@value\": content or comment", "@value", b))
+	if b != entity.ViewBaseEntityContent && b != entity.ViewBaseEntityComment && b != entity.ViewBaseEntityTerm {
+		p.add(i18n.Errorf("base \"@value\": content, comment or term", "@value", b))
 	}
 }
 
@@ -105,7 +105,7 @@ func (c *comparison) checkView(ctx context.Context, p *Messages, v *View, isNew 
 	}) {
 		p.add(i18n.Errorf("none of its displays can be applied"))
 	}
-	return c.checkViewConfig(ctx, p, v.ViewConfig, nil)
+	return c.checkViewConfig(ctx, p, v.ViewConfig, v.Base, nil)
 }
 
 // checkDisplay - the display named name is there, or the file brings it,
@@ -141,6 +141,8 @@ func (c *comparison) checkViewDisplay(ctx context.Context, p *Messages, v *ViewD
 	}
 	if !slices.Contains(displayTypes, v.Type) {
 		p.add(i18n.Errorf("type \"@value\": one of @list", "@value", v.Type, "@list", listed(displayTypes)))
+	} else if !v.Base.AllowsDisplayType(v.Type) {
+		p.add(i18n.Errorf("type \"@value\": a View of terms is a page or a block", "@value", v.Type))
 	}
 	if v.View != "" {
 		c.checkGroup(p, v, here)
@@ -167,7 +169,7 @@ func (c *comparison) checkViewDisplay(ctx context.Context, p *Messages, v *ViewD
 			p.add(i18n.Errorf("no vocabulary \"@name\"", "@name", name))
 		}
 	}
-	return c.checkViewConfig(ctx, p, v.ViewConfig, v.Follows)
+	return c.checkViewConfig(ctx, p, v.ViewConfig, v.Base, v.Follows)
 }
 
 // checkGroup - the View the display v is in: there, or brought, of the same
@@ -257,7 +259,7 @@ func (c *comparison) checkTab(p *Messages, v *ViewDisplay) {
 
 // checkViewConfig checks a display's settings, filters, sorts and fields;
 // follows - those it has none of its own.
-func (c *comparison) checkViewConfig(ctx context.Context, p *Messages, v ViewConfig, follows []string) error {
+func (c *comparison) checkViewConfig(ctx context.Context, p *Messages, v ViewConfig, base entity.ViewBaseEntity, follows []string) error {
 	for _, own := range []struct {
 		name string
 		has  bool
@@ -270,6 +272,21 @@ func (c *comparison) checkViewConfig(ctx context.Context, p *Messages, v ViewCon
 		c.checkViewSettings(p, v.Settings)
 	} else if !slices.Contains(follows, followSettings) {
 		p.add(i18n.Errorf("no settings"))
+	}
+	// A View of terms has the terms' rows, and they are its only.
+	ofBase := func(what, field, builtin string) {
+		if (field != "" || builtin != "") && views.OfTerms(field != "", builtin) != (base == entity.ViewBaseEntityTerm) {
+			p.add(i18n.Errorf("@row: not one of what the View lists (@base)", "@row", what, "@base", baseName(base)))
+		}
+	}
+	for _, f := range v.Filters {
+		ofBase("filter "+f.target(), f.Field, f.Builtin)
+	}
+	for _, s := range v.Sorts {
+		ofBase("sort "+s.target(), s.Field, s.Builtin)
+	}
+	for _, f := range v.Fields {
+		ofBase("field "+f.target(), f.Field, f.Builtin)
 	}
 	exposed := map[string]bool{}
 	for _, f := range v.Filters {
@@ -390,7 +407,9 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 		p.add(i18n.Errorf("@row: users are an author's", "@row", what))
 	case f.Vocabulary != "" && !vocabularyBuiltin(f.Builtin):
 		p.add(i18n.Errorf("@row: it compares with no vocabulary", "@row", what))
-	case f.Value != "" && (typ == entity.FieldTypeTaxonomy || userBuiltin(f.Builtin) || vocabularyBuiltin(f.Builtin)):
+	case len(f.Vocabularies) > 0 && !vocabulariesBuiltin(f.Builtin):
+		p.add(i18n.Errorf("@row: vocabularies are term_vocabulary's", "@row", what))
+	case f.Value != "" && (typ == entity.FieldTypeTaxonomy || userBuiltin(f.Builtin) || vocabularyBuiltin(f.Builtin) || vocabulariesBuiltin(f.Builtin)):
 		p.add(i18n.Errorf("@row: value: name terms, users or vocabulary", "@row", what))
 	}
 	for _, t := range f.Terms {
@@ -398,8 +417,10 @@ func (c *comparison) checkFilter(ctx context.Context, p *Messages, f ViewFilter)
 			p.add(i18n.Errorf("@row: @error", "@row", what, "@error", noTerm(t)))
 		}
 	}
-	if f.Vocabulary != "" && !c.available(KindVocabulary, f.Vocabulary) {
-		p.add(i18n.Errorf("@row: no vocabulary \"@name\"", "@row", what, "@name", f.Vocabulary))
+	for _, name := range append([]string{f.Vocabulary}, f.Vocabularies...) {
+		if name != "" && !c.available(KindVocabulary, name) {
+			p.add(i18n.Errorf("@row: no vocabulary \"@name\"", "@row", what, "@name", name))
+		}
 	}
 	for _, name := range f.Users {
 		id, err := c.site.userID(ctx, name)

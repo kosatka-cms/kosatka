@@ -50,12 +50,12 @@ func moduleOption(ctx context.Context, key, label string, params []entity.ViewMo
 
 // addViewModuleCriteria adds to data what the modules on add to a content
 // View: their sort criteria, filters and fields for the modals and every
-// one's label by key for the lists (moduleLabels). A comment View gets
-// none.
+// one's label by key for the lists (moduleLabels). A View of comments or
+// of terms gets none.
 func addViewModuleCriteria(ctx context.Context, data map[string]any, view *entity.ViewDisplayDef) {
 	labels := map[string]string{}
 	var sorts, filters, fields []viewModuleOption
-	if view == nil || !view.IsComment() {
+	if view == nil || view.IsContent() {
 		for _, s := range views.ModuleSorts() {
 			o := moduleOption(ctx, s.Key, s.Label, s.Params)
 			sorts = append(sorts, o)

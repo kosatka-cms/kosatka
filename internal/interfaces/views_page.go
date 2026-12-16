@@ -506,6 +506,9 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 	if view.BaseEntity == entity.ViewBaseEntityComment {
 		return c.renderCommentViewPage(w, r, view, unpublishedPreview)
 	}
+	if view.IsTerm() {
+		return c.renderTermViewPage(w, r, view, unpublishedPreview)
+	}
 	state, err := c.viewStateOf(ctx, *view)
 	if err != nil {
 		c.LogFailure(err, "error resolving effective view settings", "viewID", view.ID)

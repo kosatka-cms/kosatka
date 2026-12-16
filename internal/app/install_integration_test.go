@@ -471,6 +471,11 @@ func TestInstallDemoSet(t *testing.T) {
 		if got := count(`SELECT COUNT(*) FROM view_filters f JOIN view_displays d ON d.id = f.view_display_id WHERE d.machine_name = ? AND f.builtin_field = ? AND f.value = ?`, "same_tags", "shares_terms_with_current", tags); got != 1 {
 			t.Errorf("the filter's vocabulary: %d, want 1 (vocabulary %s)", got, tags)
 		}
+		// A View of terms, its vocabularies by ID.
+		topics := id(`SELECT id FROM taxonomy_vocabulary WHERE slug = ?`, "topics")
+		if got := count(`SELECT COUNT(*) FROM view_filters f JOIN view_displays d ON d.id = f.view_display_id WHERE d.machine_name = ? AND d.base_entity = ? AND f.builtin_field = ? AND f.value = ?`, "topic_list", "term", "term_vocabulary", topics); got != 1 {
+			t.Errorf("the View of terms' vocabulary: %d, want 1 (vocabulary %s)", got, topics)
+		}
 		named, err := client.BlockPlacementDef.Query().Where(blockplacementdef.Title("Named")).Only(ctx)
 		if err != nil {
 			t.Fatal(err)

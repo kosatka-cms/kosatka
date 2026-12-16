@@ -77,3 +77,17 @@ func TestFilterFromFormContextual(t *testing.T) {
 		}
 	}
 }
+
+// TestShowVocabularyNames - a View of terms' vocabulary filter shows the
+// names of its vocabularies (an ID of one gone stays).
+func TestShowVocabularyNames(t *testing.T) {
+	filters := entity.ViewFilterDefs{
+		{ID: 1, BuiltinField: entity.ViewFilterBuiltinTermVocabulary, Value: "3, 9"},
+		{ID: 2, BuiltinField: entity.ViewFilterBuiltinTermParent, Value: "3"},
+	}
+	displays := map[int]string{1: "3, 9", 2: "3"}
+	showVocabularyNames(displays, filters, entity.TaxonomyVocabularies{{ID: 3, Name: "Sections"}})
+	if displays[1] != "Sections, 9" || displays[2] != "3" {
+		t.Errorf("displays: %v", displays)
+	}
+}

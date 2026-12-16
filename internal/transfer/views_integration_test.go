@@ -277,6 +277,16 @@ func TestTransferSiteRefuses(t *testing.T) {
 				show("no_image", block, filter(ViewFilter{Field: "cuisine", Operator: entity.ViewFilterOperatorIn, Exposed: "cuisine", OptionImage: "cuisine"})),
 				show("style_alone", block, filter(ViewFilter{Field: "cuisine", Operator: entity.ViewFilterOperatorIn, Exposed: "cuisine", OptionImageStyle: "card"})),
 				show("closes_style", block, func(d *ViewDisplay) { d.Settings.CSS = "</STYLE><script>" }),
+				show("terms_attached", entity.ViewDisplayTypeAttachment, func(d *ViewDisplay) { d.Base = entity.ViewBaseEntityTerm }),
+				show("terms_by_title", block, func(d *ViewDisplay) {
+					d.Base, d.Fields = entity.ViewBaseEntityTerm, []ViewField{{Builtin: "title"}}
+				}),
+				show("content_by_name", block, func(d *ViewDisplay) { d.Sorts = []ViewSort{{Builtin: "term_name", Direction: "asc"}} }),
+				show("no_vocabulary", block, func(d *ViewDisplay) {
+					d.Base = entity.ViewBaseEntityTerm
+					d.Filters = []ViewFilter{{Builtin: "term_vocabulary", Operator: entity.ViewFilterOperatorIn, Vocabularies: []string{"makers"}}}
+				}),
+				show("vocabularies_of_status", block, filter(ViewFilter{Builtin: "status", Operator: entity.ViewFilterOperatorEq, Vocabularies: []string{"cuisines"}})),
 			},
 			Fields: []Field{{Name: "cuisine", Type: entity.FieldTypeTaxonomy, Settings: map[string]any{"vocabulary": "cuisines"}}},
 			ContentTypes: []ContentType{{Name: "dish", Label: "Dish", Publishing: entity.NodePublished, Comments: entity.CommentModeOpen,
@@ -328,6 +338,11 @@ func TestTransferSiteRefuses(t *testing.T) {
 			{KindDisplay, "no_image", `option_image: the vocabulary of "cuisine" has no image field "cuisine"`},
 			{KindDisplay, "style_alone", "option_image_style: no option_image"},
 			{KindDisplay, "closes_style", "closes its <style>"},
+			{KindDisplay, "terms_attached", "a View of terms is a page or a block"},
+			{KindDisplay, "terms_by_title", "field title: not one of what the View lists (terms)"},
+			{KindDisplay, "content_by_name", "sort term_name: not one of what the View lists (content)"},
+			{KindDisplay, "no_vocabulary", `filter term_vocabulary: no vocabulary "makers"`},
+			{KindDisplay, "vocabularies_of_status", "filter status: vocabularies are term_vocabulary's"},
 			{KindMenuLink, "club: Gone", `no content at the address "club/gone"`},
 			{KindMenuLink, "club: Gone / Below", "the link it is below can't be applied"},
 			{KindMenuLink, "club: Number", `which View "view_77" is`},

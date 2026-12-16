@@ -12,6 +12,9 @@
        system block's name (pluginBlockLabel), as for every system block;
      - View block (PlacementType "view"): pre-rendered by CacheService into
        .Ctx.viewBlockContent[Placement.ID] (see resolveViewBlockContent);
+       none there - a contextual block on a page without its context (a
+       content item, a term) - shows nothing, not even its title (but in
+       the blocks' demo);
      - menu block (PlacementType "menu"): rendered per request since the
        active trail depends on the URL (see service.ResolveMenuBlockRoot);
        a theme can override markup with "menu_block_<region>".
@@ -42,10 +45,11 @@
 {{if .Placement.ShowTitle}}<h2>{{placementTitle .Placement (pluginBlockLabel .Placement.PluginIDValue)}}</h2>{{end}}
 {{template "plugin_block" (dict "PluginID" (print .Placement.PluginIDValue) "Ctx" $ctx "Placement" .Placement "Data" .PluginData)}}
 {{else if eq (print .Placement.PlacementType) "view"}}
-{{if .ViewDisplay}}
+{{$id := .Placement.ID}}{{$content := ""}}{{with $ctx.viewBlockContent}}{{$content = index . $id}}{{end}}
+{{if and .ViewDisplay (or $content $ctx.blockDemoMode)}}
 <div class="block">
     {{if .Placement.ShowTitle}}<h2>{{placementTitle .Placement (viewTitle .ViewDisplay)}}</h2>{{end}}
-    <div class="block-content">{{index $ctx.viewBlockContent .Placement.ID}}</div>
+    <div class="block-content">{{$content}}</div>
 </div>
 {{end}}
 {{else if eq (print .Placement.PlacementType) "menu"}}

@@ -37,6 +37,14 @@ const (
 	// nodes first ("sticky at the top of lists"), the next criteria
 	// order each group.
 	ViewSortBuiltinSticky ViewSortBuiltin = "sticky"
+	// ViewSortBuiltinTermTree - term base entity only: the vocabularies'
+	// order (their weight, then name) and in each its terms' as the
+	// vocabulary's page shows them - a parent, then its children by weight
+	// and name.
+	ViewSortBuiltinTermTree ViewSortBuiltin = "term_tree"
+	// ViewSortBuiltinTermName - term base entity only: the term's name in
+	// the page's language.
+	ViewSortBuiltinTermName ViewSortBuiltin = "term_name"
 )
 
 // ViewDays - the days of views a sort counts (ViewSortBuiltinViewsWeek

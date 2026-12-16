@@ -37,6 +37,13 @@ func (c *Controller) renderFiltersFragment(ctx context.Context, w io.Writer, vie
 		"operators":           viewFilterOperators,
 		"filterValueDisplays": filterValueDisplays(ctx, filters, fieldStorageTypes, c.resolveTermNames(ctx, allFieldStorages)),
 	}
+	if view.IsTerm() {
+		vocabularies, err := c.taxonomyService.Vocabularies(ctx)
+		if err != nil {
+			return err
+		}
+		showVocabularyNames(data["filterValueDisplays"].(map[int]string), filters, vocabularies)
+	}
 	addViewModuleCriteria(ctx, data, view)
 	return c.templateService.RenderNamed(w, "view_filters_list", data, viewFragmentFiles...)
 }
@@ -100,6 +107,29 @@ func filterValueDisplays(ctx context.Context, filters entity.ViewFilterDefs, fie
 		displays[f.ID] = strings.Join(names, ", ")
 	}
 	return displays
+}
+
+// showVocabularyNames - displays (filterValueDisplays) with a View of
+// terms' term_vocabulary filters' vocabulary IDs as their names.
+func showVocabularyNames(displays map[int]string, filters entity.ViewFilterDefs, vocabularies entity.TaxonomyVocabularies) {
+	names := make(map[string]string, len(vocabularies))
+	for _, v := range vocabularies {
+		names[strconv.Itoa(v.ID)] = v.Name
+	}
+	for _, f := range filters {
+		if f.FieldStorageID != nil || f.BuiltinField != entity.ViewFilterBuiltinTermVocabulary {
+			continue
+		}
+		parts := strings.Split(f.Value, ",")
+		for i, p := range parts {
+			p = strings.TrimSpace(p)
+			parts[i] = p
+			if name, ok := names[p]; ok {
+				parts[i] = name
+			}
+		}
+		displays[f.ID] = strings.Join(parts, ", ")
+	}
 }
 
 // parseFilterTarget - a filter's target as the picker sends it

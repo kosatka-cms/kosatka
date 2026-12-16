@@ -106,6 +106,13 @@ func validOperatorsForBuiltin(field entity.ViewFilterBuiltinField) []entity.View
 		return []entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn}
 	case entity.ViewFilterBuiltinCommentIsReply:
 		return []entity.ViewFilterOperator{entity.ViewFilterOperatorEq}
+	// --- base_entity == term.
+	case entity.ViewFilterBuiltinTermVocabulary:
+		return []entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorIn}
+	case entity.ViewFilterBuiltinTermParent:
+		// eq - contextual, the current term's; the others - a top-level
+		// term or one under another.
+		return []entity.ViewFilterOperator{entity.ViewFilterOperatorEq, entity.ViewFilterOperatorEmpty, entity.ViewFilterOperatorNotEmpty}
 	default:
 		return nil
 	}
@@ -183,13 +190,43 @@ var (
 			entity.ViewFilterBuiltinCommentIsReply,
 		},
 	}
+	termBuiltins = builtins{
+		fields: []entity.ViewFieldBuiltinField{
+			entity.ViewFieldBuiltinTermName,
+			entity.ViewFieldBuiltinTermDescription,
+			entity.ViewFieldBuiltinTermLink,
+		},
+		sorts: []entity.ViewSortBuiltin{
+			entity.ViewSortBuiltinTermTree,
+			entity.ViewSortBuiltinTermName,
+		},
+		filters: []entity.ViewFilterBuiltinField{
+			entity.ViewFilterBuiltinTermVocabulary,
+			entity.ViewFilterBuiltinTermParent,
+		},
+	}
 )
 
 func builtinsOf(view entity.ViewDisplayDef) builtins {
-	if view.IsComment() {
+	switch {
+	case view.IsComment():
 		return commentBuiltins
+	case view.IsTerm():
+		return termBuiltins
 	}
 	return contentBuiltins
+}
+
+// OfTerms - a View of terms has the row: a builtin of the terms' (a
+// field of their vocabularies' is none yet). The terms' builtins are a
+// View of terms' only.
+func OfTerms(field bool, builtin string) bool {
+	if field {
+		return false
+	}
+	return slices.Contains(termBuiltins.filters, entity.ViewFilterBuiltinField(builtin)) ||
+		slices.Contains(termBuiltins.sorts, entity.ViewSortBuiltin(builtin)) ||
+		slices.Contains(termBuiltins.fields, entity.ViewFieldBuiltinField(builtin))
 }
 
 // FieldBuiltins - the builtin fields view's base entity (content or
@@ -246,6 +283,12 @@ func FieldBuiltinLabel(ctx context.Context, b entity.ViewFieldBuiltinField) stri
 		return i18n.T(ctx, "Date")
 	case entity.ViewFieldBuiltinCommentNodeTitle:
 		return i18n.T(ctx, "Content item")
+	case entity.ViewFieldBuiltinTermName:
+		return i18n.T(ctx, "Name")
+	case entity.ViewFieldBuiltinTermDescription:
+		return i18n.T(ctx, "Description")
+	case entity.ViewFieldBuiltinTermLink:
+		return i18n.T(ctx, "Link to the term's page")
 	}
 	return string(b)
 }
@@ -254,7 +297,7 @@ func FieldBuiltinLabel(ctx context.Context, b entity.ViewFieldBuiltinField) stri
 // templates that print them with index.
 func FieldBuiltinLabels(ctx context.Context) map[entity.ViewFieldBuiltinField]string {
 	out := map[entity.ViewFieldBuiltinField]string{}
-	for _, all := range []builtins{contentBuiltins, commentBuiltins} {
+	for _, all := range []builtins{contentBuiltins, commentBuiltins, termBuiltins} {
 		for _, b := range all.fields {
 			out[b] = FieldBuiltinLabel(ctx, b)
 		}
@@ -344,7 +387,7 @@ func ShowsRange(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
 // FieldBuiltinAllowed - a ViewFieldDef may show the builtin (the
 // admin offers only those).
 func FieldBuiltinAllowed(b entity.ViewFieldBuiltinField) bool {
-	return slices.Contains(contentBuiltins.fields, b) || slices.Contains(commentBuiltins.fields, b)
+	return slices.Contains(contentBuiltins.fields, b) || slices.Contains(commentBuiltins.fields, b) || slices.Contains(termBuiltins.fields, b)
 }
 
 // FilterBuiltinAllowed - a ViewFilterDef may filter by the builtin.
@@ -354,7 +397,7 @@ func FilterBuiltinAllowed(b entity.ViewFilterBuiltinField) bool {
 
 // SortBuiltinAllowed - a ViewSortDef may sort by the builtin.
 func SortBuiltinAllowed(b entity.ViewSortBuiltin) bool {
-	return slices.Contains(contentBuiltins.sorts, b) || slices.Contains(commentBuiltins.sorts, b)
+	return slices.Contains(contentBuiltins.sorts, b) || slices.Contains(commentBuiltins.sorts, b) || slices.Contains(termBuiltins.sorts, b)
 }
 
 // ErrFieldTypeNotDisplayable - CreateViewField targets a

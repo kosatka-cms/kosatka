@@ -158,6 +158,9 @@ func (c *Controller) ViewEdit(w http.ResponseWriter, r *http.Request) {
 	data["taxonomyFieldTerms"] = cat.taxonomyFieldTerms
 	data["taxonomyTermLabels"] = cat.taxonomyTermLabels
 	data["filterValueDisplays"] = filterValueDisplays(ctx, filters, cat.storageTypes, c.resolveTermNames(ctx, cat.allStorages))
+	if view.IsTerm() {
+		showVocabularyNames(data["filterValueDisplays"].(map[int]string), filters, cat.vocabularies)
+	}
 	data["fields"] = fields
 	data["fieldOptions"] = cat.fieldOptions
 	data["fieldStorageLabels"] = cat.fieldLabels
@@ -285,7 +288,7 @@ func (c *Controller) viewCatalogFor(ctx context.Context, view *entity.ViewDispla
 	for _, bf := range cat.filterBuiltins {
 		cat.filterTargetOperators["builtin:"+string(bf)] = operatorsAttr(views.FilterBuiltinOperators(bf))
 	}
-	if view.IsComment() {
+	if !view.IsContent() {
 		return cat, nil
 	}
 	if cat.allStorages, err = c.contentTypeService.FieldStorages(ctx); err != nil {

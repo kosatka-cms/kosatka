@@ -103,6 +103,10 @@ func (c *DynamicContentController) ViewPreview(w http.ResponseWriter, r *http.Re
 		c.renderCommentViewPreview(w, r, view, req)
 		return
 	}
+	if view.IsTerm() {
+		c.renderTermViewPreview(w, r, view, req)
+		return
+	}
 
 	displayStyle := entity.ViewDisplayStyle(req.DisplayStyle)
 	if displayStyle != entity.ViewDisplayStyleTable && displayStyle != entity.ViewDisplayStyleList && displayStyle != entity.ViewDisplayStyleCarousel {
@@ -304,6 +308,54 @@ func (c *DynamicContentController) renderCommentViewPreview(w http.ResponseWrite
 	withRequestContext(r.Context(), data)
 	if err := c.templateService.RenderNamed(&buf, "content", data, "dynamic/comment_list.html", "pagination.html"); err != nil {
 		c.LogFailure(err, "error rendering comment view preview fragment", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return
+	}
+	httputil.JSON(w, map[string]any{"html": buf.String(), "head": c.viewPreviewHead(r, service.AttachedModules(buf.Bytes()))}, http.StatusOK)
+}
+
+// renderTermViewPreview - renderCommentViewPreview for a View of terms:
+// no term page in context, so a filter on the current term's sections
+// finds none.
+func (c *DynamicContentController) renderTermViewPreview(w http.ResponseWriter, r *http.Request, view *entity.ViewDisplayDef, req viewPreviewRequest) {
+	ctx := r.Context()
+	live, err := c.viewService.LiveConfig(ctx, *view)
+	if err != nil {
+		c.LogFailure(err, "error loading term view settings for preview", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return
+	}
+	pageSize := req.PageSize
+	if pageSize <= 0 {
+		pageSize = view.PageSize
+	}
+	live.View.PageSize = pageSize
+	page := max(req.Page, 1)
+	terms, total, err := c.viewService.RunTermConfig(ctx, live, views.RunContext{QueryParams: map[string]string{}, Page: page})
+	if err != nil {
+		c.LogFailure(err, "error previewing term view", "viewID", view.ID)
+		httputil.InternalServerError(w)
+		return
+	}
+	// draft - the view with the settings modal's unsaved values.
+	draft := *view
+	draft.DisplayStyle = entity.ViewDisplayStyle(req.DisplayStyle)
+	if draft.DisplayStyle != entity.ViewDisplayStyleTable && draft.DisplayStyle != entity.ViewDisplayStyleList {
+		draft.DisplayStyle = entity.ViewDisplayStyleGrid
+	}
+	if req.GridColumns > 0 {
+		draft.GridColumns = req.GridColumns
+	}
+	draft.ShowTotal = req.ShowTotal
+	draft.HeaderText, draft.FooterText, draft.CustomCSS = req.HeaderText, req.FooterText, req.CustomCSS
+	data := views.TermListData(ctx, draft, live.Fields, terms)
+	data["total"] = total
+	data["showPagination"] = req.ShowPagination
+	data["pagination"] = pagination.New(page, total, pageSize, "", nil)
+	var buf bytes.Buffer
+	withRequestContext(ctx, data)
+	if err := c.templateService.RenderNamed(&buf, "content", data, "dynamic/term_list.html", "pagination.html"); err != nil {
+		c.LogFailure(err, "error rendering term view preview fragment", "viewID", view.ID)
 		httputil.InternalServerError(w)
 		return
 	}

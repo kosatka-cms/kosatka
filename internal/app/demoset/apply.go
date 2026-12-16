@@ -1,6 +1,7 @@
 package demoset
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -779,7 +780,7 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 		SetMachineName(v.Name).
 		SetLabel(v.Label).
 		SetDisplayType(string(v.DisplayType)).
-		SetBaseEntity("content").
+		SetBaseEntity(string(cmp.Or(v.Base, entity.ViewBaseEntityContent))).
 		SetDisplayStyle(string(style)).
 		SetGridColumns(v.GridColumns).
 		SetShowPagination(v.Pager).
@@ -935,9 +936,23 @@ func (a *applier) filterValue(f ViewFilter) (string, error) {
 
 // builtinValue - a built-in filter's value: the vocabulary ID of the one
 // shares_terms_with_current or similar_to_current_node names ("" - every
-// vocabulary), any other value as it is.
+// vocabulary), the IDs of the vocabularies term_vocabulary names, any
+// other value as it is.
 func (a *applier) builtinValue(f ViewFilter) (string, error) {
 	switch entity.ViewFilterBuiltinField(f.Builtin) {
+	case entity.ViewFilterBuiltinTermVocabulary:
+		var ids []string
+		for _, name := range strings.Split(f.Value, ",") {
+			if name = strings.TrimSpace(name); name == "" {
+				continue
+			}
+			v, ok := a.vocabularies[name]
+			if !ok {
+				return "", fmt.Errorf("filter %s: no vocabulary %q", f.Builtin, name)
+			}
+			ids = append(ids, strconv.Itoa(v.ID))
+		}
+		return strings.Join(ids, ","), nil
 	case entity.ViewFilterBuiltinSharesTermsWithCurrentNode, entity.ViewFilterBuiltinSimilarToCurrentNode:
 		if f.Value == "" {
 			return "", nil

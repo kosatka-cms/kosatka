@@ -1,0 +1,113 @@
+{{/* term_list.html - the page of a View of terms (base_entity "term",
+     DynamicContentController.renderTermViewPage), its block and its
+     admin preview: the terms' counterpart of dynamic/list.html, with the
+     same list/grid/table styles and .list-grid card markup. Its rows are
+     views.TermListItem (views.TermListData): the term in the page's
+     language, its page's URL and the View's fields' values. */}}
+{{template "layout.html" .}}
+
+{{define "title"}}<h1 class="article-title">{{.title}}</h1>{{end}}
+
+{{define "breadcrumb"}}{{template "breadcrumbs_nav" .}}{{end}}
+
+{{/* term_list_field_value - one field's value of a row. Expects dict
+     "Field" (entity.FieldInstanceDef) "Item" (views.TermListItem): the
+     name, linked to the term's page with link_to "content"; the
+     description (HTML, or its text cut); the link to the term's page. */}}
+{{define "term_list_field_value"}}
+{{- $value := index .Item.Values .Field.ID -}}
+{{- if eq .Field.MachineName "term_link" -}}
+{{if $value}}<a href="{{.Item.URL}}" class="item-field-value">{{$value}}</a>{{end}}
+{{- else if and (eq (index .Field.Config "link_to") "content") .Item.URL -}}
+<a href="{{.Item.URL}}" class="item-field-value">{{$value}}</a>
+{{- else -}}
+<span class="item-field-value">{{$value}}</span>
+{{- end -}}
+{{end}}
+
+{{define "content"}}
+{{if .customCSS}}<style>{{.customCSS | safeCSS}}</style>{{end}}
+{{if .viewUnpublished}}
+<div class="alert alert-warning">{{t "Draft - this page is not published, visible only to moderators/admins."}}</div>
+{{end}}
+
+{{if .headerText}}<div class="view-text view-header-text">{{.headerText | rawHTML}}</div>{{end}}
+
+{{/* isViewBlock+viewID - a block's own container id (see
+     #view-list-container in dynamic/list.html). A paged block
+     (paginationAjax) has its pager inside, and its page links swap
+     term_list_body in (app.js). */}}
+<div id="{{if .isViewBlock}}view-list-container-block-{{.viewID}}{{else}}view-list-container{{end}}"{{if .paginationAjax}} data-ajax-pagination="1"{{end}}>
+{{template "term_list_body" .}}
+</div>
+
+{{if .footerText}}<div class="view-text view-footer-text">{{.footerText | rawHTML}}</div>{{end}}
+
+{{if and .showPagination (not .themeListHTML) (not .paginationAjax)}}{{template "pagination.html" .}}{{end}}
+{{end}}
+
+{{/* term_list_body - the list (and a paged block's pager): the
+     container's content, rendered alone for a block's page
+     (CacheService.ViewBlockPage). */}}
+{{define "term_list_body"}}
+    {{if .showTotal}}<p class="view-total">{{t "Found: @total" "@total" .total}}</p>{{end}}
+    {{if .themeListHTML}}
+    {{.themeListHTML}}
+    {{else if not .listFieldsHead}}
+    <p class="text-muted">{{t "Add at least one field (the \"Fields\" card on the view page) for the list to be displayed."}}</p>
+    {{else if eq .displayStyle "table"}}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    {{range .listFieldsHead}}<th{{with index .Config "css_class"}} class="{{.}}"{{end}}>{{.Label}}</th>{{end}}
+                </tr>
+            </thead>
+            <tbody>
+                {{range $item := .items}}
+                <tr>
+                    {{range $item.Fields}}
+                    <td{{with index .Config "css_class"}} class="{{.}}"{{end}}>{{template "term_list_field_value" (dict "Field" . "Item" $item)}}</td>
+                    {{end}}
+                </tr>
+                {{else}}
+                <tr><td colspan="{{len .listFieldsHead}}">{{t "No terms found."}}</td></tr>
+                {{end}}
+            </tbody>
+        </table>
+    </div>
+    {{else if eq .displayStyle "grid"}}
+    <div class="list-grid list-grid-fields"{{if .gridColumns}} style="--list-grid-columns: {{.gridColumns}};"{{end}}>
+        {{range $item := .items}}
+        <div class="list-grid-item term-list-item">
+            {{range $item.Fields}}{{if index $item.Values .ID}}
+            <div class="item-field item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
+                {{if .ShowLabelInList}}<span class="item-field-label">{{.Label}}:</span>{{end}}
+                {{template "term_list_field_value" (dict "Field" . "Item" $item)}}
+            </div>
+            {{end}}{{end}}
+        </div>
+        {{else}}
+        <p>{{t "No terms found."}}</p>
+        {{end}}
+    </div>
+    {{else}}
+    <div class="item-list">
+        <ul>
+            {{range $item := .items}}
+            <li class="term-list-item">
+                {{range $item.Fields}}{{if index $item.Values .ID}}
+                <div class="item-field item-field-name-{{.MachineName}}{{with index .Config "css_class"}} {{.}}{{end}}">
+                    {{if .ShowLabelInList}}<span class="item-field-label">{{.Label}}:</span>{{end}}
+                    {{template "term_list_field_value" (dict "Field" . "Item" $item)}}
+                </div>
+                {{end}}{{end}}
+            </li>
+            {{else}}
+            <li>{{t "No terms found."}}</li>
+            {{end}}
+        </ul>
+    </div>
+    {{end}}
+    {{if and .paginationAjax (not .themeListHTML)}}{{template "pagination.html" .}}{{end}}
+{{end}}

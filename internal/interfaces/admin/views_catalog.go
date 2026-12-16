@@ -73,6 +73,9 @@ var sortBuiltinLabels = map[entity.ViewSortBuiltin]string{
 	entity.ViewSortBuiltinSticky:     i18n.N("Sticky (descending: sticky first)"),
 	// --- base_entity == comment ---
 	entity.ViewSortBuiltinCommentSubject: i18n.N("Subject"),
+	// --- base_entity == term ---
+	entity.ViewSortBuiltinTermTree: i18n.N("Vocabulary order (tree)"),
+	entity.ViewSortBuiltinTermName: i18n.N("Name"),
 }
 
 // translatedLabelMap - a copy of an i18n.N-marked label map with every

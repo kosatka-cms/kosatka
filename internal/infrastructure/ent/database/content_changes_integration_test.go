@@ -61,5 +61,17 @@ func TestOnContentChange(t *testing.T) {
 		if got := changes.Load(); got != 2 {
 			t.Errorf("rolled back: %d changes, want 2", got)
 		}
+
+		// A vocabulary's and a term's: the View blocks of terms list them.
+		vocabulary, err := client.TaxonomyVocabulary.Create().SetName("Sections").SetSlug("sections").Save(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := client.TaxonomyTermData.Create().SetVid(vocabulary.ID).SetName("Tables").SetSlug("tables").SetCreatedBy(1).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if got := changes.Load(); got != 4 {
+			t.Errorf("a vocabulary and a term: %d changes, want 4", got)
+		}
 	})
 }

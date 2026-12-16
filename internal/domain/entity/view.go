@@ -26,19 +26,42 @@ type View struct {
 // target. Immutable once the display is created, like MachineName.
 // "content" (nodes) is the zero value/default; "comment" lists comments
 // via ViewQuery.RunCommentView - a configurable counterpart to the
-// fixed PluginBlockLastComments block.
+// fixed PluginBlockLastComments block; "term" lists the vocabularies'
+// terms via ViewQuery.RunTermView (sections, makers, materials).
 type ViewBaseEntity string
 
-// The base entities a display lists: content (nodes), comments.
+// The base entities a display lists: content (nodes), comments, terms.
 const (
 	ViewBaseEntityContent ViewBaseEntity = "content"
 	ViewBaseEntityComment ViewBaseEntity = "comment"
+	ViewBaseEntityTerm    ViewBaseEntity = "term"
 )
 
 // IsComment reports whether the display lists comments (its
 // ViewBaseEntity).
 func (v ViewDisplayDef) IsComment() bool {
 	return v.BaseEntity == ViewBaseEntityComment
+}
+
+// IsTerm reports whether the display lists terms (its ViewBaseEntity).
+func (v ViewDisplayDef) IsTerm() bool {
+	return v.BaseEntity == ViewBaseEntityTerm
+}
+
+// IsContent reports whether the display lists content (its
+// ViewBaseEntity; the column may be empty).
+func (v ViewDisplayDef) IsContent() bool {
+	return !v.IsComment() && !v.IsTerm()
+}
+
+// AllowsDisplayType - a display of base b may be of type t: a list of
+// terms is a page or a block (no content page, term page or profile to
+// attach it to).
+func (b ViewBaseEntity) AllowsDisplayType(t ViewDisplayType) bool {
+	if b == ViewBaseEntityTerm {
+		return t == ViewDisplayTypePage || t == ViewDisplayTypeBlock
+	}
+	return true
 }
 
 // ViewDisplayDef - an admin-configured listing display (page, block,

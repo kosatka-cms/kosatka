@@ -31,6 +31,9 @@
                             <input class="form-check-input" type="radio" name="display_type" id="settings-display-type-block" value="block" {{if eq (print .view.DisplayType) "block"}}checked{{end}}>
                             <label class="form-check-label" for="settings-display-type-block">{{t "Block (no URL, placed on the Blocks page)"}}</label>
                         </div>
+                        {{/* A View of terms is a page or a block
+                             (entity.ViewBaseEntity.AllowsDisplayType). */}}
+                        {{if not .view.IsTerm}}
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="display_type" id="settings-display-type-attachment" value="attachment" {{if eq (print .view.DisplayType) "attachment"}}checked{{end}}>
                             <label class="form-check-label" for="settings-display-type-attachment">{{t "Attach to content"}}</label>
@@ -43,6 +46,7 @@
                             <input class="form-check-input" type="radio" name="display_type" id="settings-display-type-user-tab" value="user_tab" {{if eq (print .view.DisplayType) "user_tab"}}checked{{end}}>
                             <label class="form-check-label" for="settings-display-type-user-tab">{{t "Profile tab"}}</label>
                         </div>
+                        {{end}}
                     </div>
                     {{/* settings-attach-section - DisplayType==attachment only (View attached to
                          a content page); toggled by toggleSeoAndGridColumns(). Identity fields,
@@ -169,14 +173,17 @@
                             <input class="form-check-input" type="radio" name="display_style" id="settings-display-style-table" value="table" {{if eq (print .view.DisplayStyle) "table"}}checked{{end}}>
                             <label class="form-check-label" for="settings-display-style-table">{{t "Table"}}</label>
                         </div>
+                        {{if not .view.IsTerm}}
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="display_style" id="settings-display-style-carousel" value="carousel" {{if eq (print .view.DisplayStyle) "carousel"}}checked{{end}}>
                             <label class="form-check-label" for="settings-display-style-carousel">{{t "Carousel"}}</label>
                         </div>
+                        {{end}}
                         <div class="form-text">{{t "The table shows columns for the fields from the \"Fields\" card - without selected fields the list/table stays empty."}}</div>
                     </div>
                     {{/* overflow_after (see entity.ViewDisplayDef.OverflowAfter) - independent of
-                         display_style, so always visible. 0 = off. */}}
+                         display_style, so always visible (but on a View of terms). 0 = off. */}}
+                    {{if not .view.IsTerm}}
                     <div class="mb-3">
                         <label for="settings-overflow-after" class="form-label">{{t "Show the first N in full, the rest as a list"}}</label>
                         <input type="number" id="settings-overflow-after" name="overflow_after" class="form-control admin-max-xs" value="{{.view.OverflowAfter}}" min="0">
@@ -184,6 +191,7 @@
                         <label for="settings-overflow-header-text" class="form-label mt-2">{{t "Heading above the compact list"}}</label>
                         <input type="text" id="settings-overflow-header-text" name="overflow_header_text" class="form-control" value="{{.view.OverflowHeaderText}}" placeholder="{{t "for example, \"More on this topic\" - optional"}}">
                     </div>
+                    {{end}}
                     {{/* grid_columns - "Grid" style only. */}}
                     <div class="mb-3{{if ne (print .view.DisplayStyle) "grid"}} d-none{{end}}" id="settings-grid-columns-section">
                         <label for="settings-grid-columns" class="form-label">{{t "Grid columns"}}</label>
@@ -249,9 +257,9 @@
                          ?page=N hrefs (no JS needed). On: ViewPageFallback returns a JSON fragment
                          for X-Requested-With requests (see app.js's initViewPagination). The admin
                          preview is always AJAX. */}}
-                    {{/* AJAX pagination - content Views only: renderCommentViewPage supports
-                         plain ?page=N navigation only. */}}
-                    {{if not .view.IsComment}}
+                    {{/* AJAX pagination - content Views only: renderCommentViewPage and
+                         renderTermViewPage support plain ?page=N navigation only. */}}
+                    {{if .view.IsContent}}
                     <div class="mb-3 form-check{{if eq (print .view.DisplayType) "block"}} d-none{{end}}" id="settings-pagination-ajax-section">
                         <input type="checkbox" id="settings-pagination-ajax" name="pagination_ajax" value="1" class="form-check-input" {{if .view.PaginationAjax}}checked{{end}}>
                         <label for="settings-pagination-ajax" class="form-check-label">{{t "AJAX pagination (no page reload)"}}</label>
@@ -278,7 +286,7 @@
                     {{/* each_date_field_storage_id (entity.ViewDisplayDef.EachDateFieldStorageID) -
                          an item listed at each of the dates of a field; content Views only.
                          Offered are the fields with several dates, and the one chosen. */}}
-                    {{if not .view.IsComment}}
+                    {{if .view.IsContent}}
                     <div class="mb-3">
                         <label for="settings-each-date-field" class="form-label">{{t "Show an item at each of its dates"}}</label>
                         <select id="settings-each-date-field" name="each_date_field_storage_id" class="form-select admin-max-sm">
@@ -312,7 +320,9 @@
                         <div class="form-text">{{t "Optional - any CSS, inserted into &lt;style&gt; on this page. Scope - this display only, but NOT automatically: <code>#view-list-container</code> is the same id on every Views page, so your selectors must be limited to this container manually, for example <code>#view-list-container .list-grid-item:hover .item-field-title</code>."}}</div>
                     </div>
                     {{/* row_template - grid/list/carousel card markup with field tokens. Plain
-                         textarea: TinyMCE would mangle tokens and markup. */}}
+                         textarea: TinyMCE would mangle tokens and markup. Row template and
+                         grouping: not on a View of terms (a theme template is). */}}
+                    {{if not .view.IsTerm}}
                     <div class="mb-3">
                         <label for="settings-row-template" class="form-label">{{t "Row template"}}</label>
                         <textarea id="settings-row-template" name="row_template" class="form-control" rows="8" style="font-family:monospace;" placeholder="&lt;a href=&quot;{{"{{"}}url{{"}}"}}&quot; class=&quot;card&quot;&gt;{{"{{"}}field:cover_image{{"}}"}}&lt;h3&gt;{{"{{"}}field:title{{"}}"}}&lt;/h3&gt;&lt;/a&gt;">{{.view.RowTemplate}}</textarea>
@@ -338,12 +348,13 @@
                         </div>
                         <div class="form-text">{{t "Optional - content is grouped by the field value, each group gets a heading (grid, list, table; not used in a carousel). Groups follow the order in which values first appear, within a group - the sort order; grouping works within a page. Date format - for date fields only."}}</div>
                     </div>
+                    {{end}}
                     {{/* show_glossary - alphabetical index. RunView adds an in-memory starts_with
                          filter from ?letter=X (service.glossaryLetterFilter). Independent of
                          show_pagination. */}}
-                    {{/* Alphabetical index - content Views only: renderCommentViewPage ignores
-                         ShowGlossary. */}}
-                    {{if not .view.IsComment}}
+                    {{/* Alphabetical index - content Views only: renderCommentViewPage and
+                         renderTermViewPage ignore ShowGlossary. */}}
+                    {{if .view.IsContent}}
                     <div class="mb-3 form-check">
                         <input type="checkbox" id="settings-show-glossary" name="show_glossary" value="1" class="form-check-input" {{if .view.ShowGlossary}}checked{{end}}>
                         <label for="settings-show-glossary" class="form-check-label">{{t "Alphabetical index (A B C…)"}}</label>

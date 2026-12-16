@@ -115,6 +115,19 @@
                         </select>
                         <div class="form-text">{{t "Only the terms of this vocabulary are compared with the current content's terms."}}</div>
                     </div>
+                    {{/* Vocabularies picker - a View of terms' term_vocabulary filter:
+                         comma-separated vocabulary IDs. */}}
+                    {{if .view.IsTerm}}
+                    <div class="mb-3 d-none" id="filter-value-vocabularies-wrap">
+                        <label for="filter-value-vocabularies" class="form-label">{{t "Vocabularies"}}</label>
+                        <select multiple id="filter-value-vocabularies" class="form-select" size="6">
+                            {{range .vocabularies}}
+                            <option value="{{.ID}}">{{.Name}}</option>
+                            {{end}}
+                        </select>
+                        <div class="form-text">{{t "Ctrl/Cmd+click - select multiple."}}</div>
+                    </div>
+                    {{end}}
                     {{/* Contextual - only for builtin fields with a contextual resolver (JS shows
                          it based on the target; see entity.ViewFilterDef.Contextual), e.g. "More
                          from this author". Mutually exclusive with "Exposed": both resolve the

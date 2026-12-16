@@ -9,7 +9,8 @@ import (
 )
 
 // OnContentChange calls changed after each change of the content written
-// through client - a node's or a comment's, created, updated or deleted:
+// through client - a node's, a comment's, a term's or a vocabulary's (the
+// View blocks of terms list them), created, updated or deleted:
 // once its transaction commits (never on a rollback), at once outside
 // one. It runs for each change, a bulk update's once: changed should be
 // cheap (a debounced refresh). Writes through clients of their own
@@ -41,4 +42,6 @@ func OnContentChange(client *generated.Client, changed func()) {
 	}
 	client.Node.Use(hook)
 	client.Comment.Use(hook)
+	client.TaxonomyTermData.Use(hook)
+	client.TaxonomyVocabulary.Use(hook)
 }

@@ -658,8 +658,11 @@ func (s *CacheService) renderViewBlockOf(ctx context.Context, display entity.Vie
 // renderViewBlock - part of one View block (cfg - its display as visitors
 // see it: views.Service.PublishedConfig) in zone (nil - the site's).
 func (s *CacheService) renderViewBlock(ctx context.Context, cfg views.Config, part viewBlockPart, zone *time.Location) (template.HTML, error) {
-	if cfg.View.IsComment() {
+	switch {
+	case cfg.View.IsComment():
 		return s.renderCommentViewBlock(ctx, cfg, part, zone)
+	case cfg.View.IsTerm():
+		return s.renderTermViewBlock(ctx, cfg, part, zone)
 	}
 	return s.renderContentViewBlock(ctx, cfg, part, zone)
 }
@@ -777,6 +780,47 @@ func (s *CacheService) renderCommentViewBlock(ctx context.Context, cfg views.Con
 	}
 	if err := s.templateService.RenderNamed(&buf, define, data, "dynamic/comment_list.html", "pagination.html"); err != nil {
 		return "", fmt.Errorf("error rendering comment view block: %w", err)
+	}
+	return template.HTML(buf.String()), nil
+}
+
+// renderTermViewBlock - renderCommentViewBlock for a View of terms
+// (dynamic/term_list.html; part.body: its "term_list_body"); a theme
+// template gets the terms in the page's language as "terms" and the
+// View's fields as "fields".
+func (s *CacheService) renderTermViewBlock(ctx context.Context, cfg views.Config, part viewBlockPart, zone *time.Location) (template.HTML, error) {
+	view := cfg.View
+	terms, total, err := s.viewService.RunTermConfig(ctx, cfg, views.RunContext{Page: part.page})
+	if err != nil {
+		return "", fmt.Errorf("error running term view for block: %w", err)
+	}
+	pager := viewBlockPager(view, part, total)
+	if view.ThemeTemplate != "" && views.ThemeTemplateExists(ctx, view.ThemeTemplate) {
+		data := map[string]any{"terms": views.LocalizedTerms(ctx, terms), "fields": views.BuildTermFieldInstances(ctx, cfg.Fields.SortBySortOrder()),
+			"total": total, "pagerCompact": true, RequestLocationKey: zone, RequestLanguageKey: i18n.FromContext(ctx), RequestThemeKey: RequestTheme(ctx)}
+		html, err := views.RenderThemeTemplate(ctx, s.templateService, view.ThemeTemplate, data, pager)
+		return pagedThemeBlock(views.WithViewTexts(ctx, view, total, html), pager, part), err
+	}
+	data := views.TermListData(ctx, view, cfg.Fields, terms)
+	data["total"] = total
+	data["viewUnpublished"] = false
+	data["showPagination"] = pager != nil
+	data["pagination"] = pager
+	data["paginationAjax"] = pager != nil
+	data["pagerCompact"] = true
+	data["isViewBlock"] = true
+	data["viewID"] = view.ID
+
+	var buf bytes.Buffer
+	data[RequestLocationKey] = zone
+	data[RequestLanguageKey] = i18n.FromContext(ctx)
+	data[RequestThemeKey] = RequestTheme(ctx)
+	define := "content"
+	if part.body {
+		define = "term_list_body"
+	}
+	if err := s.templateService.RenderNamed(&buf, define, data, "dynamic/term_list.html", "pagination.html"); err != nil {
+		return "", fmt.Errorf("error rendering term view block: %w", err)
 	}
 	return template.HTML(buf.String()), nil
 }
@@ -1188,7 +1232,23 @@ func (s *CacheService) describeViewEmbed(ctx context.Context, name string) (Embe
 		return opt, nil
 	}
 	var total int
-	if view.IsComment() {
+	switch {
+	case view.IsTerm():
+		cfg, err := s.viewService.PublishedConfig(ctx, *view)
+		if err != nil {
+			return EmbedOption{}, fmt.Errorf("loading the View %q: %w", name, err)
+		}
+		terms, n, err := s.viewService.RunTermConfig(ctx, cfg, views.RunContext{Page: 1})
+		if err != nil {
+			return EmbedOption{}, fmt.Errorf("running the View %q: %w", name, err)
+		}
+		for _, t := range views.LocalizedTerms(ctx, terms) {
+			if len(opt.Lines) < embedPreviewLines {
+				opt.Lines = append(opt.Lines, t.Name)
+			}
+		}
+		total = n
+	case view.IsComment():
 		comments, n, err := s.viewService.RunCommentView(ctx, *view, nil, 1)
 		if err != nil {
 			return EmbedOption{}, fmt.Errorf("running the View %q: %w", name, err)
@@ -1199,7 +1259,7 @@ func (s *CacheService) describeViewEmbed(ctx context.Context, name string) (Embe
 			}
 		}
 		total = n
-	} else {
+	default:
 		nodes, n, err := s.viewService.RunView(ctx, *view, nil, 1)
 		if err != nil {
 			return EmbedOption{}, fmt.Errorf("running the View %q: %w", name, err)

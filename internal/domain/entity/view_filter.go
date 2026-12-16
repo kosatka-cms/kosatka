@@ -127,7 +127,26 @@ const (
 	// ViewFilterBuiltinCommentIsReply - whether the comment is a reply
 	// (ParentID set). Operator eq only, Value "0"/"1".
 	ViewFilterBuiltinCommentIsReply ViewFilterBuiltinField = "comment_is_reply"
+
+	// Term base entity builtins.
+
+	// ViewFilterBuiltinTermVocabulary - the term's vocabulary: Value its
+	// ID (eq) or a comma-separated list (in).
+	ViewFilterBuiltinTermVocabulary ViewFilterBuiltinField = "term_vocabulary"
+	// ViewFilterBuiltinTermParent - the term's parent: empty - a top-level
+	// term, not_empty - one under another, eq (Contextual only) - one
+	// right under the term being rendered (ViewRunParams.ContextTermID: a
+	// term page's sections; no term in context - an empty result).
+	ViewFilterBuiltinTermParent ViewFilterBuiltinField = "term_parent"
 )
+
+// ReadsCurrentTerm - the filter's value is the term being rendered
+// (ViewRunParams.ContextTermID): a display with one is rendered on a term
+// page with that term.
+func (f ViewFilterDef) ReadsCurrentTerm() bool {
+	return f.Contextual && f.FieldStorageID == nil &&
+		(f.BuiltinField == ViewFilterBuiltinHasCurrentTerm || f.BuiltinField == ViewFilterBuiltinTermParent)
+}
 
 // ViewFilterDef - one filter criterion of a ViewDisplayDef. Its value
 // comes from exactly one source: fixed (Value), exposed (ExposedParam,
