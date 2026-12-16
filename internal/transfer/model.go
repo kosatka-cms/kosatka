@@ -335,7 +335,7 @@ func Parse(data []byte) (*File, error) {
 	return f, f.check()
 }
 
-// oldComponentsField - a components field as an engine before 0.2.6
+// oldComponentsField - a components field as an engine before 0.3.0
 // wrote it, type "blocks" and the setting block_types, made one of now.
 func oldComponentsField(fl *Field) {
 	if fl.Type == "blocks" {

@@ -24,7 +24,7 @@ func init() {
 // componentRecords, in one transaction:
 //
 //   - the rows of field_value_block the older binary wrote before the
-//     restart (its components fields' table till 0.2.6) copied to
+//     restart (its components fields' table till 0.3.0) copied to
 //     field_value_component, as the components_field step did: the
 //     item's node is deleted below, the old row with it;
 //   - each item's record (of its node's number) made the item's: the
