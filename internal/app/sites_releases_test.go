@@ -177,7 +177,8 @@ func TestReleaseHome(t *testing.T) {
 // nginx site serves the engine's static files through that link.
 func TestSitesAddRelease(t *testing.T) {
 	h, root, _ := releasesFixture(t, nil)
-	if err := h.add(context.Background(), testNewSite("news", 18741), "", time.Second, ""); err != nil {
+	s := testNewSite("news", 18741)
+	if err := h.add(context.Background(), &s, "", time.Second, ""); err != nil {
 		t.Fatal(err)
 	}
 	news := hostSite{Name: "news", Dir: filepath.Join(root, "news")}

@@ -369,7 +369,8 @@ applies one at once. See
 
 ```bash
 app sites list   [-root <dir>]
-app sites add    <name> -port <n> -url <address> -db-name <name> -site-name … -admin-name … -admin-email … [flags]
+app sites add    <name> -url <address> -db-name <name> [-port <n>] [-site-name … -admin-name … -admin-email …] [flags]
+app sites nginx  <name> [-root <dir>]
 app sites update   [-root <dir>] [-only <site,…>] [-restart '<command>'] [-wait <duration>] [-backup=false] [-keep <n>]
 app sites rollback [-root <dir>] [-only <site,…>] [-restart '<command>'] [-wait <duration>]
 ```
@@ -384,7 +385,8 @@ release's binary, `sites/` beside any other binary, or `-root`.
 | Command | |
 |---|---|
 | `list` | each site's address, release, pending migrations and `/healthz` |
-| `add` | a new site: checks its name, address and port (no other site's, nothing listening), writes its directory (`site.yaml`, `site.env` with a generated session key, its themes and file directories), installs it (`-site-name`, `-admin-name`, `-admin-email`, `-language`, `-demo` and `-modules`, as for `app install`), starts it (`-start`, default `systemctl enable --now kosatka-site@{site}`) and waits for `/healthz`, then prints its nginx site. The database password comes from `DB_PASSWORD` in the environment. A failed install removes the directory. See [the guide](../guides/multisite.md#add-a-site) |
+| `add` | a new site: checks its name, address and port (no other site's, nothing listening; without `-port` - the first such from 3333), writes its directory (`site.yaml`, `site.env` with generated session and secrets keys, its themes and file directories), installs it (`-site-name`, `-admin-name`, `-admin-email`, `-language`, `-demo` and `-modules`, as for `app install`) or, without those, leaves that to the [web installer](../getting-started/web-installer.md) (a new installation code in `site.env`, its link printed), starts it (`-start`, default `systemctl enable --now kosatka-site@{site}`) and waits for `/healthz`, then prints its nginx site. The database password comes from `DB_PASSWORD` in the environment. A failed install removes the directory. See [the guide](../guides/multisite.md#add-a-site) |
+| `nginx` | a site's nginx server blocks, as `add` prints them: over HTTPS with a Let's Encrypt certificate for an `https://` address, plain HTTP for an `http://` one |
 | `update` | moves each site in turn to the release whose binary runs it: a dump of its database into its `backups/` (`-backup=false` - none; `-keep`, default 5 - the dumps it keeps; none for a site on this release already), its `engine` link to the release (the old one becomes `engine.previous`), `app migrate -apply`, its restart, then `/healthz` within `-wait` (default `1m`). The first failure stops it: that site goes back to its release, its dump is named, the sites after it aren't touched. `-restart` - the restart command, `{site}` - the site's name (default `systemctl restart kosatka-site@{site}`; `''` - none); `-only` - just these sites, in this order (one first - a canary) |
 | `rollback` | each site (or `-only` ones) back to its `engine.previous`, restarted and checked; its database isn't changed - its newest dump is named |
 

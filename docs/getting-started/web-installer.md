@@ -16,7 +16,8 @@ The installer opens when the server starts:
 
 - on an empty database named in its config or environment - the
   container without `SITE_NAME` (see [Run in Docker](./docker.md)), a
-  server whose config is ready;
+  site [`app sites add`](../guides/multisite.md#add-a-site) made without
+  its name and administrator, a server whose config is ready;
 - with no config file at all (`-config`, `CONFIG_PATH` or `config.yaml`
   in the working directory) and no database in the environment
   (`DB_NAME`) - a binary started on its own. The installer then asks for
@@ -45,6 +46,8 @@ address and type the code.
 Each start of the server makes a new code. To know it beforehand - a
 hosting panel where you set the environment but don't read the log -
 set your own in `install_code` (`INSTALL_CODE`), at least 8 characters.
+`app sites add` does that: it writes a new code to the site's
+`site.env` and prints the link with it.
 
 The code is a key to the site until it is installed: whoever has it
 creates the administrator. Install soon after the server starts, over
@@ -102,4 +105,5 @@ that and restart the server - it serves the site then.
 ## Without the browser
 
 `app install` makes the same site from the command line, for scripts
-and for `app sites add`; the container runs it when `SITE_NAME` is set.
+and for `app sites add` given the site's name and administrator; the
+container runs it when `SITE_NAME` is set.

@@ -71,9 +71,9 @@ func sitesFixture(t *testing.T, replies map[string]map[string]string, health map
 // siteReplies - a site on port with its migrate plan and apply outputs.
 func siteReplies(port int, plan, apply string) map[string]string {
 	return map[string]string{
-		"config -json":   fmt.Sprintf(`{"port": %d, "public_base_url": "https://site%d.example.com"}`, port, port),
-		"migrate":        plan,
-		"migrate -apply": apply,
+		"config -json":                 fmt.Sprintf(`{"port": %d, "public_base_url": "https://site%d.example.com"}`, port, port),
+		"migrate -if-installed":        plan,
+		"migrate -apply -if-installed": apply,
 	}
 }
 
@@ -156,6 +156,25 @@ func TestSitesList(t *testing.T) {
 				t.Errorf("line %q lacks %q", lines[i+1], w)
 			}
 		}
+	}
+}
+
+// TestSitesListNotInstalled - a site whose database the web installer
+// hasn't filled yet is listed as not installed; an engine from before
+// migrate -if-installed gets its plain plan.
+func TestSitesListNotInstalled(t *testing.T) {
+	older := siteReplies(8102, "ERR flag provided but not defined: -if-installed\n", "")
+	older["migrate"] = "core: pending data 2026_y\n"
+	h, out, _ := sitesFixture(t, map[string]map[string]string{
+		"a": siteReplies(8101, "migrate: "+migrateNoSite+" - nothing to do (the server's web installer makes it)\n", ""),
+		"b": older,
+	}, map[int]int{8101: 200, 8102: 200})
+	if code := h.list(context.Background()); code != 0 {
+		t.Fatalf("list: %d", code)
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[1], "not installed") || !strings.Contains(lines[2], "1 pending") {
+		t.Errorf("lines %q", lines)
 	}
 }
 

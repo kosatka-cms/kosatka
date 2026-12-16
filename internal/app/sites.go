@@ -83,8 +83,11 @@ func runSites(args []string) int {
 		fmt.Fprintln(os.Stderr, "sites:", err)
 		return 1
 	}
-	if args[0] == "add" {
+	switch args[0] {
+	case "add":
 		return h.runSitesAdd(args[1:])
+	case "nginx":
+		return h.runSitesNginx(args[1:])
 	}
 	fs := flag.NewFlagSet("sites "+args[0], flag.ContinueOnError)
 	fs.StringVar(&h.root, "root", h.root, "the sites root: a directory per site")
@@ -115,8 +118,10 @@ func runSites(args []string) int {
 
 const sitesUsage = `usage:
   app sites list [-root <dir>]            the sites of this engine: URL, pending migrations, health
-  app sites add <name> -port <n> -url <address> -db-name <name> -site-name … -admin-name … -admin-email …
-                                          a new site: its directory, config, install, service (DB_PASSWORD in the environment)
+  app sites add <name> -url <address> -db-name <name> [-port <n>] [-site-name … -admin-name … -admin-email …]
+                                          a new site: its directory, config, install (without -site-name - in the browser),
+                                          service (DB_PASSWORD in the environment)
+  app sites nginx <name> [-root <dir>]    the site's nginx server blocks
   app sites update [-root <dir>] [-only a,b] [-restart '<command with {site}>'] [-wait 1m] [-backup=false] [-keep 5]
                                           move each site to this engine in turn: dump, migrate, restart, check;
                                           a failed site goes back to its release, and the update stops
@@ -285,13 +290,21 @@ func (h *sitesHost) siteInfo(ctx context.Context, site hostSite) (siteConfigInfo
 	return info, nil
 }
 
-// pending - how many migrations site has to run (app migrate's plan).
-func (h *sitesHost) pending(ctx context.Context, site hostSite) (int, error) {
-	out, err := h.run(ctx, site, "", "migrate")
+// pending - how many migrations site has to run (app migrate's plan);
+// installed false - its database has no site yet (the web installer
+// makes it).
+func (h *sitesHost) pending(ctx context.Context, site hostSite) (n int, installed bool, err error) {
+	out, err := h.run(ctx, site, "", "migrate", "-if-installed")
 	if err != nil {
-		return 0, fmt.Errorf("%w: %s", err, lastLine(out))
+		// An engine from before migrate -if-installed.
+		if out, err = h.run(ctx, site, "", "migrate"); err != nil {
+			return 0, false, fmt.Errorf("%w: %s", err, lastLine(out))
+		}
 	}
-	return strings.Count(out, ": pending "), nil
+	if strings.Contains(out, migrateNoSite) {
+		return 0, false, nil
+	}
+	return strings.Count(out, ": pending "), true, nil
 }
 
 // healthURL - the /healthz address of a site listening on port.
@@ -344,9 +357,11 @@ func (h *sitesHost) list(ctx context.Context) int {
 				health = "down: " + firstLine(err.Error())
 			}
 		}
-		switch n, err := h.pending(ctx, s); {
+		switch n, installed, err := h.pending(ctx, s); {
 		case err != nil:
 			migrations = "error: " + firstLine(err.Error())
+		case !installed:
+			migrations = "not installed"
 		case n == 0:
 			migrations = "up to date"
 		default:
@@ -453,7 +468,9 @@ func (h *sitesHost) updateSite(ctx context.Context, s hostSite, opts updateOptio
 // waits for /healthz: whether it was restarted, the error.
 func (h *sitesHost) migrateRestart(ctx context.Context, s hostSite, port int, opts updateOptions, migrate bool) (bool, error) {
 	if migrate {
-		out, err := h.run(ctx, s, "", "migrate", "-apply")
+		// A site the web installer hasn't made yet keeps its database
+		// empty: the installer makes it.
+		out, err := h.run(ctx, s, "", "migrate", "-apply", "-if-installed")
 		h.indent(out)
 		if err != nil {
 			return false, fmt.Errorf("migrations: %w", err)

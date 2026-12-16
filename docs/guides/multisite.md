@@ -132,25 +132,39 @@ own, as in [Running in production](./production.md).
    ```bash
    read -rsp 'Database password: ' DB_PASSWORD && echo && export DB_PASSWORD
    sudo --preserve-env=DB_PASSWORD /opt/kosatka/releases/v0.2.0/kosatka sites add blog \
-     -port 8101 -url https://blog.example.com \
-     -db-name blog -db-user blog \
-     -site-name "Blog" -admin-name admin -admin-email admin@example.com
+     -url https://blog.example.com -db-name blog -db-user blog
    ```
 
    ```text
    ==> blog: /opt/kosatka/sites/blog
+     port: 3333
      release: v0.2.0
-     core: installed (4 steps)
-     …
-     install: done - "Blog" (en), administrator "admin"
-     install: the administrator's password (shown once, change it after signing in): …
      start: systemctl enable --now kosatka-site@blog
-     healthy: http://127.0.0.1:8101/healthz
+     healthy: http://127.0.0.1:3333/healthz
+     installer: install it in the browser (the code is a key to the site until it is installed: use it soon)
+       https://blog.example.com/install?code=K7QM-2XWD-9FHP-4TNC
 
-   The nginx site …; its certificate: certbot certonly --nginx -d blog.example.com
+   The nginx site (app sites nginx blog; …); its certificate: certbot certonly --nginx -d blog.example.com
    server {
        …
    ```
+
+   The site starts in the [web installer](../getting-started/web-installer.md):
+   once nginx serves it (step 3), open the printed link and choose the
+   site's name, language, administrator, theme and demo content there.
+   To install it from the command line instead, give
+   `-site-name`, `-admin-name` and `-admin-email` (and `-language`,
+   `-demo`, `-modules` if you like), as for
+   [`app install`](../reference/cli.md#app-install):
+
+   ```bash
+   sudo --preserve-env=DB_PASSWORD /opt/kosatka/releases/v0.2.0/kosatka sites add blog \
+     -url https://blog.example.com -db-name blog -db-user blog \
+     -site-name "Blog" -admin-name admin -admin-email admin@example.com
+   ```
+
+   It prints the administrator's password once, where the first command
+   prints the installer's link.
 
    The database password comes from the environment (`DB_PASSWORD`),
    not the command line, which other users of the server can see. The
@@ -158,45 +172,51 @@ own, as in [Running in production](./production.md).
 
    - checks the name (lower-case letters, digits, hyphens), the address,
      and that no other site has the port and nothing listens on it;
+     without `-port` it takes the first such port from 3333;
    - writes `sites/blog/`: its `engine` link to the release it is run
      from, `site.yaml`, `site.env` with the database user and password
      and generated session and secrets keys (`chmod 600`: systemd reads it before
-     dropping to the service's user), `themes/`, the public and private
-     file directories;
-   - installs the site through the engine (`app install`) and gives its
-     file directories to the service's user (`-user`, `www-data`);
+     dropping to the service's user) - and, for the web installer, its
+     installation code (`INSTALL_CODE`) - `themes/`, the public and
+     private file directories;
+   - installs the site through the engine (`app install`) when given its
+     name and administrator, and gives its file directories to the
+     service's user (`-user`, `www-data`);
    - starts its service (`-start`, `systemctl enable --now
      kosatka-site@{site}`; `''` - don't) and waits for its
      [`/healthz`](#the-health-check);
-   - prints its nginx site for HTTPS, with the certbot command for its
-     certificate.
+   - prints the installer's link, and the site's nginx server blocks with
+     the certbot command for its certificate.
 
    A failed install removes the site's directory again; the database may
    keep a part of the install - empty it before trying again.
 
    | Flag | |
    |---|---|
-   | `-port <n>`, `-url <address>` | where it listens, its public address (required) |
+   | `-url <address>` | its public address (required): `https://…` - served over HTTPS, `http://…` - over plain HTTP (a local network) |
+   | `-port <n>` | the port it listens on; without it, the first free one from 3333 |
    | `-metrics-port <n>` | the port of its metrics, `/metrics` on `127.0.0.1` (`metrics.listen`; see [Monitoring](./monitoring.md)); none without it. Like `-port`, one no other site has and nothing listens on |
    | `-db-name <name>` | its database (required) |
    | `-db-driver mysql\|postgres`, `-db-host`, `-db-port`, `-db-user` | the database server (default `mysql`, `127.0.0.1`, the driver's port, the site's name) |
-   | `-site-name`, `-admin-name`, `-admin-email` | as for [`app install`](../reference/cli.md#app-install) (required) |
-   | `-language`, `-demo`, `-modules` | as for `app install` |
+   | `-site-name`, `-admin-name`, `-admin-email` | as for [`app install`](../reference/cli.md#app-install), all three or none (the web installer) |
+   | `-language`, `-demo`, `-modules` | as for `app install`, with the three above |
    | `-start '<command>'`, `-wait 1m`, `-user www-data`, `-root <dir>` | how to start it, how long it may take to answer, the service's user, the sites' directory |
 
-3. Save the printed nginx site as `/etc/nginx/sites-available/blog`, get
-   the certificate, enable the site:
+3. Save the site's nginx server blocks, get the certificate, enable the
+   site:
 
    ```bash
+   sudo /opt/kosatka/releases/v0.2.0/kosatka sites nginx blog | sudo tee /etc/nginx/sites-available/blog >/dev/null
    sudo certbot certonly --nginx -d blog.example.com
    sudo ln -sf /etc/nginx/sites-available/blog /etc/nginx/sites-enabled/
    sudo nginx -t && sudo systemctl reload nginx
    ```
 
-   It serves the engine's static files through the site's `engine` link
+   They serve the engine's static files through the site's `engine` link
    (they follow it to every release), the site's public files from its
-   directory, and sends its themes (`/static/themes/`) and everything
-   else to the site's port.
+   directory, and send its themes (`/static/themes/`) and everything
+   else to the site's port. `app sites nginx` prints them again any time:
+   from the site's config, its port and address.
 
 ### The health check
 

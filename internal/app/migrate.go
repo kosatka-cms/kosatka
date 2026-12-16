@@ -16,6 +16,10 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/paths"
 )
 
+// migrateNoSite - what migrate -if-installed says of a database with no
+// site yet (app sites reads it).
+const migrateNoSite = "no site in the database yet"
+
 // runMigrate is "app migrate": the schema migrations of the core and of
 // every module that is enabled or already installed
 // (internal/infrastructure/migrations). Without a flag it lists what
@@ -64,7 +68,7 @@ func runMigrate(args []string) int {
 			return 1
 		}
 		if !installed {
-			fmt.Println("migrate: no site in the database yet - nothing to do (the server's web installer makes it)")
+			fmt.Println("migrate: " + migrateNoSite + " - nothing to do (the server's web installer makes it)")
 			return 0
 		}
 	}
