@@ -258,6 +258,30 @@ func AdditivePrefix(steps []Step) (run []Step, stop *Step) {
 	return steps, nil
 }
 
+// BeforeRestart - the set's files (in order) a database of an earlier
+// release has once "migrate -apply -additive" ran on a newer binary: the
+// released ones, applied before, then the others up to the first that
+// isn't Additive (AdditivePrefix). The newer binary starts on these, and
+// what comes after waits for the restart, so it may only drop or change
+// what the newer binary no longer reads (scripts/migrations_gen.sh
+// -check makes sure: migrationsgen's checkRestart).
+func BeforeRestart(files []File, released map[string]bool) []File {
+	var out []File
+	var pending []Step
+	for _, f := range files {
+		if released[f.Version] {
+			out = append(out, f)
+			continue
+		}
+		pending = append(pending, Step{Version: f.Version, Description: f.Description, Kind: "schema", file: f})
+	}
+	run, _ := AdditivePrefix(pending)
+	for _, s := range run {
+		out = append(out, s.file)
+	}
+	return out
+}
+
 // installUnfinished - whether the set's install stopped at its install
 // step: the set has one, it isn't recorded, and neither is any data step
 // (a fresh install records them after it).

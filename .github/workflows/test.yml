@@ -123,7 +123,11 @@ jobs:
       KOSATKA_TEST_MYSQL_DSN: root:test@tcp(127.0.0.1:33306)/?parseTime=true
       KOSATKA_TEST_POSTGRES_DSN: postgres://postgres:test@127.0.0.1:35432/postgres?sslmode=disable
     steps:
+      # The history with its tags: the migrations check compares the files
+      # with the latest release's (git describe, git ls-tree).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -140,7 +144,9 @@ jobs:
           echo "$summary" >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=Coverage::$(echo "$summary" | sed -n '1s/^### //p')"
       # The migration files are not behind the ent schemas
-      # (scripts/migrations_gen.sh <name> writes the missing one).
+      # (scripts/migrations_gen.sh <name> writes the missing one), and a
+      # site of the latest release gets every column the new binary reads
+      # before its restart.
       - run: go run ./cmd/migrations-gen -check
       # The example module's: its tests on both databases, its migrations.
       - run: go test -tags dbintegration -count=1 ./... && go run ./cmd/migrations -check

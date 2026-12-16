@@ -129,10 +129,12 @@ client without them must import it too, or its queries fail with
    [data step](#data-steps).
 5. Commit the schema, the generated code and the migration files together.
 
-The check that the files keep up with the ent schemas:
+The check that the files keep up with the ent schemas and that a site
+updated from the latest release has, at its restart, every column the new
+binary reads (see [`app migrate`](#app-migrate)):
 
 ```bash
-./scripts/migrations_gen.sh -check   # fails if the files are behind ent
+./scripts/migrations_gen.sh -check   # fails if the files are behind ent, or a column comes after the restart
 ./scripts/check.sh -db               # runs it, with the database tests
 ```
 
@@ -190,6 +192,19 @@ truncates, deletes, renames or changes something
 (`migrations.AdditivePrefix`; a Go step counts as additive): what the
 older binary, still serving the site, is fine with. Run it before
 restarting on a new binary, and `-apply` after the restart for the rest.
+
+The new binary starts on that schema and serves the site until the rest
+is applied, and it reads every table and column of its ent schema at
+once. So, among the files since the last release, one that only adds
+goes before the first that drops or changes something - with a later
+version it waits for the restart, and the new binary's queries fail
+until then. What comes after that first file may only drop or change
+what the new binary no longer reads. `scripts/migrations_gen.sh -check`
+makes sure: it applies to a fresh database the files of the latest
+release tag, then the newer ones `-additive` would run
+(`migrations.BeforeRestart`), and fails on any table or column that the
+full set of files has and that database lacks. Without git or a tag it
+says so and skips this part.
 
 `-baseline` records, without running them, every step of each set that
 has nothing recorded yet: once, for a database whose schema already
