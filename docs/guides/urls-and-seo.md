@@ -347,6 +347,14 @@ sets them:
 - A list on page 2 and on is its own canonical page (`?page=2`), its title
   gets "- page 2". Other non-empty query parameters stay in the
   canonical link.
+- A [View](./views.md) page's canonical link and `og:url` are its own
+  address with only its glossary letter (`?letter=B`) and its page
+  (`?page=2`): exposed filters, sorting and anything else in the address
+  (tracking parameters, say) are left out, so they don't make copies of
+  the list for search engines.
+- The site's 404 and 403 pages (**Site information**) answer with the
+  error, at their own addresses too, so they have no canonical link and
+  no `og:url`, are `noindex` and carry no schema.org markup.
 - `noindex, follow` goes on pages with no content of their own: the
   sign-in page and the two-factor pages, a user's files, the search
   results, a View page with an active exposed filter; modules mark their

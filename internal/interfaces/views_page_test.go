@@ -262,3 +262,44 @@ func TestCountOptions(t *testing.T) {
 		t.Errorf("counted, only with results: %+v, want %+v", field.Options, want)
 	}
 }
+
+// TestViewPageSEO - a View page names its own address as canonical and
+// og:url: its path with the glossary letter and the page above 1, without
+// the exposed filters, sorting or anything else in the query; a page with
+// an active filter is noindex.
+func TestViewPageSEO(t *testing.T) {
+	withSiteDomain(t, "https://example.com")
+	view := &entity.ViewDisplayDef{Label: "Heroes", MetaDescription: "All the heroes"}
+	tests := []struct {
+		name      string
+		path      string
+		page      int
+		query     string
+		canonical string
+		noIndex   bool
+	}{
+		{"plain", "heroes", 1, "", "https://example.com/heroes", false},
+		{"tracking and an empty letter dropped", "/heroes/", 1, "utm_source=feed&letter=", "https://example.com/heroes", false},
+		{"page and letter kept", "heroes", 3, "page=3&letter=B&utm_source=feed", "https://example.com/heroes?letter=B&page=3", false},
+		{"page 1 named", "heroes", 1, "page=1", "https://example.com/heroes", false},
+		{"filtered: noindex, canonical without the filter", "heroes", 2, "publisher=12&sort=title&page=2", "https://example.com/heroes?page=2", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			q, err := url.ParseQuery(tt.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			label, seo := viewPageSEO(view, nil, []string{"publisher", entity.ViewSortParam}, tt.path, tt.page, q)
+			if label != "Heroes" || seo.Title != "Heroes" || seo.Description != "All the heroes" {
+				t.Errorf("label %q, seo %+v", label, seo)
+			}
+			if seo.Canonical != tt.canonical || seo.OGURL != tt.canonical {
+				t.Errorf("canonical %q, og:url %q, want %q", seo.Canonical, seo.OGURL, tt.canonical)
+			}
+			if seo.NoIndex != tt.noIndex {
+				t.Errorf("noindex %v, want %v", seo.NoIndex, tt.noIndex)
+			}
+		})
+	}
+}

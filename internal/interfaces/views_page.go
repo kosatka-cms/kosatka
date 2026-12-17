@@ -576,7 +576,7 @@ func (c *DynamicContentController) ViewPageFallback(w http.ResponseWriter, r *ht
 		exposedFields = c.viewFilterForm(ctx, state, rc)
 	}
 
-	label, pageSEO := viewPageSEO(view, argUser, exposedParams, r.URL.Query())
+	label, pageSEO := viewPageSEO(view, argUser, exposedParams, path, page, r.URL.Query())
 	data := c.GetCommonData(r)
 	data["title"] = label
 	c.setPathTrail(data, "/"+path, label)
@@ -684,15 +684,17 @@ func (c *DynamicContentController) viewGlossaryBar(ctx context.Context, st views
 
 // viewPageSEO - a View page's heading and SEO: MetaTitle/MetaDescription
 // override Label; %1 in the label/meta title is the URL argument's user
-// name; NoIndex when an exposed filter is active (filtered URLs have no
-// unique content).
-func viewPageSEO(view *entity.ViewDisplayDef, argUser *entity.User, exposedParams []string, query url.Values) (string, entity.PageSEO) {
+// name; the canonical and Open Graph address - the page's own
+// (viewCanonicalURL: path, its glossary letter and page); NoIndex when an
+// exposed filter is active (filtered URLs have no unique content).
+func viewPageSEO(view *entity.ViewDisplayDef, argUser *entity.User, exposedParams []string, path string, page int, query url.Values) (string, entity.PageSEO) {
 	label, metaTitle := view.Label, view.MetaTitle
 	if argUser != nil {
 		label = strings.ReplaceAll(label, "%1", argUser.Username)
 		metaTitle = strings.ReplaceAll(metaTitle, "%1", argUser.Username)
 	}
-	pageSEO := entity.PageSEO{Title: label}
+	canonical := viewCanonicalURL(path, page, query)
+	pageSEO := entity.PageSEO{Title: label, Canonical: canonical, OGURL: canonical}
 	if metaTitle != "" {
 		pageSEO.Title = metaTitle
 	}
@@ -703,6 +705,26 @@ func viewPageSEO(view *entity.ViewDisplayDef, argUser *entity.User, exposedParam
 		pageSEO.NoIndex = true
 	}
 	return label, pageSEO
+}
+
+// viewCanonicalURL - a View page's address for its canonical link and
+// og:url: path (without the query) with the glossary letter and the page
+// above 1 kept; the rest - exposed filters and sorting (those pages are
+// noindex), tracking parameters - left out, so they don't make copies of
+// the list for search engines.
+func viewCanonicalURL(path string, page int, query url.Values) string {
+	v := url.Values{}
+	if letter := strings.TrimSpace(query.Get("letter")); letter != "" {
+		v.Set("letter", letter)
+	}
+	if page > 1 {
+		v.Set("page", strconv.Itoa(page))
+	}
+	u := entity.NewSystemSettings().Domain + "/" + strings.Trim(path, "/")
+	if enc := v.Encode(); enc != "" {
+		u += "?" + enc
+	}
+	return u
 }
 
 // renderCommentViewPage is ViewPageFallback's path for comment-based Views
@@ -733,13 +755,7 @@ func (c *DynamicContentController) renderCommentViewPage(w http.ResponseWriter, 
 	// table styles in comment_list.html.
 	viewFields := cfg.Fields
 
-	pageSEO := entity.PageSEO{Title: view.Label}
-	if view.MetaTitle != "" {
-		pageSEO.Title = view.MetaTitle
-	}
-	if view.MetaDescription != "" {
-		pageSEO.Description = view.MetaDescription
-	}
+	_, pageSEO := viewPageSEO(view, nil, nil, view.URLPath, page, r.URL.Query())
 
 	data := c.GetCommonData(r)
 	maps.Copy(data, views.CommentListData(ctx, *view, viewFields, comments))
