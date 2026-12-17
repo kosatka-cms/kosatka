@@ -7,6 +7,7 @@ package htmlsanitize
 
 import (
 	"html"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -52,7 +53,8 @@ var imgAppearanceStyle = regexp.MustCompile(`(?i)^(?:\s*(?:` +
 var targetBlank = regexp.MustCompile(`^_blank$`)
 
 // adminPolicy - policy plus "class" (AllowStyling) and a "style" attribute
-// restricted to imgAppearanceStyle. Only for rich text authored by trusted
+// restricted to imgAppearanceStyle, rel="nofollow" on external links only
+// (nofollowExternal). Only for rich text authored by trusted
 // admins/moderators (e.g. Views' HeaderText/FooterText), where the editor's
 // "code" plugin allows raw HTML.
 var adminPolicy = newAdminPolicy()
@@ -64,7 +66,7 @@ func newAdminPolicy() *bluemonday.Policy {
 	// <kbd> - keyboard-shortcut text; no attributes, no security surface.
 	p.AllowElements("kbd")
 	// target="_blank" on <a> (links opening in a new tab); exactly
-	// "_blank", and rel="nofollow" is still forced on every link.
+	// "_blank".
 	p.AllowAttrs("target").Matching(targetBlank).OnElements("a")
 	// aria-label - accessibility text (e.g. icon-only links); values are
 	// always escaped.
@@ -72,7 +74,25 @@ func newAdminPolicy() *bluemonday.Policy {
 	// data-cid/data-lang on <img> - read by counter/informer widgets;
 	// restricted to a narrow alphanumeric charset.
 	p.AllowAttrs("data-cid", "data-lang").Matching(regexp.MustCompile(`^[a-zA-Z0-9_-]{0,32}$`)).OnElements("img")
+	nofollowExternal(p)
 	return p
+}
+
+// nofollowExternal makes p add rel="nofollow" to links to other sites
+// only: a link with a host (https://example.com/x, //example.com/x) gets
+// it, the site's own relative links (/news/x, ?page=2, #notes) don't, so
+// search engines follow the site's links to its own pages. An http(s)
+// URL without a host (http:example.com, https:/example.com) goes: the
+// host check would take it for an internal link, a browser opens it as an
+// external one. Call it after the policy's helpers: AllowStandardURLs
+// (UGCPolicy and AllowImages call it) puts rel="nofollow" back on every
+// link and resets the schemes' checks.
+func nofollowExternal(p *bluemonday.Policy) {
+	p.RequireNoFollowOnLinks(false)
+	p.RequireNoFollowOnFullyQualifiedLinks(true)
+	for _, scheme := range []string{"http", "https"} {
+		p.AllowURLSchemeWithCustomPolicy(scheme, func(u *url.URL) bool { return u.Host != "" })
+	}
 }
 
 // Sanitize strips unsafe HTML from s, keeping common formatting tags with
@@ -133,8 +153,9 @@ var preBlockRe = regexp.MustCompile(`(?is)<pre\b[^>]*>.*?</pre\s*>`)
 var blockTagRe = regexp.MustCompile(`(?i)<(?:br|/?(?:p|div|h[1-6]|li|ul|ol|dl|dt|dd|pre|blockquote|table|tr|td|th|section|article|header|footer|figure|figcaption|hr))\b[^>]*>`)
 
 // SanitizeAdmin is like Sanitize, but for rich text only admins/moderators
-// can author: it also keeps "class" and a restricted "style" attribute
-// (see adminPolicy). Safe to call concurrently.
+// can author: it also keeps "class" and a restricted "style" attribute,
+// and only links to other sites get rel="nofollow" (see adminPolicy).
+// Safe to call concurrently.
 func SanitizeAdmin(s string) string {
 	return adminPolicy.Sanitize(s)
 }
@@ -163,23 +184,13 @@ const RowTemplateURLToken = "{{url}}"
 // (the braces would come back percent-encoded inside href).
 const rowURLPlaceholder = "cmsrowurl5d81c0aa"
 
-// rowTemplatePolicy - adminPolicy for Views row templates: their links
-// point at the site's own items, so only fully qualified (external)
-// links get rel="nofollow".
-var rowTemplatePolicy = func() *bluemonday.Policy {
-	p := newAdminPolicy()
-	p.RequireNoFollowOnLinks(false)
-	p.RequireNoFollowOnFullyQualifiedLinks(true)
-	return p
-}()
-
 // SanitizeAdminRowTemplate sanitizes a Views row template like
 // SanitizeAdmin, keeping the {{url}} token (also as an href value) and
 // the {{field:…}} tokens (plain text to the policy); internal links
 // stay without rel="nofollow". Safe to call concurrently.
 func SanitizeAdminRowTemplate(s string) string {
 	s = strings.ReplaceAll(s, rowURLPlaceholder, "")
-	out := rowTemplatePolicy.Sanitize(strings.ReplaceAll(s, RowTemplateURLToken, rowURLPlaceholder))
+	out := adminPolicy.Sanitize(strings.ReplaceAll(s, RowTemplateURLToken, rowURLPlaceholder))
 	return strings.ReplaceAll(out, rowURLPlaceholder, RowTemplateURLToken)
 }
 
@@ -188,8 +199,9 @@ func SanitizeAdminRowTemplate(s string) string {
 // (blank means plain text, every tag stripped); allowClass permits "class".
 // A fresh policy is built per call, which is fine since formats are applied
 // on save, not on render. a/img/list/table tags use bluemonday's dedicated
-// helpers (URL validation, rel="nofollow", structural attributes) rather
-// than a bare AllowElements. Safe to call concurrently.
+// helpers (URL validation, structural attributes) rather than a bare
+// AllowElements; links to other sites get rel="nofollow", the site's own
+// relative links don't (nofollowExternal). Safe to call concurrently.
 func SanitizeWithFormat(s string, allowedTags string, allowClass bool) string {
 	tags := strings.Fields(strings.ToLower(allowedTags))
 	if len(tags) == 0 {
@@ -262,7 +274,6 @@ func formatPolicy(tags []string, allowClass bool) *bluemonday.Policy {
 		p.AllowAttrs("href").OnElements("a")
 		p.AllowAttrs("target").Matching(targetBlank).OnElements("a")
 		p.AllowStandardURLs()
-		p.RequireNoFollowOnLinks(true)
 	}
 	if tagSet["img"] {
 		p.AllowImages()
@@ -291,6 +302,10 @@ func formatPolicy(tags []string, allowClass bool) *bluemonday.Policy {
 		// "id" - embedded scripts/styles usually address their own markup
 		// by id; gated with script/style to keep the same trust level.
 		p.AllowAttrs("id").Globally()
+	}
+	if tagSet["a"] {
+		// Last: AllowImages above would put nofollow back on every link.
+		nofollowExternal(p)
 	}
 	return p
 }
