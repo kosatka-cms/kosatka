@@ -87,7 +87,10 @@ order*:
 - in the middle - as its child.
 
 A term moves with its children. You can also pick the parent in the
-*Parent* column; the row moves by itself.
+*Parent* column (its list leaves out the term and its children); the
+row moves by itself. *Save order* writes only the terms whose place or
+parent changed, so a vocabulary of thousands of terms, such as tags,
+stays quick to open and to save.
 
 A term's page shows only the content tagged with that term, not with its
 children.

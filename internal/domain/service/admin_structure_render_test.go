@@ -45,10 +45,12 @@ func TestAdminStructurePagesRender(t *testing.T) {
 			[]string{`href="/admin/config/menus/1/links" class="admin-table-title">Main</a>`}},
 		{"admin/menus/links.html", map[string]any{"menu": map[string]any{"ID": 1, "Label": "Main"},
 			"rows": []map[string]any{
-				{"ID": 7, "ParentID": nil, "ParentIDValue": 0, "Depth": 0, "Title": "Home", "LinkType": "url", "URLOK": true, "ResolvedURL": "/", "Enabled": true, "DescendantIDs": map[int]bool{8: true}, "IndentedLabel": "Home"},
-				{"ID": 8, "ParentID": &parent, "ParentIDValue": 7, "Depth": 1, "Title": "About", "LinkType": "node", "URLOK": false, "Enabled": false, "DescendantIDs": map[int]bool{}, "IndentedLabel": "- About"},
+				{"ID": 7, "ParentID": nil, "ParentIDValue": 0, "Depth": 0, "Title": "Home", "LinkType": "url", "URLOK": true, "ResolvedURL": "/", "Enabled": true, "IndentedLabel": "Home"},
+				{"ID": 8, "ParentID": &parent, "ParentIDValue": 7, "Depth": 1, "Title": "About", "LinkType": "node", "URLOK": false, "Enabled": false, "IndentedLabel": "- About", "ParentLabel": "Home"},
 			}},
-			[]string{`id="menu-links-reorder-form" method="post" action="/admin/config/menus/1/links/reorder" class="admin-table-card"`, `--tree-indent: 20px;`, `admin-pill admin-pill--warn`}},
+			[]string{`id="menu-links-reorder-form" method="post" action="/admin/config/menus/1/links/reorder" class="admin-table-card"`, `--tree-indent: 20px;`, `admin-pill admin-pill--warn`,
+				`<template id="menu-link-parents"><option value="">- no parent -</option><option value="7">Home</option><option value="8">- About</option></template>`,
+				`data-parent-options="menu-link-parents"`, `<option value="7" selected>Home</option>`}},
 	} {
 		svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
 		files, err := svc.pageFilesToParse(tc.path, strings.Split(tc.path, "/"))

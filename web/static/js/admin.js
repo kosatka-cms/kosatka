@@ -22,6 +22,11 @@
  *   select's value for no parent (default ""), data-indent - the pixels
  *   per level of the row's [data-tree-indent] cell (default 20), set as
  *   its --tree-indent (the cell's padding adds it to its own).
+ *   data-parent-options="<id>" - the rows' selects come with their current
+ *   parent only, the list is the options of that select or <template>
+ *   (every row's list in every row would grow with the square of the
+ *   rows): a row's select gets it, but the row and its subtree, when it
+ *   is focused and when a drag gives it a parent it lacks.
  * - <tbody data-group-sortable data-order-input="<input id>"> - fields
  *   with groups: a group's header row (data-group-header) is dragged with
  *   its members (data-member-of="<header's data-sort-id>"), groups don't
@@ -131,6 +136,8 @@
         var root = tbody.getAttribute('data-root-parent') || '';
         var indent = parseInt(tbody.getAttribute('data-indent') || '20', 10);
 
+        var options = document.getElementById(tbody.getAttribute('data-parent-options') || '');
+
         function depthOf(row) { return parseInt(row.getAttribute('data-depth'), 10) || 0; }
         function byID(id) { return tbody.querySelector('tr[data-sort-id="' + id + '"]'); }
         // A row's subtree: the following rows deeper than it (the tree is
@@ -141,6 +148,20 @@
                 block.push(next);
             }
             return block;
+        }
+        // The list of parents (data-parent-options) into a row's select,
+        // its value kept: every option but the row and its subtree.
+        function fillParents(select) {
+            if (!options) return;
+            var value = select.value;
+            var own = {};
+            blockOf(select.closest('tr')).forEach(function (r) { own[r.getAttribute('data-sort-id')] = true; });
+            var list = document.createDocumentFragment();
+            (options.content || options).querySelectorAll('option').forEach(function (o) {
+                if (!own[o.value]) list.appendChild(new Option(o.textContent, o.value));
+            });
+            select.replaceChildren(list);
+            select.value = value;
         }
         function place(block, anchor, parentID, depth) {
             var delta = depth - depthOf(block[0]);
@@ -155,7 +176,10 @@
             });
             block[0].setAttribute('data-parent-id', parentID);
             var select = block[0].querySelector('select[data-tree-parent]');
-            if (select) select.value = parentID;
+            if (select) {
+                if (!Array.prototype.some.call(select.options, function (o) { return o.value === parentID; })) fillParents(select);
+                select.value = parentID;
+            }
         }
 
         dragRows(tbody, blockOf, function (block, row, y) {
@@ -172,6 +196,7 @@
         // Picking a parent moves the row with its subtree after the
         // parent's children (no parent - to the end).
         tbody.querySelectorAll('select[data-tree-parent]').forEach(function (select) {
+            select.addEventListener('focus', function () { fillParents(select); });
             select.addEventListener('change', function () {
                 var row = select.closest('tr');
                 var block = blockOf(row);

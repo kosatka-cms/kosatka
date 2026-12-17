@@ -2,6 +2,7 @@ package entity
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -110,52 +111,55 @@ func (ts TaxonomyTerms) IDs() []int {
 	return ids
 }
 
-// BuildHierarchy creates a map of terms with their display names including parent hierarchy
+// BuildHierarchy - each term's name for a list of the whole tree, by
+// term ID: "-- " per level of its depth (BuildDepths) before it.
 func (ts TaxonomyTerms) BuildHierarchy() map[int]string {
-	// Map of ID to term for quick lookup.
-	termMap := make(map[int]TaxonomyTerm)
+	depths := ts.BuildDepths()
+	result := make(map[int]string, len(ts))
 	for _, t := range ts {
-		termMap[t.ID] = t
-	}
-
-	result := make(map[int]string)
-	for _, t := range ts {
-		depth := ts.calculateDepth(t, termMap)
-		prefix := ""
-		for i := 0; i < depth; i++ {
-			prefix += "-- "
-		}
-		result[t.ID] = prefix + t.Name
+		result[t.ID] = strings.Repeat("-- ", depths[t.ID]) + t.Name
 	}
 	return result
 }
 
 // BuildDepths returns each term's nesting depth (0 = root), e.g. for
-// drag-and-drop indentation in the terms admin.
+// drag-and-drop indentation in the terms admin. A term whose parent
+// isn't in ts counts as a root, and so does the term where a parent
+// loop closes (the service refuses one, old data may still hold it).
+// Each term is counted once - its parent's depth plus one - so a
+// vocabulary of thousands of terms costs as many steps.
 func (ts TaxonomyTerms) BuildDepths() map[int]int {
-	termMap := make(map[int]TaxonomyTerm)
+	parentOf := make(map[int]int, len(ts))
 	for _, t := range ts {
-		termMap[t.ID] = t
+		parentOf[t.ID] = t.ParentID
 	}
-	result := make(map[int]int)
+	depths := make(map[int]int, len(ts))
+	onPath := map[int]bool{}
+	var path []int
 	for _, t := range ts {
-		result[t.ID] = ts.calculateDepth(t, termMap)
+		// Up from the term to the first one of known depth, a root or
+		// the loop's start: path - those met, the term first.
+		path = path[:0]
+		base := 0
+		for id := t.ID; !onPath[id]; {
+			if d, ok := depths[id]; ok {
+				base = d + 1
+				break
+			}
+			path = append(path, id)
+			onPath[id] = true
+			parent := parentOf[id]
+			if _, ok := parentOf[parent]; parent == 0 || !ok {
+				break
+			}
+			id = parent
+		}
+		for i, id := range path {
+			depths[id] = base + len(path) - 1 - i
+			delete(onPath, id)
+		}
 	}
-	return result
-}
-
-// calculateDepth calculates how deep a term is in the hierarchy
-func (ts TaxonomyTerms) calculateDepth(term TaxonomyTerm, termMap map[int]TaxonomyTerm) int {
-	if term.ParentID == 0 {
-		return 0
-	}
-
-	parent, exists := termMap[term.ParentID]
-	if !exists {
-		return 0
-	}
-
-	return 1 + ts.calculateDepth(parent, termMap)
+	return depths
 }
 
 // SortByHierarchy sorts terms by parent-child relationship

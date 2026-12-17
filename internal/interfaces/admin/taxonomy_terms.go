@@ -38,23 +38,29 @@ func (c *Controller) TaxonomyTermList(w http.ResponseWriter, r *http.Request) {
 		httputil.InternalServerError(w)
 		return
 	}
-	sortedTerms := terms.SortByHierarchy()
-	displayNames := terms.BuildHierarchy()
-	depths := sortedTerms.BuildDepths()
 
 	data := c.getAdminData(r)
 	data["title"] = i18n.T(r.Context(), "Terms: @name", "@name", vocabulary.Name)
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "Terms @name - Admin panel", "@name", vocabulary.Name)}
 	data["vocabulary"] = vocabulary
-	data["terms"] = sortedTerms
-	data["termDisplayNames"] = displayNames
-	data["termDepths"] = depths
+	termListData(data, terms)
 	data["success"] = r.URL.Query().Get("success") == "1"
 	data["deleted"] = r.URL.Query().Get("deleted") == "1"
 	data["error"] = r.URL.Query().Get("error")
 	c.vocabularyTabs(ctx, data, vocabulary, "terms")
 
 	c.RenderOrFail(w, r, "admin/taxonomy/terms.html", data)
+}
+
+// termListData puts the tree of a vocabulary's terms into the terms
+// list's data: terms - depth first, termDisplayNames - each one's name
+// in the "Parent" list, termDepths - its depth. The page is as big as
+// the vocabulary, not its square: a row's "Parent" holds its parent
+// only, the list of every term is on the page once (terms.html).
+func termListData(data map[string]any, terms entity.TaxonomyTerms) {
+	data["terms"] = terms.SortByHierarchy()
+	data["termDisplayNames"] = terms.BuildHierarchy()
+	data["termDepths"] = terms.BuildDepths()
 }
 
 // TaxonomyTermCreate handles POST /admin/config/taxonomy/{vid}/terms.
@@ -396,6 +402,11 @@ func (c *Controller) TaxonomyTermsSortOrderUpdate(w http.ResponseWriter, r *http
 		parentID, err := strconv.Atoi(r.FormValue("parent_id_" + strconv.Itoa(termID)))
 		if err != nil || parentID == termID {
 			parentID = term.ParentID
+		}
+		// A term left where it was isn't written: saving a vocabulary
+		// of thousands of terms costs the terms moved, not all of them.
+		if term.Weight == i && parentID == term.ParentID {
+			continue
 		}
 		if err := c.taxonomyService.UpdateTermSortOrder(ctx, termID, i, parentID); err != nil {
 			c.LogFailure(err, "error updating taxonomy term sort order", "termID", termID)
