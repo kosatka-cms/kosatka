@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -19,6 +20,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/taxonomyindex"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
+	"github.com/kosatka-cms/kosatka/pkg/htmlsanitize"
 )
 
 // NewNodeRepository - the node repository on client.
@@ -104,7 +106,8 @@ func (r NodeRepository) ByID(ctx context.Context, nodeID int) (*entity.Node, err
 // SearchByTitle is a lightweight node search for pickers: no eager-loaded
 // edges, since callers need only id/title/type/slug. Matches nodes.title or
 // any short text field value (where alternative titles live), of public
-// nodes only (published, not on moderation).
+// nodes only (published, not on moderation). A hit's Match is the value's
+// text, never its HTML.
 func (r NodeRepository) SearchByTitle(ctx context.Context, query string, types []string, limit int) ([]entity.NodeSearchHit, error) {
 	client := GetClient(ctx, r.client)
 	shortTextMatch := func(s *sql.Selector) *sql.Predicate {
@@ -153,10 +156,22 @@ func (r NodeRepository) SearchByTitle(ctx context.Context, query string, types [
 		if err != nil {
 			return nil, fmt.Errorf("NodeRepository.SearchByTitle: %w", err)
 		}
+		// A value is read as HTML (a rich text's is): its text - no tags,
+		// entities decoded, white space collapsed - is what a picker shows.
+		// One whose text has the query wins over one that matched in its
+		// markup only (a tag, "&nbsp;").
 		byNode := make(map[int]string, len(matches))
 		for _, m := range matches {
-			if _, ok := byNode[m.RecordID]; !ok && len([]rune(m.Value)) <= 255 {
-				byNode[m.RecordID] = strings.TrimSpace(m.Value)
+			if utf8.RuneCountInString(m.Value) > 255 {
+				continue
+			}
+			text := htmlsanitize.StripToText(m.Value)
+			if text == "" {
+				continue
+			}
+			cur, ok := byNode[m.RecordID]
+			if !ok || !strings.Contains(strings.ToLower(cur), lowerQuery) && strings.Contains(strings.ToLower(text), lowerQuery) {
+				byNode[m.RecordID] = text
 			}
 		}
 		for i := range hits {
