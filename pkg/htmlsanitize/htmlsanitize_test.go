@@ -199,6 +199,66 @@ func TestSanitizeWithFormatKeepsLinkTargetBlank(t *testing.T) {
 	}
 }
 
+// linkCases - links and what a policy that puts rel="nofollow" on
+// external links only makes of them: the site's own relative links stay
+// without it (a nofollow saved before goes), links with a host -
+// protocol-relative ones too - get it, an http(s) URL without a host
+// (opened by browsers as an external link) loses its address.
+var linkCases = []struct{ in, want string }{
+	{`<a href="/news/first-post">x</a>`, `<a href="/news/first-post">x</a>`},
+	{`<a href="games/x">x</a>`, `<a href="games/x">x</a>`},
+	{`<a href="#notes">x</a>`, `<a href="#notes">x</a>`},
+	{`<a href="?page=2">x</a>`, `<a href="?page=2">x</a>`},
+	{`<a href="/x" rel="nofollow">x</a>`, `<a href="/x">x</a>`},
+	{`<a href="/x" target="_blank">x</a>`, `<a href="/x" target="_blank" rel="noopener">x</a>`},
+	{`<a href="/\example.com">x</a>`, `<a href="/%5Cexample.com">x</a>`},
+	{`<a href="https://example.com/x">x</a>`, `<a href="https://example.com/x" rel="nofollow">x</a>`},
+	{`<a href="//example.com/x">x</a>`, `<a href="//example.com/x" rel="nofollow">x</a>`},
+	{`<a href=" //example.com/x">x</a>`, `<a href="//example.com/x" rel="nofollow">x</a>`},
+	{`<a href="https://example.com/x" target="_blank">x</a>`, `<a href="https://example.com/x" target="_blank" rel="nofollow noopener">x</a>`},
+	{`<a href="http:example.com">x</a>`, `x`},
+	{`<a href="https:/example.com">x</a>`, `x`},
+	{`<a href="https:///example.com">x</a>`, `x`},
+}
+
+// TestSanitizeWithFormatNofollowOnExternalLinksOnly - a format's links
+// get rel="nofollow" only when they lead to another site, also with
+// images allowed (AllowImages would put it back on every link).
+func TestSanitizeWithFormatNofollowOnExternalLinksOnly(t *testing.T) {
+	for _, tags := range []string{"a", "p a img", "a iframe"} {
+		for _, c := range linkCases {
+			if got := SanitizeWithFormat(c.in, tags, false); got != c.want {
+				t.Errorf("format %q, %s: got %s, want %s", tags, c.in, got, c.want)
+			}
+		}
+	}
+}
+
+// TestSanitizeAdminNofollowOnExternalLinksOnly - the admin policy and the
+// editor's (built on it) treat links as text formats do.
+func TestSanitizeAdminNofollowOnExternalLinksOnly(t *testing.T) {
+	for name, sanitize := range map[string]func(string) string{"SanitizeAdmin": SanitizeAdmin, "SanitizeEditor": SanitizeEditor} {
+		for _, c := range linkCases {
+			if got := sanitize(c.in); got != c.want {
+				t.Errorf("%s, %s: got %s, want %s", name, c.in, got, c.want)
+			}
+		}
+	}
+}
+
+// TestSanitizeNofollowOnEveryLink - user content (comments, messages,
+// signatures) keeps rel="nofollow" on every link, internal ones too.
+func TestSanitizeNofollowOnEveryLink(t *testing.T) {
+	for in, want := range map[string]string{
+		`<a href="/games/x">x</a>`:             `<a href="/games/x" rel="nofollow">x</a>`,
+		`<a href="https://example.com/">x</a>`: `<a href="https://example.com/" rel="nofollow">x</a>`,
+	} {
+		if got := Sanitize(in); got != want {
+			t.Errorf("%s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
 // TestSanitizeWithFormatKeepsCombinedImageSizeAndFloatStyle: width, height
 // and float in one style value survive together (see imgAppearanceStyle).
 func TestSanitizeWithFormatKeepsCombinedImageSizeAndFloatStyle(t *testing.T) {
