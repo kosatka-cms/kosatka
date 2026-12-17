@@ -294,10 +294,13 @@ func (c *DynamicContentController) renderItem(w http.ResponseWriter, r *http.Req
 		"moduleNode":       moduleParts.data,
 	})
 	// A node configured as the 404/403 page reads as that page, not as
-	// content: see errorPageType.
+	// content: see errorPageType and errorPageSEO; nor is it marked up as
+	// an article.
 	if shown, status := errorPageType(def, dc.Node.ID); status != 0 {
 		data["contentType"] = shown
 		data["errorPage"] = status
+		data["pageSEO"] = errorPageSEO(pageSEO)
+		delete(data, "schemaJSONLD")
 	}
 	if len(moduleParts.links) > 0 {
 		data["moduleNodeLinks"] = moduleParts.links
@@ -409,6 +412,14 @@ func errorPageType(def *entity.ContentTypeDef, nodeID int) (*entity.ContentTypeD
 	shown := *def
 	shown.ShowSubmitted = false
 	return &shown, status
+}
+
+// errorPageSEO - seo of a node shown as the 404/403 page: the page
+// answers with the error (at any address, its own too), so it names no
+// address for search engines - no canonical, no og:url - and is noindex.
+func errorPageSEO(seo entity.PageSEO) entity.PageSEO {
+	seo.Canonical, seo.OGURL, seo.NoIndex = "", "", true
+	return seo
 }
 
 // slugTaken - the form's message when slug, typed for a node, is an

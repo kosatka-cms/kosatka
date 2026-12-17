@@ -51,7 +51,7 @@ func (c *DynamicContentController) renderTermViewPage(w http.ResponseWriter, r *
 		return true
 	}
 
-	label, pageSEO := viewPageSEO(view, nil, nil, r.URL.Query())
+	label, pageSEO := viewPageSEO(view, nil, nil, view.URLPath, page, r.URL.Query())
 	data := c.GetCommonData(r)
 	maps.Copy(data, list)
 	data["total"] = total
