@@ -226,3 +226,29 @@ func TestProcessImagesKeepsTheText(t *testing.T) {
 		t.Errorf("the failed text was kept: %s", later)
 	}
 }
+
+// TestProcessImagesLazyLoading - every image but the text's first, local
+// or not, loads lazily and decodes off the main thread; an image's own
+// loading or decoding stays.
+func TestProcessImagesLazyLoading(t *testing.T) {
+	base := t.TempDir()
+	if err := imaging.Save(imaging.New(400, 600, color.White), filepath.Join(base, "foo.jpg"), imaging.JPEGQuality(85)); err != nil {
+		t.Fatal(err)
+	}
+	cp := NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", ""))
+	in := `<p><img src="https://example.com/first.jpg" alt="1"></p>` +
+		`<p><a href="/page"><img src="/uploads/foo.jpg" width="200" alt="2"></a></p>` +
+		`<p><img src="https://example.com/third.jpg" alt="3"></p>` +
+		`<p><img src="https://example.com/fourth.jpg" loading="eager" decoding="sync" alt="4"></p>`
+	out := cp.ProcessImages(in)
+	for _, want := range []string{
+		`<img src="https://example.com/first.jpg" alt="1"/>`,
+		`<img src="/uploads/resize/foo-200x300.webp" width="200" alt="2" loading="lazy" decoding="async" height="300"/>`,
+		`<img src="https://example.com/third.jpg" alt="3" loading="lazy" decoding="async"/>`,
+		`<img src="https://example.com/fourth.jpg" loading="eager" decoding="sync" alt="4"/>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in %s", want, out)
+		}
+	}
+}

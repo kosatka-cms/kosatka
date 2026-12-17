@@ -53,9 +53,10 @@ func (cp *ContentProcessor) Forget() { cp.texts.clear() }
 func (cp *ContentProcessor) SetLightbox(fn LightboxFunc) { cp.lightbox = fn }
 
 // ProcessImages replaces local <img> tags in htmlContent with resized
-// previews wrapped in PhotoSwipe links. Unparseable HTML is returned as is.
-// The result is kept for the same text, unless an image of it failed (its
-// store unreachable, say: the next view tries again).
+// previews wrapped in PhotoSwipe links. Every image but the text's first
+// (local or not) loads lazily - see lazyLoad. Unparseable HTML is
+// returned as is. The result is kept for the same text, unless an image
+// of it failed (its store unreachable, say: the next view tries again).
 func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
 	if htmlContent == "" {
 		return ""
@@ -70,7 +71,8 @@ func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
 		return htmlContent
 	}
 
-	complete := cp.processNode(doc)
+	var images int
+	complete := cp.processNode(doc, &images)
 
 	var buf bytes.Buffer
 	_ = html.Render(&buf, doc) // bytes.Buffer.Write never fails
@@ -87,11 +89,16 @@ func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
 	return result
 }
 
-// processNode walks the HTML tree, wrapping every <img>; false - an image
+// processNode walks the HTML tree, wrapping every <img> and making all
+// but the first lazy (images - the ones met so far); false - an image
 // failed.
-func (cp *ContentProcessor) processNode(n *html.Node) bool {
+func (cp *ContentProcessor) processNode(n *html.Node, images *int) bool {
 	ok := true
 	if n.Type == html.ElementNode && n.Data == "img" {
+		if *images > 0 {
+			lazyLoad(n)
+		}
+		*images++
 		ok = cp.wrapImageWithLink(n)
 	}
 
@@ -99,12 +106,34 @@ func (cp *ContentProcessor) processNode(n *html.Node) bool {
 	// into a new <a>, which clears its NextSibling and would skip the rest.
 	for c := n.FirstChild; c != nil; {
 		next := c.NextSibling
-		if !cp.processNode(c) {
+		if !cp.processNode(c, images) {
 			ok = false
 		}
 		c = next
 	}
 	return ok
+}
+
+// lazyLoad makes imgNode load only as it nears the viewport and decode
+// off the main thread (loading="lazy", decoding="async"), unless it sets
+// either itself. The text's first image is left alone: it may be the
+// first thing the visitor sees, and a lazy one starts loading later.
+func lazyLoad(imgNode *html.Node) {
+	for _, a := range [...]html.Attribute{{Key: "loading", Val: "lazy"}, {Key: "decoding", Val: "async"}} {
+		if !hasAttr(imgNode, a.Key) {
+			imgNode.Attr = append(imgNode.Attr, a)
+		}
+	}
+}
+
+// hasAttr reports whether n has the attribute key, empty or not.
+func hasAttr(n *html.Node, key string) bool {
+	for _, attr := range n.Attr {
+		if attr.Key == key {
+			return true
+		}
+	}
+	return false
 }
 
 // wrapImageWithLink points imgNode at a resized preview and wraps it in a
