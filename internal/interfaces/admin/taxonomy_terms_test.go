@@ -103,3 +103,44 @@ func TestTaxonomyTermUpdateParentErrors(t *testing.T) {
 		}
 	}
 }
+
+// stubTermReorder - the taxonomy service calls of
+// TaxonomyTermsSortOrderUpdate: the vocabulary's terms, and each
+// UpdateTermSortOrder recorded as "id:weight:parent".
+type stubTermReorder struct {
+	service.TaxonomyService
+	terms   entity.TaxonomyTerms
+	updates []string
+}
+
+func (s *stubTermReorder) TermsByVocabularyID(context.Context, int) (entity.TaxonomyTerms, error) {
+	return s.terms, nil
+}
+
+func (s *stubTermReorder) UpdateTermSortOrder(_ context.Context, id, weight, parentID int) error {
+	s.updates = append(s.updates, fmt.Sprintf("%d:%d:%d", id, weight, parentID))
+	return nil
+}
+
+// TestTaxonomyTermsSortOrderUpdateWritesMoved - saving the list writes
+// the terms moved (their place or their parent) only: a vocabulary of
+// thousands of terms isn't rewritten for one dragged.
+func TestTaxonomyTermsSortOrderUpdateWritesMoved(t *testing.T) {
+	stub := &stubTermReorder{terms: entity.TaxonomyTerms{
+		{ID: 1, Weight: 0}, {ID: 2, Weight: 1, ParentID: 1}, {ID: 3, Weight: 2}, {ID: 4, Weight: 3},
+	}}
+	c := testController(interfaces.BaseDeps{}, func(c *Controller) { c.taxonomyService = stub })
+	// 4 before 3, 2 out of 1; 1 as it was.
+	form := url.Values{"order": {"1,2,4,3"}, "parent_id_1": {"0"}, "parent_id_2": {"0"}, "parent_id_3": {"0"}, "parent_id_4": {"0"}}
+	r := httptest.NewRequest(http.MethodPost, "/admin/config/taxonomy/3/terms/reorder", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.SetPathValue("vid", "3")
+	w := httptest.NewRecorder()
+	c.TaxonomyTermsSortOrderUpdate(w, r)
+	if loc := w.Header().Get("Location"); w.Code != http.StatusSeeOther || loc != "/admin/config/taxonomy/3/terms?success=1" {
+		t.Fatalf("%d %q", w.Code, loc)
+	}
+	if got := strings.Join(stub.updates, " "); got != "2:1:0 4:2:0 3:3:0" {
+		t.Errorf("written %q, want 2:1:0 4:2:0 3:3:0", got)
+	}
+}

@@ -2,7 +2,11 @@
      (TaxonomyTermList): adding one (a card over the list), on a table card
      the tree - each term's name and path, its parent, edit, delete;
      dragged by ☰ (before, after or into a row) or moved by its "Parent",
-     saved by the card's foot. */}}
+     saved by the card's foot. A row's "Parent" comes with its current
+     parent only: the list of every term is the add card's "Parent"
+     (data-parent-options), put in a row's select by admin.js when it is
+     used - in every row, it would make the page grow with the square of
+     the terms. */}}
 {{template "layout.html" .}}
 
 {{define "page_meta"}}
@@ -35,7 +39,7 @@
         </label>
         <label class="admin-filter">
             <span class="admin-filter-label">{{t "Parent"}}</span>
-            <select name="parent_id" class="form-select">
+            <select name="parent_id" id="term-add-parent" class="form-select">
                 <option value="0">{{t "- no parent -"}}</option>
                 {{range .terms}}
                 <option value="{{.ID}}">{{index $names .ID}}</option>
@@ -78,7 +82,7 @@
                     <th class="text-end"><span class="visually-hidden">{{t "Operations"}}</span></th>
                 </tr>
             </thead>
-            <tbody id="terms-order-tbody" data-tree-sortable data-tree-nest data-root-parent="0" data-indent="24" data-order-input="terms-order-input">
+            <tbody id="terms-order-tbody" data-tree-sortable data-tree-nest data-root-parent="0" data-indent="24" data-order-input="terms-order-input" data-parent-options="term-add-parent">
                 {{range .terms}}
                 {{$depth := index $depths .ID}}
                 <tr data-sort-id="{{.ID}}" data-parent-id="{{.ParentID}}" data-depth="{{$depth}}">
@@ -88,14 +92,7 @@
                     </td>
                     <td>
                         <select form="terms-reorder-form" name="parent_id_{{.ID}}" class="form-select form-select-sm admin-min-md" data-tree-parent aria-label="{{t "Parent"}}">
-                            <option value="0">{{t "- no parent -"}}</option>
-                            {{$currentID := .ID}}
-                            {{$currentParent := .ParentID}}
-                            {{range $.terms}}
-                            {{if ne .ID $currentID}}
-                            <option value="{{.ID}}" {{if eq .ID $currentParent}}selected{{end}}>{{index $names .ID}}</option>
-                            {{end}}
-                            {{end}}
+                            {{if .ParentID}}<option value="{{.ParentID}}" selected>{{index $names .ParentID}}</option>{{else}}<option value="0">{{t "- no parent -"}}</option>{{end}}
                         </select>
                     </td>
                     <td class="text-nowrap text-end">

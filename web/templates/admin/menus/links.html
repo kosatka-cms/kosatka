@@ -2,7 +2,10 @@
      one (a card over the list: its name and target), on a table card the
      tree - each link's name, type, address (a broken one marked), whether
      it is on, its parent, edit, delete; dragged by ☰ or moved by its
-     "Parent", saved by the card's foot. */}}
+     "Parent", saved by the card's foot. A row's "Parent" comes with its
+     current parent only: the list of every link is #menu-link-parents
+     (data-parent-options), put in a row's select by admin.js when it is
+     used. */}}
 {{template "layout.html" .}}
 
 {{define "page_meta"}}
@@ -42,6 +45,8 @@
     <p class="admin-setting-help">{{t "A new link is added to the end of the top level - nesting is set below, via drag-and-drop or the \"Parent\" column."}}</p>
 </section>
 
+<template id="menu-link-parents"><option value="">{{t "- no parent -"}}</option>{{range .rows}}<option value="{{.ID}}">{{.IndentedLabel}}</option>{{end}}</template>
+
 <form id="menu-links-reorder-form" method="post" action="/admin/config/menus/{{.menu.ID}}/links/reorder" class="admin-table-card">
     <input type="hidden" name="order" id="menu-links-order-input" value="">
     <div class="table-responsive">
@@ -56,10 +61,8 @@
                     <th class="text-end"><span class="visually-hidden">{{t "Operations"}}</span></th>
                 </tr>
             </thead>
-            <tbody id="menu-links-tbody" data-tree-sortable data-order-input="menu-links-order-input">
-                {{$rows := .rows}}
+            <tbody id="menu-links-tbody" data-tree-sortable data-order-input="menu-links-order-input" data-parent-options="menu-link-parents">
                 {{range .rows}}
-                {{$row := .}}
                 <tr draggable="true" data-sort-id="{{.ID}}" data-parent-id="{{if .ParentID}}{{.ParentID}}{{end}}" data-depth="{{.Depth}}">
                     <td class="drag-handle admin-table-drag" title="{{t "Drag to change the order or the parent"}}">&#9776;</td>
                     <td data-tree-indent style="--tree-indent: {{mul .Depth 20}}px;"><span class="admin-table-title">{{.Title}}</span><span class="admin-table-sub">{{.LinkType}}</span></td>
@@ -67,12 +70,7 @@
                     <td>{{if .Enabled}}<span class="admin-pill admin-pill--ok">{{tc "masculine" "Enabled"}}</span>{{else}}<span class="admin-pill">{{tc "masculine" "Disabled"}}</span>{{end}}</td>
                     <td>
                         <select name="parent_{{.ID}}" class="form-select form-select-sm admin-min-md" data-tree-parent aria-label="{{t "Parent"}}">
-                            <option value="">{{t "- no parent -"}}</option>
-                            {{range $rows}}
-                            {{if and (ne .ID $row.ID) (not (index $row.DescendantIDs .ID))}}
-                            <option value="{{.ID}}" {{if eq .ID $row.ParentIDValue}}selected{{end}}>{{.IndentedLabel}}</option>
-                            {{end}}
-                            {{end}}
+                            {{if .ParentIDValue}}<option value="{{.ParentIDValue}}" selected>{{.ParentLabel}}</option>{{else}}<option value="">{{t "- no parent -"}}</option>{{end}}
                         </select>
                     </td>
                     <td class="text-nowrap text-end">

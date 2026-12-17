@@ -14,20 +14,21 @@ import (
 )
 
 // menuLinkRow - one row of a menu's tree flattened in pre-order: Depth
-// drives indentation; DescendantIDs are excluded from the row's "Parent"
-// select (picking a descendant as parent would create a cycle).
+// drives indentation. The row's "Parent" select shows its parent only
+// (ParentLabel); the list of every link (IndentedLabel), but the row and
+// its subtree, is put in it by admin.js (data-parent-options).
 type menuLinkRow struct {
 	entity.MenuLinkDef
-	Depth         int
-	ResolvedURL   string
-	URLOK         bool
-	DescendantIDs map[int]bool
+	Depth       int
+	ResolvedURL string
+	URLOK       bool
 	// IndentedLabel - Title prefixed with "- " per Depth level, for the
 	// "Parent" select options.
 	IndentedLabel string
-	// ParentIDValue - ParentID dereferenced (0 = top level), so the template
-	// can compare it with another row's plain int ID.
+	// ParentIDValue - ParentID dereferenced (0 = top level), and
+	// ParentLabel - the parent's IndentedLabel: the row's select's option.
 	ParentIDValue int
+	ParentLabel   string
 }
 
 // buildMenuLinkRows walks links (already weight-sorted per parent by
@@ -45,30 +46,24 @@ func buildMenuLinkRows(ctx context.Context, links entity.MenuLinkDefs, resolve f
 	}
 
 	var rows []menuLinkRow
-	var walk func(parentID, depth int)
-	walk = func(parentID, depth int) {
+	var walk func(parentID, depth int, parentLabel string)
+	walk = func(parentID, depth int, parentLabel string) {
 		for _, l := range children[parentID] {
 			url, ok := resolve(ctx, l)
+			label := strings.Repeat("- ", depth) + l.Title
 			rows = append(rows, menuLinkRow{
 				MenuLinkDef:   l,
 				Depth:         depth,
 				ResolvedURL:   url,
 				URLOK:         ok,
-				IndentedLabel: strings.Repeat("- ", depth) + l.Title,
+				IndentedLabel: label,
 				ParentIDValue: parentID,
+				ParentLabel:   parentLabel,
 			})
-			walk(l.ID, depth+1)
+			walk(l.ID, depth+1, label)
 		}
 	}
-	walk(0, 0)
-
-	for i := range rows {
-		descendants := make(map[int]bool)
-		for j := i + 1; j < len(rows) && rows[j].Depth > rows[i].Depth; j++ {
-			descendants[rows[j].ID] = true
-		}
-		rows[i].DescendantIDs = descendants
-	}
+	walk(0, 0, "")
 	return rows
 }
 
