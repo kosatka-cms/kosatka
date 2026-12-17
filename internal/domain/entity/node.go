@@ -200,7 +200,8 @@ type NodesRepository interface {
 	// nodes.title - or any short (≤ 255 chars) text field value, e.g. a
 	// localized title field - contains query; types (machine names)
 	// narrows the result, empty = every type. Match is the short field
-	// value that matched when the title itself didn't.
+	// value that matched when the title itself didn't, as plain text (an
+	// HTML value's tags and entities gone).
 	SearchByTitle(ctx context.Context, query string, types []string, limit int) ([]NodeSearchHit, error)
 	ListForAdmin(ctx context.Context, filter AdminNodesFilter) (*Nodes, int, error)
 	// SlugExists/SlugExistsExcludingNode - whether a node has the slug.

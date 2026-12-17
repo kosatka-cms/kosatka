@@ -151,6 +151,41 @@ func TestSearchByTitlePublicOnly(t *testing.T) {
 	})
 }
 
+// TestSearchByTitleMatchText - a hit found by a text field gets the
+// value's text as Match: an HTML value without tags and entities, one
+// whose text has the query over one that matched in its markup only; a
+// hit found by its title gets none.
+func TestSearchByTitleMatchText(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		seedUser(t, db)
+		seedRow(t, db, `INSERT INTO field_storages (id, machine_name, field_type, created_at, updated_at) VALUES (1, 'aliases', 'text', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), (2, 'note', 'text', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
+		seedNode(t, db, 1, "article", "Old keeper", "old-keeper")
+		seedNode(t, db, 2, "article", "Lamp", "lamp")
+		seedNode(t, db, 3, "article", "Marsh house", "marsh-house")
+		seedRow(t, db, `INSERT INTO field_value_text (record_id, field_id, value) VALUES (1, 1, '<p>Tom&nbsp;<strong>Marsh</strong>,
+ the   keeper &amp; guide</p>')`)
+		seedRow(t, db, `INSERT INTO field_value_text (record_id, field_id, value) VALUES (2, 1, '<p class="marsh">Light</p>')`)
+		seedRow(t, db, `INSERT INTO field_value_text (record_id, field_id, value) VALUES (2, 2, 'Marsh lamp')`)
+		hits, err := database.NewNodeRepository(entClient(db)).SearchByTitle(context.Background(), "marsh", nil, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[int]string{}
+		for _, h := range hits {
+			got[h.Node.ID] = h.Match
+		}
+		want := map[int]string{1: "Tom Marsh, the keeper & guide", 2: "Marsh lamp", 3: ""}
+		if len(got) != len(want) {
+			t.Errorf("hits: %+v, want nodes 1, 2, 3", hits)
+		}
+		for id, m := range want {
+			if got[id] != m {
+				t.Errorf("node %d: Match %q, want %q", id, got[id], m)
+			}
+		}
+	})
+}
+
 // TestPublicListsSkipUnknownTypes - the sitemap and the search leave out
 // the nodes of a type nothing serves: neither a site content type nor a
 // registered module's (a module missing from the binary).
