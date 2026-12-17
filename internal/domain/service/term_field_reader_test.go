@@ -131,3 +131,79 @@ func TestTermFieldReader(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// readerNodes - content by ID; asked - the IDs each read asked for.
+type readerNodes struct {
+	nodes map[int]entity.Node
+	asked *[][]int
+}
+
+func (n readerNodes) ByIDs(_ context.Context, ids []int) (map[int]entity.Node, error) {
+	*n.asked = append(*n.asked, ids)
+	out := map[int]entity.Node{}
+	for _, id := range ids {
+		if node, ok := n.nodes[id]; ok {
+			out[id] = node
+		}
+	}
+	return out, nil
+}
+
+// TestTermFieldReaderNodes - a reference field of a term gives the content
+// it names as .Nodes, the published only, in the editor's order; those of
+// all the terms are read in one query. Without a node loader - none.
+func TestTermFieldReaderNodes(t *testing.T) {
+	fields := entity.FieldInstanceDefs{
+		{ID: 1, MachineName: "home", FieldType: entity.FieldTypeReference},
+	}
+	records := readerRecords{values: map[int]map[int]any{
+		1: {1: []int{5, 4, 6}},
+		2: {1: []int{4}},
+	}}
+	terms := func() map[int]entity.TaxonomyTerm {
+		return map[int]entity.TaxonomyTerm{
+			1: {ID: 1, Vocabulary: entity.TaxonomyVocabulary{ID: 7}},
+			2: {ID: 2, Vocabulary: entity.TaxonomyVocabulary{ID: 7}},
+			3: {ID: 3, Vocabulary: entity.TaxonomyVocabulary{ID: 7}},
+		}
+	}
+	asked := [][]int{}
+	r := NewTermFieldReader(readerTypes{fields: fields}, records, nil)
+	r.SetNodes(readerNodes{nodes: map[int]entity.Node{
+		4: {ID: 4, Title: "Four", Status: 1},
+		5: {ID: 5, Title: "Five", Status: 1},
+		6: {ID: 6, Title: "A draft", Status: 0},
+	}, asked: &asked})
+	got := terms()
+	if err := r.AttachMap(context.Background(), got); err != nil {
+		t.Fatal(err)
+	}
+	ids := func(nodes entity.Nodes) []int {
+		var out []int
+		for _, n := range nodes {
+			out = append(out, n.ID)
+		}
+		return out
+	}
+	if named := ids(got[1].Nodes["home"]); !slices.Equal(named, []int{5, 4}) {
+		t.Errorf("the content of the first term: %v, want the published in the editor's order", named)
+	}
+	if named := ids(got[2].Nodes["home"]); !slices.Equal(named, []int{4}) {
+		t.Errorf("the content of the second term: %v", named)
+	}
+	if _, ok := got[3].Nodes["home"]; ok {
+		t.Error("a term naming nothing has the field")
+	}
+	if len(asked) != 1 || !slices.Equal(slices.Sorted(slices.Values(asked[0])), []int{4, 5, 6}) {
+		t.Errorf("the content read together: %v", asked)
+	}
+
+	// Without a node loader the terms name nothing.
+	bare := terms()
+	if err := NewTermFieldReader(readerTypes{fields: fields}, records, nil).AttachMap(context.Background(), bare); err != nil {
+		t.Fatal(err)
+	}
+	if len(bare[1].Nodes) != 0 {
+		t.Errorf("content without a loader: %v", bare[1].Nodes)
+	}
+}

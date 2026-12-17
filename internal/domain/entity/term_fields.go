@@ -76,6 +76,10 @@ type TermFields struct {
 	Lists     map[string]ListItems
 	Links     map[string][]Link
 	Locations map[string][]Location
+	// Nodes - the content a reference field names, as a teaser's: the
+	// published, open to the visitor, in the editor's order; by machine
+	// name, a field with none absent.
+	Nodes map[string]Nodes
 	// Images - an image field's file (of several - the first), Pictures -
 	// every one in order, DefaultImages - the default image of each image
 	// field the term leaves empty; by machine name.

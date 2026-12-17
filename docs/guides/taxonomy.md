@@ -137,9 +137,13 @@ Where the values show:
   set's *Display* tab says: the fields shown on the page, their order,
   groups and labels (see [Term pages](#term-pages)).
 - A theme gets them with every term it shows - on content cards and in
-  Views, on a content page, in the tag cloud - and puts them where it
-  wants: a brand's logo beside each product, say
-  ([A term's fields](../themes/templates.md#a-terms-fields)).
+  Views, on a content page and in its components, in the tag cloud - and
+  puts them where it wants: a brand's logo beside each product, say
+  ([A term's fields](../themes/templates.md#a-terms-fields)). A
+  `reference` field gives the content it names (the published, that the
+  visitor may view): a character in a film's cast can link to the article
+  about the character. The article is chosen once, on the term, and every
+  page that shows the term follows.
 - A [View of terms](./views.md#views-of-terms) shows them as its fields
   and filters the terms by them: the makers of one country, the
   featured sections.
