@@ -13,7 +13,12 @@
     const submitBtn = document.getElementById('error-report-submit');
     const alertEl = document.getElementById('error-report-alert');
     const recaptchaEnabled = Boolean(modalEl.getAttribute('data-recaptcha'));
+    const captchaEl = document.getElementById('error-report-captcha');
     let bsModal = null;
+    // The reCAPTCHA widget's ID once rendered (a page may hold another
+    // form's widget too), and whether its script was asked for.
+    let captchaWidget = null;
+    let captchaRequested = false;
 
     function setAlert(type, message) {
         if (!alertEl) {
@@ -53,6 +58,44 @@
         if (m) {
             m.show();
         }
+        loadCaptcha();
+    }
+
+    function renderCaptcha() {
+        if (captchaWidget !== null || !captchaEl || typeof grecaptcha === 'undefined' || !grecaptcha.render) {
+            return;
+        }
+        captchaWidget = grecaptcha.render(captchaEl, { sitekey: modalEl.getAttribute('data-recaptcha') });
+    }
+
+    // loadCaptcha - the form's reCAPTCHA, when it's on: its script loads
+    // when the form first opens, not with every page, and the widget is
+    // rendered explicitly (the script renders only .g-recaptcha by
+    // itself). A script already on the page (another form's) is reused.
+    function loadCaptcha() {
+        if (!recaptchaEnabled || !captchaEl || captchaWidget !== null) {
+            return;
+        }
+        if (typeof grecaptcha !== 'undefined' && grecaptcha.ready) {
+            grecaptcha.ready(renderCaptcha);
+            return;
+        }
+        if (captchaRequested) {
+            return;
+        }
+        captchaRequested = true;
+        let script = document.querySelector('script[src*="recaptcha/api.js"]');
+        if (!script) {
+            script = document.createElement('script');
+            script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
+            script.async = true;
+            document.head.appendChild(script);
+        }
+        script.addEventListener('load', function() {
+            if (typeof grecaptcha !== 'undefined' && grecaptcha.ready) {
+                grecaptcha.ready(renderCaptcha);
+            }
+        });
     }
 
     document.addEventListener('keydown', function(e) {
@@ -77,22 +120,22 @@
     });
 
     function getRecaptchaResponse() {
-        if (!recaptchaEnabled || typeof grecaptcha === 'undefined') {
+        if (captchaWidget === null || typeof grecaptcha === 'undefined') {
             return '';
         }
         try {
-            return grecaptcha.getResponse() || '';
+            return grecaptcha.getResponse(captchaWidget) || '';
         } catch (err) {
             return '';
         }
     }
 
     function resetRecaptcha() {
-        if (!recaptchaEnabled || typeof grecaptcha === 'undefined') {
+        if (captchaWidget === null || typeof grecaptcha === 'undefined') {
             return;
         }
         try {
-            grecaptcha.reset();
+            grecaptcha.reset(captchaWidget);
         } catch (err) {
             /* ignore */
         }

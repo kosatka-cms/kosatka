@@ -111,6 +111,8 @@ the report is still saved, only no letter is sent.
   the report form is in its *Forms* list as *Error report (Ctrl+Shift+E)*
   and is ticked by default. The visitor then has to tick "I'm not a
   robot" before sending (*Please confirm that you are not a robot.*).
+  Google's reCAPTCHA script is loaded only when the form is first
+  opened on a page, not with every page.
 - **Rate limit.** One address can send 3 reports in a row, then about
   one every 6 seconds (10 a minute); extra requests are refused until
   then, and the form says so ("Too many requests. Please wait a little

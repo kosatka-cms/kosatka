@@ -81,8 +81,9 @@
     </script>
     {{end}}
     {{/* A module's form with a CAPTCHA on every page (its page data sets
-         recaptchaScript); login, register and password forms load the
-         script themselves. */}}
+         recaptchaScript) - better its script loads it when the form
+         opens, as the error report form does; login, register and
+         password forms load the script themselves. */}}
     {{if .recaptchaScript}}
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     {{end}}

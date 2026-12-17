@@ -78,7 +78,9 @@ var pageDataHooks []func(r *http.Request, data map[string]any)
 
 // AddPageData registers a module's addition to every page's data (e.g.
 // what its page_end partial needs); called at startup. A module needing
-// the reCAPTCHA script on every page sets data["recaptchaScript"].
+// the reCAPTCHA script on every page sets data["recaptchaScript"]; a form
+// most pages never open does better loading it when opened (the error
+// report form's script).
 func AddPageData(fn func(r *http.Request, data map[string]any)) {
 	pageDataHooks = append(pageDataHooks, fn)
 }
