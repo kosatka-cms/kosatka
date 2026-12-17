@@ -438,6 +438,7 @@ func (s *wiring) wireData() {
 	// the terms (the tag cloud among them).
 	s.termRecords = database.NewTermRecordRepository(s.client)
 	s.termFieldReader = service.NewTermFieldReader(s.contentTypeRepo, s.termRecords, s.fileRepo)
+	s.termFieldReader.SetNodes(s.nodeRepo)
 	service.RegisterTagCloudBlock(s.taxonomyService, s.termFieldReader)
 
 	// The history of the nodes of the types that keep one.

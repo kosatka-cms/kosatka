@@ -300,15 +300,16 @@ pages its address answers 404.
 
 A vocabulary with [fields](../guides/taxonomy.md#term-fields) gives its
 terms values, and every term a theme gets has them: a teaser's or a
-View item's `.Terms`, a content page's `.fieldTerms`, the tag cloud's
-`.Term`, a term page's `.term`. They are read once for the whole list,
-for the vocabularies that have fields.
+View item's `.Terms`, a content page's `.fieldTerms`, a component's
+`.Ctx.fieldTerms`, the tag cloud's `.Term`, a term page's `.term`. They
+are read once for the whole list, for the vocabularies that have fields.
 
 | Field | What |
 |---|---|
 | `.Image "<field>"`, `.Text "<field>"` | an image field's picture (or its default image), a text field's value |
 | `.Fields`, `.Labels`, `.Defs` | as a teaser's: the values of the text, number, date, yes/no, e-mail and phone fields, every field's label and settings, by machine name |
 | `.Lists`, `.Links`, `.Locations` | a list field's chosen options, a link field's links, a location field's locations, by machine name |
+| `.Nodes` | as a teaser's: the content a reference field names - published, and open to the visitor - by machine name (each `.Title`, `.URL`…) |
 | `.Images`, `.Pictures` | an image field's own file (the first), every file of it in order, by machine name |
 | `.DateFormats` | each date field's display format, for `fieldDate` |
 
@@ -321,6 +322,18 @@ file, `.Text` an empty string.
     {{with .Image "field_logo"}}{{if .URI}}{{img (styledPicture . "") ""}}{{end}}{{end}}
     {{.Name}}
 </span>
+{{end}}
+```
+
+A term's reference field lets the term stand for a content item: the
+characters of a film's cast link to the articles about them, once the
+term names one. The article is set on the term, so every place that
+shows the term follows it:
+
+```html
+{{range index .Ctx.fieldTerms "field_character"}}
+  {{$article := index .Nodes "field_article"}}
+  {{if $article}}<a href="{{(index $article 0).URL}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}
 {{end}}
 ```
 

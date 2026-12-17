@@ -14,8 +14,8 @@ import (
 // for what shows the terms: the theme's templates (Attach), the term page
 // and the Content API (Records). Those of a list are read together: the
 // vocabularies' field sets in one query, each vocabulary's values in a
-// query per value table, the images' files in one. A nil reader reads
-// nothing.
+// query per value table, the images' files in one, the content the
+// reference fields name in one. A nil reader reads nothing.
 type TermFieldReader struct {
 	types interface {
 		VocabularyFieldSets(ctx context.Context) (map[int]entity.ContentTypeDef, error)
@@ -23,6 +23,7 @@ type TermFieldReader struct {
 	}
 	records entity.TermRecordRepository
 	files   teaserFileLoader
+	nodes   teaserNodeLoader
 }
 
 // NewTermFieldReader - the reader of the vocabularies' field sets and
@@ -32,6 +33,12 @@ func NewTermFieldReader(types interface {
 	FieldsByContentTypeID(ctx context.Context, contentTypeID int) (entity.FieldInstanceDefs, error)
 }, records entity.TermRecordRepository, files teaserFileLoader) *TermFieldReader {
 	return &TermFieldReader{types: types, records: records, files: files}
+}
+
+// SetNodes gives the terms the content their reference fields name
+// (wiring); nil - TermFields.Nodes stays empty.
+func (r *TermFieldReader) SetNodes(n teaserNodeLoader) {
+	r.nodes = n
 }
 
 // Records - the values of terms whose vocabularies have fields, by term
@@ -131,13 +138,17 @@ func (r *TermFieldReader) AttachMap(ctx context.Context, terms map[int]entity.Ta
 }
 
 // AttachRecords - Attach of the records already read (Records): the
-// images' files read in one query.
+// images' files read in one query, the content the reference fields name
+// in one (the ctx's visitor's: content they may not view is left out).
 func (r *TermFieldReader) AttachRecords(ctx context.Context, terms []entity.TaxonomyTerm, records map[int]entity.TermRecord) error {
-	var fileIDs []int
+	var fileIDs, nodeIDs []int
 	for _, rec := range records {
 		for _, f := range rec.Fields {
-			if f.FieldType == entity.FieldTypeImage {
+			switch f.FieldType {
+			case entity.FieldTypeImage:
 				fileIDs = append(fileIDs, f.FileIDsOrDefault(rec.Values[f.ID])...)
+			case entity.FieldTypeReference:
+				nodeIDs = append(nodeIDs, entity.ReferenceIDs(rec.Values[f.ID])...)
 			}
 		}
 	}
@@ -148,20 +159,29 @@ func (r *TermFieldReader) AttachRecords(ctx context.Context, terms []entity.Taxo
 			return fmt.Errorf("loading the terms' images: %w", err)
 		}
 	}
+	nodes := map[int]entity.Node{}
+	if len(nodeIDs) > 0 && r.nodes != nil {
+		var err error
+		if nodes, err = r.nodes.ByIDs(ctx, uniqueIDs(nodeIDs)); err != nil {
+			return fmt.Errorf("loading the content the terms' reference fields name: %w", err)
+		}
+	}
 	for i := range terms {
 		if rec, ok := records[terms[i].ID]; ok {
-			terms[i].TermFields = termFieldsOf(rec, files)
+			terms[i].TermFields = termFieldsOf(rec, files, nodes)
 		}
 	}
 	return nil
 }
 
 // termFieldsOf - rec's values as a theme reads them, its images' files
-// from files.
-func termFieldsOf(rec entity.TermRecord, files map[int]entity.File) entity.TermFields {
+// from files, the content its reference fields name from nodes (the
+// public only, in the editor's order).
+func termFieldsOf(rec entity.TermRecord, files map[int]entity.File, nodes map[int]entity.Node) entity.TermFields {
 	out := entity.TermFields{
 		Fields: map[string]any{}, Labels: map[string]string{}, Defs: map[string]entity.FieldInstanceDef{},
 		Lists: map[string]entity.ListItems{}, Links: map[string][]entity.Link{}, Locations: map[string][]entity.Location{},
+		Nodes:  map[string]entity.Nodes{},
 		Images: map[string]entity.File{}, Pictures: map[string][]entity.File{}, DefaultImages: map[string]entity.File{},
 		DateFormats: map[string]string{},
 	}
@@ -188,6 +208,16 @@ func termFieldsOf(rec entity.TermRecord, files map[int]entity.File) entity.TermF
 		case entity.FieldTypeLocation:
 			if locations := entity.Locations(v); len(locations) > 0 {
 				out.Locations[name] = locations
+			}
+		case entity.FieldTypeReference:
+			var named entity.Nodes
+			for _, id := range entity.ReferenceIDs(v) {
+				if n, ok := nodes[id]; ok && n.IsPublic() {
+					named = append(named, n)
+				}
+			}
+			if len(named) > 0 {
+				out.Nodes[name] = named
 			}
 		case entity.FieldTypeImage:
 			own := entity.FileIDs(v)
