@@ -27,7 +27,9 @@ func TestHintBlock(t *testing.T) {
 
 // TestReportFormAtPageEnd - the page layout ends with the module's report
 // form (moduleHook "page_end") while the module is on, with the CAPTCHA
-// key its page data gives; nothing while it is off.
+// key its page data gives and the place of its widget, but not Google's
+// script (error_reports.js loads it when the form opens); nothing while
+// it is off.
 func TestReportFormAtPageEnd(t *testing.T) {
 	testkit.UseEngineRoot(t)
 	render := func(t testing.TB) string {
@@ -37,8 +39,12 @@ func TestReportFormAtPageEnd(t *testing.T) {
 		return testkit.RenderPageBlock(t, "errors/not_found.html", "layout.html", data)
 	}
 	testkit.WithModules(t, map[string]bool{manifest.Name: true})
-	if out := render(t); !strings.Contains(out, `id="error-report-modal"`) || !strings.Contains(out, `data-recaptcha="site-key"`) {
+	out := render(t)
+	if !strings.Contains(out, `id="error-report-modal"`) || !strings.Contains(out, `data-recaptcha="site-key"`) || !strings.Contains(out, `id="error-report-captcha"`) {
 		t.Errorf("module on: no report form")
+	}
+	if strings.Contains(out, "recaptcha/api.js") {
+		t.Error("the reCAPTCHA script must not be on the page: the form loads it when opened")
 	}
 	// A theme's own layout (the engine tests' fixture theme) with the same hook.
 	t.Run("theme", func(t *testing.T) {

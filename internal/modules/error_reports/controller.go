@@ -174,13 +174,14 @@ func (c *ErrorReportController) mark(w http.ResponseWriter, r *http.Request, set
 }
 
 // PageData - every page's data for the report form (AddPageData): its
-// CAPTCHA site key, when the CAPTCHA protects it.
+// CAPTCHA site key, when the CAPTCHA protects it. The reCAPTCHA script
+// isn't on the page: the form loads it when first opened
+// (error_reports.js).
 func PageData(_ *http.Request, data map[string]any) {
 	if modulekit.Captcha() == nil {
 		return
 	}
 	if key := modulekit.Captcha().SiteKey(manifest.CaptchaForm); key != "" {
 		data["error_report_recaptcha_key"] = key
-		data["recaptchaScript"] = true
 	}
 }

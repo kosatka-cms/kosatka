@@ -28,9 +28,11 @@
                         <label for="error-report-comment" class="form-label">{{t "Comment"}} <span class="text-muted">{{t "(optional)"}}</span></label>
                         <textarea class="form-control" id="error-report-comment" rows="3" maxlength="2000" placeholder="{{t "Describe the error"}}"></textarea>
                     </div>
+                    {{/* The reCAPTCHA widget, rendered by error_reports.js
+                         when the form first opens (its script loads then). */}}
                     {{if .error_report_recaptcha_key}}
                     <div class="mb-3">
-                        <div class="g-recaptcha" data-sitekey="{{.error_report_recaptcha_key}}"></div>
+                        <div id="error-report-captcha"></div>
                     </div>
                     {{end}}
                 </form>
