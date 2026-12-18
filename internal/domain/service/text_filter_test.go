@@ -90,3 +90,38 @@ func TestEditorFor(t *testing.T) {
 		t.Errorf("a filter without a button: %+v", e)
 	}
 }
+
+// TestEditorBlockFormats - the Blocks menu has a paragraph and only the
+// headings and preformatted text the format's allowed tags keep, in
+// TinyMCE's order, but for the hidden headings, its names translated; a
+// format without the editor or without tags has none.
+func TestEditorBlockFormats(t *testing.T) {
+	withModules(t, nil)
+	withTextFilters(t, nil)
+	f := entity.TextFormatDef{ID: 9, HasRichEditor: true, AllowedTags: "a p H3 h2 img pre"}
+	if got := EditorFor(f).BlockFormats; got != "Paragraph=p;Heading 2=h2;Heading 3=h3;Preformatted=pre" {
+		t.Errorf("English: %q", got)
+	}
+	tr := func(source string) string {
+		if out, ok := map[string]string{"Paragraph": "Абзац", "Heading 2": "Заголовок 2", "Heading 3": "Заголовок=3;"}[source]; ok {
+			return out
+		}
+		return source
+	}
+	if got := EditorIn(f, tr).BlockFormats; got != "Абзац=p;Заголовок 2=h2;Заголовок 3,=h3;Preformatted=pre" {
+		t.Errorf("translated: %q", got)
+	}
+	if got := EditorFor(entity.TextFormatDef{ID: 9, HasRichEditor: true, AllowedTags: "h1 h2 h3 h4 h5 h6 pre"}).BlockFormats; got != "Paragraph=p;Heading 1=h1;Heading 2=h2;Heading 3=h3;Heading 4=h4;Heading 5=h5;Heading 6=h6;Preformatted=pre" {
+		t.Errorf("every block: %q", got)
+	}
+	kept := entity.TextFormatDef{ID: 9, HasRichEditor: true, AllowedTags: "h1 h2 h3 h4 p", EditorHiddenHeadings: "H1 h4 h6"}
+	if got := EditorFor(kept).BlockFormats; got != "Paragraph=p;Heading 2=h2;Heading 3=h3" {
+		t.Errorf("hidden: %q", got)
+	}
+	if got := EditorFor(entity.TextFormatDef{ID: 9, AllowedTags: "h2"}).BlockFormats; got != "" {
+		t.Errorf("no editor: %q", got)
+	}
+	if got := EditorFor(entity.TextFormatDef{ID: 9, HasRichEditor: true}).BlockFormats; got != "" {
+		t.Errorf("no tags: %q", got)
+	}
+}

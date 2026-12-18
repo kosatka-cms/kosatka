@@ -182,15 +182,18 @@ type ImageStyle struct {
 // TextFormat - a text format (entity.TextFormatDef). MaxFileSize - in
 // bytes.
 type TextFormat struct {
-	Name              string   `yaml:"name"`
-	Label             string   `yaml:"label"`
-	Enabled           bool     `yaml:"enabled,omitempty"`
-	Weight            int      `yaml:"weight,omitempty"`
-	AllowedTags       string   `yaml:"allowed_tags,omitempty"`
-	AllowClass        bool     `yaml:"allow_class,omitempty"`
-	RichEditor        bool     `yaml:"rich_editor,omitempty"`
-	Plugins           string   `yaml:"plugins,omitempty"`
-	Toolbar           string   `yaml:"toolbar,omitempty"`
+	Name        string `yaml:"name"`
+	Label       string `yaml:"label"`
+	Enabled     bool   `yaml:"enabled,omitempty"`
+	Weight      int    `yaml:"weight,omitempty"`
+	AllowedTags string `yaml:"allowed_tags,omitempty"`
+	AllowClass  bool   `yaml:"allow_class,omitempty"`
+	RichEditor  bool   `yaml:"rich_editor,omitempty"`
+	Plugins     string `yaml:"plugins,omitempty"`
+	Toolbar     string `yaml:"toolbar,omitempty"`
+	// HiddenHeadings - the headings the editor's menu leaves out
+	// (entity.TextFormatDef.EditorHiddenHeadings): "h1", "h1 h5 h6".
+	HiddenHeadings    string   `yaml:"hidden_headings,omitempty"`
 	AllowedExtensions []string `yaml:"allowed_extensions,omitempty"`
 	MaxFileSize       int      `yaml:"max_file_size,omitempty"`
 	Filters           []string `yaml:"filters,omitempty"`
@@ -380,6 +383,7 @@ func (f *File) normalize() {
 	for i := range f.TextFormats {
 		t := &f.TextFormats[i]
 		trim(&t.Name, &t.Label, &t.AllowedTags, &t.Plugins, &t.Toolbar)
+		t.HiddenHeadings = strings.Join(strings.Fields(strings.ToLower(t.HiddenHeadings)), " ")
 	}
 	f.normalizeRoles()
 	for i := range f.ProfileFields {

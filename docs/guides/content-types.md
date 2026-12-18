@@ -253,6 +253,19 @@ values the field already holds.
 | Max length | The limit in characters. Empty - no limit. |
 | Allowed text formats | The text formats (*Text formats*, `/admin/config/text-formats`) an editor can choose for the value. A format decides whether a visual editor is shown and which HTML is kept. Nothing checked - the field is plain text. |
 
+The visual editor offers only what the format keeps: its *Headings*
+menu (the toolbar's paragraph and heading list) has the headings and
+the preformatted text among the format's allowed tags - a format
+allowing `h2 h3 h4` offers Heading 2 to Heading 4, no Heading 1.
+
+To keep editors from adding a heading level, untick it in **Headings in
+the editor's menu** on the format's page. The format still keeps it, so
+a text that has it - typed in its HTML, or saved before - doesn't lose
+it when saved again. A page's title is usually its only `h1`, so a
+format for content texts may keep `h1` for its older texts and leave
+it out of the menu. Taking the tag off *Allowed tags* instead strips it
+from such a text (its words stay) the next time the text is saved.
+
 Only a field with text formats holds HTML. A plain text field is shown
 exactly as typed, with any markup escaped. If you need to store markup
 (an embedded video, for example), give the field a format that allows it.

@@ -256,10 +256,6 @@ func (c funcScope) markupFuncs() template.FuncMap {
 		// {{embed "block:footer"}}; filled in on the page, as its visitor
 		// sees it (EmbedHTML, ResolveEmbeds).
 		"embed": EmbedHTML,
-		// textFormatEditor - a format's editor with its filters' buttons
-		// (EditorFor), for the format pickers' data-plugins/data-toolbar/
-		// data-external-plugins.
-		"textFormatEditor": EditorFor,
 		"photoSwipeCaption": func(title, description string) string {
 			return photoswipe.CaptionHTML(title, description)
 		},
@@ -503,6 +499,13 @@ func (c funcScope) languageFuncs() template.FuncMap {
 		// {{t "Hello @name" "@name" .user.Username}}.
 		"t": func(source string, args ...any) template.HTML {
 			return template.HTML(theme.translator().T(setLang(), "", source, args...))
+		},
+		// textFormatEditor - a format's editor with its filters' buttons
+		// and its Blocks menu in the page's language (EditorIn), for the
+		// format pickers' data-plugins/data-toolbar/data-external-plugins/
+		// data-block-formats.
+		"textFormatEditor": func(f entity.TextFormatDef) TextFormatEditor {
+			return EditorIn(f, func(source string) string { return theme.translator().T(setLang(), "", source) })
 		},
 		// tc - t with a context, for strings that read differently in
 		// different places: {{tc "Long month name" "May"}}.

@@ -41,7 +41,9 @@ var toolbarGroups = []toolbarGroup{
 		{Label: i18n.N("Italic"), Button: "italic"},
 		{Label: i18n.N("Underline"), Button: "underline"},
 		{Label: i18n.N("Strikethrough"), Button: "strikethrough"},
-		{Label: i18n.N("Headings and blocks (H2-H6, quote)"), Button: "blocks"},
+		// blocks - a paragraph, the headings and preformatted text the
+		// allowed tags keep (service.TextFormatEditor.BlockFormats).
+		{Label: i18n.N("Headings (those of the allowed tags)"), Button: "blocks"},
 		// blockquote - a core command: a one-click toggle, unlike the "blocks"
 		// dropdown's Blockquote entry.
 		{Label: i18n.N("Quote (blockquote)"), Button: "blockquote"},
@@ -150,6 +152,22 @@ func textFiltersFromForm(r *http.Request, saved []string) string {
 		}
 	}
 	return strings.Join(names, " ")
+}
+
+// editorHeadingTags - the headings the format page lets leave out of the
+// editor's menu (entity.TextFormatDef.EditorHiddenHeadings).
+var editorHeadingTags = []string{"h1", "h2", "h3", "h4", "h5", "h6"}
+
+// hiddenHeadingsFromForm - the headings left out of the editor's menu:
+// those of editorHeadingTags not ticked ("editor_headings").
+func hiddenHeadingsFromForm(r *http.Request) string {
+	var hidden []string
+	for _, h := range editorHeadingTags {
+		if !slices.Contains(r.Form["editor_headings"], h) {
+			hidden = append(hidden, h)
+		}
+	}
+	return strings.Join(hidden, " ")
 }
 
 // TextFormatCreate handles POST /admin/config/text-formats - the list
@@ -281,6 +299,7 @@ func (c *Controller) TextFormatEdit(w http.ResponseWriter, r *http.Request) {
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(ctx, "@title - Admin panel", "@title", i18n.T(ctx, "Format @label", "@label", format.Label))}
 	data["format"] = format
 	data["toolbarGroups"] = toolbarGroups
+	data["editorHeadings"] = editorHeadingTags
 	data["textFilters"] = service.TextFilters()
 	data["error"] = r.URL.Query().Get("error")
 	data["success"] = r.URL.Query().Get("success") == "1"
@@ -317,18 +336,19 @@ func (c *Controller) TextFormatUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_, err = c.textFormatService.UpdateTextFormat(ctx, entity.TextFormatDef{
-		ID:                  id,
-		Label:               label,
-		Weight:              weight,
-		AllowedTags:         allowedTags,
-		AllowClassAttribute: allowClass,
-		HasRichEditor:       hasRichEditor,
-		TinyMCEPlugins:      plugins,
-		TinyMCEToolbar:      toolbar,
-		AllowedExtensions:   allowedExtensions,
-		MaxFileSizeBytes:    maxFileSizeBytes,
-		Status:              status,
-		Filters:             textFiltersFromForm(r, existing.FilterNames()),
+		ID:                   id,
+		Label:                label,
+		Weight:               weight,
+		AllowedTags:          allowedTags,
+		AllowClassAttribute:  allowClass,
+		HasRichEditor:        hasRichEditor,
+		TinyMCEPlugins:       plugins,
+		TinyMCEToolbar:       toolbar,
+		EditorHiddenHeadings: hiddenHeadingsFromForm(r),
+		AllowedExtensions:    allowedExtensions,
+		MaxFileSizeBytes:     maxFileSizeBytes,
+		Status:               status,
+		Filters:              textFiltersFromForm(r, existing.FilterNames()),
 	})
 	if err != nil {
 		c.LogFailure(err, "error updating text format", "id", id)

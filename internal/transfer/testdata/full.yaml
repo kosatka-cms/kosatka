@@ -20,6 +20,7 @@ text_formats:
     rich_editor: true
     plugins: link lists
     toolbar: bold italic | link
+    hidden_headings: h1
     allowed_extensions: [jpg, pdf]
     max_file_size: 1048576
     filters: [embed_codes]

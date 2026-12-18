@@ -116,6 +116,20 @@ func (_c *TextFormatDefCreate) SetNillableTinymceToolbar(v *string) *TextFormatD
 	return _c
 }
 
+// SetEditorHiddenHeadings sets the "editor_hidden_headings" field.
+func (_c *TextFormatDefCreate) SetEditorHiddenHeadings(v string) *TextFormatDefCreate {
+	_c.mutation.SetEditorHiddenHeadings(v)
+	return _c
+}
+
+// SetNillableEditorHiddenHeadings sets the "editor_hidden_headings" field if the given value is not nil.
+func (_c *TextFormatDefCreate) SetNillableEditorHiddenHeadings(v *string) *TextFormatDefCreate {
+	if v != nil {
+		_c.SetEditorHiddenHeadings(*v)
+	}
+	return _c
+}
+
 // SetAllowedExtensions sets the "allowed_extensions" field.
 func (_c *TextFormatDefCreate) SetAllowedExtensions(v string) *TextFormatDefCreate {
 	_c.mutation.SetAllowedExtensions(v)
@@ -251,6 +265,10 @@ func (_c *TextFormatDefCreate) defaults() {
 		v := textformatdef.DefaultHasRichEditor
 		_c.mutation.SetHasRichEditor(v)
 	}
+	if _, ok := _c.mutation.EditorHiddenHeadings(); !ok {
+		v := textformatdef.DefaultEditorHiddenHeadings
+		_c.mutation.SetEditorHiddenHeadings(v)
+	}
 	if _, ok := _c.mutation.AllowedExtensions(); !ok {
 		v := textformatdef.DefaultAllowedExtensions
 		_c.mutation.SetAllowedExtensions(v)
@@ -295,6 +313,14 @@ func (_c *TextFormatDefCreate) check() error {
 	}
 	if _, ok := _c.mutation.HasRichEditor(); !ok {
 		return &ValidationError{Name: "has_rich_editor", err: errors.New(`generated: missing required field "TextFormatDef.has_rich_editor"`)}
+	}
+	if _, ok := _c.mutation.EditorHiddenHeadings(); !ok {
+		return &ValidationError{Name: "editor_hidden_headings", err: errors.New(`generated: missing required field "TextFormatDef.editor_hidden_headings"`)}
+	}
+	if v, ok := _c.mutation.EditorHiddenHeadings(); ok {
+		if err := textformatdef.EditorHiddenHeadingsValidator(v); err != nil {
+			return &ValidationError{Name: "editor_hidden_headings", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.editor_hidden_headings": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.AllowedExtensions(); !ok {
 		return &ValidationError{Name: "allowed_extensions", err: errors.New(`generated: missing required field "TextFormatDef.allowed_extensions"`)}
@@ -387,6 +413,10 @@ func (_c *TextFormatDefCreate) createSpec() (*TextFormatDef, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.TinymceToolbar(); ok {
 		_spec.SetField(textformatdef.FieldTinymceToolbar, field.TypeString, value)
 		_node.TinymceToolbar = value
+	}
+	if value, ok := _c.mutation.EditorHiddenHeadings(); ok {
+		_spec.SetField(textformatdef.FieldEditorHiddenHeadings, field.TypeString, value)
+		_node.EditorHiddenHeadings = value
 	}
 	if value, ok := _c.mutation.AllowedExtensions(); ok {
 		_spec.SetField(textformatdef.FieldAllowedExtensions, field.TypeString, value)

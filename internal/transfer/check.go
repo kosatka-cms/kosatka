@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
@@ -46,6 +47,11 @@ func (c *comparison) problems(ctx context.Context, e entry) (Messages, error) {
 		}
 		if v.MaxFileSize < 0 {
 			p.add(i18n.Errorf("max_file_size: not negative"))
+		}
+		for _, h := range strings.Fields(v.HiddenHeadings) {
+			if len(h) != 2 || h[0] != 'h' || h[1] < '1' || h[1] > '6' {
+				p.add(i18n.Errorf("hidden_headings: \"@value\" is no heading (h1-h6)", "@value", h))
+			}
 		}
 	case *Role:
 		err = c.checkRole(ctx, p, v, isNew)

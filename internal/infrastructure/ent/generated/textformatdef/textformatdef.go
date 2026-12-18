@@ -27,6 +27,8 @@ const (
 	FieldTinymcePlugins = "tinymce_plugins"
 	// FieldTinymceToolbar holds the string denoting the tinymce_toolbar field in the database.
 	FieldTinymceToolbar = "tinymce_toolbar"
+	// FieldEditorHiddenHeadings holds the string denoting the editor_hidden_headings field in the database.
+	FieldEditorHiddenHeadings = "editor_hidden_headings"
 	// FieldAllowedExtensions holds the string denoting the allowed_extensions field in the database.
 	FieldAllowedExtensions = "allowed_extensions"
 	// FieldMaxFileSizeBytes holds the string denoting the max_file_size_bytes field in the database.
@@ -56,6 +58,7 @@ var Columns = []string{
 	FieldHasRichEditor,
 	FieldTinymcePlugins,
 	FieldTinymceToolbar,
+	FieldEditorHiddenHeadings,
 	FieldAllowedExtensions,
 	FieldMaxFileSizeBytes,
 	FieldStatus,
@@ -86,6 +89,10 @@ var (
 	DefaultAllowClassAttribute bool
 	// DefaultHasRichEditor holds the default value on creation for the "has_rich_editor" field.
 	DefaultHasRichEditor bool
+	// DefaultEditorHiddenHeadings holds the default value on creation for the "editor_hidden_headings" field.
+	DefaultEditorHiddenHeadings string
+	// EditorHiddenHeadingsValidator is a validator for the "editor_hidden_headings" field. It is called by the builders before save.
+	EditorHiddenHeadingsValidator func(string) error
 	// DefaultAllowedExtensions holds the default value on creation for the "allowed_extensions" field.
 	DefaultAllowedExtensions string
 	// AllowedExtensionsValidator is a validator for the "allowed_extensions" field. It is called by the builders before save.
@@ -146,6 +153,11 @@ func ByTinymcePlugins(opts ...sql.OrderTermOption) OrderOption {
 // ByTinymceToolbar orders the results by the tinymce_toolbar field.
 func ByTinymceToolbar(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTinymceToolbar, opts...).ToFunc()
+}
+
+// ByEditorHiddenHeadings orders the results by the editor_hidden_headings field.
+func ByEditorHiddenHeadings(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEditorHiddenHeadings, opts...).ToFunc()
 }
 
 // ByAllowedExtensions orders the results by the allowed_extensions field.

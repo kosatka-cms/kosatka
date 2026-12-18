@@ -45,7 +45,7 @@
     {{if .styleguideFormats}}
     <p class="text-muted">{{t "The text above in the editor of a content field: it should look the same."}}</p>
     <select id="sg-editor-format" class="form-select form-select-sm text-format-picker" data-target-field="sg-editor-text" aria-label="{{t "Text format"}}" style="max-width:280px;">
-        {{range .styleguideFormats}}<option value="{{.ID}}" data-rich-editor="1" {{with textFormatEditor .}}data-plugins="{{.Plugins}}" data-toolbar="{{.Toolbar}}"{{with .External}} data-external-plugins="{{.}}"{{end}}{{end}}>{{.Label}}</option>{{end}}
+        {{range .styleguideFormats}}<option value="{{.ID}}" data-rich-editor="1" {{with textFormatEditor .}}data-plugins="{{.Plugins}}" data-toolbar="{{.Toolbar}}"{{with .External}} data-external-plugins="{{.}}"{{end}}{{with .BlockFormats}} data-block-formats="{{.}}"{{end}}{{end}}>{{.Label}}</option>{{end}}
     </select>
     <textarea id="sg-editor-text" class="form-control mt-2" rows="12" aria-label="{{t "Editor"}}">{{renderBlock "styleguide_text" nil}}</textarea>
     {{template "tinymce_user_files.html" .}}
