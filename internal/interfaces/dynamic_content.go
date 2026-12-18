@@ -13,6 +13,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/form"
 	"github.com/kosatka-cms/kosatka/internal/interfaces/middleware"
+	"github.com/kosatka-cms/kosatka/pkg/htmlheadings"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 )
 
@@ -340,6 +341,9 @@ func (c *DynamicContentController) renderItem(w http.ResponseWriter, r *http.Req
 	// read (entity.ReadingMinutesOf); commentCount - its published
 	// comments while the core shows them (see nodeCommentCount).
 	data["readingTime"] = entity.ReadingMinutesOf(dc.Fields, func(f entity.FieldInstanceDef) any { return dc.Values[f.ID] })
+	// toc - the headings of the page's HTML body sections, for a table
+	// of contents (pageContents).
+	data["toc"] = pageContents(displaySections, dc.Values)
 	if n, ok := c.nodeCommentCount(ctx, dc.Node, moduleParts.comments); ok {
 		data["commentCount"] = n
 	}
@@ -464,4 +468,20 @@ func (c *DynamicContentController) nodeSlug(ctx context.Context, def entity.Cont
 		return e.Node.Slug, nil
 	}
 	return c.paths.Path(ctx, def, *e)
+}
+
+// pageContents - the headings of a node page's HTML body sections, in
+// display order (htmlheadings.Contents): their anchors are the ids
+// processText gives the headings when it shows those values.
+func pageContents(sections entity.DisplaySections, values map[int]any) []htmlheadings.Heading {
+	var texts []string
+	for _, s := range sections {
+		if s.Body == nil || !s.Body.RichText() {
+			continue
+		}
+		if v, ok := values[s.Body.ID].(string); ok {
+			texts = append(texts, v)
+		}
+	}
+	return htmlheadings.Contents(texts...)
 }

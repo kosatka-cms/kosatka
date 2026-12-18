@@ -21,6 +21,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/lib/dateformat"
 	"github.com/kosatka-cms/kosatka/internal/lib/numberformat"
 	"github.com/kosatka-cms/kosatka/internal/lib/photoswipe"
+	"github.com/kosatka-cms/kosatka/pkg/htmlheadings"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/sitetime"
 )
@@ -235,13 +236,16 @@ func (c funcScope) markupFuncs() template.FuncMap {
 			}
 			return template.HTML(s)
 		},
-		// processText - processContent and then the modules' text filters
-		// on for the value's format (formatID; 0 - none, ApplyTextFilters):
-		// {{processText .Value .FormatID}}. An optional alt - the alt text
-		// of the images without their own (htmlimages.ProcessImagesAlt),
-		// the title of what the text is of: {{processText .Value .FormatID
-		// .Node.Title}}.
+		// processText - the headings' anchors (htmlheadings.Anchor: first,
+		// on the value as it is saved, so they are the ids a page's
+		// contents list gives), processContent and then the modules' text
+		// filters on for the value's format (formatID; 0 - none,
+		// ApplyTextFilters): {{processText .Value .FormatID}}. An optional
+		// alt - the alt text of the images without their own
+		// (htmlimages.ProcessImagesAlt), the title of what the text is of:
+		// {{processText .Value .FormatID .Node.Title}}.
 		"processText": func(s string, formatID int, alt ...string) template.HTML {
+			s, _ = htmlheadings.Anchor(s)
 			if t.contentProcessor != nil {
 				s = t.contentProcessor.ProcessImagesAlt(s, strings.Join(alt, " "))
 			}
