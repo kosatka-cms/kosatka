@@ -9106,6 +9106,7 @@ type ContentTypeDefMutation struct {
 	redirect_field       *string
 	show_submitted       *bool
 	show_view_count      *bool
+	show_toc             *bool
 	revisions            *bool
 	revisions_keep       *int
 	addrevisions_keep    *int
@@ -9729,6 +9730,42 @@ func (m *ContentTypeDefMutation) ResetShowViewCount() {
 	m.show_view_count = nil
 }
 
+// SetShowToc sets the "show_toc" field.
+func (m *ContentTypeDefMutation) SetShowToc(b bool) {
+	m.show_toc = &b
+}
+
+// ShowToc returns the value of the "show_toc" field in the mutation.
+func (m *ContentTypeDefMutation) ShowToc() (r bool, exists bool) {
+	v := m.show_toc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShowToc returns the old "show_toc" field's value of the ContentTypeDef entity.
+// If the ContentTypeDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ContentTypeDefMutation) OldShowToc(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShowToc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShowToc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShowToc: %w", err)
+	}
+	return oldValue.ShowToc, nil
+}
+
+// ResetShowToc resets all changes to the "show_toc" field.
+func (m *ContentTypeDefMutation) ResetShowToc() {
+	m.show_toc = nil
+}
+
 // SetRevisions sets the "revisions" field.
 func (m *ContentTypeDefMutation) SetRevisions(b bool) {
 	m.revisions = &b
@@ -10167,7 +10204,7 @@ func (m *ContentTypeDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ContentTypeDefMutation) Fields() []string {
-	fields := make([]string, 0, 22)
+	fields := make([]string, 0, 23)
 	if m.machine_name != nil {
 		fields = append(fields, contenttypedef.FieldMachineName)
 	}
@@ -10206,6 +10243,9 @@ func (m *ContentTypeDefMutation) Fields() []string {
 	}
 	if m.show_view_count != nil {
 		fields = append(fields, contenttypedef.FieldShowViewCount)
+	}
+	if m.show_toc != nil {
+		fields = append(fields, contenttypedef.FieldShowToc)
 	}
 	if m.revisions != nil {
 		fields = append(fields, contenttypedef.FieldRevisions)
@@ -10268,6 +10308,8 @@ func (m *ContentTypeDefMutation) Field(name string) (ent.Value, bool) {
 		return m.ShowSubmitted()
 	case contenttypedef.FieldShowViewCount:
 		return m.ShowViewCount()
+	case contenttypedef.FieldShowToc:
+		return m.ShowToc()
 	case contenttypedef.FieldRevisions:
 		return m.Revisions()
 	case contenttypedef.FieldRevisionsKeep:
@@ -10321,6 +10363,8 @@ func (m *ContentTypeDefMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldShowSubmitted(ctx)
 	case contenttypedef.FieldShowViewCount:
 		return m.OldShowViewCount(ctx)
+	case contenttypedef.FieldShowToc:
+		return m.OldShowToc(ctx)
 	case contenttypedef.FieldRevisions:
 		return m.OldRevisions(ctx)
 	case contenttypedef.FieldRevisionsKeep:
@@ -10438,6 +10482,13 @@ func (m *ContentTypeDefMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetShowViewCount(v)
+		return nil
+	case contenttypedef.FieldShowToc:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShowToc(v)
 		return nil
 	case contenttypedef.FieldRevisions:
 		v, ok := value.(bool)
@@ -10643,6 +10694,9 @@ func (m *ContentTypeDefMutation) ResetField(name string) error {
 		return nil
 	case contenttypedef.FieldShowViewCount:
 		m.ResetShowViewCount()
+		return nil
+	case contenttypedef.FieldShowToc:
+		m.ResetShowToc()
 		return nil
 	case contenttypedef.FieldRevisions:
 		m.ResetRevisions()

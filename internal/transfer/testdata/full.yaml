@@ -104,6 +104,7 @@ content_types:
     redirect_field: club_text
     show_submitted: true
     show_view_count: true
+    show_toc: true
     revisions: true
     revisions_keep: 7
     preview: true

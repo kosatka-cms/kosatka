@@ -187,6 +187,20 @@ func (_c *ContentTypeDefCreate) SetNillableShowViewCount(v *bool) *ContentTypeDe
 	return _c
 }
 
+// SetShowToc sets the "show_toc" field.
+func (_c *ContentTypeDefCreate) SetShowToc(v bool) *ContentTypeDefCreate {
+	_c.mutation.SetShowToc(v)
+	return _c
+}
+
+// SetNillableShowToc sets the "show_toc" field if the given value is not nil.
+func (_c *ContentTypeDefCreate) SetNillableShowToc(v *bool) *ContentTypeDefCreate {
+	if v != nil {
+		_c.SetShowToc(*v)
+	}
+	return _c
+}
+
 // SetRevisions sets the "revisions" field.
 func (_c *ContentTypeDefCreate) SetRevisions(v bool) *ContentTypeDefCreate {
 	_c.mutation.SetRevisions(v)
@@ -375,6 +389,10 @@ func (_c *ContentTypeDefCreate) defaults() {
 		v := contenttypedef.DefaultShowViewCount
 		_c.mutation.SetShowViewCount(v)
 	}
+	if _, ok := _c.mutation.ShowToc(); !ok {
+		v := contenttypedef.DefaultShowToc
+		_c.mutation.SetShowToc(v)
+	}
 	if _, ok := _c.mutation.Revisions(); !ok {
 		v := contenttypedef.DefaultRevisions
 		_c.mutation.SetRevisions(v)
@@ -469,6 +487,9 @@ func (_c *ContentTypeDefCreate) check() error {
 	}
 	if _, ok := _c.mutation.ShowViewCount(); !ok {
 		return &ValidationError{Name: "show_view_count", err: errors.New(`generated: missing required field "ContentTypeDef.show_view_count"`)}
+	}
+	if _, ok := _c.mutation.ShowToc(); !ok {
+		return &ValidationError{Name: "show_toc", err: errors.New(`generated: missing required field "ContentTypeDef.show_toc"`)}
 	}
 	if _, ok := _c.mutation.Revisions(); !ok {
 		return &ValidationError{Name: "revisions", err: errors.New(`generated: missing required field "ContentTypeDef.revisions"`)}
@@ -582,6 +603,10 @@ func (_c *ContentTypeDefCreate) createSpec() (*ContentTypeDef, *sqlgraph.CreateS
 	if value, ok := _c.mutation.ShowViewCount(); ok {
 		_spec.SetField(contenttypedef.FieldShowViewCount, field.TypeBool, value)
 		_node.ShowViewCount = value
+	}
+	if value, ok := _c.mutation.ShowToc(); ok {
+		_spec.SetField(contenttypedef.FieldShowToc, field.TypeBool, value)
+		_node.ShowToc = value
 	}
 	if value, ok := _c.mutation.Revisions(); ok {
 		_spec.SetField(contenttypedef.FieldRevisions, field.TypeBool, value)

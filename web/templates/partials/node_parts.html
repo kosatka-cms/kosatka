@@ -85,6 +85,26 @@
      themselves. */}}
 {{define "node_body_value"}}{{if .Field.RichText}}{{processText (print .Value) (or .Format 0) (print (or .Alt ""))}}{{else}}{{.Value}}{{end}}{{end}}
 
+{{/* node_toc - the table of contents of a node page (its .toc): the
+     two upper levels of headings, linking to their anchors, when there are
+     .tocMinHeadings of them or more (entity.TOCMinHeadings); open while
+     short, folded when longer. node_sections puts it before the text of a
+     type with ContentTypeDef.ShowTOC; a theme restyles .node-toc or
+     redefines node_toc. */}}
+{{define "node_toc"}}
+{{$n := 0}}{{range .toc}}{{if le .Level 2}}{{$n = add $n 1}}{{end}}{{end}}
+{{if and $n (ge $n (or .tocMinHeadings 1))}}
+<nav class="node-toc" aria-label="{{t "Contents"}}">
+    <details{{if le $n 12}} open{{end}}>
+        <summary>{{t "Contents"}}</summary>
+        <ul>
+            {{range .toc}}{{if le .Level 2}}<li class="node-toc-level-{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}{{end}}
+        </ul>
+    </details>
+</nav>
+{{end}}
+{{end}}
+
 {{/* node_sections - the fields of a node page (dict "Ctx" <page data>
      "Sections" <entity.DisplaySections> "Lead" <optional HTML>
      "BeforeBody" <optional HTML>): one block
@@ -103,10 +123,12 @@
      say); it carries the modules' links (node_module_links) itself, and
      with no sections it gets a box of its own. Without Lead the modules'
      links come after the sections. BeforeBody - markup a theme puts
-     right before the first body section (a table of contents of .toc,
-     say); with no body section it isn't shown. */}}
+     right before the first body section; with no body section it isn't
+     shown. Without it, a page of a type with its table of contents on
+     (ContentTypeDef.ShowTOC) gets node_toc there. */}}
 {{define "node_sections"}}
 {{$ctx := .Ctx}}{{$lead := .Lead}}{{$beforeBody := .BeforeBody}}
+{{if and (not $beforeBody) (not .Component)}}{{with $ctx.contentType}}{{if .ShowTOC}}{{$beforeBody = renderBlock "node_toc" $ctx}}{{end}}{{end}}{{end}}
 {{range $i, $section := .Sections}}
 {{$withLead := and (eq $i 0) $lead}}
 {{if $section.Group}}

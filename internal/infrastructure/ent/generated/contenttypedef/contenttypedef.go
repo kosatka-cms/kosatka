@@ -38,6 +38,8 @@ const (
 	FieldShowSubmitted = "show_submitted"
 	// FieldShowViewCount holds the string denoting the show_view_count field in the database.
 	FieldShowViewCount = "show_view_count"
+	// FieldShowToc holds the string denoting the show_toc field in the database.
+	FieldShowToc = "show_toc"
 	// FieldRevisions holds the string denoting the revisions field in the database.
 	FieldRevisions = "revisions"
 	// FieldRevisionsKeep holds the string denoting the revisions_keep field in the database.
@@ -85,6 +87,7 @@ var Columns = []string{
 	FieldRedirectField,
 	FieldShowSubmitted,
 	FieldShowViewCount,
+	FieldShowToc,
 	FieldRevisions,
 	FieldRevisionsKeep,
 	FieldNoPreview,
@@ -141,6 +144,8 @@ var (
 	DefaultShowSubmitted bool
 	// DefaultShowViewCount holds the default value on creation for the "show_view_count" field.
 	DefaultShowViewCount bool
+	// DefaultShowToc holds the default value on creation for the "show_toc" field.
+	DefaultShowToc bool
 	// DefaultRevisions holds the default value on creation for the "revisions" field.
 	DefaultRevisions bool
 	// DefaultRevisionsKeep holds the default value on creation for the "revisions_keep" field.
@@ -226,6 +231,11 @@ func ByShowSubmitted(opts ...sql.OrderTermOption) OrderOption {
 // ByShowViewCount orders the results by the show_view_count field.
 func ByShowViewCount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldShowViewCount, opts...).ToFunc()
+}
+
+// ByShowToc orders the results by the show_toc field.
+func ByShowToc(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShowToc, opts...).ToFunc()
 }
 
 // ByRevisions orders the results by the revisions field.

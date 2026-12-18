@@ -31,6 +31,7 @@ func ToContentTypeDefEntity(v *generated.ContentTypeDef) entity.ContentTypeDef {
 		RedirectField:      v.RedirectField,
 		ShowSubmitted:      v.ShowSubmitted,
 		ShowViewCount:      v.ShowViewCount,
+		ShowTOC:            v.ShowToc,
 		Revisions:          v.Revisions,
 		RevisionsKeep:      v.RevisionsKeep,
 		NoPreview:          v.NoPreview,

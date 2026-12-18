@@ -229,7 +229,8 @@ assembled from parts a theme can reuse in its own layouts:
 | `node_moderation_notice` | the "awaiting moderation" notice, after the modules' notes about the item (the editorial workflow's state for its author and editors) |
 | `node_status_class` | the wrapper's status class (` node-unpublished`…) |
 | `node_header` | `node_title`, `node_actions` (edit, delete, the modules' actions) and the submitted line |
-| `node_sections` | the fields, called as `(dict "Ctx" . "Sections" <sections> "Lead" <HTML> "BeforeBody" <HTML>)`: `Lead` is floated into the first section, `BeforeBody` goes right before the first body text (a table of contents, say) |
+| `node_sections` | the fields, called as `(dict "Ctx" . "Sections" <sections> "Lead" <HTML> "BeforeBody" <HTML>)`: `Lead` is floated into the first section, `BeforeBody` goes right before the first body text (in place of `node_toc`) |
+| `node_toc` | the table of contents before the text of a type that shows one (see `.toc`) |
 | `node_footer` | the `content_inline` region, `page_extra_<type>`, sharing, attached Views, comments |
 | `node_body_value` | a body field's value, `(dict "Field" … "Value" … "Format" <its text format's ID>)` |
 
@@ -246,6 +247,7 @@ Data on a content page:
 | `.fieldImages` | an image field's `.File` and `.URI` (in the field's image style) by machine name, for fields shown on the page; a field with several images gives its first there and every one, in order, in `.All` (each with `.File` and `.URI`) |
 | `.readingTime` | the minutes reading the item takes, 0 when it has nothing to read |
 | `.toc` | the headings of the page's text, for a table of contents (see below): each `.Level`, `.Tag`, `.Text`, `.ID` |
+| `.tocMinHeadings` | how many headings of the two upper levels the table of contents needs (4) |
 | `.commentCount` | the number of published comments; absent while the page doesn't show the engine's comments (they are hidden, or a module shows its own in their place) |
 
 The reading time counts the item's long text fields shown on its page
@@ -270,24 +272,25 @@ with those anchors in `.ID`. `.Level` is a heading's rank among the
 headings the page has: 1 - the largest tag it uses, 2 - the next one.
 A text with sections in `h1` and chapters in `h2` and a text with
 sections in `h2` and chapters in `h3` both list sections at level 1.
-The engine doesn't show the list: a theme decides where it goes and
-when, for example only with four headings or more, or only when the
-item has a yes/no field ticked. Here it goes right before the text,
-through `node_sections`' `BeforeBody`:
+A content type with **Display a table of contents** on gets the list
+before its text: `node_sections` puts `node_toc` right before the first
+body section. It lists the two upper levels of headings, when there are
+`.tocMinHeadings` of them (four) or more, and is folded when it has
+more than twelve entries. A theme restyles `.node-toc` (`.node-toc-level-1`,
+`.node-toc-level-2`) or redefines `node_toc`:
 
 ```html
-{{define "node_sections_default"}}
-{{$toc := ""}}
-{{if and (index .fieldValues "field_toc") (ge (len .toc) 4)}}{{$toc = renderBlock "page_toc" .}}{{end}}
-{{template "node_sections" (dict "Ctx" . "Sections" .displaySections "BeforeBody" $toc)}}
-{{end}}
-
-{{define "page_toc"}}
+{{define "node_toc"}}
+{{if ge (len .toc) .tocMinHeadings}}
 <nav class="toc"><details open><summary>{{t "Contents"}}</summary><ol>
-  {{range .toc}}{{if le .Level 2}}<li class="toc-level-{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}{{end}}
+  {{range .toc}}{{if eq .Level 1}}<li><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}{{end}}
 </ol></details></nav>
 {{end}}
+{{end}}
 ```
+
+A theme can also put its own markup there, for any type, with
+`node_sections`' `BeforeBody`: it takes the table of contents' place.
 
 Anchors are unique within one text. A page that shows two texts with
 the same heading has the same anchor twice.

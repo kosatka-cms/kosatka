@@ -483,7 +483,7 @@ func (s *Site) readContentTypes(ctx context.Context, h *snapshot) error {
 			Name: d.MachineName, Label: d.Label, Description: d.Description, FieldSet: d.Embedded, Vocabulary: vocabulary, Enabled: d.Status == 1,
 			Path: d.PathPattern, Publishing: d.DefaultPublishing, Promote: d.DefaultPromote, Sticky: d.DefaultSticky,
 			Comments: d.DefaultCommentMode, HideEmptyComments: d.HideEmptyComments, RedirectField: d.RedirectField,
-			ShowSubmitted: d.ShowSubmitted, ShowViewCount: d.ShowViewCount, Revisions: d.Revisions, RevisionsKeep: d.RevisionsKeep,
+			ShowSubmitted: d.ShowSubmitted, ShowViewCount: d.ShowViewCount, ShowTOC: d.ShowTOC, Revisions: d.Revisions, RevisionsKeep: d.RevisionsKeep,
 			Preview: !d.NoPreview, ViewRoles: slices.Sorted(slices.Values(d.ViewRoles)),
 		}
 		fields, err := s.contentTypes.FieldsByContentTypeID(ctx, d.ID)

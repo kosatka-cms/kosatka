@@ -6,6 +6,10 @@ import (
 	"time"
 )
 
+// TOCMinHeadings - how many headings of the two upper levels a page's
+// text needs for the table of contents ContentTypeDef.ShowTOC shows.
+const TOCMinHeadings = 4
+
 // ContentTypeDef - an admin-defined content type. Its MachineName becomes
 // node.Type at runtime without a Go constant. Not to be confused with
 // ContentType (node.go): a node's type name, an admin-defined type's or
@@ -48,6 +52,10 @@ type ContentTypeDef struct {
 	ShowSubmitted bool
 	// ShowViewCount shows the view counter next to author and dates.
 	ShowViewCount bool
+	// ShowTOC shows a table of contents before the node page's text: its
+	// headings, linking to them (node_sections, node_toc) - when the text
+	// has TOCMinHeadings of them or more.
+	ShowTOC bool
 	// Revisions - every save of the type's nodes is kept as a revision
 	// (NodeRevision): compared, brought back.
 	Revisions bool
