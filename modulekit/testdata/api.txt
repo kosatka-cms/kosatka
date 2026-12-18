@@ -986,6 +986,7 @@ package modulekit
 		field Canonical string
 		field OGImage string
 		field OGURL string
+		field OGType string
 		field PreloadImage string
 		field PreloadImageSrcset string
 		field NoIndex bool

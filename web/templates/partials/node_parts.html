@@ -77,11 +77,13 @@
 {{define "factBoxFieldLine"}}{{renderSuggestion "field_line" (print .Field.FieldType) .}}{{end}}
 
 {{/* node_body_value - a body section's value (dict "Field" "Value"
-     "Format"): HTML values (FieldInstanceDef.RichText) through
+     "Format" "Alt"): HTML values (FieldInstanceDef.RichText) through
      processText (image styles, lightbox, the modules' text filters on for
-     the value's format - "Format", its ID), plain text escaped.
-     Shared with themes that lay out the body sections themselves. */}}
-{{define "node_body_value"}}{{if .Field.RichText}}{{processText (print .Value) (or .Format 0)}}{{else}}{{.Value}}{{end}}{{end}}
+     the value's format - "Format", its ID; "Alt" - the alt text of its
+     images without their own, the content item's title), plain text
+     escaped. Shared with themes that lay out the body sections
+     themselves. */}}
+{{define "node_body_value"}}{{if .Field.RichText}}{{processText (print .Value) (or .Format 0) (print (or .Alt ""))}}{{else}}{{.Value}}{{end}}{{end}}
 
 {{/* node_sections - the fields of a node page (dict "Ctx" <page data>
      "Sections" <entity.DisplaySections> "Lead" <optional HTML>): one block
@@ -120,7 +122,7 @@
 {{if $withLead}}{{$lead}}{{end}}
 <div class="dynamic-field dynamic-field-richtext">
     {{if $section.Body.ShowLabel}}<h3>{{$section.Body.Label}}</h3>{{end}}
-    <div class="node-content">{{template "node_body_value" (dict "Field" $section.Body "Value" (index $ctx.item.Values $section.Body.ID) "Format" (index $ctx.item.TextFormats $section.Body.ID))}}</div>
+    <div class="node-content">{{template "node_body_value" (dict "Field" $section.Body "Value" (index $ctx.item.Values $section.Body.ID) "Format" (index $ctx.item.TextFormats $section.Body.ID) "Alt" $ctx.item.Node.Title)}}</div>
 </div>
 {{else if $section.Formatted}}
 {{/* A field a module's formatter shows (a link field's videos, a location

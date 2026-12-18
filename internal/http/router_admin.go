@@ -309,6 +309,7 @@ func registerAdminSiteStructureRoutes(a adminRoutes, ac *admin.Controller) {
 	a.handle("GET /admin/config/seo/types/{id}/edit", ac.SEOTypeEdit)
 	a.handle("POST /admin/config/seo/types/{id}", ac.SEOTypeSave)
 	a.handle("POST /admin/config/seo/term-default", ac.SEOTermDefaultSave)
+	a.handle("POST /admin/config/seo/front", ac.SEOFrontSave)
 	a.handle("GET /admin/config/seo/vocabularies/{id}/edit", ac.SEOVocabularyEdit)
 	a.handle("POST /admin/config/seo/vocabularies/{id}", ac.SEOVocabularySave)
 	a.handle("POST /admin/config/seo/rules", ac.SEORuleCreate)

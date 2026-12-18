@@ -416,9 +416,10 @@ func errorPageType(def *entity.ContentTypeDef, nodeID int) (*entity.ContentTypeD
 
 // errorPageSEO - seo of a node shown as the 404/403 page: the page
 // answers with the error (at any address, its own too), so it names no
-// address for search engines - no canonical, no og:url - and is noindex.
+// address for search engines - no canonical, no og:url - is noindex and
+// no article (og:type website).
 func errorPageSEO(seo entity.PageSEO) entity.PageSEO {
-	seo.Canonical, seo.OGURL, seo.NoIndex = "", "", true
+	seo.Canonical, seo.OGURL, seo.NoIndex, seo.OGType = "", "", true, ""
 	return seo
 }
 

@@ -237,10 +237,13 @@ func (c funcScope) markupFuncs() template.FuncMap {
 		},
 		// processText - processContent and then the modules' text filters
 		// on for the value's format (formatID; 0 - none, ApplyTextFilters):
-		// {{processText .Value .FormatID}}.
-		"processText": func(s string, formatID int) template.HTML {
+		// {{processText .Value .FormatID}}. An optional alt - the alt text
+		// of the images without their own (htmlimages.ProcessImagesAlt),
+		// the title of what the text is of: {{processText .Value .FormatID
+		// .Node.Title}}.
+		"processText": func(s string, formatID int, alt ...string) template.HTML {
 			if t.contentProcessor != nil {
-				s = t.contentProcessor.ProcessImages(s)
+				s = t.contentProcessor.ProcessImagesAlt(s, strings.Join(alt, " "))
 			}
 			return template.HTML(ApplyTextFilters(i18n.WithLang(context.Background(), setLang()), s, formatID))
 		},

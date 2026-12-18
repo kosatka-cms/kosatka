@@ -113,9 +113,9 @@ func TestErrorPageType(t *testing.T) {
 // TestErrorPageSEO - the 404/403 page names no address for search engines
 // and is noindex; its title and description stay.
 func TestErrorPageSEO(t *testing.T) {
-	in := entity.PageSEO{Title: "Lost", Description: "Nothing here", Canonical: "https://example.com/page/lost", OGURL: "https://example.com/page/lost"}
+	in := entity.PageSEO{Title: "Lost", Description: "Nothing here", Canonical: "https://example.com/page/lost", OGURL: "https://example.com/page/lost", OGType: entity.OGTypeArticle}
 	got := errorPageSEO(in)
-	if got.Canonical != "" || got.OGURL != "" || !got.NoIndex || got.Title != "Lost" || got.Description != "Nothing here" {
+	if got.Canonical != "" || got.OGURL != "" || !got.NoIndex || got.OGType != "" || got.Title != "Lost" || got.Description != "Nothing here" {
 		t.Errorf("errorPageSEO = %+v", got)
 	}
 }

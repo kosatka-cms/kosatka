@@ -221,7 +221,29 @@ func (s *SEOService) ApplyTerm(ctx context.Context, term entity.TaxonomyTerm, p 
 			imageTpl = l.ImageTemplate
 		}
 	}
-	resolve := func(token string) string { return s.termToken(ctx, token, term) }
+	return applySEOTemplates(p, titleTpl, descTpl, imageTpl, func(token string) string { return s.termToken(ctx, token, term) })
+}
+
+// ApplyFront puts the front page's templated title, description and
+// picture (og:image) onto p (the site's name and slogan,
+// interfaces.homePageSEO): the front page's template
+// (SEOTemplateFrontScope); a part empty or rendering empty leaves p's
+// value. Tokens: [site:name], [site:slogan]; the picture - an address,
+// one on the site from its root (/uploads/share.jpg).
+func (s *SEOService) ApplyFront(ctx context.Context, p entity.PageSEO) entity.PageSEO {
+	tpl, err := s.Templates(ctx)
+	if err != nil {
+		LogFallback(s.logger, err, "error loading seo templates")
+		return p
+	}
+	front := tpl[entity.SEOTemplateFrontScope]
+	return applySEOTemplates(p, front.TitleTemplate, front.DescriptionTemplate, front.ImageTemplate, func(token string) string { return s.frontToken(ctx, token) })
+}
+
+// applySEOTemplates - p with the title, description and picture of the
+// templates rendered with resolve: a template empty or rendering empty
+// leaves p's value; the description is cut to entity.MaxMetaDesc.
+func applySEOTemplates(p entity.PageSEO, titleTpl, descTpl, imageTpl string, resolve func(string) string) entity.PageSEO {
 	if titleTpl != "" {
 		if out, _ := renderSEOTemplate(titleTpl, resolve); strings.TrimSpace(out) != "" {
 			p.Title = strings.Join(strings.Fields(out), " ")
@@ -240,6 +262,30 @@ func (s *SEOService) ApplyTerm(ctx context.Context, term entity.TaxonomyTerm, p 
 		}
 	}
 	return p
+}
+
+// frontToken - one token's value on the front page: the site's name and
+// slogan in the page's language.
+func (s *SEOService) frontToken(ctx context.Context, token string) string {
+	switch token {
+	case "site:name":
+		if s.siteName != nil {
+			return s.siteName(ctx)
+		}
+	case "site:slogan":
+		if s.site == nil {
+			return ""
+		}
+		site, err := s.site(ctx)
+		if err != nil {
+			LogFallback(s.logger, err, "loading the site's slogan for the front page's template")
+			return ""
+		}
+		if site != nil {
+			return strings.TrimSpace(entity.TranslatedText(i18n.FromContext(ctx), entity.TextSiteSlogan, entity.SiteTextRef, site.Slogan))
+		}
+	}
+	return ""
 }
 
 // absoluteImageURI - an og:image template's result: an address on the

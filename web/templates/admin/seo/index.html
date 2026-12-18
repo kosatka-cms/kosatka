@@ -2,8 +2,8 @@
      content - the default templates (rows, how they apply folded), the
      types' templates (a table card), the rules by terms (adding on a card,
      a table card dragged by ☰, the first matching wins); term pages - the
-     shared templates (rows), the vocabularies' (a table card); the
-     tokens. */}}
+     shared templates (rows), the vocabularies' (a table card); the front
+     page (rows); the tokens. */}}
 {{template "layout.html" .}}
 
 {{define "page_body"}}{{template "content" .}}{{end}}
@@ -180,6 +180,31 @@
             {{end}}
                 </tbody>
             </table>
+        </div>
+    </div>
+</form>
+
+<form method="post" action="/admin/config/seo/front" class="admin-settings-group">
+    <h2 class="admin-settings-title">{{t "Front page"}}</h2>
+    <div class="admin-settings-card">
+        <div class="admin-setting">
+            <div class="admin-setting-text">
+                <label for="seo-front-title" class="admin-setting-label">{{t "Title"}}</label>
+                <span class="admin-setting-help">{{t "The front page's title, description and picture for search engines and shared links; empty - the site name and slogan (Site information), no picture. Tokens: <code>[site:name]</code>, <code>[site:slogan]</code>."}}</span>
+            </div>
+            <div class="admin-setting-control"><input type="text" id="seo-front-title" name="title_template" class="form-control" value="{{.frontTemplate.TitleTemplate}}" placeholder="{{t "empty - \"Site name | Slogan\""}}"></div>
+        </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text"><label for="seo-front-desc" class="admin-setting-label">{{t "Description"}}</label></div>
+            <div class="admin-setting-control"><input type="text" id="seo-front-desc" name="description_template" class="form-control" value="{{.frontTemplate.DescriptionTemplate}}" placeholder="{{t "empty - the slogan"}}"></div>
+        </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text"><label for="seo-front-image" class="admin-setting-label">{{t "Image (og:image)"}}</label></div>
+            <div class="admin-setting-control"><input type="text" id="seo-front-image" name="image_template" class="form-control" value="{{.frontTemplate.ImageTemplate}}" placeholder="{{t "for example /uploads/share.jpg; empty - no image"}}"></div>
+        </div>
+        <div class="admin-setting">
+            <div class="admin-setting-text"></div>
+            <div class="admin-setting-control text-end"><button type="submit" class="btn btn-primary">{{t "Save"}}</button></div>
         </div>
     </div>
 </form>

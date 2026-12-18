@@ -236,14 +236,40 @@ func PageSEOForProfileEdit(u *entity.User, path string) entity.PageSEO {
 	}
 }
 
-// PageSEOForHome - the home page: title is "site_name | slogan", description
-// is the slogan. For page > 1, canonical and og:url are https://…/?page=N.
-func PageSEOForHome(site *entity.SiteInformation, page int) entity.PageSEO {
-	settings := entity.NewSystemSettings()
-	fullURL := settings.Domain + "/"
+// frontSEO - the front page's template put onto its SEO
+// (SEOService.ApplyFront, wiring); nil - the site's name and slogan.
+var frontSEO func(ctx context.Context, p entity.PageSEO) entity.PageSEO
+
+// SetFrontSEO gives the front page its SEO template (wiring).
+func SetFrontSEO(fn func(ctx context.Context, p entity.PageSEO) entity.PageSEO) { frontSEO = fn }
+
+// homePageSEO - the front page's SEO: the site's name and slogan, then
+// the front page's template (frontSEO), at its ?page=N.
+func homePageSEO(ctx context.Context, site *entity.SiteInformation, page int) entity.PageSEO {
+	p := homeSEO(site)
+	if frontSEO != nil {
+		p = frontSEO(ctx, p)
+	}
+	return pagedHomeSEO(p, page)
+}
+
+// pagedHomeSEO - p at the front page's ?page=N: for page > 1 its title
+// says the page, its canonical and og:url have ?page=N.
+func pagedHomeSEO(p entity.PageSEO, page int) entity.PageSEO {
+	fullURL := entity.NewSystemSettings().Domain + "/"
 	if page > 1 {
 		fullURL += "?page=" + strconv.Itoa(page)
+		if p.Title != "" {
+			p.Title = pagedTitle(p.Title, page)
+		}
 	}
+	p.Canonical, p.OGURL = fullURL, fullURL
+	return p
+}
+
+// homeSEO - the front page's SEO from site information: the title
+// "site_name | slogan", the slogan as the description.
+func homeSEO(site *entity.SiteInformation) entity.PageSEO {
 	siteName := ""
 	slogan := ""
 	if site != nil {
@@ -258,14 +284,5 @@ func PageSEOForHome(site *entity.SiteInformation, page int) entity.PageSEO {
 	} else if slogan != "" {
 		title = slogan
 	}
-	if page > 1 && title != "" {
-		title = pagedTitle(title, page)
-	}
-	return entity.PageSEO{
-		Title:       title,
-		Description: slogan,
-		Canonical:   fullURL,
-		OGURL:       fullURL,
-		OGImage:     "",
-	}
+	return entity.PageSEO{Title: title, Description: slogan}
 }

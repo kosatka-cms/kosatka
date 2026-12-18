@@ -93,6 +93,7 @@ func (c *Controller) SEOPage(w http.ResponseWriter, r *http.Request) {
 	data := c.getAdminData(r)
 	data["title"] = "SEO"
 	data["termDefaultTemplate"] = templates[entity.SEOTemplateTermScope]
+	data["frontTemplate"] = templates[entity.SEOTemplateFrontScope]
 	data["vocabularies"] = vocabularyRows
 	data["pageSEO"] = entity.PageSEO{Title: i18n.T(r.Context(), "@title - Admin panel", "@title", "SEO")}
 	data["defaultTemplate"] = templates[entity.SEOTemplateDefaultScope]
@@ -127,6 +128,19 @@ func (c *Controller) SEOTermDefaultSave(w http.ResponseWriter, r *http.Request) 
 	if err := c.seoService.SaveTemplate(r.Context(), entity.SEOTemplate{Scope: entity.SEOTemplateTermScope, TitleTemplate: title, DescriptionTemplate: desc,
 		ImageTemplate: strings.TrimSpace(r.FormValue("image_template"))}); err != nil {
 		c.LogFailure(err, "error saving term pages seo template")
+		http.Redirect(w, r, seoAdminURL+"?error=save", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, seoAdminURL+"?success=1", http.StatusSeeOther)
+}
+
+// SEOFrontSave handles POST /admin/config/seo/front: the front page's
+// title, description and picture (service.SEOService.ApplyFront).
+func (c *Controller) SEOFrontSave(w http.ResponseWriter, r *http.Request) {
+	title, desc := seoTemplateFromForm(r)
+	if err := c.seoService.SaveTemplate(r.Context(), entity.SEOTemplate{Scope: entity.SEOTemplateFrontScope, TitleTemplate: title, DescriptionTemplate: desc,
+		ImageTemplate: strings.TrimSpace(r.FormValue("image_template"))}); err != nil {
+		c.LogFailure(err, "error saving the front page's seo template")
 		http.Redirect(w, r, seoAdminURL+"?error=save", http.StatusSeeOther)
 		return
 	}

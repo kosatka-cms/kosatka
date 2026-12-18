@@ -725,7 +725,7 @@ Besides Go's built-in functions (`and`, `or`, `not`, `eq`, `index`,
 |---|---|
 | `rawHTML s` | `s` output as is: only for HTML cleaned on save (formatted text fields, block bodies, comments) |
 | `processContent s` | like `rawHTML`, with image styles and the lightbox applied to the pictures; every picture but the first gets `loading="lazy"` and `decoding="async"` (unless it sets them itself), as the first may be what the visitor sees first |
-| `processText s formatID` | `processContent`, then the text filters the modules add and the format has on (a video link into a player, say): `{{processText (index .fieldValues "body") (index .fieldFormats "body")}}` |
+| `processText s formatID [alt]` | `processContent`, then the text filters the modules add and the format has on (a video link into a player, say): `{{processText (index .fieldValues "body") (index .fieldFormats "body")}}`; `alt` - the alt text of the text's pictures without their own (their `title`, else this; the content's title, say: `{{processText … .item.Node.Title}}`) |
 | `textFilters s formatID` | only the format's text filters, for HTML otherwise shown as is |
 | `embed "kind:name"` | what a tag `[[kind:name]]` embeds - a block, a View's list ([Embeds](../guides/embeds.md)) - as the page's visitor may see it: `{{embed "block:opening_hours"}}`. The names are the site's: not for a theme meant for other sites |
 | `truncate s n` | the beginning of HTML `s`, `n` characters of text, tags closed (or the part before `<!--break-->`) |
