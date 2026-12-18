@@ -117,7 +117,7 @@ func (r ContentTypeRepository) CreateContentType(ctx context.Context, ct entity.
 	if ct.DefaultPublishing.Valid() {
 		create = create.SetDefaultPublishing(string(ct.DefaultPublishing))
 	}
-	// Display settings (ShowSubmitted, ShowViewCount) aren't submitted by
+	// Display settings (ShowSubmitted, ShowViewCount, ShowTOC) aren't submitted by
 	// the create form: the column defaults.
 	// The history: on when the type asks (the starter's types), with the
 	// column's keep unless set.
@@ -163,6 +163,7 @@ func (r ContentTypeRepository) UpdateContentType(ctx context.Context, ct entity.
 		SetRedirectField(ct.RedirectField).
 		SetShowSubmitted(ct.ShowSubmitted).
 		SetShowViewCount(ct.ShowViewCount).
+		SetShowToc(ct.ShowTOC).
 		SetRevisions(ct.Revisions).
 		SetRevisionsKeep(max(ct.RevisionsKeep, 0)).
 		SetNoPreview(ct.NoPreview).

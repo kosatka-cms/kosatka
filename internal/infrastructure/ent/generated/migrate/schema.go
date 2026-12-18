@@ -341,6 +341,7 @@ var (
 		{Name: "redirect_field", Type: field.TypeString, Size: 64, Default: ""},
 		{Name: "show_submitted", Type: field.TypeBool, Default: true},
 		{Name: "show_view_count", Type: field.TypeBool, Default: false},
+		{Name: "show_toc", Type: field.TypeBool, Default: false},
 		{Name: "revisions", Type: field.TypeBool, Default: false},
 		{Name: "revisions_keep", Type: field.TypeInt, Default: 50, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "no_preview", Type: field.TypeBool, Default: false},
@@ -359,7 +360,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "content_types_taxonomy_vocabulary_vocabulary",
-				Columns:    []*schema.Column{ContentTypesColumns[22]},
+				Columns:    []*schema.Column{ContentTypesColumns[23]},
 				RefColumns: []*schema.Column{TaxonomyVocabularyColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -368,7 +369,7 @@ var (
 			{
 				Name:    "ux_content_types_vocabulary",
 				Unique:  true,
-				Columns: []*schema.Column{ContentTypesColumns[22]},
+				Columns: []*schema.Column{ContentTypesColumns[23]},
 			},
 		},
 	}

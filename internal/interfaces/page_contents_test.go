@@ -66,3 +66,56 @@ func TestNodeSectionsBeforeBody(t *testing.T) {
 		}
 	}
 }
+
+// TestNodeTOC - node_sections puts node_toc before the text of a type
+// with its table of contents on, when the text has
+// entity.TOCMinHeadings headings of the two upper levels; a type with it
+// off, a shorter text and a component's sections get none; a theme's
+// BeforeBody takes its place.
+func TestNodeTOC(t *testing.T) {
+	root, _ := filepath.Abs(filepath.Join("..", ".."))
+	t.Chdir(root)
+	body := entity.FieldInstanceDef{ID: 1, MachineName: "body", FieldType: entity.FieldTypeText, ShowOnDetail: true, RendersInBody: true, WidgetConfig: map[string]any{"widget": string(entity.WidgetWYSIWYG)}}
+	long := "<h2>One</h2><h3>One a</h3><h2>Two</h2><h2>Three</h2><h4>Deep</h4><h2>Four</h2>"
+	render := func(text string, on bool, extra map[string]any) string {
+		dc := &entity.DynamicContent{Fields: entity.FieldInstanceDefs{body}, Values: map[int]any{1: text}}
+		sections := buildDisplaySections(dc.Fields, dc, nil, nil)
+		ctx := map[string]any{"item": dc, "taxonomyFieldTerms": map[int]entity.TaxonomyTerms{}, "referenceFieldNodes": map[int]entity.Nodes{},
+			"fileFieldLinks": map[int]fileLinkInfo{}, "userFieldUsers": map[int][]entity.User{},
+			"contentType": &entity.ContentTypeDef{ShowTOC: on}, "toc": pageContents(sections, dc.Values), "tocMinHeadings": entity.TOCMinHeadings}
+		args := map[string]any{"Ctx": ctx, "Sections": sections, "Block": true}
+		for k, v := range extra {
+			args[k] = v
+		}
+		var buf strings.Builder
+		ts := service.NewTemplateService(false).(*service.DefaultTemplateService)
+		if err := ts.RenderPageBlock(&buf, "dynamic/page.html", "node_sections", args); err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+	out := render(long, true, nil)
+	if strings.Count(out, `class="node-toc"`) != 1 || strings.Index(out, "node-toc") > strings.Index(out, "dynamic-field-richtext") {
+		t.Fatalf("no contents before the text:\n%s", out)
+	}
+	for _, want := range []string{`href="#one"`, `<li class="node-toc-level-2"><a href="#one-a">One a</a></li>`, `href="#four"`, "<details open>"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("contents without %s:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, `href="#deep"`) {
+		t.Errorf("a third level in the contents:\n%s", out)
+	}
+	if out := render(long, false, nil); strings.Contains(out, "node-toc") {
+		t.Errorf("contents with the type's off:\n%s", out)
+	}
+	if out := render("<h2>One</h2><h2>Two</h2><h2>Three</h2>", true, nil); strings.Contains(out, "node-toc") {
+		t.Errorf("contents of three headings:\n%s", out)
+	}
+	if out := render(long, true, map[string]any{"Component": true}); strings.Contains(out, "node-toc") {
+		t.Errorf("contents in a component:\n%s", out)
+	}
+	if out := render(long, true, map[string]any{"BeforeBody": template.HTML("<p>theme's</p>")}); strings.Contains(out, "node-toc") || !strings.Contains(out, "theme's") {
+		t.Errorf("BeforeBody doesn't take the place:\n%s", out)
+	}
+}

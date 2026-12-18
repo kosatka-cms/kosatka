@@ -115,6 +115,11 @@ func ShowViewCount(v bool) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldEQ(FieldShowViewCount, v))
 }
 
+// ShowToc applies equality check predicate on the "show_toc" field. It's identical to ShowTocEQ.
+func ShowToc(v bool) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldEQ(FieldShowToc, v))
+}
+
 // Revisions applies equality check predicate on the "revisions" field. It's identical to RevisionsEQ.
 func Revisions(v bool) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldEQ(FieldRevisions, v))
@@ -713,6 +718,16 @@ func ShowViewCountEQ(v bool) predicate.ContentTypeDef {
 // ShowViewCountNEQ applies the NEQ predicate on the "show_view_count" field.
 func ShowViewCountNEQ(v bool) predicate.ContentTypeDef {
 	return predicate.ContentTypeDef(sql.FieldNEQ(FieldShowViewCount, v))
+}
+
+// ShowTocEQ applies the EQ predicate on the "show_toc" field.
+func ShowTocEQ(v bool) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldEQ(FieldShowToc, v))
+}
+
+// ShowTocNEQ applies the NEQ predicate on the "show_toc" field.
+func ShowTocNEQ(v bool) predicate.ContentTypeDef {
+	return predicate.ContentTypeDef(sql.FieldNEQ(FieldShowToc, v))
 }
 
 // RevisionsEQ applies the EQ predicate on the "revisions" field.

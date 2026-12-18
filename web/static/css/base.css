@@ -367,6 +367,43 @@ img.dynamic-field-image {
     border-bottom: 1px solid var(--bs-border-color);
 }
 
+/* The table of contents before the text (node_toc): a card like the
+   fields' one, beside a floated picture rather than under it. */
+.node-toc {
+    display: flow-root;
+    margin-bottom: 1.5rem;
+    padding: .75rem 1.25rem;
+    border-radius: var(--kosatka-radius);
+    background: var(--bs-tertiary-bg);
+}
+
+.node-toc summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.node-toc ul {
+    list-style: none;
+    margin: .5rem 0 0;
+    padding: 0;
+    columns: 2 16rem;
+    column-gap: 1.5rem;
+}
+
+.node-toc li {
+    margin-bottom: .25rem;
+    break-inside: avoid;
+}
+
+.node-toc .node-toc-level-2 {
+    padding-left: 1rem;
+    font-size: .9375rem;
+}
+
+.node-content :is(h1, h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: 1rem;
+}
+
 /* Fields other than the body and pictures: compact lines. */
 .item-characteristic {
     margin-bottom: 1.5rem;

@@ -525,24 +525,28 @@ func init() {
 	contenttypedefDescShowViewCount := contenttypedefFields[13].Descriptor()
 	// contenttypedef.DefaultShowViewCount holds the default value on creation for the show_view_count field.
 	contenttypedef.DefaultShowViewCount = contenttypedefDescShowViewCount.Default.(bool)
+	// contenttypedefDescShowToc is the schema descriptor for show_toc field.
+	contenttypedefDescShowToc := contenttypedefFields[14].Descriptor()
+	// contenttypedef.DefaultShowToc holds the default value on creation for the show_toc field.
+	contenttypedef.DefaultShowToc = contenttypedefDescShowToc.Default.(bool)
 	// contenttypedefDescRevisions is the schema descriptor for revisions field.
-	contenttypedefDescRevisions := contenttypedefFields[14].Descriptor()
+	contenttypedefDescRevisions := contenttypedefFields[15].Descriptor()
 	// contenttypedef.DefaultRevisions holds the default value on creation for the revisions field.
 	contenttypedef.DefaultRevisions = contenttypedefDescRevisions.Default.(bool)
 	// contenttypedefDescRevisionsKeep is the schema descriptor for revisions_keep field.
-	contenttypedefDescRevisionsKeep := contenttypedefFields[15].Descriptor()
+	contenttypedefDescRevisionsKeep := contenttypedefFields[16].Descriptor()
 	// contenttypedef.DefaultRevisionsKeep holds the default value on creation for the revisions_keep field.
 	contenttypedef.DefaultRevisionsKeep = contenttypedefDescRevisionsKeep.Default.(int)
 	// contenttypedefDescNoPreview is the schema descriptor for no_preview field.
-	contenttypedefDescNoPreview := contenttypedefFields[16].Descriptor()
+	contenttypedefDescNoPreview := contenttypedefFields[17].Descriptor()
 	// contenttypedef.DefaultNoPreview holds the default value on creation for the no_preview field.
 	contenttypedef.DefaultNoPreview = contenttypedefDescNoPreview.Default.(bool)
 	// contenttypedefDescEmbedded is the schema descriptor for embedded field.
-	contenttypedefDescEmbedded := contenttypedefFields[17].Descriptor()
+	contenttypedefDescEmbedded := contenttypedefFields[18].Descriptor()
 	// contenttypedef.DefaultEmbedded holds the default value on creation for the embedded field.
 	contenttypedef.DefaultEmbedded = contenttypedefDescEmbedded.Default.(bool)
 	// contenttypedefDescViewRoles is the schema descriptor for view_roles field.
-	contenttypedefDescViewRoles := contenttypedefFields[19].Descriptor()
+	contenttypedefDescViewRoles := contenttypedefFields[20].Descriptor()
 	// contenttypedef.DefaultViewRoles holds the default value on creation for the view_roles field.
 	contenttypedef.DefaultViewRoles = contenttypedefDescViewRoles.Default.(string)
 	// contenttypedef.ViewRolesValidator is a validator for the "view_roles" field. It is called by the builders before save.

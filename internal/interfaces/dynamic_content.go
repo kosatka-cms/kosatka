@@ -342,8 +342,10 @@ func (c *DynamicContentController) renderItem(w http.ResponseWriter, r *http.Req
 	// comments while the core shows them (see nodeCommentCount).
 	data["readingTime"] = entity.ReadingMinutesOf(dc.Fields, func(f entity.FieldInstanceDef) any { return dc.Values[f.ID] })
 	// toc - the headings of the page's HTML body sections, for a table
-	// of contents (pageContents).
+	// of contents (pageContents); tocMinHeadings - how many of the two
+	// upper levels node_toc wants (entity.TOCMinHeadings).
 	data["toc"] = pageContents(displaySections, dc.Values)
+	data["tocMinHeadings"] = entity.TOCMinHeadings
 	if n, ok := c.nodeCommentCount(ctx, dc.Node, moduleParts.comments); ok {
 		data["commentCount"] = n
 	}

@@ -164,6 +164,7 @@ func (c *Controller) ContentTypeEdit(w http.ResponseWriter, r *http.Request) {
 		data["contentCount"] = n
 	}
 	data["defaultPathPattern"] = service.DefaultNodePathPattern
+	data["tocMinHeadings"] = entity.TOCMinHeadings
 	data["pathTokens"] = c.pathTokens(ctx, id)
 	data["textFields"], _ = c.searchTypeFields(ctx, contentType.MachineName)
 	data["moduleSettings"] = c.LoadContentTypeSettings(ctx, *contentType)
@@ -240,6 +241,7 @@ func (c *Controller) ContentTypeUpdate(w http.ResponseWriter, r *http.Request) {
 	redirectField := ownTextField(r.FormValue("redirect_field"))
 	showSubmitted := r.FormValue("show_submitted") == "1"
 	showViewCount := r.FormValue("show_view_count") == "1"
+	showTOC := r.FormValue("show_toc") == "1"
 	noPreview := r.FormValue("preview") != "1"
 	revisions := r.FormValue("revisions") == "1"
 	// How many versions: empty or not a positive number - all.
@@ -291,6 +293,7 @@ func (c *Controller) ContentTypeUpdate(w http.ResponseWriter, r *http.Request) {
 		RedirectField:      redirectField,
 		ShowSubmitted:      showSubmitted,
 		ShowViewCount:      showViewCount,
+		ShowTOC:            showTOC,
 		Revisions:          revisions,
 		RevisionsKeep:      revisionsKeep,
 		NoPreview:          noPreview,

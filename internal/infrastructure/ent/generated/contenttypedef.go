@@ -44,6 +44,8 @@ type ContentTypeDef struct {
 	ShowSubmitted bool `json:"show_submitted,omitempty"`
 	// ShowViewCount holds the value of the "show_view_count" field.
 	ShowViewCount bool `json:"show_view_count,omitempty"`
+	// ShowToc holds the value of the "show_toc" field.
+	ShowToc bool `json:"show_toc,omitempty"`
 	// Revisions holds the value of the "revisions" field.
 	Revisions bool `json:"revisions,omitempty"`
 	// RevisionsKeep holds the value of the "revisions_keep" field.
@@ -93,7 +95,7 @@ func (*ContentTypeDef) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case contenttypedef.FieldDefaultPromote, contenttypedef.FieldDefaultSticky, contenttypedef.FieldHideEmptyComments, contenttypedef.FieldShowSubmitted, contenttypedef.FieldShowViewCount, contenttypedef.FieldRevisions, contenttypedef.FieldNoPreview, contenttypedef.FieldEmbedded:
+		case contenttypedef.FieldDefaultPromote, contenttypedef.FieldDefaultSticky, contenttypedef.FieldHideEmptyComments, contenttypedef.FieldShowSubmitted, contenttypedef.FieldShowViewCount, contenttypedef.FieldShowToc, contenttypedef.FieldRevisions, contenttypedef.FieldNoPreview, contenttypedef.FieldEmbedded:
 			values[i] = new(sql.NullBool)
 		case contenttypedef.FieldID, contenttypedef.FieldStatus, contenttypedef.FieldRevisionsKeep, contenttypedef.FieldVocabularyID, contenttypedef.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
@@ -199,6 +201,12 @@ func (_m *ContentTypeDef) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field show_view_count", values[i])
 			} else if value.Valid {
 				_m.ShowViewCount = value.Bool
+			}
+		case contenttypedef.FieldShowToc:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field show_toc", values[i])
+			} else if value.Valid {
+				_m.ShowToc = value.Bool
 			}
 		case contenttypedef.FieldRevisions:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -334,6 +342,9 @@ func (_m *ContentTypeDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("show_view_count=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ShowViewCount))
+	builder.WriteString(", ")
+	builder.WriteString("show_toc=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShowToc))
 	builder.WriteString(", ")
 	builder.WriteString("revisions=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Revisions))

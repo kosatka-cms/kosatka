@@ -252,6 +252,7 @@ type ContentType struct {
 	RedirectField     string                `yaml:"redirect_field,omitempty"`
 	ShowSubmitted     bool                  `yaml:"show_submitted,omitempty"`
 	ShowViewCount     bool                  `yaml:"show_view_count,omitempty"`
+	ShowTOC           bool                  `yaml:"show_toc,omitempty"`
 	Revisions         bool                  `yaml:"revisions,omitempty"`
 	RevisionsKeep     int                   `yaml:"revisions_keep,omitempty"`
 	Preview           bool                  `yaml:"preview,omitempty"`

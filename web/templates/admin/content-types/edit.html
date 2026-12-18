@@ -112,6 +112,15 @@
             </div>
             <div class="admin-setting">
                 <div class="admin-setting-text">
+                    <label for="show_toc" class="admin-setting-label">{{t "Display a table of contents"}}</label>
+                    <span class="admin-setting-help">{{t "Before the text, a list of its sections linking to them - when it has @count headings or more." "@count" .tocMinHeadings}}</span>
+                </div>
+                <div class="admin-setting-control admin-setting-control--switch form-check form-switch">
+                    <input type="checkbox" role="switch" id="show_toc" name="show_toc" value="1" class="form-check-input" {{if .contentType.ShowTOC}}checked{{end}}>
+                </div>
+            </div>
+            <div class="admin-setting">
+                <div class="admin-setting-text">
                     <label for="preview" class="admin-setting-label">{{t "Preview before saving"}}</label>
                     <span class="admin-setting-help">{{t "The content form's Preview opens the item's page as it will look once saved, in a new tab."}}</span>
                 </div>

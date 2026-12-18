@@ -374,6 +374,7 @@ package modulekit
 		field RedirectField string
 		field ShowSubmitted bool
 		field ShowViewCount bool
+		field ShowTOC bool
 		field Revisions bool
 		field RevisionsKeep int
 		field NoPreview bool

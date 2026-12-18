@@ -323,7 +323,7 @@ func (w *writer) saveContentType(ctx context.Context, e entry) error {
 	}
 	d.DefaultPublishing, d.DefaultPromote, d.DefaultSticky = v.Publishing, v.Promote, v.Sticky
 	d.DefaultCommentMode, d.HideEmptyComments, d.RedirectField = v.Comments, v.HideEmptyComments, v.RedirectField
-	d.ShowSubmitted, d.ShowViewCount, d.NoPreview = v.ShowSubmitted, v.ShowViewCount, !v.Preview
+	d.ShowSubmitted, d.ShowViewCount, d.ShowTOC, d.NoPreview = v.ShowSubmitted, v.ShowViewCount, v.ShowTOC, !v.Preview
 	d.Revisions, d.RevisionsKeep, d.ViewRoles = v.Revisions, v.RevisionsKeep, v.ViewRoles
 	_, err := w.site.contentTypes.UpdateContentType(ctx, d)
 	return err

@@ -224,6 +224,20 @@ func (_u *ContentTypeDefUpdate) SetNillableShowViewCount(v *bool) *ContentTypeDe
 	return _u
 }
 
+// SetShowToc sets the "show_toc" field.
+func (_u *ContentTypeDefUpdate) SetShowToc(v bool) *ContentTypeDefUpdate {
+	_u.mutation.SetShowToc(v)
+	return _u
+}
+
+// SetNillableShowToc sets the "show_toc" field if the given value is not nil.
+func (_u *ContentTypeDefUpdate) SetNillableShowToc(v *bool) *ContentTypeDefUpdate {
+	if v != nil {
+		_u.SetShowToc(*v)
+	}
+	return _u
+}
+
 // SetRevisions sets the "revisions" field.
 func (_u *ContentTypeDefUpdate) SetRevisions(v bool) *ContentTypeDefUpdate {
 	_u.mutation.SetRevisions(v)
@@ -515,6 +529,9 @@ func (_u *ContentTypeDefUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.ShowViewCount(); ok {
 		_spec.SetField(contenttypedef.FieldShowViewCount, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.ShowToc(); ok {
+		_spec.SetField(contenttypedef.FieldShowToc, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.Revisions(); ok {
 		_spec.SetField(contenttypedef.FieldRevisions, field.TypeBool, value)
 	}
@@ -785,6 +802,20 @@ func (_u *ContentTypeDefUpdateOne) SetShowViewCount(v bool) *ContentTypeDefUpdat
 func (_u *ContentTypeDefUpdateOne) SetNillableShowViewCount(v *bool) *ContentTypeDefUpdateOne {
 	if v != nil {
 		_u.SetShowViewCount(*v)
+	}
+	return _u
+}
+
+// SetShowToc sets the "show_toc" field.
+func (_u *ContentTypeDefUpdateOne) SetShowToc(v bool) *ContentTypeDefUpdateOne {
+	_u.mutation.SetShowToc(v)
+	return _u
+}
+
+// SetNillableShowToc sets the "show_toc" field if the given value is not nil.
+func (_u *ContentTypeDefUpdateOne) SetNillableShowToc(v *bool) *ContentTypeDefUpdateOne {
+	if v != nil {
+		_u.SetShowToc(*v)
 	}
 	return _u
 }
@@ -1109,6 +1140,9 @@ func (_u *ContentTypeDefUpdateOne) sqlSave(ctx context.Context) (_node *ContentT
 	}
 	if value, ok := _u.mutation.ShowViewCount(); ok {
 		_spec.SetField(contenttypedef.FieldShowViewCount, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShowToc(); ok {
+		_spec.SetField(contenttypedef.FieldShowToc, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Revisions(); ok {
 		_spec.SetField(contenttypedef.FieldRevisions, field.TypeBool, value)

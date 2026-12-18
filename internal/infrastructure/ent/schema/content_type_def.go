@@ -45,12 +45,13 @@ func (ContentTypeDef) Fields() []ent.Field {
 		// (entity.ContentTypeDef.DefaultPublishing).
 		field.String("default_publishing").MaxRuneLen(16).Default("moderation"),
 		field.Bool("hide_empty_comments").Default(false),
-		// show_submitted / show_view_count - node detail page display
-		// settings, see entity.ContentTypeDef.
+		// show_submitted / show_view_count / show_toc - node detail page
+		// display settings, see entity.ContentTypeDef.
 		// redirect_field - entity.ContentTypeDef.RedirectField.
 		field.String("redirect_field").MaxRuneLen(64).Default(""),
 		field.Bool("show_submitted").Default(true),
 		field.Bool("show_view_count").Default(false),
+		field.Bool("show_toc").Default(false),
 		// revisions / revisions_keep - entity.ContentTypeDef.Revisions,
 		// RevisionsKeep.
 		field.Bool("revisions").Default(false),
