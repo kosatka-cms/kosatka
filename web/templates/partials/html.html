@@ -45,6 +45,15 @@
     {{if .pageSEO.OGURL }}
     <meta property="og:url" content="{{ localSelfURL .pageSEO.OGURL (print (or .currentPath "")) }}">
     {{end}}
+    {{/* og:type - article on a content item's page, website elsewhere;
+         og:site_name - the site's name (Site information); twitter:card -
+         a large picture when the page has one (X and the like read the
+         rest from og:*). */}}
+    {{if .pageSEO.Title }}
+    <meta property="og:type" content="{{ or .pageSEO.OGType "website" }}">
+    {{with .siteName}}<meta property="og:site_name" content="{{.}}">
+    {{end}}<meta name="twitter:card" content="{{if .pageSEO.OGImage}}summary_large_image{{else}}summary{{end}}">
+    {{end}}
     {{if .pageSEO.Canonical }}
     <link rel="canonical" href="{{ localSelfURL .pageSEO.Canonical (print (or .currentPath "")) }}" />
     {{end}}

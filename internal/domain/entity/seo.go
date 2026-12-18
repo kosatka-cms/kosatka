@@ -26,6 +26,10 @@ func SEOTemplateTypeScope(machineName string) string {
 // back to ("Taxonomy term").
 const SEOTemplateTermScope = "taxonomy_term"
 
+// SEOTemplateFrontScope - the front page's template ("Front page"): its
+// title, description and picture instead of the site's name and slogan.
+const SEOTemplateFrontScope = "front"
+
 // SEOTemplateVocabularyScope - a vocabulary's term pages template
 // (e.g. "Taxonomy term: Tags").
 func SEOTemplateVocabularyScope(vocabularyID int) string {

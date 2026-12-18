@@ -229,3 +229,37 @@ func TestTermPageSEOFields(t *testing.T) {
 		t.Errorf("no picture: og:image %q", got.OGImage)
 	}
 }
+
+// TestFrontPageSEOTemplate - the front page's template (Configuration →
+// SEO, "Front page") puts its title, description and picture over the
+// site's name and slogan; ?page=N still says the page; without one the
+// name and slogan stay.
+func TestFrontPageSEOTemplate(t *testing.T) {
+	site := &entity.SiteInformation{SiteName: "Example", Slogan: "Comics"}
+	repo := &fakeSEORepo{tpl: entity.SEOTemplates{}}
+	seo := service.NewSEOService(repo, repo, nil, func(context.Context) string { return site.SiteName }, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	seo.SetSite(func(context.Context) (*entity.SiteInformation, error) { return site, nil })
+	SetFrontSEO(seo.ApplyFront)
+	t.Cleanup(func() { SetFrontSEO(nil) })
+	ctx := context.Background()
+	domain := entity.NewSystemSettings().Domain
+
+	if got := homePageSEO(ctx, site, 1); got.Title != "Example | Comics" || got.Description != "Comics" || got.OGImage != "" || got.Canonical != domain+"/" {
+		t.Errorf("no template: %+v", got)
+	}
+
+	repo.tpl[entity.SEOTemplateFrontScope] = entity.SEOTemplate{
+		TitleTemplate:       "[site:name]: comics and heroes",
+		DescriptionTemplate: "[site:slogan], news, characters and films.",
+		ImageTemplate:       "/static/share.jpg",
+	}
+	seo.Reset()
+	got := homePageSEO(ctx, site, 1)
+	if got.Title != "Example: comics and heroes" || got.Description != "Comics, news, characters and films." || got.OGImage != domain+"/static/share.jpg" || got.Canonical != domain+"/" || got.OGURL != domain+"/" {
+		t.Errorf("template: %+v", got)
+	}
+	got = homePageSEO(ctx, site, 2)
+	if got.Title != pagedTitle("Example: comics and heroes", 2) || got.Canonical != domain+"/?page=2" {
+		t.Errorf("page 2: %+v", got)
+	}
+}

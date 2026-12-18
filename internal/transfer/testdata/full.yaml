@@ -330,6 +330,7 @@ seo_templates:
     image: "[node:field:club_photo]"
     schema_type: Product
     schema_props: {offers.price: "[node:field:club_price]", offers.priceCurrency: EUR}
+  - {pages: front, title: "[site:name]: recipes of the club", description: "[site:slogan]. Dishes of every cuisine, step by step.", image: "https://example.com/share.jpg"}
   - {pages: terms, title: "[term:title] - the club"}
   - {pages: terms, vocabulary: cuisines, title: "Dishes: [term:name]", description: "[term:description]"}
 seo_rules:

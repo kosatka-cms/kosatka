@@ -27,7 +27,7 @@ and PostgreSQL sites.
 | Image styles | `image_styles` | the [image styles](./files-and-images.md) |
 | Text formats | `text_formats` | the text formats: allowed tags, the editor, uploads, filters |
 | Date formats | `date_formats` | the [date formats](./languages.md) |
-| SEO | `seo` | the [templates](./urls-and-seo.md#seo-titles-and-descriptions) of titles, descriptions, pictures and schema.org markup - everywhere, by content type, by vocabulary - and the rules by term |
+| SEO | `seo` | the [templates](./urls-and-seo.md#seo-titles-and-descriptions) of titles, descriptions, pictures and schema.org markup - everywhere, by content type, by vocabulary, of the front page - and the rules by term |
 | Breadcrumbs | `breadcrumbs` | the [breadcrumb rules](./urls-and-seo.md#breadcrumb-rules): which menu link the pages of a type, or of a term, are below |
 | Search | `search` | how the [search](./search.md) takes each content type, the categories menu and the picture of a result without one |
 | User fields | `profile_fields` | your own fields of the users' [profiles](./users-and-permissions.md#profile-fields) - not what people wrote in them |

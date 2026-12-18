@@ -124,6 +124,8 @@ func TestTransferRestRefused(t *testing.T) {
 			{Pages: "content", SchemaType: entity.SchemaNone},
 			{Pages: "content", ContentType: "dish", SchemaType: "Article", SchemaProps: map[string]string{"sku": "1"}, Title: "[node:field:no_such]"},
 			{Pages: "content", ContentType: "club_talk", SchemaType: entity.SchemaNone, Title: "[node:field:no_such|node:title]"},
+			{Pages: "front", SchemaType: "Article", Title: "x"},
+			{Pages: "front", Vocabulary: "cuisines", Title: "x"},
 		}
 		f.SEORules = []SEORule{
 			{RuleContent: RuleContent{ContentType: "no_such"}, Title: "x"},
@@ -157,6 +159,8 @@ func TestTransferRestRefused(t *testing.T) {
 			{KindSEOTemplate, "terms", "have no schema.org type"},
 			{KindSEOTemplate, "content", `schema_type "none"`},
 			{KindSEOTemplate, "content: dish", `"sku" is none of its`},
+			{KindSEOTemplate, "front", "the front page has no schema.org type"},
+			{KindSEOTemplate, "front: cuisines", "of no content type or vocabulary"},
 			{KindSEORule, "no_such", `no content type "no_such"`},
 			{KindSEORule, "club_talk", "neither a title nor a description"},
 			{KindSEORule, "dish: club_text kitchen/italy", `no field of terms "club_text"`},

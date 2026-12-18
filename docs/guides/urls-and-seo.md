@@ -230,8 +230,8 @@ structured data in the page's `<head>`, when the site's address is set.
 
 ## SEO: titles and descriptions
 
-The `<title>` and the meta description of content pages and term pages,
-and the `og:image` of content pages, are built from **templates with
+The `<title>` and the meta description of content pages, term pages and
+the front page, and their `og:image`, are built from **templates with
 tokens**. Everything is on **SEO** (`/admin/config/seo`).
 
 Note that the title is used as is: the engine adds no site name to it.
@@ -327,6 +327,23 @@ picture has no `og:image`. The term's *Page title* also becomes
 the term page's heading, so a term can keep a short name for labels and
 have a longer heading on its page.
 
+### The front page
+
+Under *Front page*: its title, description and image (`og:image`, the
+picture of a link to the site shared in a messenger or a social
+network). Without them the title is the site's name and slogan
+("Example Site | Recipes"), the description the slogan (both from
+**Site information**), and there is no picture.
+
+| Token | Value |
+|---|---|
+| `[site:name]` | the site's name |
+| `[site:slogan]` | the site's slogan |
+
+The image is an address: one on the site from its root
+(`/uploads/share.jpg`, made absolute) or a full one. The front page's
+pages 2 and on keep the title with "- page 2".
+
 ### Examples
 
 | Where | Template | Result |
@@ -336,11 +353,13 @@ have a longer heading on its page.
 | rule: *Article*, *Section* = Reviews | `[node:title] - review` | New Phone - review |
 | vocabulary *Tags* | `[term:title] \| [site:name]` | Go \| Example Site |
 | vocabulary *Brands* | `[term:name]{ - [term:field:country]}` | Oakwood - Sweden |
+| front page | `[site:name]: recipes for every day` | Example Site: recipes for every day |
 
 ### What templates don't set
 
-Canonical links, `og:url` and `noindex` aren't templated; the engine
-sets them:
+Canonical links, `og:url`, `og:type`, `og:site_name`, `twitter:card`,
+`noindex` and the images' alt text aren't templated; the engine sets
+them:
 
 - A content page's canonical link and `og:url` are its address on the
   site's address.
@@ -360,9 +379,15 @@ sets them:
   results, a View page with an active exposed filter; modules mark their
   own such pages. The other account pages are kept from crawlers by
   [robots.txt](#robotstxt).
-
-The front page's title is the site's name and slogan, its description
-the slogan (both from **Site information**).
+- `og:type` is `article` on a content page and `website` elsewhere (the
+  error pages too); `og:site_name` is the site's name; `twitter:card` is
+  `summary_large_image` when the page has an `og:image`, else `summary`
+  (X and the like take the title, the description and the picture from
+  `og:*`).
+- A picture in a content page's text without alt text of its own (none
+  or an empty one, as an editor leaves it) gets its `title`, else the
+  content's title, as its alt: image search then knows what it shows.
+  The lightbox's caption stays the picture's own text.
 
 ## Structured data (schema.org)
 

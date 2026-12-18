@@ -13,9 +13,10 @@ import (
 
 // SEOTemplate - the templates of the pages' titles, descriptions, pictures
 // and schema.org markup (entity.SEOTemplate): of all the content or of a
-// ContentType's, of all the terms' pages or of a Vocabulary's.
+// ContentType's, of all the terms' pages or of a Vocabulary's, of the
+// front page.
 type SEOTemplate struct {
-	// Pages - pagesOfContent, pagesOfTerms.
+	// Pages - pagesOfContent, pagesOfTerms, pagesOfFront.
 	Pages       string            `yaml:"pages"`
 	ContentType string            `yaml:"content_type,omitempty"`
 	Vocabulary  string            `yaml:"vocabulary,omitempty"`
@@ -30,6 +31,7 @@ type SEOTemplate struct {
 const (
 	pagesOfContent = "content"
 	pagesOfTerms   = "terms"
+	pagesOfFront   = "front"
 )
 
 // name - the template's name among the entries: the pages it is of.
@@ -78,6 +80,8 @@ func (s *Site) readSEOTemplates(ctx context.Context, h *snapshot) error {
 		case scope == entity.SEOTemplateDefaultScope:
 		case scope == entity.SEOTemplateTermScope:
 			t.Pages = pagesOfTerms
+		case scope == entity.SEOTemplateFrontScope:
+			t.Pages = pagesOfFront
 		case ofType:
 			if _, ok := h.types[typ]; !ok {
 				continue
@@ -135,8 +139,16 @@ func (c *comparison) checkSEOTemplate(p *Messages, v *SEOTemplate) {
 			p.add(i18n.Errorf("the terms' pages have no schema.org type"))
 		}
 		return
+	case pagesOfFront:
+		if v.ContentType != "" || v.Vocabulary != "" {
+			p.add(i18n.Errorf("the front page is of no content type or vocabulary"))
+		}
+		if v.SchemaType != "" || len(v.SchemaProps) > 0 {
+			p.add(i18n.Errorf("the front page has no schema.org type here: the site's markup is in Site information"))
+		}
+		return
 	default:
-		p.add(i18n.Errorf("pages \"@value\": @one or @other", "@value", v.Pages, "@one", pagesOfContent, "@other", pagesOfTerms))
+		p.add(i18n.Errorf("pages \"@value\": @one, @two or @three", "@value", v.Pages, "@one", pagesOfContent, "@two", pagesOfTerms, "@three", pagesOfFront))
 		return
 	}
 	if v.SchemaType == entity.SchemaNone && v.ContentType != "" {
@@ -186,6 +198,8 @@ func (w *writer) saveSEOTemplate(ctx context.Context, e entry) error {
 		scope = entity.SEOTemplateVocabularyScope(w.here.vocabularies[v.Vocabulary].ID)
 	case v.Pages == pagesOfTerms:
 		scope = entity.SEOTemplateTermScope
+	case v.Pages == pagesOfFront:
+		scope = entity.SEOTemplateFrontScope
 	}
 	return w.site.seo.SaveTemplate(ctx, entity.SEOTemplate{
 		Scope: scope, TitleTemplate: v.Title, DescriptionTemplate: v.Description, ImageTemplate: v.Image,

@@ -79,8 +79,10 @@ func (c *IndexController) Index(w http.ResponseWriter, r *http.Request) {
 
 	maps.Copy(data, newData)
 
-	// Canonical/og:url: the root or ?page=N (no other query parameters).
-	data["pageSEO"] = PageSEOForHome(site, page)
+	// The front page's template (Configuration → SEO) over the site's name
+	// and slogan; canonical/og:url: the root or ?page=N (no other query
+	// parameters).
+	data["pageSEO"] = homePageSEO(dbCtx, site, page)
 
 	settings := entity.NewSystemSettings()
 	data["rssFeedURL"] = strings.TrimSuffix(settings.Domain, "/") + "/rss.xml"

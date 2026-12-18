@@ -58,10 +58,19 @@ func (cp *ContentProcessor) SetLightbox(fn LightboxFunc) { cp.lightbox = fn }
 // returned as is. The result is kept for the same text, unless an image
 // of it failed (its store unreachable, say: the next view tries again).
 func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
+	return cp.ProcessImagesAlt(htmlContent, "")
+}
+
+// ProcessImagesAlt - ProcessImages, and every image without its alt text
+// (none or an empty one) gets one - see fillAlt: its own title, else alt,
+// the name of what the text is of (its page's title), so that image
+// search knows what it shows. alt "" - none added.
+func (cp *ContentProcessor) ProcessImagesAlt(htmlContent, alt string) string {
 	if htmlContent == "" {
 		return ""
 	}
-	key := sha256.Sum256([]byte(htmlContent))
+	alt = strings.TrimSpace(alt)
+	key := sha256.Sum256([]byte(alt + "\x00" + htmlContent))
 	if out, ok := cp.texts.get(key); ok {
 		return out
 	}
@@ -72,7 +81,7 @@ func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
 	}
 
 	var images int
-	complete := cp.processNode(doc, &images)
+	complete := cp.processNode(doc, &images, alt)
 
 	var buf bytes.Buffer
 	_ = html.Render(&buf, doc) // bytes.Buffer.Write never fails
@@ -89,10 +98,10 @@ func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
 	return result
 }
 
-// processNode walks the HTML tree, wrapping every <img> and making all
-// but the first lazy (images - the ones met so far); false - an image
-// failed.
-func (cp *ContentProcessor) processNode(n *html.Node, images *int) bool {
+// processNode walks the HTML tree, wrapping every <img>, making all but
+// the first lazy (images - the ones met so far) and giving those without
+// alt text alt (fillAlt); false - an image failed.
+func (cp *ContentProcessor) processNode(n *html.Node, images *int, alt string) bool {
 	ok := true
 	if n.Type == html.ElementNode && n.Data == "img" {
 		if *images > 0 {
@@ -100,13 +109,15 @@ func (cp *ContentProcessor) processNode(n *html.Node, images *int) bool {
 		}
 		*images++
 		ok = cp.wrapImageWithLink(n)
+		// After the link: its lightbox caption is the image's own text.
+		fillAlt(n, alt)
 	}
 
 	// Take NextSibling before recursing: wrapImageWithLink moves the <img>
 	// into a new <a>, which clears its NextSibling and would skip the rest.
 	for c := n.FirstChild; c != nil; {
 		next := c.NextSibling
-		if !cp.processNode(c, images) {
+		if !cp.processNode(c, images, alt) {
 			ok = false
 		}
 		c = next
@@ -124,6 +135,30 @@ func lazyLoad(imgNode *html.Node) {
 			imgNode.Attr = append(imgNode.Attr, a)
 		}
 	}
+}
+
+// fillAlt gives imgNode alt text when it has none (no alt or an empty
+// one, as an editor leaves it): its title, else alt; alt "" - left as it
+// is.
+func fillAlt(imgNode *html.Node, alt string) {
+	if alt == "" {
+		return
+	}
+	text := alt
+	for _, a := range imgNode.Attr {
+		if a.Key == "title" && strings.TrimSpace(a.Val) != "" {
+			text = strings.TrimSpace(a.Val)
+		}
+	}
+	for i, a := range imgNode.Attr {
+		if a.Key == "alt" {
+			if strings.TrimSpace(a.Val) == "" {
+				imgNode.Attr[i].Val = text
+			}
+			return
+		}
+	}
+	imgNode.Attr = append(imgNode.Attr, html.Attribute{Key: "alt", Val: text})
 }
 
 // hasAttr reports whether n has the attribute key, empty or not.

@@ -252,3 +252,41 @@ func TestProcessImagesLazyLoading(t *testing.T) {
 		}
 	}
 }
+
+// TestProcessImagesAlt - an image without alt text (none or an empty one)
+// gets its title, else the given alt; its own alt stays; the lightbox
+// caption is still only the image's own text; the same text with another
+// alt is another result; alt "" adds none.
+func TestProcessImagesAlt(t *testing.T) {
+	base := t.TempDir()
+	if err := imaging.Save(imaging.New(400, 600, color.White), filepath.Join(base, "foo.jpg"), imaging.JPEGQuality(85)); err != nil {
+		t.Fatal(err)
+	}
+	cp := NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", ""))
+	in := `<p><img src="https://example.com/a.jpg"></p>` +
+		`<p><img src="https://example.com/b.jpg" alt=""></p>` +
+		`<p><img src="https://example.com/c.jpg" alt="Own"></p>` +
+		`<p><img src="https://example.com/d.jpg" alt=" " title="On the roof"></p>` +
+		`<p><img src="/uploads/foo.jpg" width="200" alt=""></p>`
+	out := cp.ProcessImagesAlt(in, "Night Owl")
+	for _, want := range []string{
+		`<img src="https://example.com/a.jpg" alt="Night Owl"/>`,
+		`<img src="https://example.com/b.jpg" alt="Night Owl" loading="lazy" decoding="async"/>`,
+		`<img src="https://example.com/c.jpg" alt="Own" loading="lazy" decoding="async"/>`,
+		`<img src="https://example.com/d.jpg" alt="On the roof" title="On the roof" loading="lazy" decoding="async"/>`,
+		`alt="Night Owl"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "data-pswp-caption-html") {
+		t.Errorf("a caption made of the added alt: %s", out)
+	}
+	if plain := cp.ProcessImages(in); strings.Contains(plain, "Night Owl") || !strings.Contains(plain, `<img src="https://example.com/b.jpg" alt=""`) {
+		t.Errorf("without alt: %s", plain)
+	}
+	if other := cp.ProcessImagesAlt(in, "Day Owl"); !strings.Contains(other, `alt="Day Owl"`) {
+		t.Errorf("another alt: %s", other)
+	}
+}

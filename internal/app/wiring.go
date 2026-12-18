@@ -780,6 +780,7 @@ func (s *wiring) wireServices() {
 	s.seoService.SetSite(s.siteInformationRepo.Get)
 	s.contentRepresentation.SetSEO(s.seoService)
 	interfaces.SetSiteJSONLD(s.seoService.SiteJSONLD)
+	interfaces.SetFrontSEO(s.seoService.ApplyFront)
 	// nodePaths - node addresses by their types' patterns (the content
 	// forms, the URL aliases' rebuild).
 	s.nodePaths = service.NewNodePathService(s.taxonomyService, s.nodeRepo)
