@@ -229,7 +229,7 @@ assembled from parts a theme can reuse in its own layouts:
 | `node_moderation_notice` | the "awaiting moderation" notice, after the modules' notes about the item (the editorial workflow's state for its author and editors) |
 | `node_status_class` | the wrapper's status class (` node-unpublished`…) |
 | `node_header` | `node_title`, `node_actions` (edit, delete, the modules' actions) and the submitted line |
-| `node_sections` | the fields, called as `(dict "Ctx" . "Sections" <sections> "Lead" <HTML>)` |
+| `node_sections` | the fields, called as `(dict "Ctx" . "Sections" <sections> "Lead" <HTML> "BeforeBody" <HTML>)`: `Lead` is floated into the first section, `BeforeBody` goes right before the first body text (a table of contents, say) |
 | `node_footer` | the `content_inline` region, `page_extra_<type>`, sharing, attached Views, comments |
 | `node_body_value` | a body field's value, `(dict "Field" … "Value" … "Format" <its text format's ID>)` |
 
@@ -245,6 +245,7 @@ Data on a content page:
 | `.fieldTerms` | a taxonomy field's terms by machine name (each `.Name`, `.Slug`, `.HasPublicPage`) |
 | `.fieldImages` | an image field's `.File` and `.URI` (in the field's image style) by machine name, for fields shown on the page; a field with several images gives its first there and every one, in order, in `.All` (each with `.File` and `.URI`) |
 | `.readingTime` | the minutes reading the item takes, 0 when it has nothing to read |
+| `.toc` | the headings of the page's text, for a table of contents (see below): each `.Level`, `.Tag`, `.Text`, `.ID` |
 | `.commentCount` | the number of published comments; absent while the page doesn't show the engine's comments (they are hidden, or a module shows its own in their place) |
 
 The reading time counts the item's long text fields shown on its page
@@ -256,6 +257,40 @@ minutes. A meta line with both:
 {{with .readingTime}}<span>{{plural . "@count min read" "@count min read"}}</span>{{end}}
 {{with .commentCount}}<a href="#comments">{{plural . "@count comment" "@count comments"}}</a>{{end}}
 ```
+
+`processText` gives each heading of a text (`h1`-`h6`) an anchor made
+of its words: `<h2>The Long Halloween</h2>` is shown as
+`<h2 id="the-long-halloween">`. Cyrillic words are transliterated, a
+second heading with the same words gets `-2`, a heading with an `id`
+of its own keeps it, and an empty one gets none. So a link can lead to
+a section: `/heroes/batman#the-long-halloween`.
+
+`.toc` lists the headings of the page's HTML body sections, in order,
+with those anchors in `.ID`. `.Level` is a heading's rank among the
+headings the page has: 1 - the largest tag it uses, 2 - the next one.
+A text with sections in `h1` and chapters in `h2` and a text with
+sections in `h2` and chapters in `h3` both list sections at level 1.
+The engine doesn't show the list: a theme decides where it goes and
+when, for example only with four headings or more, or only when the
+item has a yes/no field ticked. Here it goes right before the text,
+through `node_sections`' `BeforeBody`:
+
+```html
+{{define "node_sections_default"}}
+{{$toc := ""}}
+{{if and (index .fieldValues "field_toc") (ge (len .toc) 4)}}{{$toc = renderBlock "page_toc" .}}{{end}}
+{{template "node_sections" (dict "Ctx" . "Sections" .displaySections "BeforeBody" $toc)}}
+{{end}}
+
+{{define "page_toc"}}
+<nav class="toc"><details open><summary>{{t "Contents"}}</summary><ol>
+  {{range .toc}}{{if le .Level 2}}<li class="toc-level-{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}{{end}}
+</ol></details></nav>
+{{end}}
+```
+
+Anchors are unique within one text. A page that shows two texts with
+the same heading has the same anchor twice.
 
 In `node_sections` an image field is a `.dynamic-field-image` block; a
 picture taller than wide (a cover, a poster) also has
@@ -725,7 +760,7 @@ Besides Go's built-in functions (`and`, `or`, `not`, `eq`, `index`,
 |---|---|
 | `rawHTML s` | `s` output as is: only for HTML cleaned on save (formatted text fields, block bodies, comments) |
 | `processContent s` | like `rawHTML`, with image styles and the lightbox applied to the pictures; every picture but the first gets `loading="lazy"` and `decoding="async"` (unless it sets them itself), as the first may be what the visitor sees first |
-| `processText s formatID [alt]` | `processContent`, then the text filters the modules add and the format has on (a video link into a player, say): `{{processText (index .fieldValues "body") (index .fieldFormats "body")}}`; `alt` - the alt text of the text's pictures without their own (their `title`, else this; the content's title, say: `{{processText … .item.Node.Title}}`) |
+| `processText s formatID [alt]` | the headings' anchors (see `.toc`), `processContent`, then the text filters the modules add and the format has on (a video link into a player, say): `{{processText (index .fieldValues "body") (index .fieldFormats "body")}}`; `alt` - the alt text of the text's pictures without their own (their `title`, else this; the content's title, say: `{{processText … .item.Node.Title}}`) |
 | `textFilters s formatID` | only the format's text filters, for HTML otherwise shown as is |
 | `embed "kind:name"` | what a tag `[[kind:name]]` embeds - a block, a View's list ([Embeds](../guides/embeds.md)) - as the page's visitor may see it: `{{embed "block:opening_hours"}}`. The names are the site's: not for a theme meant for other sites |
 | `truncate s n` | the beginning of HTML `s`, `n` characters of text, tags closed (or the part before `<!--break-->`) |

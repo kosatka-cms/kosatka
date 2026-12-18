@@ -86,7 +86,8 @@
 {{define "node_body_value"}}{{if .Field.RichText}}{{processText (print .Value) (or .Format 0) (print (or .Alt ""))}}{{else}}{{.Value}}{{end}}{{end}}
 
 {{/* node_sections - the fields of a node page (dict "Ctx" <page data>
-     "Sections" <entity.DisplaySections> "Lead" <optional HTML>): one block
+     "Sections" <entity.DisplaySections> "Lead" <optional HTML>
+     "BeforeBody" <optional HTML>): one block
      per section (DynamicContentController.buildDisplaySections), in
      DisplayOrder. Placement is decided only by order and grouping: a
      FieldTypeGroup is a boxed ".item-fieldgroup" card, an ungrouped body
@@ -101,9 +102,11 @@
      Lead - markup a theme floats into the first section (a main picture,
      say); it carries the modules' links (node_module_links) itself, and
      with no sections it gets a box of its own. Without Lead the modules'
-     links come after the sections. */}}
+     links come after the sections. BeforeBody - markup a theme puts
+     right before the first body section (a table of contents of .toc,
+     say); with no body section it isn't shown. */}}
 {{define "node_sections"}}
-{{$ctx := .Ctx}}{{$lead := .Lead}}
+{{$ctx := .Ctx}}{{$lead := .Lead}}{{$beforeBody := .BeforeBody}}
 {{range $i, $section := .Sections}}
 {{$withLead := and (eq $i 0) $lead}}
 {{if $section.Group}}
@@ -120,6 +123,7 @@
 </div>
 {{else if $section.Body}}
 {{if $withLead}}{{$lead}}{{end}}
+{{if $beforeBody}}{{$beforeBody}}{{$beforeBody = ""}}{{end}}
 <div class="dynamic-field dynamic-field-richtext">
     {{if $section.Body.ShowLabel}}<h3>{{$section.Body.Label}}</h3>{{end}}
     <div class="node-content">{{template "node_body_value" (dict "Field" $section.Body "Value" (index $ctx.item.Values $section.Body.ID) "Format" (index $ctx.item.TextFormats $section.Body.ID) "Alt" $ctx.item.Node.Title)}}</div>
