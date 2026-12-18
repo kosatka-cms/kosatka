@@ -2307,6 +2307,7 @@ var (
 		{Name: "has_rich_editor", Type: field.TypeBool, Default: true},
 		{Name: "tinymce_plugins", Type: field.TypeString, Nullable: true, Size: 2147483647, SchemaType: map[string]string{"mysql": "mediumtext"}},
 		{Name: "tinymce_toolbar", Type: field.TypeString, Nullable: true, Size: 2147483647, SchemaType: map[string]string{"mysql": "mediumtext"}},
+		{Name: "editor_hidden_headings", Type: field.TypeString, Size: 64, Default: ""},
 		{Name: "allowed_extensions", Type: field.TypeString, Size: 255, Default: ""},
 		{Name: "max_file_size_bytes", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "status", Type: field.TypeInt, Default: 1, SchemaType: map[string]string{"mysql": "int"}},

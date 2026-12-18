@@ -59,6 +59,7 @@ var storage = map[Kind]stored{
 	KindTextFormat: {columns: migrate.TextFormatsColumns, keys: map[string]string{
 		"machine_name": "name", "status": "enabled", "allow_class_attribute": "allow_class", "has_rich_editor": "rich_editor",
 		"tinymce_plugins": "plugins", "tinymce_toolbar": "toolbar", "max_file_size_bytes": "max_file_size",
+		"editor_hidden_headings": "hidden_headings",
 	}},
 	KindRole:         {columns: migrate.RolesColumns, keys: map[string]string{"description": "label"}},
 	KindProfileField: {columns: migrate.UserFieldsColumns, keys: map[string]string{"machine_name": "name"}},

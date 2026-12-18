@@ -1,6 +1,7 @@
 {{/* admin/config/text-formats/{id}/edit - a text format (TextFormatEdit):
      its name, weight, allowed tags and class; the visual editor, its
-     uploads, buttons and the modules' processing when shown; a preview;
+     uploads, buttons, the headings its menu offers and the modules'
+     processing when shown; a preview;
      whether it is available - as rows; Save over the page and under it. */}}
 {{template "layout.html" .}}
 
@@ -91,6 +92,23 @@
                         </div>
                         {{end}}
                     </div>
+                </div>
+            </div>
+            {{/* Ticked - offered by the Blocks menu, if the allowed tags keep
+                 it; unticked - left out (EditorHiddenHeadings), still kept
+                 in a text. */}}
+            <div class="admin-setting">
+                <div class="admin-setting-text">
+                    <span class="admin-setting-label">{{t "Headings in the editor's menu"}}</span>
+                    <span class="admin-setting-help">{{t "Of the headings the allowed tags keep, those the editor offers. An unticked one isn't offered, but a text keeps it - typed in its HTML or saved earlier."}}</span>
+                </div>
+                <div class="admin-setting-control">
+                    {{range .editorHeadings}}
+                    <div class="form-check form-check-inline">
+                        <input type="checkbox" class="form-check-input" id="editor_heading_{{.}}" name="editor_headings" value="{{.}}" {{if not (hasToken $.format.EditorHiddenHeadings .)}}checked{{end}}>
+                        <label class="form-check-label" for="editor_heading_{{.}}">{{printf "H%s" (slice . 1)}}</label>
+                    </div>
+                    {{end}}
                 </div>
             </div>
             <div class="admin-setting admin-setting--stacked">

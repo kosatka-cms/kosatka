@@ -184,7 +184,7 @@ func (w *writer) saveTextFormat(ctx context.Context, e entry) error {
 		d.Status = 1
 	}
 	d.AllowedTags, d.AllowClassAttribute, d.HasRichEditor = v.AllowedTags, v.AllowClass, v.RichEditor
-	d.TinyMCEPlugins, d.TinyMCEToolbar = v.Plugins, v.Toolbar
+	d.TinyMCEPlugins, d.TinyMCEToolbar, d.EditorHiddenHeadings = v.Plugins, v.Toolbar, v.HiddenHeadings
 	d.AllowedExtensions, d.MaxFileSizeBytes = strings.Join(v.AllowedExtensions, " "), v.MaxFileSize
 	d.Filters = strings.Join(v.Filters, " ")
 	if ok {

@@ -67,6 +67,7 @@ func (r TextFormatRepository) CreateTextFormat(ctx context.Context, f entity.Tex
 		SetHasRichEditor(f.HasRichEditor).
 		SetTinymcePlugins(f.TinyMCEPlugins).
 		SetTinymceToolbar(f.TinyMCEToolbar).
+		SetEditorHiddenHeadings(f.EditorHiddenHeadings).
 		SetAllowedExtensions(f.AllowedExtensions).
 		SetMaxFileSizeBytes(f.MaxFileSizeBytes).
 		SetStatus(f.Status).
@@ -95,6 +96,7 @@ func (r TextFormatRepository) UpdateTextFormat(ctx context.Context, f entity.Tex
 		SetHasRichEditor(f.HasRichEditor).
 		SetTinymcePlugins(f.TinyMCEPlugins).
 		SetTinymceToolbar(f.TinyMCEToolbar).
+		SetEditorHiddenHeadings(f.EditorHiddenHeadings).
 		SetAllowedExtensions(f.AllowedExtensions).
 		SetMaxFileSizeBytes(f.MaxFileSizeBytes).
 		SetStatus(f.Status).

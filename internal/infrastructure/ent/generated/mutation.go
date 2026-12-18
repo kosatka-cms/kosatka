@@ -51450,6 +51450,7 @@ type TextFormatDefMutation struct {
 	has_rich_editor        *bool
 	tinymce_plugins        *string
 	tinymce_toolbar        *string
+	editor_hidden_headings *string
 	allowed_extensions     *string
 	max_file_size_bytes    *int
 	addmax_file_size_bytes *int
@@ -51917,6 +51918,42 @@ func (m *TextFormatDefMutation) ResetTinymceToolbar() {
 	delete(m.clearedFields, textformatdef.FieldTinymceToolbar)
 }
 
+// SetEditorHiddenHeadings sets the "editor_hidden_headings" field.
+func (m *TextFormatDefMutation) SetEditorHiddenHeadings(s string) {
+	m.editor_hidden_headings = &s
+}
+
+// EditorHiddenHeadings returns the value of the "editor_hidden_headings" field in the mutation.
+func (m *TextFormatDefMutation) EditorHiddenHeadings() (r string, exists bool) {
+	v := m.editor_hidden_headings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEditorHiddenHeadings returns the old "editor_hidden_headings" field's value of the TextFormatDef entity.
+// If the TextFormatDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TextFormatDefMutation) OldEditorHiddenHeadings(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEditorHiddenHeadings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEditorHiddenHeadings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEditorHiddenHeadings: %w", err)
+	}
+	return oldValue.EditorHiddenHeadings, nil
+}
+
+// ResetEditorHiddenHeadings resets all changes to the "editor_hidden_headings" field.
+func (m *TextFormatDefMutation) ResetEditorHiddenHeadings() {
+	m.editor_hidden_headings = nil
+}
+
 // SetAllowedExtensions sets the "allowed_extensions" field.
 func (m *TextFormatDefMutation) SetAllowedExtensions(s string) {
 	m.allowed_extensions = &s
@@ -52277,7 +52314,7 @@ func (m *TextFormatDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TextFormatDefMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.machine_name != nil {
 		fields = append(fields, textformatdef.FieldMachineName)
 	}
@@ -52301,6 +52338,9 @@ func (m *TextFormatDefMutation) Fields() []string {
 	}
 	if m.tinymce_toolbar != nil {
 		fields = append(fields, textformatdef.FieldTinymceToolbar)
+	}
+	if m.editor_hidden_headings != nil {
+		fields = append(fields, textformatdef.FieldEditorHiddenHeadings)
 	}
 	if m.allowed_extensions != nil {
 		fields = append(fields, textformatdef.FieldAllowedExtensions)
@@ -52347,6 +52387,8 @@ func (m *TextFormatDefMutation) Field(name string) (ent.Value, bool) {
 		return m.TinymcePlugins()
 	case textformatdef.FieldTinymceToolbar:
 		return m.TinymceToolbar()
+	case textformatdef.FieldEditorHiddenHeadings:
+		return m.EditorHiddenHeadings()
 	case textformatdef.FieldAllowedExtensions:
 		return m.AllowedExtensions()
 	case textformatdef.FieldMaxFileSizeBytes:
@@ -52386,6 +52428,8 @@ func (m *TextFormatDefMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldTinymcePlugins(ctx)
 	case textformatdef.FieldTinymceToolbar:
 		return m.OldTinymceToolbar(ctx)
+	case textformatdef.FieldEditorHiddenHeadings:
+		return m.OldEditorHiddenHeadings(ctx)
 	case textformatdef.FieldAllowedExtensions:
 		return m.OldAllowedExtensions(ctx)
 	case textformatdef.FieldMaxFileSizeBytes:
@@ -52464,6 +52508,13 @@ func (m *TextFormatDefMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTinymceToolbar(v)
+		return nil
+	case textformatdef.FieldEditorHiddenHeadings:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEditorHiddenHeadings(v)
 		return nil
 	case textformatdef.FieldAllowedExtensions:
 		v, ok := value.(string)
@@ -52664,6 +52715,9 @@ func (m *TextFormatDefMutation) ResetField(name string) error {
 		return nil
 	case textformatdef.FieldTinymceToolbar:
 		m.ResetTinymceToolbar()
+		return nil
+	case textformatdef.FieldEditorHiddenHeadings:
+		m.ResetEditorHiddenHeadings()
 		return nil
 	case textformatdef.FieldAllowedExtensions:
 		m.ResetAllowedExtensions()

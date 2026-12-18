@@ -165,6 +165,20 @@ func (_u *TextFormatDefUpdate) ClearTinymceToolbar() *TextFormatDefUpdate {
 	return _u
 }
 
+// SetEditorHiddenHeadings sets the "editor_hidden_headings" field.
+func (_u *TextFormatDefUpdate) SetEditorHiddenHeadings(v string) *TextFormatDefUpdate {
+	_u.mutation.SetEditorHiddenHeadings(v)
+	return _u
+}
+
+// SetNillableEditorHiddenHeadings sets the "editor_hidden_headings" field if the given value is not nil.
+func (_u *TextFormatDefUpdate) SetNillableEditorHiddenHeadings(v *string) *TextFormatDefUpdate {
+	if v != nil {
+		_u.SetEditorHiddenHeadings(*v)
+	}
+	return _u
+}
+
 // SetAllowedExtensions sets the "allowed_extensions" field.
 func (_u *TextFormatDefUpdate) SetAllowedExtensions(v string) *TextFormatDefUpdate {
 	_u.mutation.SetAllowedExtensions(v)
@@ -334,6 +348,11 @@ func (_u *TextFormatDefUpdate) check() error {
 			return &ValidationError{Name: "label", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.label": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.EditorHiddenHeadings(); ok {
+		if err := textformatdef.EditorHiddenHeadingsValidator(v); err != nil {
+			return &ValidationError{Name: "editor_hidden_headings", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.editor_hidden_headings": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AllowedExtensions(); ok {
 		if err := textformatdef.AllowedExtensionsValidator(v); err != nil {
 			return &ValidationError{Name: "allowed_extensions", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.allowed_extensions": %w`, err)}
@@ -394,6 +413,9 @@ func (_u *TextFormatDefUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if _u.mutation.TinymceToolbarCleared() {
 		_spec.ClearField(textformatdef.FieldTinymceToolbar, field.TypeString)
+	}
+	if value, ok := _u.mutation.EditorHiddenHeadings(); ok {
+		_spec.SetField(textformatdef.FieldEditorHiddenHeadings, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AllowedExtensions(); ok {
 		_spec.SetField(textformatdef.FieldAllowedExtensions, field.TypeString, value)
@@ -585,6 +607,20 @@ func (_u *TextFormatDefUpdateOne) ClearTinymceToolbar() *TextFormatDefUpdateOne 
 	return _u
 }
 
+// SetEditorHiddenHeadings sets the "editor_hidden_headings" field.
+func (_u *TextFormatDefUpdateOne) SetEditorHiddenHeadings(v string) *TextFormatDefUpdateOne {
+	_u.mutation.SetEditorHiddenHeadings(v)
+	return _u
+}
+
+// SetNillableEditorHiddenHeadings sets the "editor_hidden_headings" field if the given value is not nil.
+func (_u *TextFormatDefUpdateOne) SetNillableEditorHiddenHeadings(v *string) *TextFormatDefUpdateOne {
+	if v != nil {
+		_u.SetEditorHiddenHeadings(*v)
+	}
+	return _u
+}
+
 // SetAllowedExtensions sets the "allowed_extensions" field.
 func (_u *TextFormatDefUpdateOne) SetAllowedExtensions(v string) *TextFormatDefUpdateOne {
 	_u.mutation.SetAllowedExtensions(v)
@@ -767,6 +803,11 @@ func (_u *TextFormatDefUpdateOne) check() error {
 			return &ValidationError{Name: "label", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.label": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.EditorHiddenHeadings(); ok {
+		if err := textformatdef.EditorHiddenHeadingsValidator(v); err != nil {
+			return &ValidationError{Name: "editor_hidden_headings", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.editor_hidden_headings": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AllowedExtensions(); ok {
 		if err := textformatdef.AllowedExtensionsValidator(v); err != nil {
 			return &ValidationError{Name: "allowed_extensions", err: fmt.Errorf(`generated: validator failed for field "TextFormatDef.allowed_extensions": %w`, err)}
@@ -844,6 +885,9 @@ func (_u *TextFormatDefUpdateOne) sqlSave(ctx context.Context) (_node *TextForma
 	}
 	if _u.mutation.TinymceToolbarCleared() {
 		_spec.ClearField(textformatdef.FieldTinymceToolbar, field.TypeString)
+	}
+	if value, ok := _u.mutation.EditorHiddenHeadings(); ok {
+		_spec.SetField(textformatdef.FieldEditorHiddenHeadings, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.AllowedExtensions(); ok {
 		_spec.SetField(textformatdef.FieldAllowedExtensions, field.TypeString, value)

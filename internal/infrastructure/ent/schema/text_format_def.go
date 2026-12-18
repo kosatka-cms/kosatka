@@ -38,6 +38,10 @@ func (TextFormatDef) Fields() []ent.Field {
 		field.Bool("has_rich_editor").Default(true),
 		field.Text("tinymce_plugins").SchemaType(mysqlType("mediumtext")).Optional(),
 		field.Text("tinymce_toolbar").SchemaType(mysqlType("mediumtext")).Optional(),
+		// editor_hidden_headings - headings the editor's menu leaves out
+		// though the format keeps them (see
+		// entity.TextFormatDef.EditorHiddenHeadings).
+		field.String("editor_hidden_headings").MaxRuneLen(64).Default(""),
 		// allowed_extensions/max_file_size_bytes - upload policy for the TinyMCE
 		// file manager, overriding the sitewide UploadSettings. Empty/0 means not
 		// set - see entity.ResolveTextFormatUploadPolicy.

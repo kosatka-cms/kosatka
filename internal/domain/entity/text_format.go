@@ -41,6 +41,12 @@ type TextFormatDef struct {
 	// when the format is selected. Empty means the default toolbar is kept.
 	TinyMCEPlugins string
 	TinyMCEToolbar string
+	// EditorHiddenHeadings - headings (h1-h6, space-separated) the editor's
+	// Blocks menu leaves out though AllowedTags keeps them
+	// (service.TextFormatEditor.BlockFormats): a text keeps such a heading
+	// typed in its HTML or saved earlier, the editor offers none. Empty -
+	// every heading the format keeps is offered.
+	EditorHiddenHeadings string
 	// AllowedExtensions/MaxFileSizeBytes - TinyMCE file manager upload policy for
 	// this format, independent of site-wide UploadSettings. Empty/0 means unset;
 	// see ResolveTextFormatUploadPolicy for the fallback.

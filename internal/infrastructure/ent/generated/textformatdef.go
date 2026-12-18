@@ -33,6 +33,8 @@ type TextFormatDef struct {
 	TinymcePlugins string `json:"tinymce_plugins,omitempty"`
 	// TinymceToolbar holds the value of the "tinymce_toolbar" field.
 	TinymceToolbar string `json:"tinymce_toolbar,omitempty"`
+	// EditorHiddenHeadings holds the value of the "editor_hidden_headings" field.
+	EditorHiddenHeadings string `json:"editor_hidden_headings,omitempty"`
 	// AllowedExtensions holds the value of the "allowed_extensions" field.
 	AllowedExtensions string `json:"allowed_extensions,omitempty"`
 	// MaxFileSizeBytes holds the value of the "max_file_size_bytes" field.
@@ -59,7 +61,7 @@ func (*TextFormatDef) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case textformatdef.FieldID, textformatdef.FieldWeight, textformatdef.FieldMaxFileSizeBytes, textformatdef.FieldStatus, textformatdef.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case textformatdef.FieldMachineName, textformatdef.FieldLabel, textformatdef.FieldAllowedTags, textformatdef.FieldTinymcePlugins, textformatdef.FieldTinymceToolbar, textformatdef.FieldAllowedExtensions, textformatdef.FieldFilters:
+		case textformatdef.FieldMachineName, textformatdef.FieldLabel, textformatdef.FieldAllowedTags, textformatdef.FieldTinymcePlugins, textformatdef.FieldTinymceToolbar, textformatdef.FieldEditorHiddenHeadings, textformatdef.FieldAllowedExtensions, textformatdef.FieldFilters:
 			values[i] = new(sql.NullString)
 		case textformatdef.FieldCreatedAt, textformatdef.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -131,6 +133,12 @@ func (_m *TextFormatDef) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field tinymce_toolbar", values[i])
 			} else if value.Valid {
 				_m.TinymceToolbar = value.String
+			}
+		case textformatdef.FieldEditorHiddenHeadings:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field editor_hidden_headings", values[i])
+			} else if value.Valid {
+				_m.EditorHiddenHeadings = value.String
 			}
 		case textformatdef.FieldAllowedExtensions:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -233,6 +241,9 @@ func (_m *TextFormatDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("tinymce_toolbar=")
 	builder.WriteString(_m.TinymceToolbar)
+	builder.WriteString(", ")
+	builder.WriteString("editor_hidden_headings=")
+	builder.WriteString(_m.EditorHiddenHeadings)
 	builder.WriteString(", ")
 	builder.WriteString("allowed_extensions=")
 	builder.WriteString(_m.AllowedExtensions)

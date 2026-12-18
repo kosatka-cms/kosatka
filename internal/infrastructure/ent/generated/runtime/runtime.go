@@ -1720,22 +1720,28 @@ func init() {
 	textformatdefDescHasRichEditor := textformatdefFields[6].Descriptor()
 	// textformatdef.DefaultHasRichEditor holds the default value on creation for the has_rich_editor field.
 	textformatdef.DefaultHasRichEditor = textformatdefDescHasRichEditor.Default.(bool)
+	// textformatdefDescEditorHiddenHeadings is the schema descriptor for editor_hidden_headings field.
+	textformatdefDescEditorHiddenHeadings := textformatdefFields[9].Descriptor()
+	// textformatdef.DefaultEditorHiddenHeadings holds the default value on creation for the editor_hidden_headings field.
+	textformatdef.DefaultEditorHiddenHeadings = textformatdefDescEditorHiddenHeadings.Default.(string)
+	// textformatdef.EditorHiddenHeadingsValidator is a validator for the "editor_hidden_headings" field. It is called by the builders before save.
+	textformatdef.EditorHiddenHeadingsValidator = textformatdefDescEditorHiddenHeadings.Validators[0].(func(string) error)
 	// textformatdefDescAllowedExtensions is the schema descriptor for allowed_extensions field.
-	textformatdefDescAllowedExtensions := textformatdefFields[9].Descriptor()
+	textformatdefDescAllowedExtensions := textformatdefFields[10].Descriptor()
 	// textformatdef.DefaultAllowedExtensions holds the default value on creation for the allowed_extensions field.
 	textformatdef.DefaultAllowedExtensions = textformatdefDescAllowedExtensions.Default.(string)
 	// textformatdef.AllowedExtensionsValidator is a validator for the "allowed_extensions" field. It is called by the builders before save.
 	textformatdef.AllowedExtensionsValidator = textformatdefDescAllowedExtensions.Validators[0].(func(string) error)
 	// textformatdefDescMaxFileSizeBytes is the schema descriptor for max_file_size_bytes field.
-	textformatdefDescMaxFileSizeBytes := textformatdefFields[10].Descriptor()
+	textformatdefDescMaxFileSizeBytes := textformatdefFields[11].Descriptor()
 	// textformatdef.DefaultMaxFileSizeBytes holds the default value on creation for the max_file_size_bytes field.
 	textformatdef.DefaultMaxFileSizeBytes = textformatdefDescMaxFileSizeBytes.Default.(int)
 	// textformatdefDescStatus is the schema descriptor for status field.
-	textformatdefDescStatus := textformatdefFields[11].Descriptor()
+	textformatdefDescStatus := textformatdefFields[12].Descriptor()
 	// textformatdef.DefaultStatus holds the default value on creation for the status field.
 	textformatdef.DefaultStatus = textformatdefDescStatus.Default.(int)
 	// textformatdefDescFilters is the schema descriptor for filters field.
-	textformatdefDescFilters := textformatdefFields[12].Descriptor()
+	textformatdefDescFilters := textformatdefFields[13].Descriptor()
 	// textformatdef.DefaultFilters holds the default value on creation for the filters field.
 	textformatdef.DefaultFilters = textformatdefDescFilters.Default.(string)
 	// textformatdef.FiltersValidator is a validator for the "filters" field. It is called by the builders before save.

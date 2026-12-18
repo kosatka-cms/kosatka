@@ -89,6 +89,11 @@ func TinymceToolbar(v string) predicate.TextFormatDef {
 	return predicate.TextFormatDef(sql.FieldEQ(FieldTinymceToolbar, v))
 }
 
+// EditorHiddenHeadings applies equality check predicate on the "editor_hidden_headings" field. It's identical to EditorHiddenHeadingsEQ.
+func EditorHiddenHeadings(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldEQ(FieldEditorHiddenHeadings, v))
+}
+
 // AllowedExtensions applies equality check predicate on the "allowed_extensions" field. It's identical to AllowedExtensionsEQ.
 func AllowedExtensions(v string) predicate.TextFormatDef {
 	return predicate.TextFormatDef(sql.FieldEQ(FieldAllowedExtensions, v))
@@ -537,6 +542,71 @@ func TinymceToolbarEqualFold(v string) predicate.TextFormatDef {
 // TinymceToolbarContainsFold applies the ContainsFold predicate on the "tinymce_toolbar" field.
 func TinymceToolbarContainsFold(v string) predicate.TextFormatDef {
 	return predicate.TextFormatDef(sql.FieldContainsFold(FieldTinymceToolbar, v))
+}
+
+// EditorHiddenHeadingsEQ applies the EQ predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsEQ(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldEQ(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsNEQ applies the NEQ predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsNEQ(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldNEQ(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsIn applies the In predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsIn(vs ...string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldIn(FieldEditorHiddenHeadings, vs...))
+}
+
+// EditorHiddenHeadingsNotIn applies the NotIn predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsNotIn(vs ...string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldNotIn(FieldEditorHiddenHeadings, vs...))
+}
+
+// EditorHiddenHeadingsGT applies the GT predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsGT(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldGT(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsGTE applies the GTE predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsGTE(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldGTE(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsLT applies the LT predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsLT(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldLT(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsLTE applies the LTE predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsLTE(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldLTE(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsContains applies the Contains predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsContains(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldContains(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsHasPrefix applies the HasPrefix predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsHasPrefix(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldHasPrefix(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsHasSuffix applies the HasSuffix predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsHasSuffix(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldHasSuffix(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsEqualFold applies the EqualFold predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsEqualFold(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldEqualFold(FieldEditorHiddenHeadings, v))
+}
+
+// EditorHiddenHeadingsContainsFold applies the ContainsFold predicate on the "editor_hidden_headings" field.
+func EditorHiddenHeadingsContainsFold(v string) predicate.TextFormatDef {
+	return predicate.TextFormatDef(sql.FieldContainsFold(FieldEditorHiddenHeadings, v))
 }
 
 // AllowedExtensionsEQ applies the EQ predicate on the "allowed_extensions" field.

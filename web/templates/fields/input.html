@@ -30,7 +30,9 @@
      already filtered to what the current user may use;
      SelectedTextFormatID - this value's format (empty if unset).
      The textFormatPicker behavior (app.js) reads each option's
-     data-plugins/data-toolbar to re-init TinyMCE when the format changes. */}}
+     data-plugins/data-toolbar (and data-block-formats, the Blocks menu of
+     the headings the format keeps) to re-init TinyMCE when the format
+     changes. */}}
 {{define "textFormatPicker"}}
 {{if .Field.AllowedTextFormatIDs}}
 {{$p := or .Prefix ""}}
@@ -40,7 +42,7 @@
     <select id="{{$fieldName}}" name="{{$fieldName}}" class="form-select form-select-sm text-format-picker" data-target-field="{{$p}}field_{{.Field.ID}}" style="max-width:280px;">
         {{range .TextFormats}}
         {{if intContains $.Field.AllowedTextFormatIDs .ID}}
-        <option value="{{.ID}}" data-rich-editor="{{if .HasRichEditor}}1{{else}}0{{end}}" {{with textFormatEditor .}}data-plugins="{{.Plugins}}" data-toolbar="{{.Toolbar}}"{{with .External}} data-external-plugins="{{.}}"{{end}}{{end}} {{if eq .ID $selected}}selected{{end}}>{{.Label}}</option>
+        <option value="{{.ID}}" data-rich-editor="{{if .HasRichEditor}}1{{else}}0{{end}}" {{with textFormatEditor .}}data-plugins="{{.Plugins}}" data-toolbar="{{.Toolbar}}"{{with .External}} data-external-plugins="{{.}}"{{end}}{{with .BlockFormats}} data-block-formats="{{.}}"{{end}}{{end}} {{if eq .ID $selected}}selected{{end}}>{{.Label}}</option>
         {{end}}
         {{end}}
     </select>

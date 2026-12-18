@@ -108,12 +108,13 @@ Kosatka.behaviors.editors = {
 // A select.text-format-picker (fields/input.html, textFormatPicker) puts
 // the editor on its textarea (data-target-field) while the selected
 // format has one (its option's data-rich-editor="1"), with the format's
-// data-plugins, data-toolbar and data-external-plugins (the modules' text
-// filters' buttons), and takes it off for a format without; the text is
+// data-plugins, data-toolbar, data-external-plugins (the modules' text
+// filters' buttons) and data-block-formats (the Blocks menu: the headings
+// the format keeps), and takes it off for a format without; the text is
 // kept across. The editor shows the text as the theme does (a
 // .node-content body). The select's "text-format-detach" event takes the
 // editor off, its "change" puts it back (a block moved).
-function textFormatAttachEditor(targetId, plugins, toolbar, formatId, external) {
+function textFormatAttachEditor(targetId, plugins, toolbar, formatId, external, blockFormats) {
     var existing = tinymce.get(targetId);
     var textarea = document.getElementById(targetId);
     var content = existing ? existing.getContent() : (textarea ? textarea.value : '');
@@ -128,6 +129,10 @@ function textFormatAttachEditor(targetId, plugins, toolbar, formatId, external) 
     }
     if (toolbar) {
         cfg.toolbar = toolbar;
+    }
+    // No heading the format would strip on save.
+    if (blockFormats) {
+        cfg.block_formats = blockFormats;
     }
     if (external) {
         try {
@@ -172,7 +177,7 @@ Kosatka.behaviors.textFormatPicker = {
                 Kosatka.loadTinyMCE().then(function () {
                     // Another format may have been picked while TinyMCE loaded.
                     if (picker.options[picker.selectedIndex] === opt) {
-                        textFormatAttachEditor(targetId, opt.dataset.plugins || '', opt.dataset.toolbar || '', picker.value, opt.dataset.externalPlugins || '');
+                        textFormatAttachEditor(targetId, opt.dataset.plugins || '', opt.dataset.toolbar || '', picker.value, opt.dataset.externalPlugins || '', opt.dataset.blockFormats || '');
                     }
                 });
             }

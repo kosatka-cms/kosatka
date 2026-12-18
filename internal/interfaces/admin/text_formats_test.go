@@ -28,3 +28,26 @@ func TestTextFiltersFromForm(t *testing.T) {
 		t.Errorf("filters: %q", got)
 	}
 }
+
+// TestHiddenHeadingsFromForm - the headings left out of the editor's menu
+// are the unticked ones; a value that is no heading can't be ticked in.
+func TestHiddenHeadingsFromForm(t *testing.T) {
+	for _, tc := range []struct {
+		ticked []string
+		want   string
+	}{
+		{[]string{"h1", "h2", "h3", "h4", "h5", "h6"}, ""},
+		{[]string{"h2", "h3", "h4", "h5", "h6", "p"}, "h1"},
+		{nil, "h1 h2 h3 h4 h5 h6"},
+	} {
+		form := url.Values{"editor_headings": tc.ticked}
+		r := httptest.NewRequest(http.MethodPost, "/admin/config/text-formats/1", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if err := r.ParseForm(); err != nil {
+			t.Fatal(err)
+		}
+		if got := hiddenHeadingsFromForm(r); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.ticked, got, tc.want)
+		}
+	}
+}

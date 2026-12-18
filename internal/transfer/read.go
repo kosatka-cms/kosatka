@@ -316,7 +316,7 @@ func (s *Site) readTextFormats(ctx context.Context, h *snapshot) error {
 		h.file.TextFormats = append(h.file.TextFormats, TextFormat{
 			Name: d.MachineName, Label: d.Label, Enabled: d.Status == 1, Weight: d.Weight,
 			AllowedTags: d.AllowedTags, AllowClass: d.AllowClassAttribute, RichEditor: d.HasRichEditor,
-			Plugins: d.TinyMCEPlugins, Toolbar: d.TinyMCEToolbar,
+			Plugins: d.TinyMCEPlugins, Toolbar: d.TinyMCEToolbar, HiddenHeadings: d.EditorHiddenHeadings,
 			AllowedExtensions: d.AllowedExtensionsList(), MaxFileSize: d.MaxFileSizeBytes, Filters: d.FilterNames(),
 		})
 	}
