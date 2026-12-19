@@ -79,3 +79,89 @@ Kosatka.behaviors.passwordToggle = {
         });
     }
 };
+
+// nodeTOC - the table of contents block (block_node_toc,
+// [data-node-toc]). The section being read - the last heading it lists
+// that has passed a quarter of the window from the top - gets
+// .is-current on its item and aria-current on its link, and a list
+// longer than its box scrolls to keep that item in view. The block is
+// hidden where, in its own place, it would run below the end of the text
+// (the element holding the last heading): its column fell under the text
+// on a narrow screen, or the blocks above it are longer than the text -
+// it would only make the page longer. Checked again when the window or
+// the text changes size (pictures loading).
+Kosatka.behaviors.nodeTOC = {
+    attach: function (context) {
+        Kosatka.once('node-toc', '[data-node-toc]', context).forEach(function (block) {
+            var list = block.querySelector('ul');
+            var items = Array.prototype.map.call(block.querySelectorAll('li'), function (li) {
+                var link = li.querySelector('a[href^="#"]');
+                var id = link ? link.getAttribute('href').slice(1) : '';
+                try { id = decodeURIComponent(id); } catch (e) { /* the href as it is */ }
+                return { li: li, link: link, heading: id ? document.getElementById(id) : null };
+            }).filter(function (it) { return it.heading; });
+            if (!items.length) {
+                block.hidden = true;
+                return;
+            }
+            var lastHeading = items[items.length - 1].heading;
+            var text = lastHeading.parentElement || lastHeading;
+            var current = null;
+            function place() {
+                // Where the block would be if it didn't stick: its place in
+                // the column (sticking moves it along). Measured and put
+                // back before the page is drawn again.
+                block.hidden = false;
+                block.style.position = 'static';
+                var top = block.getBoundingClientRect().top;
+                var bottom = top + block.offsetHeight;
+                block.style.position = '';
+                var end = Math.max(text.getBoundingClientRect().bottom, lastHeading.getBoundingClientRect().bottom);
+                block.hidden = bottom > end;
+            }
+            function mark() {
+                if (block.hidden) return;
+                var line = window.innerHeight / 4;
+                var found = null;
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].heading.getBoundingClientRect().top > line) break;
+                    found = items[i];
+                }
+                if (found === current) return;
+                if (current) {
+                    current.li.classList.remove('is-current');
+                    current.link.removeAttribute('aria-current');
+                }
+                current = found;
+                if (!current) return;
+                current.li.classList.add('is-current');
+                current.link.setAttribute('aria-current', 'location');
+                if (list && list.scrollHeight > list.clientHeight) {
+                    var box = list.getBoundingClientRect();
+                    var r = current.li.getBoundingClientRect();
+                    if (r.top < box.top || r.bottom > box.bottom) {
+                        list.scrollTop += r.top - box.top - list.clientHeight / 3;
+                    }
+                }
+            }
+            var queued = false;
+            function update(full) {
+                if (queued && !full) return;
+                queued = true;
+                window.requestAnimationFrame(function () {
+                    queued = false;
+                    if (full) place();
+                    mark();
+                });
+            }
+            window.addEventListener('scroll', function () { update(false); }, { passive: true });
+            window.addEventListener('resize', function () { update(true); });
+            window.addEventListener('load', function () { update(true); });
+            if (window.ResizeObserver) {
+                new ResizeObserver(function () { update(true); }).observe(text);
+            }
+            place();
+            mark();
+        });
+    }
+};

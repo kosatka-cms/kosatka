@@ -32,6 +32,11 @@ const (
 	// current year, from a first year when set (CopyrightSinceKey), the
 	// holder the site's name unless set (CopyrightHolderKey).
 	PluginBlockCopyright PluginBlockID = "copyright"
+	// PluginBlockNodeTOC - the table of contents of the content page it is
+	// on, as node_toc builds it (ContentTypeDef.ShowTOC, TOCMinHeadings),
+	// to put beside the text: its title inside it (OwnTitle), nothing on
+	// another page.
+	PluginBlockNodeTOC PluginBlockID = "node_toc"
 )
 
 // The copyright block's settings (PluginConfig keys).
@@ -49,6 +54,7 @@ var corePluginBlocks = []ModulePluginBlock{
 	{ID: PluginBlockLastComments, Label: i18n.N("Recent comments")},
 	{ID: PluginBlockTagCloud, Label: i18n.N("Tag cloud")},
 	{ID: PluginBlockCopyright, Label: i18n.N("Copyright")},
+	{ID: PluginBlockNodeTOC, Label: i18n.N("The content's table of contents"), OwnTitle: true},
 }
 
 // PluginBlocks - plugin blocks offered by the admin "Add system block"
@@ -79,6 +85,24 @@ func PluginBlockLabels() map[PluginBlockID]string {
 		}
 	}
 	return out
+}
+
+// PluginBlockOwnsTitle - whether the plugin block shows its placement's
+// title itself (ModulePluginBlock.OwnTitle), the modules' included.
+func PluginBlockOwnsTitle(id PluginBlockID) bool {
+	for _, b := range corePluginBlocks {
+		if b.ID == id {
+			return b.OwnTitle
+		}
+	}
+	for _, m := range Modules {
+		for _, b := range m.PluginBlocks {
+			if b.ID == id {
+				return b.OwnTitle
+			}
+		}
+	}
+	return false
 }
 
 // BlockPlacementType - what a BlockPlacementDef references: a BlockDef

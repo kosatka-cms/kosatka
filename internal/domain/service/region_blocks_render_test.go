@@ -15,6 +15,7 @@ import (
 
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/views"
+	"github.com/kosatka-cms/kosatka/pkg/htmlheadings"
 	"github.com/kosatka-cms/kosatka/pkg/i18n"
 	"github.com/kosatka-cms/kosatka/pkg/pagination"
 )
@@ -85,6 +86,7 @@ var zzBlockTemplateFiles = []string{
 	"blocks/last_comments.html",
 	"blocks/tag_cloud.html",
 	"blocks/copyright.html",
+	"blocks/node_toc.html",
 }
 
 func TestRegionBlocksDispatch_PluginAndCustomPlacements(t *testing.T) {
@@ -1022,6 +1024,76 @@ func TestPluginBlockDispatch_ShowTitle(t *testing.T) {
 	}
 	if got := render(false); strings.Contains(got, "<h2>Search the site</h2>") {
 		t.Fatalf("expected ShowTitle=false to NOT render the <h2>, got: %s", got)
+	}
+}
+
+// TestPluginBlockDispatch_NodeTOC - the table of contents block lists
+// the two upper levels of the page's headings with its title inside it
+// (no <h2> before it, ModulePluginBlock.OwnTitle; "Contents" unless the
+// placement has a title of its own), and on a page without a table of
+// contents - another page, a type that doesn't show one, too few
+// headings - renders nothing at all, not even the title.
+func TestPluginBlockDispatch_NodeTOC(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	svc := NewTemplateService(false)
+
+	pluginID := entity.PluginBlockNodeTOC
+	toc := []htmlheadings.Heading{
+		{Level: 1, Tag: "h2", Text: "Origins", ID: "origins"},
+		{Level: 2, Tag: "h3", Text: "Early years", ID: "early-years"},
+		{Level: 3, Tag: "h4", Text: "A detail", ID: "a-detail"},
+		{Level: 1, Tag: "h2", Text: "Powers", ID: "powers"},
+		{Level: 1, Tag: "h2", Text: "Legacy", ID: "legacy"},
+	}
+	render := func(title string, ctx map[string]any) string {
+		bp := map[entity.Region][]entity.BlockWithPlacement{
+			entity.Region("sidebar"): {{
+				Placement: entity.BlockPlacementDef{PlacementType: entity.BlockPlacementPlugin, PluginID: &pluginID, VisibilityScope: entity.BlockVisibilityAll, Title: title, ShowTitle: true},
+			}},
+		}
+		ctx["blockPlacements"] = bp
+		var buf bytes.Buffer
+		if err := svc.RenderNamed(&buf, "region_blocks", map[string]any{"Region": entity.Region("sidebar"), "Ctx": ctx}, zzBlockTemplateFiles...); err != nil {
+			t.Fatalf("render error: %v", err)
+		}
+		return buf.String()
+	}
+	page := func(show bool, headings []htmlheadings.Heading) map[string]any {
+		return map[string]any{"contentType": &entity.ContentTypeDef{ShowTOC: show}, "toc": headings, "tocMinHeadings": entity.TOCMinHeadings}
+	}
+
+	got := render("", page(true, toc))
+	navAt := strings.Index(got, `<nav class="block block-node-toc" aria-label="Contents" data-node-toc>`)
+	if navAt < 0 {
+		t.Fatalf("expected the block's nav, got: %s", got)
+	}
+	if h := strings.Index(got, "<h2>Contents</h2>"); h < navAt {
+		t.Fatalf("expected the title inside the block (and none before it), got: %s", got)
+	}
+	for _, want := range []string{
+		`<li class="node-toc-level-1"><a href="#origins">Origins</a></li>`,
+		`<li class="node-toc-level-2"><a href="#early-years">Early years</a></li>`,
+		`<a href="#legacy">Legacy</a>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("expected %q, got: %s", want, got)
+		}
+	}
+	if strings.Contains(got, "a-detail") {
+		t.Fatalf("expected the third level left out, got: %s", got)
+	}
+	if got := render("On this page", page(true, toc)); !strings.Contains(got, "<h2>On this page</h2>") || strings.Count(got, "<h2>") != 1 {
+		t.Fatalf("expected the placement's own title once, got: %s", got)
+	}
+
+	for name, ctx := range map[string]map[string]any{
+		"another page":       {"isHomepage": true},
+		"type without a toc": page(false, toc),
+		"too few headings":   page(true, toc[:3]),
+	} {
+		if got := strings.TrimSpace(render("", ctx)); got != "" {
+			t.Fatalf("%s: expected nothing, got: %s", name, got)
+		}
 	}
 }
 

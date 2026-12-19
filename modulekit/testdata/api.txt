@@ -1964,6 +1964,7 @@ package modulekit/manifestkit
 		field ID internal/domain/entity.PluginBlockID
 		field Label string
 		field Region internal/domain/entity.Region
+		field OwnTitle bool
 	type ModuleSecret = internal/domain/entity.ModuleSecret
 		field Table string
 		field Key string

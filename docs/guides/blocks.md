@@ -58,6 +58,7 @@ System blocks of the engine:
 | Recent comments | the latest 10 comments, each a link to it, and a link to all of them (`/comments/recent`) | - |
 | Tag cloud | the most used terms, bigger for more content ([Taxonomy](./taxonomy.md#tag-cloud)) | *Vocabulary*, *Number of terms*, *Size levels* |
 | Copyright | `© <year> <holder>` | *Copyright holder (empty - the site's name)*, *First year (0 - the current year only)* |
+| The content's table of contents | on a content page, the same list of its sections as before the text (a type with *Display a table of contents* on, four headings or more), to put beside the text: it stays in view while the page scrolls and marks the section being read. Its title (*Contents* unless you give one) is inside it, so another page shows nothing at all; where the block would run below the text - its column under the text on a narrow screen, or the blocks above it longer than the text - it is hidden | - |
 
 Modules add their own while they are enabled, for example *Form*,
 *Poll*, *Language switcher* or *Error report hint*. A block that shows one

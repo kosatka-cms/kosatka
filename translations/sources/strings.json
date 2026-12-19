@@ -3111,6 +3111,7 @@
   {"source":"The content's breadcrumbs are this link and its parents, followed by the content title."},
   {"source":"The content's galleries","module":"galleries"},
   {"source":"The content's rating","module":"ratings"},
+  {"source":"The content's table of contents"},
   {"source":"The conversation was not found.","module":"private_messages"},
   {"source":"The core: its tables and settings"},
   {"source":"The criteria offered to visitors are alternatives: the page shows a \"Sort by\" choice of them, and only the chosen one applies (by default the first of them), in the place of the first."},

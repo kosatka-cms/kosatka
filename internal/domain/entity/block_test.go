@@ -76,3 +76,17 @@ func TestPluginBlockSettingText(t *testing.T) {
 		}
 	}
 }
+
+// TestPluginBlockOwnsTitle - the table of contents shows its title itself;
+// other core blocks get theirs from region_blocks, and so does an unknown
+// one.
+func TestPluginBlockOwnsTitle(t *testing.T) {
+	if !PluginBlockOwnsTitle(PluginBlockNodeTOC) {
+		t.Fatal("the table of contents block should own its title")
+	}
+	for _, id := range []PluginBlockID{PluginBlockSearchForm, PluginBlockCopyright, "unknown"} {
+		if PluginBlockOwnsTitle(id) {
+			t.Fatalf("%s should not own its title", id)
+		}
+	}
+}

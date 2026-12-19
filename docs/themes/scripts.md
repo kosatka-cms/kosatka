@@ -120,6 +120,7 @@ field in the content form.
 | `userAutocomplete` | `app.js` | `input[data-user-autocomplete]` suggests users |
 | `passwordStrength` | `app.js` | the password rules list (`partials/password_strength.html`) marks the rules met |
 | `copyText`, `passwordToggle` | `app.js` | the copy, print and show-the-password [buttons](#buttons) |
+| `nodeTOC` | `app.js` | the table of contents block ([Templates](./templates.md)): marks the section being read, hides the block where it would run below the text |
 | `pollBlocks`, `pollVote` | Polls module | the *Poll* block (`[data-poll-embed]`) loads its poll; voting without reloading the page |
 | `nodeGalleries` | Galleries module | the galleries block on a content page |
 | `webformBlocks`, `webformConditions` | Forms module | the *Form* block (`[data-webform-embed]`) loads its form; fields shown or hidden by conditions |

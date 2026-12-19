@@ -128,7 +128,7 @@ The ones a theme most often replaces:
 | `teaser/default.html` | a teaser card |
 | `fields/date.html`, `fields/bool.html`, `fields/list.html` | how date, yes/no and list values are printed |
 | `search/results.html` | search results |
-| `blocks/logo.html`, `blocks/search_form.html`, `blocks/user_menu.html`, `blocks/last_comments.html`, `blocks/tag_cloud.html`, `blocks/copyright.html` | the system blocks (`block_logo`…). A theme's copy of `blocks/user_menu.html` keeps `{{moduleHook "user_menu" .}}` (the modules' items, such as *Messages*) and the number on the toggle, `.userMenuCount` |
+| `blocks/logo.html`, `blocks/search_form.html`, `blocks/user_menu.html`, `blocks/last_comments.html`, `blocks/tag_cloud.html`, `blocks/copyright.html`, `blocks/node_toc.html` | the system blocks (`block_logo`…). A theme's copy of `blocks/user_menu.html` keeps `{{moduleHook "user_menu" .}}` (the modules' items, such as *Messages*) and the number on the toggle, `.userMenuCount` |
 | `partials/region_blocks.html` | how a region's blocks are output |
 | `partials/block_placeholders.html` | the placeholders of lazy blocks (empty in the engine) |
 | `partials/breadcrumbs.html` | the breadcrumb trail |
@@ -291,6 +291,32 @@ more than twelve entries. A theme restyles `.node-toc` (`.node-toc-level-1`,
 
 A theme can also put its own markup there, for any type, with
 `node_sections`' `BeforeBody`: it takes the table of contents' place.
+
+The same list can stand beside the text: the system block *The
+content's table of contents* (`blocks/node_toc.html`, `block_node_toc`)
+in a sidebar region. Its markup:
+
+```html
+<nav class="block block-node-toc" aria-label="Contents" data-node-toc>
+  <h2>Contents</h2>
+  <ul>
+    <li class="node-toc-level-1"><a href="#origins">Origins</a></li>
+    <li class="node-toc-level-2 is-current"><a href="#early-years" aria-current="location">Early years</a></li>
+  </ul>
+</nav>
+```
+
+The block puts its placement's title inside itself rather than before
+it, as other system blocks do, so a page without a table of contents
+gets nothing. The engine's styles make it stick below the admin bar
+while the page scrolls (`position: sticky`), and its list scroll on its
+own when longer than the window. `app.js` (the `nodeTOC` behavior) marks
+the section being read - the last heading that has passed a quarter of
+the window - with `.is-current` and `aria-current`, and hides the block
+(`hidden`) where, in its place, it would run below the end of the text:
+on a narrow screen whose sidebar falls under the text, or when the
+blocks above it are longer than the text. A theme restyles
+`.block-node-toc`, or sets `position: static` where it shouldn't stick.
 
 Anchors are unique within one text. A page that shows two texts with
 the same heading has the same anchor twice.
