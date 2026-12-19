@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
+	"time"
 
 	"github.com/disintegration/imaging"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
@@ -14,9 +16,28 @@ import (
 // (context-free) on top of the DB-backed entity.ImageStyleRepository, so the
 // resize/serve pipeline (imagestyle.StyleService) resolves styles managed
 // in the admin UI.
+//
+// It keeps the list of the styles (a few rows) and reads it again after
+// styleListFor, after Forget, or for a name not in it at most every
+// styleMissReload: a page of new pictures asks for each at once, and
+// anyone may ask for any name.
 type ImageStyleRepositoryAdapter struct {
 	repo entity.ImageStyleRepository
+
+	mu       sync.Mutex
+	styles   map[string]entity.ImageStyleDef // nil - not read yet
+	loadedAt time.Time
 }
+
+const (
+	// styleListFor - how long the list of the styles is used before it is
+	// read again: a change not made in this process (another one's
+	// settings import) is seen by then.
+	styleListFor = time.Minute
+	// styleMissReload - how often at most a name not in the list reads it
+	// again (a style just added).
+	styleMissReload = 5 * time.Second
+)
 
 // NewImageStyleRepositoryAdapter - the adapter resolving styles through
 // repo.
@@ -27,14 +48,46 @@ func NewImageStyleRepositoryAdapter(repo entity.ImageStyleRepository) *ImageStyl
 // FindByName - the style named name for the resize pipeline;
 // imagestyle.ErrStyleNotFound if there is none.
 func (a *ImageStyleRepositoryAdapter) FindByName(name string) (*imagestyle.ImageStyle, error) {
-	def, err := a.repo.ImageStyleByName(context.Background(), name)
+	def, err := a.find(name)
 	if err != nil {
-		if errors.Is(err, entity.ErrEntityNotFound) {
-			return nil, fmt.Errorf("%w: %w", imagestyle.ErrStyleNotFound, err)
-		}
 		return nil, err
 	}
-	return toPkgImageStyle(*def)
+	return toPkgImageStyle(def)
+}
+
+// Forget makes the next FindByName read the styles again: one was
+// changed.
+func (a *ImageStyleRepositoryAdapter) Forget() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.styles = nil
+}
+
+// find - the style named name, from the list kept (read again when due).
+func (a *ImageStyleRepositoryAdapter) find(name string) (entity.ImageStyleDef, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	def, ok := a.styles[name]
+	age := time.Since(a.loadedAt)
+	if a.styles == nil || age >= styleListFor || (!ok && age >= styleMissReload) {
+		defs, err := a.repo.ImageStyles(context.Background())
+		if err != nil && a.styles == nil {
+			return entity.ImageStyleDef{}, fmt.Errorf("reading the image styles: %w", err)
+		}
+		// A failed read keeps the list there was until the next is due.
+		if err == nil {
+			a.styles = make(map[string]entity.ImageStyleDef, len(defs))
+			for _, d := range defs {
+				a.styles[d.Name] = d
+			}
+		}
+		a.loadedAt = time.Now()
+		def, ok = a.styles[name]
+	}
+	if !ok {
+		return entity.ImageStyleDef{}, fmt.Errorf("%w: %s", imagestyle.ErrStyleNotFound, name)
+	}
+	return def, nil
 }
 
 func toPkgImageStyle(def entity.ImageStyleDef) (*imagestyle.ImageStyle, error) {

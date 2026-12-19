@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/disintegration/imaging"
@@ -38,7 +39,7 @@ func TestProcessImages_existingAttrsAndResize(t *testing.T) {
 	cp := NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", ""))
 	src := "/uploads/foo.jpg"
 	in := `<img src="` + src + `" width="220" height="335" alt="test">`
-	out := cp.ProcessImages(in)
+	out := settle(cp, func() string { return cp.ProcessImages(in) })
 
 	if !strings.Contains(out, `width="220"`) || !strings.Contains(out, `height="335"`) {
 		t.Fatalf("expected width/height attributes, got: %s", out)
@@ -118,7 +119,7 @@ func TestProcessImages_lightboxOnlyForLarger(t *testing.T) {
 		{`<img src="/uploads/same.jpg" style="width: 600px; height: 260px;" alt="">`, false},
 		{`<img src="/uploads/same.jpg" width="300" alt="">`, true},
 	} {
-		out := cp.ProcessImages(tc.in)
+		out := settle(cp, func() string { return cp.ProcessImages(tc.in) })
 		if strings.Contains(out, "content-image-link") != tc.link || !strings.Contains(out, ".webp") {
 			t.Errorf("%s → %s (link wanted: %v)", tc.in, out, tc.link)
 		}
@@ -138,13 +139,13 @@ func TestProcessImages_lightbox(t *testing.T) {
 		seen = fmt.Sprintf("%s %dx%d", src, w, h)
 		return "/uploads/styles/lightbox/big.webp", 2048, 1365, true
 	})
-	out := cp.ProcessImages(`<img src="/uploads/big.jpg" width="600" alt="">`)
+	out := settle(cp, func() string { return cp.ProcessImages(`<img src="/uploads/big.jpg" width="600" alt="">`) })
 	if seen != "/uploads/big.jpg 3000x2000" || !strings.Contains(out, `href="/uploads/styles/lightbox/big.webp"`) || !strings.Contains(out, `data-pswp-width="2048"`) || !strings.Contains(out, `data-pswp-height="1365"`) {
 		t.Errorf("asked %q, got %s", seen, out)
 	}
 	cp = NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", ""))
 	cp.SetLightbox(func(string, int, int) (string, int, int, bool) { return "", 0, 0, false })
-	if out := cp.ProcessImages(`<img src="/uploads/big.jpg" width="600" alt="">`); !strings.Contains(out, `href="/uploads/big.jpg"`) || !strings.Contains(out, `data-pswp-width="3000"`) {
+	if out := settle(cp, func() string { return cp.ProcessImages(`<img src="/uploads/big.jpg" width="600" alt="">`) }); !strings.Contains(out, `href="/uploads/big.jpg"`) || !strings.Contains(out, `data-pswp-width="3000"`) {
 		t.Errorf("declined: %s", out)
 	}
 }
@@ -184,7 +185,7 @@ func TestProcessImages_storeURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	cp := NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", "https://cdn.example.com/f/"))
-	out := cp.ProcessImages(`<img src="/uploads/foo.jpg" width="200" height="300">`)
+	out := settle(cp, func() string { return cp.ProcessImages(`<img src="/uploads/foo.jpg" width="200" height="300">`) })
 	if !strings.Contains(out, `src="https://cdn.example.com/f/resize/foo-200x300.webp"`) || !strings.Contains(out, `href="https://cdn.example.com/f/foo.jpg"`) {
 		t.Fatalf("got: %s", out)
 	}
@@ -202,7 +203,7 @@ func TestProcessImagesKeepsTheText(t *testing.T) {
 	}
 	cp := NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", ""))
 	in := `<p><img src="/uploads/foo.jpg" width="200"></p>`
-	first := cp.ProcessImages(in)
+	first := settle(cp, func() string { return cp.ProcessImages(in) })
 	if !strings.Contains(first, "foo-200x300.webp") {
 		t.Fatalf("rewritten: %s", first)
 	}
@@ -222,7 +223,7 @@ func TestProcessImagesKeepsTheText(t *testing.T) {
 	if err := imaging.Save(imaging.New(400, 600, color.White), imgPath, imaging.JPEGQuality(85)); err != nil {
 		t.Fatal(err)
 	}
-	if later := cp.ProcessImages(in); !strings.Contains(later, "foo-200x300.webp") {
+	if later := settle(cp, func() string { return cp.ProcessImages(in) }); !strings.Contains(later, "foo-200x300.webp") {
 		t.Errorf("the failed text was kept: %s", later)
 	}
 }
@@ -240,7 +241,7 @@ func TestProcessImagesLazyLoading(t *testing.T) {
 		`<p><a href="/page"><img src="/uploads/foo.jpg" width="200" alt="2"></a></p>` +
 		`<p><img src="https://example.com/third.jpg" alt="3"></p>` +
 		`<p><img src="https://example.com/fourth.jpg" loading="eager" decoding="sync" alt="4"></p>`
-	out := cp.ProcessImages(in)
+	out := settle(cp, func() string { return cp.ProcessImages(in) })
 	for _, want := range []string{
 		`<img src="https://example.com/first.jpg" alt="1"/>`,
 		`<img src="/uploads/resize/foo-200x300.webp" width="200" alt="2" loading="lazy" decoding="async" height="300"/>`,
@@ -268,7 +269,7 @@ func TestProcessImagesAlt(t *testing.T) {
 		`<p><img src="https://example.com/c.jpg" alt="Own"></p>` +
 		`<p><img src="https://example.com/d.jpg" alt=" " title="On the roof"></p>` +
 		`<p><img src="/uploads/foo.jpg" width="200" alt=""></p>`
-	out := cp.ProcessImagesAlt(in, "Night Owl")
+	out := settle(cp, func() string { return cp.ProcessImagesAlt(in, "Night Owl") })
 	for _, want := range []string{
 		`<img src="https://example.com/a.jpg" alt="Night Owl"/>`,
 		`<img src="https://example.com/b.jpg" alt="Night Owl" loading="lazy" decoding="async"/>`,
@@ -288,5 +289,80 @@ func TestProcessImagesAlt(t *testing.T) {
 	}
 	if other := cp.ProcessImagesAlt(in, "Day Owl"); !strings.Contains(other, `alt="Day Owl"`) {
 		t.Errorf("another alt: %s", other)
+	}
+}
+
+// settle - what process gives once the previews it asked for are made.
+func settle(cp *ContentProcessor, process func() string) string {
+	process()
+	cp.previews.wait()
+	return process()
+}
+
+// TestProcessImagesPreviewInBackground - a preview not made yet isn't made
+// while the text is rewritten: the image stays the original (at the size
+// shown), the text isn't kept, and the preview is made in the background,
+// once for the texts asking for it; the next rewrite links it.
+func TestProcessImagesPreviewInBackground(t *testing.T) {
+	base := t.TempDir()
+	if err := imaging.Save(imaging.New(400, 600, color.White), filepath.Join(base, "foo.jpg"), imaging.JPEGQuality(85)); err != nil {
+		t.Fatal(err)
+	}
+	cp := NewContentProcessor(imagestyle.NewResizeService(imagestyle.NewImagingProcessor(), filestore.NewLocal(base), "/uploads/", ""))
+	in := `<p><img src="/uploads/foo.jpg" width="200"></p>`
+	first := cp.ProcessImages(in)
+	if !strings.Contains(first, `src="/uploads/foo.jpg"`) || !strings.Contains(first, `height="300"`) || strings.Contains(first, "content-image-link") {
+		t.Errorf("before its preview: %s", first)
+	}
+	cp.ProcessImagesAlt(in, "Owl") // the same preview, asked for again
+	cp.previews.wait()
+	if _, err := os.Stat(filepath.Join(base, "resize", "foo-200x300.webp")); err != nil {
+		t.Fatalf("the preview isn't made: %v", err)
+	}
+	if next := cp.ProcessImages(in); !strings.Contains(next, "foo-200x300.webp") || !strings.Contains(next, "content-image-link") {
+		t.Errorf("after its preview: %s", next)
+	}
+}
+
+// TestPreviewQueue - a job queued twice is made once; a full queue takes
+// none; one refused for want of a turn (imagestyle.ErrBusy) is made
+// later.
+func TestPreviewQueue(t *testing.T) {
+	var q previewQueue
+	release := make(chan struct{})
+	var mu sync.Mutex
+	made := map[previewJob]int{}
+	busyOnce := true
+	makePreview := func(job previewJob) error {
+		<-release
+		mu.Lock()
+		defer mu.Unlock()
+		if job.src == "busy" && busyOnce {
+			busyOnce = false
+			return imagestyle.ErrBusy
+		}
+		made[job]++
+		return nil
+	}
+	a := previewJob{src: "a", width: 1, height: 1}
+	q.add(a, makePreview)
+	q.add(a, makePreview)
+	q.add(previewJob{src: "busy", width: 1, height: 1}, makePreview)
+	for i := range previewQueueMax {
+		q.add(previewJob{src: "fill", width: i + 1, height: 1}, makePreview)
+	}
+	q.mu.Lock()
+	queued := len(q.queued)
+	q.mu.Unlock()
+	if queued != previewQueueMax {
+		t.Errorf("queued %d, want at most %d", queued, previewQueueMax)
+	}
+	close(release)
+	q.wait()
+	if made[a] != 1 || made[previewJob{src: "busy", width: 1, height: 1}] != 1 {
+		t.Errorf("made %d times a, %d times the busy one", made[a], made[previewJob{src: "busy", width: 1, height: 1}])
+	}
+	if len(q.queued) != 0 || q.done != nil {
+		t.Errorf("left: %d queued, running %v", len(q.queued), q.done != nil)
 	}
 }

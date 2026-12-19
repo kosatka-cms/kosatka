@@ -35,6 +35,13 @@ func (c StylesController) ServeStyledImage(w http.ResponseWriter, r *http.Reques
 	relativePath := r.PathValue("filepath")
 
 	file, info, err := c.service.GetStyledImage(r.Context(), styleName, relativePath)
+	if errors.Is(err, imagestyle.ErrBusy) {
+		if c.logger != nil {
+			c.logger.InfoContext(r.Context(), "styled image not made: too many being made", "style", styleName, "path", relativePath)
+		}
+		ServeBusy(w)
+		return
+	}
 	if err != nil {
 		// Unknown style or missing source is a 404 (mostly bots hitting stale
 		// URLs), logged at debug level; a source that isn't an image it
@@ -72,6 +79,15 @@ func (c StylesController) ServeStyledImage(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("X-Image-Style", styleName)
 
 	http.ServeContent(w, r, info.Name, info.ModTime, file)
+}
+
+// ServeBusy answers that the image asked for isn't made yet: as many as
+// the server makes at once are being made (imagestyle.ErrBusy). Nothing
+// keeps the answer; the browser may ask again shortly.
+func ServeBusy(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Retry-After", "5")
+	http.Error(w, "The image is being made, try again shortly", http.StatusServiceUnavailable)
 }
 
 // RedirectToStore sends the visitor to the file key at base, the address

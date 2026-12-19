@@ -80,6 +80,11 @@ func (c *PrivateFilesController) Serve(w http.ResponseWriter, r *http.Request) {
 			c.RenderLoadFailure(w, r, entity.ErrEntityNotFound, "an unknown image style of a private image", "style", style, "key", key)
 			return
 		}
+		if errors.Is(err, imagestyle.ErrBusy) {
+			c.Logger().Info("a private styled image not made: too many being made", "key", key, "style", style)
+			ServeBusy(w)
+			return
+		}
 		if errors.Is(err, imagestyle.ErrNotRenderable) {
 			c.Logger().Warn("a private file the image style can't render", "key", key, "style", style, "error", err)
 			c.RenderNotFound(w, r)

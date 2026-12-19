@@ -24,6 +24,8 @@ type ContentProcessor struct {
 	// lightbox - what the link opens of the original (SetLightbox); nil -
 	// the original itself.
 	lightbox LightboxFunc
+	// previews - the previews the texts asked for that weren't made yet.
+	previews previewQueue
 }
 
 // LightboxFunc - what the lightbox opens of an original at src (its
@@ -53,10 +55,12 @@ func (cp *ContentProcessor) Forget() { cp.texts.clear() }
 func (cp *ContentProcessor) SetLightbox(fn LightboxFunc) { cp.lightbox = fn }
 
 // ProcessImages replaces local <img> tags in htmlContent with resized
-// previews wrapped in PhotoSwipe links. Every image but the text's first
-// (local or not) loads lazily - see lazyLoad. Unparseable HTML is
-// returned as is. The result is kept for the same text, unless an image
-// of it failed (its store unreachable, say: the next view tries again).
+// previews wrapped in PhotoSwipe links. A preview not made yet is made
+// in the background, one at a time: the image stays the original
+// meanwhile. Every image but the text's first (local or not) loads
+// lazily - see lazyLoad. Unparseable HTML is returned as is. The result
+// is kept for the same text, unless an image of it failed or waits for
+// its preview (the next view tries again).
 func (cp *ContentProcessor) ProcessImages(htmlContent string) string {
 	return cp.ProcessImagesAlt(htmlContent, "")
 }
@@ -239,9 +243,15 @@ func (cp *ContentProcessor) wrapImageWithLink(imgNode *html.Node) bool {
 	cp.setAttr(imgNode, "width", strconv.Itoa(width))
 	cp.setAttr(imgNode, "height", strconv.Itoa(height))
 
-	thumbnailURL, err := cp.resizeService.GetResizedImageURL(src, width, height)
+	thumbnailURL, ok, err := cp.resizeService.PreviewURL(src, width, height)
 	if err != nil {
 		// No preview: leave the image untouched.
+		return false
+	}
+	if !ok {
+		// Made off the page render: a page with many new images would
+		// wait for each, and hold its database work meanwhile.
+		cp.previews.add(previewJob{src: src, width: width, height: height}, cp.makePreview)
 		return false
 	}
 
@@ -312,6 +322,12 @@ func (cp *ContentProcessor) wrapImageWithLink(imgNode *html.Node) bool {
 		}
 	}
 	return complete
+}
+
+// makePreview makes the preview job asks for.
+func (cp *ContentProcessor) makePreview(job previewJob) error {
+	_, err := cp.resizeService.GetResizedImageURL(job.src, job.width, job.height)
+	return err
 }
 
 // isInsideAnchor reports whether n has an <a> ancestor (not necessarily the parent).

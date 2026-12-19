@@ -87,7 +87,7 @@ func newImageStack(client *generated.Client) imageStack {
 	})
 
 	return imageStack{
-		caches:              derivativeCaches{Repositories: imagestyle.Repositories{storageRepo, privateRepo}, texts: contentProcessor},
+		caches:              derivativeCaches{Repositories: imagestyle.Repositories{storageRepo, privateRepo}, texts: contentProcessor, styles: styleRepo},
 		imageStyleService:   imageStyleService,
 		privateStyleService: privateStyleService,
 		contentProcessor:    contentProcessor,
@@ -96,10 +96,19 @@ func newImageStack(client *generated.Client) imageStack {
 
 // derivativeCaches - the derivatives of the public and the private files;
 // clearing all of them forgets the texts the content processor rewrote
-// too (they link to the resize previews).
+// too (they link to the resize previews), clearing a style's - the
+// styles the derivatives are made in (it was changed).
 type derivativeCaches struct {
 	imagestyle.Repositories
-	texts *htmlimages.ContentProcessor
+	texts  *htmlimages.ContentProcessor
+	styles *database.ImageStyleRepositoryAdapter
+}
+
+// ClearStyleCache clears the derivatives of the style styleName, made in
+// it as it was.
+func (c derivativeCaches) ClearStyleCache(ctx context.Context, styleName string) error {
+	c.styles.Forget()
+	return c.Repositories.ClearStyleCache(ctx, styleName)
 }
 
 // ClearAllGeneratedImages clears every derivative and the rewritten texts.

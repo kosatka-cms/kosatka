@@ -155,6 +155,14 @@ engine update makes them differently - save the style with another
 quality (84 instead of 85): that deletes its copies and changes their
 addresses.
 
+Copies are made two at a time, whoever asks for them: a page of new
+pictures asks for all of them at once, and the others wait for their
+turn. Several requests for the same copy make it once. A request that
+waits more than ten seconds gets `503 Service Unavailable` with
+`Retry-After` and nothing keeps that answer: the browser shows the
+picture on the next visit. After *Clear thumbnails* on a busy site this
+can happen for a while, until the copies people ask for are made again.
+
 A copy is made of an image up to 20,000 px a side and 50 megapixels, as
 for uploads. A file that isn't such an image (another file, a damaged
 one, a larger one) gets no copy: its address answers 404, the log has a
@@ -271,7 +279,10 @@ limits, or the upload policy where the format sets none. Only users with
 *Upload documents* may upload files other than images.
 
 On the page, an image of the site's files is shown at the size set in
-the editor, from a preview of that size. A click opens it in the
+the editor, from a preview of that size. A preview not made yet is made
+in the background, one at a time, with the copies of the image styles
+(`…/resize/…`): until then the page shows the original at that size,
+and the next showing of the page uses the preview. A click opens it in the
 [lightbox](#the-lightbox) when the original is larger than shown; an
 image shown at its full size isn't a link.
 

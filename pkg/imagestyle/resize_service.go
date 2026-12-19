@@ -28,6 +28,9 @@ type ResizeService struct {
 	// serves them at urlPrefix).
 	storeURL string
 	failed   failedOriginals
+	// gate - whose turn it is to make a preview (shared with the other
+	// services of processor).
+	gate renderGate
 }
 
 // NewResizeService - previews of the files of store, which the site
@@ -39,6 +42,7 @@ func NewResizeService(processor ImageProcessor, store filestore.Store, urlPrefix
 		store:     store,
 		urlPrefix: urlPrefix,
 		storeURL:  storeURL,
+		gate:      gateOf(processor),
 	}
 }
 
@@ -76,30 +80,62 @@ func (s *ResizeService) relativePath(originalPath string) (string, error) {
 	return rel, nil
 }
 
+// previewKey - the key of originalPath's preview at width x height (the
+// preview is always .webp) and of the original itself.
+func (s *ResizeService) previewKey(originalPath string, width, height int) (key, relativePath string, err error) {
+	if originalPath == "" || width <= 0 || height <= 0 {
+		return "", "", fmt.Errorf("invalid parameters: originalPath=%s, width=%d, height=%d", originalPath, width, height)
+	}
+	relativePath, err = s.relativePath(originalPath)
+	if err != nil {
+		return "", "", err
+	}
+	name := path.Base(relativePath)
+	resizedName := fmt.Sprintf("%s-%dx%d%s", strings.TrimSuffix(name, path.Ext(name)), width, height, ThumbnailExtension)
+	return path.Join("resize", path.Dir(relativePath), resizedName), relativePath, nil
+}
+
+// PreviewURL - the URL of originalPath's preview at width x height when
+// it is made (as GetResizedImageURL gives it); ok false - not yet:
+// nothing is made here, GetResizedImageURL makes it. For a page
+// rendering, which shouldn't wait for an image.
+func (s *ResizeService) PreviewURL(originalPath string, width, height int) (url string, ok bool, err error) {
+	key, _, err := s.previewKey(originalPath, width, height)
+	if err != nil {
+		return "", false, err
+	}
+	if ok, err := filestore.Exists(context.Background(), s.store, key); err != nil || !ok {
+		if err != nil {
+			err = fmt.Errorf("checking the preview %s: %w", key, err)
+		}
+		return "", false, err
+	}
+	return s.fileURL(key), true, nil
+}
+
 // GetResizedImageURL returns the preview URL for originalPath
 // ({urlPrefix}images/foo.jpg) at width x height, generating the file if
 // needed: {urlPrefix}resize/images/foo-180x275.webp (at storeURL when the
-// store serves its files itself: the preview exists by then). Called while a page
-// renders, without its context.
+// store serves its files itself: the preview exists by then). A missing
+// preview waits for its turn (ErrBusy when it doesn't come in time).
 func (s *ResizeService) GetResizedImageURL(originalPath string, width, height int) (string, error) {
-	if originalPath == "" || width <= 0 || height <= 0 {
-		return "", fmt.Errorf("invalid parameters: originalPath=%s, width=%d, height=%d", originalPath, width, height)
-	}
 	ctx := context.Background()
-	relativePath, err := s.relativePath(originalPath)
+	resizedKey, relativePath, err := s.previewKey(originalPath, width, height)
 	if err != nil {
 		return "", err
 	}
+	if url, ok, err := s.PreviewURL(originalPath, width, height); err != nil || ok {
+		return url, err
+	}
 
-	// The derivative is always .webp.
-	name := path.Base(relativePath)
-	resizedName := fmt.Sprintf("%s-%dx%d%s", strings.TrimSuffix(name, path.Ext(name)), width, height, ThumbnailExtension)
-	resizedKey := path.Join("resize", path.Dir(relativePath), resizedName)
-
-	if ok, err := filestore.Exists(ctx, s.store, resizedKey); err != nil {
-		return "", fmt.Errorf("checking the preview %s: %w", resizedKey, err)
-	} else if ok {
-		return s.fileURL(resizedKey), nil
+	leave, err := s.gate.enter(ctx, renderWait)
+	if err != nil {
+		return "", err
+	}
+	defer leave()
+	// Made while this one waited for its turn.
+	if url, ok, err := s.PreviewURL(originalPath, width, height); err != nil || ok {
+		return url, err
 	}
 
 	src, info, err := s.store.Open(ctx, relativePath)

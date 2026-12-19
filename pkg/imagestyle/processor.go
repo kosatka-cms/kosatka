@@ -24,13 +24,18 @@ const renderSlots = 2
 // ImagingProcessor implements ImageProcessor with the imaging library.
 type ImagingProcessor struct {
 	slots chan struct{}
+	// gate - the turns of the services rendering with it (StyleService,
+	// ResizeService): the whole making of a derivative, not only Process.
+	gate renderGate
 }
 
 // NewImagingProcessor - an ImagingProcessor rendering renderSlots images
 // at a time.
 func NewImagingProcessor() *ImagingProcessor {
-	return &ImagingProcessor{slots: make(chan struct{}, renderSlots)}
+	return &ImagingProcessor{slots: make(chan struct{}, renderSlots), gate: newRenderGate(renderSlots)}
 }
+
+func (p *ImagingProcessor) renderGate() renderGate { return p.gate }
 
 // Process renders the derivative; ErrNotRenderable when the source isn't
 // an image it decodes or is larger than MaxSourceSide/MaxSourcePixels.
