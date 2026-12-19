@@ -1,0 +1,24 @@
+{{/* block_node_toc - plugin block "node_toc" (entity.PluginBlockNodeTOC):
+     the table of contents of the content page it is on, to put beside the
+     text - the headings node_toc lists before it (.Ctx.toc, the two upper
+     levels, from .Ctx.tocMinHeadings of them, on a type with
+     ContentTypeDef.ShowTOC). The block shows its placement's title itself
+     (entity.ModulePluginBlock.OwnTitle; default - "Contents"), so another
+     page gets nothing, not even a heading. app.js (the nodeTOC behavior)
+     marks the section being read and hides the block where it would run
+     below the text. Takes the plugin_block dict. */}}
+{{define "block_node_toc"}}
+{{$ctx := .Ctx}}
+{{with $ctx.contentType}}{{if .ShowTOC}}
+{{$n := 0}}{{range $ctx.toc}}{{if le .Level 2}}{{$n = add $n 1}}{{end}}{{end}}
+{{if and $n (ge $n (or $ctx.tocMinHeadings 1))}}
+{{$title := placementTitle $.Placement (print (t "Contents"))}}
+<nav class="block block-node-toc" aria-label="{{$title}}" data-node-toc>
+    {{if $.Placement.ShowTitle}}<h2>{{$title}}</h2>{{end}}
+    <ul>
+        {{range $ctx.toc}}{{if le .Level 2}}<li class="node-toc-level-{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}{{end}}
+    </ul>
+</nav>
+{{end}}
+{{end}}{{end}}
+{{end}}

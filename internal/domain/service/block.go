@@ -378,6 +378,7 @@ func templateItemNodeType(item any) (string, bool) {
 var RegionBlocksStandaloneFiles = []string{
 	"partials/region_blocks.html", "blocks/logo.html", "blocks/search_form.html",
 	"blocks/user_menu.html", "blocks/last_comments.html", "blocks/tag_cloud.html", "blocks/copyright.html",
+	"blocks/node_toc.html",
 }
 
 // LazyPlacement returns lazy placement id from the cache, ready to render on

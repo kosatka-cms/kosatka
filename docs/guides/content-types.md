@@ -71,7 +71,7 @@ switches on, the choices made), and *Expand all* opens them all.
 | Redirect to the address from field | A text field of the type. If a content item has a site path (`/…`) or an `http(s)` address in it, its page isn't shown and redirects there instead; an empty value gives a normal page. Useful for slides or teasers that link elsewhere. All content of such a type is left out of the sitemap, the field filled or not. |
 | Display author and dates | Shows the author and dates on the page. |
 | Display view count | Shows the view counter next to the author and dates. A visitor's address counts once in 30 minutes for a content item; crawlers aren't counted ([Statistics](./statistics.md)). |
-| Display a table of contents | Before the text, a list of its headings (sections and their chapters) linking to them, when the text has four of them or more; folded when it is long. Every heading of a text gets an anchor made of its words in any case, so a link can lead to a section: `/articles/history#early-years`. |
+| Display a table of contents | Before the text, a list of its headings (sections and their chapters) linking to them, when the text has four of them or more; folded when it is long. Every heading of a text gets an anchor made of its words in any case, so a link can lead to a section: `/articles/history#early-years`. The system block *The content's table of contents* shows the same list beside the text, in a sidebar ([Blocks](./blocks.md#block-types)). |
 | Preview before saving | The content form's *Preview*: the item's page as it will look once saved, in a new tab (see [Preview before saving](#preview-before-saving)). On by default; turn it off for a type whose page shows nothing the form doesn't. |
 
 **New content**

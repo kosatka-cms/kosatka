@@ -626,6 +626,12 @@ func (c funcScope) pageFuncs() template.FuncMap {
 			}
 			return theme.translator().T(c.setLang(), "", label)
 		},
+		// pluginBlockOwnsTitle - the system block shows its placement's
+		// title inside itself (entity.PluginBlockOwnsTitle): region_blocks
+		// puts none before it.
+		"pluginBlockOwnsTitle": func(id entity.PluginBlockID) bool {
+			return entity.PluginBlockOwnsTitle(id)
+		},
 		// resolveMenuBlockRoot - template wrapper around ResolveMenuBlockRoot
 		// ("Initial visibility level"), used by region_blocks.html's menu
 		// placement branch.

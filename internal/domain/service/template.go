@@ -169,6 +169,7 @@ var sharedTemplates = []string{
 	"blocks/last_comments.html",
 	"blocks/tag_cloud.html",
 	"blocks/copyright.html",
+	"blocks/node_toc.html",
 	"social_share.html",
 	"article/meta.html",
 	"node/edit_node_settings.html",

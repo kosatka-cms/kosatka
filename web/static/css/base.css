@@ -400,8 +400,57 @@ img.dynamic-field-image {
     font-size: .9375rem;
 }
 
+/* The table of contents block (block_node_toc) beside the text: it stays
+   in view while the page scrolls, below the header; a list longer than
+   the window scrolls on its own; the section being read (.is-current,
+   app.js) stands out. A theme placing it where it shouldn't stick sets
+   position: static. */
+.block-node-toc {
+    position: sticky;
+    /* Below the sticky header (--node-toc-sticky-top: a theme with
+       another header sets its own). */
+    top: calc(var(--admin-bar-offset, 0px) + var(--node-toc-sticky-top, 5rem));
+}
+
+/* It sticks within its region's box: the sidebar region (sidebar.html)
+   takes its column's height, as tall as the text beside it. */
+.sidebar > .sidebar:has(> .block-node-toc) {
+    height: 100%;
+}
+
+.block-node-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    /* The window less the room above the block and its title. */
+    max-height: calc(100vh - var(--admin-bar-offset, 0px) - var(--node-toc-sticky-top, 5rem) - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.block-node-toc li {
+    margin-bottom: .25rem;
+}
+
+.block-node-toc .node-toc-level-2 {
+    padding-left: 1rem;
+    font-size: .9375rem;
+}
+
+.block-node-toc li.is-current > a {
+    font-weight: 700;
+}
+
+/* A heading a link leads to (#anchor, the table of contents) stops below
+   the sticky header and the admin bar, not under them. */
 .node-content :is(h1, h2, h3, h4, h5, h6)[id] {
-    scroll-margin-top: 1rem;
+    scroll-margin-top: calc(var(--admin-bar-offset, 0px) + 5rem);
+}
+
+@media (max-width: 767.98px) {
+    .node-content :is(h1, h2, h3, h4, h5, h6)[id] {
+        scroll-margin-top: calc(var(--admin-bar-offset, 0px) + 1rem);
+    }
 }
 
 /* Fields other than the body and pictures: compact lines. */

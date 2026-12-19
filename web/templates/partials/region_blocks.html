@@ -9,7 +9,9 @@
        Block.ShowTitle, see entity.BlockDef.ShowTitle);
      - plugin block (dispatched by Placement.PluginID via "plugin_block");
        its <h2> - Placement.ShowTitle, the placement's title or else the
-       system block's name (pluginBlockLabel), as for every system block;
+       system block's name (pluginBlockLabel), as for every system block,
+       but one showing its title itself (pluginBlockOwnsTitle: the table
+       of contents, entity.ModulePluginBlock.OwnTitle);
      - View block (PlacementType "view"): pre-rendered by CacheService into
        .Ctx.viewBlockContent[Placement.ID] (see resolveViewBlockContent);
        none there - a contextual block on a page without its context (a
@@ -42,7 +44,7 @@
 {{attachBlock .Placement.PluginIDValue}}
 <div class="lazy-block" data-lazy-block="/api/block-placement/{{.Placement.ID}}{{with $ctx.currentPath}}?path={{queryEscape .}}{{end}}">{{renderOptional "block_placeholder" $region $ctx}}</div>
 {{else if eq (print .Placement.PlacementType) "plugin"}}
-{{if .Placement.ShowTitle}}<h2>{{placementTitle .Placement (pluginBlockLabel .Placement.PluginIDValue)}}</h2>{{end}}
+{{if and .Placement.ShowTitle (not (pluginBlockOwnsTitle .Placement.PluginIDValue))}}<h2>{{placementTitle .Placement (pluginBlockLabel .Placement.PluginIDValue)}}</h2>{{end}}
 {{template "plugin_block" (dict "PluginID" (print .Placement.PluginIDValue) "Ctx" $ctx "Placement" .Placement "Data" .PluginData)}}
 {{else if eq (print .Placement.PlacementType) "view"}}
 {{$id := .Placement.ID}}{{$content := ""}}{{with $ctx.viewBlockContent}}{{$content = index . $id}}{{end}}
@@ -100,6 +102,7 @@
 {{else if eq .PluginID "last_comments"}}{{template "block_last_comments" .Ctx}}
 {{else if eq .PluginID "tag_cloud"}}{{template "block_tag_cloud" .}}
 {{else if eq .PluginID "copyright"}}{{template "block_copyright" .}}
+{{else if eq .PluginID "node_toc"}}{{template "block_node_toc" .}}
 {{else}}{{renderOptional "block" .PluginID .}}
 {{end}}
 {{end}}

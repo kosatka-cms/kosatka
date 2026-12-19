@@ -156,11 +156,15 @@ type ModuleSecret struct {
 // the block picker (a translation source). Region - where installing the
 // module places it: that region of the site's active theme, if the theme
 // has it (migrations.PlaceModuleBlocks); "" - the site places it on the
-// Blocks page.
+// Blocks page. OwnTitle - the block puts the placement's title inside its
+// own markup (region_blocks shows none before it): a block that has nothing
+// to show on some pages shows no lone heading there, and its heading moves
+// with it (a block that stays in view).
 type ModulePluginBlock struct {
-	ID     PluginBlockID
-	Label  string
-	Region Region
+	ID       PluginBlockID
+	Label    string
+	Region   Region
+	OwnTitle bool
 }
 
 // ModuleMenuItem - a module's page in the admin toolbar: Section - the
