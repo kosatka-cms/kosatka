@@ -63,11 +63,22 @@ set).
 | `password` | `DB_PASSWORD` | - | |
 | `tls` | `DB_TLS` | see below | MySQL: the driver's `tls` (`true`, `skip-verify`, `preferred`, `false`); PostgreSQL: the `sslmode` (`disable`, `require`, `verify-full`…) |
 | `sql_mode` | `DB_SQL_MODE` | strict | MySQL only: the session's `sql_mode` (`STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`), so a value too long for its column fails instead of being cut. `server` - the server's own mode |
-| `max_open_conns` | `DB_MAX_OPEN_CONNS` | `25` | the connection pool's limit |
+| `max_open_conns` | `DB_MAX_OPEN_CONNS` | `25` | the connection pool's limit; keep it below the database server's `max_connections`, see below |
 | `max_idle_conns` | `DB_MAX_IDLE_CONNS` | `5` | |
 | `conn_max_lifetime` | `DB_CONN_MAX_LIFETIME` | `5` | minutes before a connection is recycled |
 | `conn_max_idle_time` | `DB_CONN_MAX_IDLE_TIME` | `5` | minutes before an idle connection is closed |
 | `connect_timeout` | `DB_CONNECT_TIMEOUT` | `10` | seconds a new connection may take; `0` - the system's own (minutes) |
+
+A request that needs a connection while the pool has opened all of
+`max_open_conns` waits for a free one. A connection the database server
+refuses - it has as many as its `max_connections` - fails the request
+at once (MySQL's `Error 1040: Too many connections`). So the pools of
+everything using the server (other sites, a backup's dump, a migration
+run while the site works) should add up to less than its
+`max_connections`; managed databases often allow few (15 or 30). The
+server warns at start when `max_open_conns` alone reaches it. With
+`max_idle_conns` as large as `max_open_conns` the pool keeps the
+connections it opened instead of opening new ones in every burst.
 
 With `tls` unset, `env` not `local` and the database on another host (not
 `localhost` or `127.0.0.1`), the connection is encrypted without checking

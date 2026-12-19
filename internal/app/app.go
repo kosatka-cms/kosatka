@@ -112,6 +112,7 @@ func Main() {
 			panic(err)
 		}
 		log.Info("DB pinged")
+		warnPoolOverServerLimit(ctx, dbConn, &cfg.DB, log)
 		srv.useDB(dbConn)
 	}
 	installed := false
@@ -193,16 +194,12 @@ func NewEntConn(cfg *config.DBConfig) (*coreSQL.DB, *sql.Driver, error) {
 	driver := sql.OpenDB(cfg.Dialect(), conn)
 	db := driver.DB()
 
-	maxOpenConns := cfg.MaxOpenConns
-	if maxOpenConns == 0 {
-		maxOpenConns = 25 // default
-	}
 	maxIdleConns := cfg.MaxIdleConns
 	if maxIdleConns == 0 {
-		maxIdleConns = 5 // default
+		maxIdleConns = defaultMaxIdleConns
 	}
 
-	db.SetMaxOpenConns(maxOpenConns)
+	db.SetMaxOpenConns(maxOpenConns(cfg))
 	db.SetMaxIdleConns(maxIdleConns)
 	db.SetConnMaxLifetime(time.Duration(cfg.ConnMaxLifetime) * time.Minute) // Recycle connections before the server closes them
 	db.SetConnMaxIdleTime(time.Duration(cfg.ConnMaxIdleTime) * time.Minute) // Close idle connections

@@ -15,6 +15,10 @@ type StyleService struct {
 	processor   ImageProcessor
 	focal       FocalPoints
 	failed      failedOriginals
+	// gate - whose turn it is to make a derivative (shared with the other
+	// services of processor); flights - each one made once at a time.
+	gate    renderGate
+	flights flights
 }
 
 // FocalPoints - the focal points of the originals, by their keys in the
@@ -40,13 +44,15 @@ func NewStyleService(
 		styleRepo:   styleRepo,
 		storageRepo: storageRepo,
 		processor:   processor,
+		gate:        gateOf(processor),
 	}
 }
 
 // GetStyledImage opens the derivative of relativePath for styleName,
 // generating it first if needed; relativePath may be a DoublePath (the
-// 2x derivative of a HiDPI style; of another - ErrStyleNotFound). The
-// caller closes the file.
+// 2x derivative of a HiDPI style; of another - ErrStyleNotFound). A
+// missing derivative waits for its turn (ErrBusy when it doesn't come in
+// time). The caller closes the file.
 func (s *StyleService) GetStyledImage(ctx context.Context, styleName, relativePath string) (filestore.File, filestore.Info, error) {
 	style, err := s.styleRepo.FindByName(styleName)
 	if err != nil {
@@ -62,10 +68,41 @@ func (s *StyleService) GetStyledImage(ctx context.Context, styleName, relativePa
 		return f, info, err
 	}
 
-	if err := s.generate(ctx, style, source, relativePath); err != nil {
+	err = s.makeOnce(ctx, style, relativePath, func(ctx context.Context) (filestore.File, filestore.Info, error) {
+		return s.storageRepo.OpenOriginal(ctx, source)
+	})
+	if err != nil {
 		return nil, filestore.Info{}, err
 	}
 	return s.storageRepo.OpenCached(ctx, styleName, relativePath)
+}
+
+// makeOnce makes style's derivative relativePath of the original open
+// gives, once for all who ask for it at the moment. The original is
+// opened first (a missing one fails without waiting), then the rest
+// waits for its turn (renderWait at most, then ErrBusy); nothing is made
+// when the derivative is there by then. The work goes on when the
+// callers leave.
+func (s *StyleService) makeOnce(ctx context.Context, style *ImageStyle, relativePath string, open func(context.Context) (filestore.File, filestore.Info, error)) error {
+	work := context.WithoutCancel(ctx)
+	return s.flights.do(ctx, style.Name()+"\x00"+relativePath, func() error {
+		src, info, err := open(work)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = src.Close() }()
+		leave, err := s.gate.enter(work, renderWait)
+		if err != nil {
+			return err
+		}
+		defer leave()
+		// Made while this one waited for its turn.
+		if f, _, err := s.storageRepo.OpenCached(work, style.Name(), relativePath); err == nil {
+			_ = f.Close()
+			return nil
+		}
+		return s.render(work, style, src, info, relativePath)
+	})
 }
 
 // doubled - style at double size (false - style itself);
@@ -86,7 +123,8 @@ func doubled(style *ImageStyle, double bool) (*ImageStyle, error) {
 // (a.png and a.jpg both to a.webp): it is cached under the original's
 // whole name, <key><format's extension> (double - the 2x one of a HiDPI
 // style, under DoublePath). For files whose access is checked by their
-// key (the private files). The caller closes the file.
+// key (the private files). A missing derivative waits for its turn, as
+// in GetStyledImage. The caller closes the file.
 func (s *StyleService) GetStyledOriginal(ctx context.Context, styleName string, double bool, key string) (filestore.File, filestore.Info, error) {
 	style, err := s.styleRepo.FindByName(styleName)
 	if err != nil {
@@ -103,26 +141,13 @@ func (s *StyleService) GetStyledOriginal(ctx context.Context, styleName string, 
 	if err == nil || !errors.Is(err, filestore.ErrNotExist) {
 		return f, info, err
 	}
-	src, srcInfo, err := s.storageRepo.OpenExact(ctx, key)
+	err = s.makeOnce(ctx, style, derivative, func(ctx context.Context) (filestore.File, filestore.Info, error) {
+		return s.storageRepo.OpenExact(ctx, key)
+	})
 	if err != nil {
-		return nil, filestore.Info{}, err
-	}
-	defer func() { _ = src.Close() }()
-	if err := s.render(ctx, style, src, srcInfo, derivative); err != nil {
 		return nil, filestore.Info{}, err
 	}
 	return s.storageRepo.OpenCached(ctx, styleName, derivative)
-}
-
-// generate renders the style's derivative of the original source
-// (its path, or a derivative's) and stores it as relativePath.
-func (s *StyleService) generate(ctx context.Context, style *ImageStyle, source, relativePath string) error {
-	src, info, err := s.storageRepo.OpenOriginal(ctx, source)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = src.Close() }()
-	return s.render(ctx, style, src, info, relativePath)
 }
 
 // render processes src (the original info) in style and stores the

@@ -2,6 +2,7 @@ package interfaces
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	"image/png"
@@ -89,5 +90,32 @@ func TestServeStyledImageRedirectsToStore(t *testing.T) {
 	}
 	if ok, _ := filestore.Exists(t.Context(), store, "styles/small/img/a.webp"); !ok {
 		t.Error("the derivative wasn't stored")
+	}
+}
+
+type busyStorage struct {
+	imagestyle.ImageStorageRepository
+}
+
+func (busyStorage) OpenCached(context.Context, string, string) (filestore.File, filestore.Info, error) {
+	return nil, filestore.Info{}, imagestyle.ErrBusy
+}
+
+// TestServeStyledImageBusy - a derivative not made for want of a turn is a
+// 503 nothing keeps, with Retry-After, not a 404 a browser or CDN would
+// keep.
+func TestServeStyledImageBusy(t *testing.T) {
+	style, err := imagestyle.NewImageStyle("small", "Small", 10, 10, imagestyle.ResizeModeFill, imaging.Center, 80)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := NewStylesController(imagestyle.NewStyleService(oneStyleRepo{style: style}, busyStorage{}, imagestyle.NewImagingProcessor()), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	req := httptest.NewRequest(http.MethodGet, "/uploads/styles/small/a.webp", nil)
+	req.SetPathValue("style", "small")
+	req.SetPathValue("filepath", "a.webp")
+	rec := httptest.NewRecorder()
+	c.ServeStyledImage(rec, req)
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") == "" || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("status %d, headers %v", rec.Code, rec.Header())
 	}
 }
