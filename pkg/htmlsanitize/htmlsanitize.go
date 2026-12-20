@@ -9,10 +9,12 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/kosatka-cms/kosatka/pkg/embedtag"
 	"github.com/microcosm-cc/bluemonday"
+	xhtml "golang.org/x/net/html"
 )
 
 // policy is bluemonday's "user generated content" policy: a broad allowlist
@@ -172,7 +174,7 @@ var editorPolicy = func() *bluemonday.Policy {
 // SanitizeAdmin's allowlist plus https embeds, the "read more" cut kept.
 // Safe to call concurrently.
 func SanitizeEditor(s string) string {
-	return keepBreakMarker(s, editorPolicy.Sanitize)
+	return keepBreakMarker(httpsIframes(s), editorPolicy.Sanitize)
 }
 
 // RowTemplateURLToken - the item path token of a Views row template, kept
@@ -207,6 +209,9 @@ func SanitizeWithFormat(s string, allowedTags string, allowClass bool) string {
 	if len(tags) == 0 {
 		return bluemonday.StrictPolicy().Sanitize(s)
 	}
+	if slices.Contains(tags, "iframe") {
+		s = httpsIframes(s)
+	}
 	return keepBreakMarker(s, formatPolicy(tags, allowClass).Sanitize)
 }
 
@@ -232,12 +237,58 @@ func keepBreakMarker(s string, sanitize func(string) string) string {
 // iframeSrc - embeds over https only (video players and the like).
 var iframeSrc = regexp.MustCompile(`(?i)^https://[^\s"'<>]+$`)
 
+// httpsIframes rewrites the src of s's iframes from "//host/…" and
+// "http://host/…" to https: players' older embed codes use both, and
+// iframeSrc would drop them, leaving an empty frame where the video was
+// (a plain-http frame doesn't load on an https page anyway). Everything
+// else in s stays byte for byte.
+func httpsIframes(s string) string {
+	if !strings.Contains(strings.ToLower(s), "<iframe") {
+		return s
+	}
+	var b strings.Builder
+	z := xhtml.NewTokenizer(strings.NewReader(s))
+	for {
+		tt := z.Next()
+		if tt == xhtml.ErrorToken {
+			b.Write(z.Raw())
+			return b.String()
+		}
+		raw := string(z.Raw())
+		if tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken {
+			if t := z.Token(); t.Data == "iframe" && httpsSrc(t.Attr) {
+				raw = t.String()
+			}
+		}
+		b.WriteString(raw)
+	}
+}
+
+// httpsSrc upgrades attrs' src to https, reporting whether it changed.
+func httpsSrc(attrs []xhtml.Attribute) bool {
+	changed := false
+	for i, a := range attrs {
+		if a.Key != "src" {
+			continue
+		}
+		src := strings.TrimSpace(a.Val)
+		switch {
+		case strings.HasPrefix(src, "//"):
+			attrs[i].Val, changed = "https:"+src, true
+		case len(src) >= len("http://") && strings.EqualFold(src[:len("http://")], "http://"):
+			attrs[i].Val, changed = "https://"+src[len("http://"):], true
+		}
+	}
+	return changed
+}
+
 // iframeAllow - the iframe "allow" feature list players use.
 var iframeAllow = regexp.MustCompile(`(?i)^[a-z0-9\-;\s=*'()":/.]*$`)
 
 var cssSizeAttr = regexp.MustCompile(`^\d+(?:%|px)?$`)
 
-// allowIframes lets p keep embeds (a trailer player…): https src only,
+// allowIframes lets p keep embeds (a trailer player…): https src only
+// (httpsIframes upgrades the others first),
 // their size and the players' own attributes, nothing scriptable.
 func allowIframes(p *bluemonday.Policy) {
 	p.AllowElements("iframe")
