@@ -403,7 +403,6 @@ func TestSanitizeWithFormatIframe(t *testing.T) {
 	}
 
 	for _, bad := range []string{
-		`<iframe src="http://example.com/x"></iframe>`,
 		`<iframe src="javascript:alert(1)"></iframe>`,
 		`<iframe src="data:text/html,<script>alert(1)</script>"></iframe>`,
 	} {
@@ -497,5 +496,33 @@ func TestWithoutCode(t *testing.T) {
 		if got := WithoutCode(tc.in); got != tc.want {
 			t.Errorf("WithoutCode(%q) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestIframeSrcUpgradedToHTTPS(t *testing.T) {
+	const want = `<iframe src="https://www.youtube.com/embed/abc?a=1&amp;b=2" width="640"></iframe>`
+	for _, src := range []string{"//www.youtube.com", "http://www.youtube.com", "HTTP://www.youtube.com", "https://www.youtube.com"} {
+		in := `<iframe src="` + src + `/embed/abc?a=1&amp;b=2" width="640"></iframe>`
+		for name, got := range map[string]string{
+			"format": SanitizeWithFormat(in, "p iframe", false),
+			"editor": SanitizeEditor(in),
+		} {
+			if got != want {
+				t.Errorf("%s %s: got %q, want %q", name, src, got, want)
+			}
+		}
+	}
+
+	for _, src := range []string{"javascript:alert(1)", "data:text/html,x", "/local/page", "ftp://example.com/x"} {
+		got := SanitizeWithFormat(`<iframe src="`+src+`" width="1"></iframe>`, "iframe", false)
+		if strings.Contains(got, "src=") {
+			t.Errorf("%s: src kept: %q", src, got)
+		}
+	}
+
+	// A format without iframes drops them, and links keep their scheme.
+	got := SanitizeWithFormat(`<p><a href="http://example.com">x</a></p><iframe src="//example.com"></iframe>`, "p a", false)
+	if strings.Contains(got, "iframe") || !strings.Contains(got, `href="http://example.com"`) {
+		t.Errorf("format without iframe: %q", got)
 	}
 }
