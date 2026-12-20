@@ -406,12 +406,20 @@ func TestWordPressImport(t *testing.T) {
 		if code != 200 {
 			t.Fatalf("the post's page: %d", code)
 		}
-		for _, want := range []string{"Sow them", "A week old", "Water them daily.", "Moss &amp; Co", "Fern Willow",
-			// The site's copy of the picture of the text's size.
-			"/content/images/wordpress/2024/05/seedlings-300x200.", "Tomatoes", "Spring"} {
+		for _, want := range []string{"Sow them", "A week old", "Water them daily.", "Moss &amp; Co", "Fern Willow", "Tomatoes", "Spring"} {
 			if !strings.Contains(page, want) {
 				t.Errorf("the post's page has no %q", want)
 			}
+		}
+		// The site's copy of the picture of the text's size: made off the
+		// page, so a later showing has it (the first shows the original).
+		preview := "/content/images/wordpress/2024/05/seedlings-300x200."
+		for deadline := time.Now().Add(10 * time.Second); !strings.Contains(page, preview) && time.Now().Before(deadline); {
+			time.Sleep(100 * time.Millisecond)
+			_, page = s.get("/" + postSlug)
+		}
+		if !strings.Contains(page, preview) {
+			t.Errorf("the post's page has no %q", preview)
 		}
 		if strings.Contains(page, "Waiting here.") {
 			t.Error("the post's page shows the comment waiting for approval")
