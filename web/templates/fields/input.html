@@ -196,7 +196,7 @@
     {{/* The field's step, limits and units (its prefix, suffix) beside. */}}
     <div class="field-number">
         {{with .Field.NumberPrefix}}<span class="field-number-unit">{{.}}</span>{{end}}
-        <input type="number" step="{{.Field.NumberStep}}"{{with .Field.NumberMinAttr}} min="{{.}}"{{end}}{{with .Field.NumberMaxAttr}} max="{{.}}"{{end}} id="{{$fieldName}}" name="{{$fieldName}}" value="{{.Value}}" class="form-control">
+        <input type="number" step="{{.Field.NumberStep}}"{{with .Field.NumberMinAttr}} min="{{.}}"{{end}}{{with .Field.NumberMaxAttr}} max="{{.}}"{{end}} id="{{$fieldName}}" name="{{$fieldName}}" value="{{numberValue .Value}}" class="form-control">
         {{with .Field.NumberSuffix}}<span class="field-number-unit">{{.}}</span>{{end}}
     </div>
 
