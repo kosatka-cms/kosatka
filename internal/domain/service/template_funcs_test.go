@@ -67,6 +67,22 @@ func TestDivAndFormatNumber(t *testing.T) {
 	}
 }
 
+// TestNumberValue - a number field's input gets all the digits of a
+// large or small number, not Go's exponent form; what isn't a number
+// (a rejected form's text) passes through.
+func TestNumberValue(t *testing.T) {
+	svc := &DefaultTemplateService{}
+	var b strings.Builder
+	tpl := `{{numberValue .big}}|{{numberValue .small}}|{{numberValue .frac}}|{{numberValue .zero}}|{{numberValue .text}}|{{numberValue .empty}}`
+	data := map[string]any{"big": 4948091.0, "small": 0.000001, "frac": -1234567.5, "zero": 0.0, "text": "12a", "empty": ""}
+	if err := texttemplate.Must(texttemplate.New("t").Funcs(svc.buildFuncMapIn(nil, time.UTC, "en")).Parse(tpl)).Execute(&b, data); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.String(); got != "4948091|0.000001|-1234567.5|0|12a|" {
+		t.Errorf("got %q", got)
+	}
+}
+
 // TestNoDeprecatedHTMLFunc - the engine's, the modules' and the bundled
 // themes' templates output raw markup with rawHTML: html is Go's escaper
 // (html/template refuses it in a pipeline) and safe doesn't exist.

@@ -404,6 +404,15 @@ func (c funcScope) fieldFuncs() template.FuncMap {
 			return newFieldEmail(field, value)
 		},
 		"fieldPhone": func(value any) FieldPhone { return newFieldPhone(value) },
+		// numberValue - a number as <input type="number"> holds it: all
+		// its digits, never an exponent (4948091, not 4.948091e+06);
+		// anything else (what a rejected form sent) as it is.
+		"numberValue": func(v any) any {
+			if n, ok := templateNumber(v); ok {
+				return strconv.FormatFloat(n, 'f', -1, 64)
+			}
+			return v
+		},
 		// formatNumber - a number (a number field's value, div's result)
 		// in the page's language with decimals digits after the point (-1 -
 		// as many as it has: 96, 78.4): {{formatNumber (div $price $area)
