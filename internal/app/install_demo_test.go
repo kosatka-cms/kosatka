@@ -1,8 +1,11 @@
 package app
 
 import (
+	"bytes"
+	"image"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -22,7 +25,9 @@ func loadDemoContent(lang string) (demoContent, error) {
 }
 
 // TestDemoContentFiles - every language's demo content parses, has the
-// same articles as English, and titles giving distinct slugs.
+// same articles as English, with the same pictures in the same places,
+// titles giving distinct slugs; the pictures named are there and every
+// picture of demo/pictures/ is named (none ships unused).
 func TestDemoContentFiles(t *testing.T) {
 	en, err := loadDemoContent("en")
 	if err != nil {
@@ -42,12 +47,35 @@ func TestDemoContentFiles(t *testing.T) {
 			t.Errorf("%s: %d articles (en %d), page %q, footer menu %q", lang, len(d.Articles), len(en.Articles), d.Page.Title, d.FooterMenu)
 		}
 		slugs := map[string]bool{}
-		for _, a := range d.Articles {
+		for i, a := range d.Articles {
+			if i < len(en.Articles) && a.Picture != en.Articles[i].Picture {
+				t.Errorf("%s: article %q has the picture %q, the English one %q", lang, a.Title, a.Picture, en.Articles[i].Picture)
+			}
 			s := slug.Generate(a.Title)
 			if s == "" || slugs[s] || a.Body == "" {
 				t.Errorf("%s: article %q (slug %q)", lang, a.Title, s)
 			}
 			slugs[s] = true
+			if a.Picture == "" {
+				continue
+			}
+			data, err := fs.ReadFile(demoFS, path.Join(demoPictureDir, a.Picture))
+			if err != nil {
+				t.Errorf("%s: article %q: %v", lang, a.Title, err)
+				continue
+			}
+			if _, _, err := image.DecodeConfig(bytes.NewReader(data)); err != nil {
+				t.Errorf("%s: article %q, picture %q: %v", lang, a.Title, a.Picture, err)
+			}
+		}
+	}
+	pictures, err := fs.ReadDir(demoFS, demoPictureDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pictures {
+		if !slices.ContainsFunc(en.Articles, func(a demoArticle) bool { return a.Picture == p.Name() }) {
+			t.Errorf("%s/%s: no article names it", demoPictureDir, p.Name())
 		}
 	}
 	// A language without its own demo content gets English.

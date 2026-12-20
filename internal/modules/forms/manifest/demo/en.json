@@ -12,7 +12,7 @@
   "submissions": [
     {"author": "jim_hawkins", "values": {"name": "Jim Hawkins", "email": "jim_hawkins@example.com", "subject": "Question", "message": "Can a form go in the sidebar?"}},
     {"author": "queequeg", "values": {"name": "Queequeg", "email": "queequeg@example.com", "subject": "Idea", "message": "Add one more scheme to the theme - \"storm\"."}},
-    {"author": "long_john_silver", "values": {"name": "John Silver", "email": "long_john_silver@example.com", "subject": "Bug", "message": "The island's map won't open. I need it badly."}}
+    {"author": "long_john_silver", "values": {"name": "John Silver", "email": "long_john_silver@example.com", "subject": "Bug", "message": "The search finds nothing for a two-letter word."}}
   ],
   "menu": "Contact us"
 }

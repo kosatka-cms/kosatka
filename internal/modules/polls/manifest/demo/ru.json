@@ -4,8 +4,8 @@
   "options": ["Светлую \"пену\"", "Тёмную \"глубину\"", "Переключаю по настроению"],
   "votes": {"ishmael": 0, "queequeg": 1, "starbuck": 0, "captain_nemo": 1, "jim_hawkins": 2, "long_john_silver": 1},
   "comments": [
-    {"author": "captain_nemo", "body": "Только глубина. На поверхности слишком шумно.", "replies": [
-      {"author": "ishmael", "body": "А я люблю, когда видно горизонт."}
+    {"author": "captain_nemo", "body": "Вечером тёмная, днём светлая.", "replies": [
+      {"author": "ishmael", "body": "А у меня светлая: на солнце её легче читать."}
     ]}
   ],
   "menu": "Опрос",

@@ -1,5 +1,5 @@
 # The kosatka theme: the engine's showcase theme and the look of a new
-# site (app install) - sea colours, dark by default with a light scheme a
+# site (app install) - sea colours, light by default with a dark scheme a
 # visitor switches to. It keeps the engine's regions and layout, so blocks
 # placed for the engine's look stay where they are.
 name: Kosatka
@@ -63,7 +63,7 @@ settings:
   - id: scheme
     label: Colour scheme by default
     type: select
-    default: dark
+    default: light
     options:
       - value: light
         label: Light

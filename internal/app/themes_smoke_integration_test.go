@@ -70,15 +70,15 @@ func TestThemesRender(t *testing.T) {
 		s.post("/admin/config/appearance/preview", url.Values{"theme": {"kosatka"}, "csrf_token": {token}})
 		settings := "/admin/config/appearance/theme/kosatka"
 		if resp := s.post(settings, url.Values{"csrf_token": {s.csrf(settings)}, "action": {"save"}, "setting_accent": {"#aa0000"},
-			"setting_accent_dark": {"#22d3ee"}, "setting_scheme": {"light"}}); resp.StatusCode != http.StatusSeeOther {
+			"setting_accent_dark": {"#22d3ee"}, "setting_scheme": {"dark"}}); resp.StatusCode != http.StatusSeeOther {
 			t.Fatalf("kosatka: saving its settings: %d", resp.StatusCode)
 		}
-		if _, page := s.get("/"); !strings.Contains(page, "admin-top-bar-preview") || !strings.Contains(page, "--kosatka-accent: #aa0000;") || !strings.Contains(page, `f="light"`) {
+		if _, page := s.get("/"); !strings.Contains(page, "admin-top-bar-preview") || !strings.Contains(page, "--kosatka-accent: #aa0000;") || !strings.Contains(page, `f="dark"`) {
 			t.Errorf("kosatka's preview after its settings: the preview %v, the accent %v, the scheme %v", strings.Contains(page, "admin-top-bar-preview"),
-				strings.Contains(page, "--kosatka-accent: #aa0000;"), strings.Contains(page, `f="light"`))
+				strings.Contains(page, "--kosatka-accent: #aa0000;"), strings.Contains(page, `f="dark"`))
 		}
 		s.post(settings, url.Values{"csrf_token": {s.csrf(settings)}, "action": {"reset"}})
-		if _, page := s.get("/"); !strings.Contains(page, "--kosatka-accent: #0e7490;") || !strings.Contains(page, `f="dark"`) {
+		if _, page := s.get("/"); !strings.Contains(page, "--kosatka-accent: #0e7490;") || !strings.Contains(page, `f="light"`) {
 			t.Error("kosatka's preview after the reset: not its defaults")
 		}
 		s.post("/admin/config/appearance/preview/stop", url.Values{"csrf_token": {token}})

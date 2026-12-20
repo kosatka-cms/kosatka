@@ -36,17 +36,18 @@
   },
   "articles": [
     {
-      "title": "Kosatka 0.1: the first public release", "sticky": true,
-      "body": "<p>The engine's first public release is out: the code, the documentation and the Docker image are open. A site is built in the admin - content types, fields, lists and menus - and grows with modules and themes from their own repositories.</p><h2>What is in it</h2><ul><li>Content types, fields, lists (Views), blocks and menus, set up in the admin.</li><li>Modules from their own repositories, added to a site's binary.</li><li>A catalog of themes and a catalog of interface translations.</li><li>Files on disk or, with a storage package, in S3-compatible storage or Azure; mail through SMTP or a service's API.</li></ul><p>To update a site later, run <strong>app migrate -apply</strong> after deploying.</p>",
-      "section": "News",
+      "title": "Your new site: where to start", "sticky": true,
+      "body": "<p>This site runs on Kosatka, and everything you see is demo content: the articles and their comments, the sections and the tags, the blocks in the sidebar and the menus. Have a look around, then make the site your own.</p><h2>First steps</h2><ol><li>Log in as the administrator - the account made at installation.</li><li>On the <strong>Site information</strong> page give the site its name, slogan and logo.</li><li>Write the first article: <strong>Create content</strong> at the top of the admin.</li><li>Choose the look on the <strong>Appearance</strong> page: the Kosatka theme or another one from the themes catalog.</li><li>Switch on what the site needs on the <strong>Modules</strong> page: galleries, polls, forms.</li></ol><p>When you have seen enough, delete the demo articles on the <strong>Content</strong> page.</p>",
+      "picture": "kosatka.jpg",
+      "section": "Guides",
       "tags": [
-        "release"
+        "start"
       ],
       "views": 3150,
       "comments": [
         {
           "author": "ishmael",
-          "body": "Finally! Installed in five minutes, everything works.",
+          "body": "Ten minutes: a name, a logo and the first article.",
           "replies": [
             {
               "author": "starbuck",
@@ -56,7 +57,7 @@
         },
         {
           "author": "queequeg",
-          "body": "Is there a light scheme too?",
+          "body": "Is there a dark scheme too?",
           "replies": [
             {
               "author": "starbuck",
@@ -70,17 +71,50 @@
         },
         {
           "author": "captain_nemo",
-          "body": "Great release.",
+          "body": "I kept the demo for a day to see how it all fits together.",
+          "replies": []
+        }
+      ]
+    },
+    {
+      "title": "Installing Kosatka",
+      "body": "<p>On a Debian or Ubuntu server one command installs everything a site needs - nginx, PostgreSQL, a Let's Encrypt certificate and the engine:</p><pre><code>curl -fsSL https://kosatka-cms.github.io/kosatka/install.sh | sudo bash</code></pre><p>It ends with a link to the installer in the browser: the site's name, its administrator, the theme and the modules. New releases come with <code>sudo kosatka-update</code>.</p><h2>On your own computer</h2><p>To try the engine, Docker is enough - in a copy of its repository:</p><pre><code>docker compose up --build</code></pre><p>The site opens at <a href=\"http://localhost:8080\">localhost:8080</a>, and the administrator's password is in the container's log: <code>docker compose logs app</code>.</p>",
+      "picture": "install.jpg",
+      "section": "Guides",
+      "tags": [
+        "installation",
+        "docker"
+      ],
+      "views": 1890,
+      "comments": [
+        {
+          "author": "captain_nemo",
+          "body": "Took about ten minutes on a fresh VPS, certificate included.",
+          "replies": []
+        },
+        {
+          "author": "jim_hawkins",
+          "body": "Does it work on Debian 13?",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "Yes: Debian 12 and newer, Ubuntu 22.04 and newer."
+            }
+          ]
+        },
+        {
+          "author": "long_john_silver",
+          "body": "Tried it in Docker first, then put it on a server.",
           "replies": []
         }
       ]
     },
     {
       "title": "Meet Kosatka CMS",
-      "body": "<p>Kosatka is a content management system written in Go. Content types, fields, lists and menus are set up in the admin, without touching the code. Modules add features, themes change the look, and both can come from their own repositories.</p><h2>What the engine does</h2><ul><li>Content types with their own fields: text, dates, images, files, links, terms.</li><li>Lists (Views) with filters, sorting and paging.</li><li>Blocks and regions, menus, breadcrumbs, SEO patterns.</li><li>Modules: galleries, polls, forms, feeds, ratings.</li></ul><p>A site runs on MySQL or PostgreSQL. A release is a binary with its templates and themes, or a Docker image.</p>",
+      "body": "<p>Kosatka is a content management system written in Go, for any kind of site: a blog, a community, a news site, a catalogue, a company's site. Content types, fields, lists and menus are set up in the admin, without touching the code. Modules add features, themes change the look, and both can come from their own repositories.</p><h2>What the engine does</h2><ul><li>Content types with their own fields: text, dates, images, files, links, places on a map, references to other content.</li><li>Vocabularies of terms, and terms with fields of their own: a brand with its logo, a district with its map.</li><li>Lists (Views) of content or of terms, with filters for visitors, sorting and paging - on a page, in a block or on a map.</li><li>Blocks and regions, menus, breadcrumbs, SEO templates and schema.org markup.</li><li>Scheduled publishing, a history of changes and a trash for what was deleted.</li><li>Import from WordPress and from tables, a content API and webhooks.</li><li>Modules: galleries, polls, forms, feeds, ratings, maps, subscriptions, private messages.</li></ul><p>A site runs on MySQL or PostgreSQL, and one server can hold several sites. A release is one program with its templates and themes, or a Docker image.</p>",
+      "picture": "overview.jpg",
       "section": "News",
       "tags": [
-        "release",
         "overview"
       ],
       "views": 2412,
@@ -89,12 +123,51 @@
           "author": "jim_hawkins",
           "body": "A good overview for a first look.",
           "replies": []
+        },
+        {
+          "author": "queequeg",
+          "body": "Is there an API for a mobile app?",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "Yes: the Content API module, and webhooks tell another service what changed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Moving from WordPress",
+      "body": "<p>A WordPress site moves here from its export file: in WordPress's admin, <strong>Tools → Export</strong>, all content; here, <strong>Import and export → WordPress import</strong>, or the command <code>app import wordpress</code>.</p><h2>What comes over</h2><ul><li>Posts and pages, with their pictures and comments.</li><li>Categories, tags and authors.</li><li>The media: downloaded from the old site, or taken from a copy of its uploads directory.</li><li>SEO titles and descriptions.</li></ul><p>The old addresses redirect to the new ones, so saved links and search engines still find the posts. Run the import again with a newer export, and it brings only what is new.</p><h2>From a table</h2><p>A list kept in Excel or Google Sheets - events, staff, products - becomes content with the CSV import: each row an item, each column a field, every row checked before anything changes. The export writes the content back as such a table.</p>",
+      "picture": "import.jpg",
+      "section": "News",
+      "tags": [
+        "import",
+        "wordpress"
+      ],
+      "views": 1640,
+      "comments": [
+        {
+          "author": "long_john_silver",
+          "body": "Moved a blog of 400 posts, the comments came over too.",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "And the old addresses redirect, so links from search keep working."
+            }
+          ]
+        },
+        {
+          "author": "ishmael",
+          "body": "The pictures came over from the old site by themselves.",
+          "replies": []
         }
       ]
     },
     {
       "title": "How themes work",
       "body": "<p>A theme changes the look without touching the data. It can override any template of the engine or only a part of one - say, how the fields are shown on a content page.</p><blockquote><p>A good theme overrides the layout, not the engine's logic.</p></blockquote><p>A new site gets the Kosatka theme - the one you see now: dark by default, light with the switch in the header. More themes are in the themes catalog; a site installs one with <strong>app theme add</strong>.</p>",
+      "picture": "themes.jpg",
       "section": "Guides",
       "tags": [
         "themes",
@@ -116,7 +189,8 @@
     },
     {
       "title": "Lists and feeds without programming",
-      "body": "<p>The feed on the front page is an ordinary View: it has its fields, filters and sorting. Change it in the admin, or add other lists - by section, by tag, by author.</p><h2>Display styles</h2><p>A list, a grid, a table or a carousel. Every field has its own format: an image style, a date format, a text length.</p>",
+      "body": "<p>The feed on the front page is an ordinary View: it has its fields, filters and sorting. Change it in the admin, or add other lists - by section, by tag, by author.</p><h2>Display styles</h2><p>A list, a grid, a table or a carousel. Every field has its own format: an image style, a date format, a text length.</p><h2>Filters for visitors</h2><p>A list can let its visitors narrow it down: by section, by price, by date. Each option shows how many items it finds, and the list how many there are in all.</p><h2>Not only content</h2><p>A View can list terms - the sections of a catalogue as tiles - and, with the Maps module, show what it finds on a map.</p>",
+      "picture": "views.jpg",
       "section": "Guides",
       "tags": [
         "views",
@@ -143,44 +217,26 @@
     },
     {
       "title": "Modules are switched on in the admin",
-      "body": "<p>Galleries, polls and forms are modules. They are switched on and off on the Modules page; a module switched off keeps its data, and an uninstalled one removes it along with its tables.</p><p>Every module brings its own routes, pages and status checks. A module can also live in a repository of its own, like the forum: the site adds it to its binary.</p>",
+      "body": "<p>Galleries, polls, forms, maps and feeds are modules. They are switched on and off on the <strong>Modules</strong> page; a module switched off keeps its data, and an uninstalled one removes it along with its tables. Every module brings its own pages, blocks, permissions and status checks.</p><h2>From their own repositories</h2><p>A module can also live in a repository of its own: the forum, the editorial workflow, Disqus comments. The site adds it to its program with <strong>app module add</strong> and switches it on on the same page.</p><p>The forum, for one, is built on a vocabulary: root terms are categories, child terms are sections with topics. Topics are ordinary content and replies are comments, with sticky and hot topics, members' signatures and avatars.</p>",
+      "picture": "modules.jpg",
       "section": "Modules",
       "tags": [
-        "modules"
+        "modules",
+        "forum"
       ],
-      "views": 860
-    },
-    {
-      "title": "The status report",
-      "body": "<p>The Reports section has the status report: the engine's version, the database, the modules and the checks - pending database updates, file directories, mail, the site's address.</p><p>When something is wrong, the admin shows a warning at the top of every page. Database updates are applied with one command:</p><pre><code>./kosatka migrate -apply</code></pre>",
-      "section": "Guides",
-      "tags": [
-        "administration"
-      ],
-      "views": 410
-    },
-    {
-      "title": "Running in Docker",
-      "body": "<p>All it takes to try the engine is Docker:</p><pre><code>docker compose up --build</code></pre><p>The site opens at <a href=\"http://localhost:8080\">localhost:8080</a>, and the administrator's password is in the container's log: <code>docker compose logs app</code>.</p>",
-      "section": "Guides",
-      "tags": [
-        "docker",
-        "installation"
-      ],
-      "views": 1890,
+      "views": 980,
       "comments": [
         {
-          "author": "captain_nemo",
-          "body": "The Docker image started on the first try.",
-          "replies": []
-        },
-        {
-          "author": "long_john_silver",
-          "body": "A fine thing, this Docker: up went the site and not a soul the wiser. Pieces of eight!",
+          "author": "jim_hawkins",
+          "body": "We added the forum and moved our old one: topics and replies are all there.",
           "replies": [
             {
+              "author": "queequeg",
+              "body": "Did the signatures come over too?"
+            },
+            {
               "author": "jim_hawkins",
-              "body": "At it again, Silver."
+              "body": "Yes, together with the avatars."
             }
           ]
         }
@@ -188,7 +244,8 @@
     },
     {
       "title": "Tags and sections",
-      "body": "<p>Taxonomy vocabularies describe content: one section per article, as many tags as you like. Every term has its own page listing its content.</p><h2>How it works</h2><p>A vocabulary is created in the admin, a term field is added to a content type. The field widget is a select list, radio buttons, checkboxes or autocomplete.</p><blockquote><p>Terms are data: rename them without touching templates.</p></blockquote>",
+      "body": "<p>Taxonomy vocabularies describe content: one section per article, as many tags as you like. Every term has its own page listing its content.</p><h2>How it works</h2><p>A vocabulary is created in the admin, a term field is added to a content type. The field widget is a select list, radio buttons, checkboxes or autocomplete.</p><blockquote><p>Terms are data: rename them without touching templates.</p></blockquote><h2>Terms with fields</h2><p>A vocabulary's terms can have fields, as content does: a brand with its logo, a wood with its sample, a district with its map. They are filled in on the term's page, show under its description and reach the theme, the SEO templates and the lists.</p>",
+      "picture": "tags.jpg",
       "section": "Guides",
       "tags": [
         "taxonomy",
@@ -204,56 +261,33 @@
       ]
     },
     {
-      "title": "Comments and moderation",
-      "body": "<p>Comments are threaded: any of them can be replied to. The comment mode is set for a content type and for each item - open, closed or hidden.</p><h2>Moderation</h2><p>New content from users with the \"on moderation\" permission waits for review. The waiting list is in the admin bar, and every item shows its status.</p>",
+      "title": "Scheduled publishing and history",
+      "body": "<p>A post written ahead goes out by itself: under <strong>Publishing → On schedule</strong> set when it is published and, for an offer or an announcement, when it is taken down. The site checks the schedule every minute, with no cron on the server.</p><h2>History of changes</h2><p>A content type with <strong>Keep the history of changes</strong> keeps every save as a version: who changed what and when. Two versions are compared side by side, word by word, and any of them can be brought back.</p><h2>Nothing is lost at once</h2><p>Deleted content goes to the trash first and stays there for 30 days. A draft can be shown to a reviewer without an account: its preview link works for 7 days.</p>",
+      "picture": "schedule.jpg",
       "section": "Guides",
       "tags": [
-        "comments",
-        "moderation"
+        "publishing",
+        "editing"
       ],
-      "views": 640
-    },
-    {
-      "title": "A forum from its own repository",
-      "body": "<p>The Forum module lives in a repository of its own: a site adds it to its binary with <code>app module add</code> and enables it on the Modules page. It is built on a vocabulary: root terms are categories, child terms are sections with topics. Topics are ordinary content, replies are comments.</p><ul><li>Sticky and hot topics.</li><li>Active topics and topics without replies.</li><li>Members' signatures and avatars.</li></ul>",
-      "section": "Modules",
-      "tags": [
-        "forum",
-        "modules"
-      ],
-      "views": 980,
+      "views": 560,
       "comments": [
         {
-          "author": "jim_hawkins",
-          "body": "We moved our old forum: topics and replies are all there.",
+          "author": "queequeg",
+          "body": "Handy: I write in the evening, and the post goes out at nine in the morning.",
           "replies": [
             {
-              "author": "queequeg",
-              "body": "Did the signatures come over too?"
-            },
-            {
-              "author": "jim_hawkins",
-              "body": "Yes, together with the avatars."
+              "author": "captain_nemo",
+              "body": "And if something goes wrong, the history has the version from before."
             }
           ]
         }
       ]
     },
     {
-      "title": "Polls and forms",
-      "body": "<p>A poll is a content type with answer options: voting without reloading the page, results as bars. Forms collect submissions: fields, required ones, visibility conditions, email notifications.</p><p>Both modules are switched on on the Modules page and off the same way.</p>",
-      "section": "Modules",
-      "tags": [
-        "polls",
-        "forms",
-        "modules"
-      ],
-      "views": 530
-    },
-    {
       "title": "SEO without plugins",
-      "body": "<p>The page title and meta description are built from templates with tokens: for a content type, for a rule with a condition, for a vocabulary. Every item can set its own.</p><h2>What else</h2><ul><li>A sitemap and robots.txt.</li><li>Canonical URLs and redirects from old addresses.</li><li>Breadcrumbs by rules.</li></ul>",
-      "section": "Guides",
+      "body": "<p>The page title and meta description are built from templates with tokens: for a content type, for a rule with a condition, for a vocabulary and for the front page. Every item can set its own.</p><h2>What else</h2><ul><li>Open Graph and Twitter cards: the title, the description and the picture of a link shared in a messenger.</li><li>schema.org markup: articles, breadcrumbs and who runs the site.</li><li>Canonical links, on lists too: filters and sorting make no copies of a page.</li><li>A sitemap, robots.txt and redirects from old addresses.</li><li>Breadcrumbs by rules.</li></ul>",
+      "picture": "seo.jpg",
+      "section": "News",
       "tags": [
         "seo"
       ],
@@ -263,45 +297,167 @@
           "author": "queequeg",
           "body": "Templates with tokens save a lot of time.",
           "replies": []
+        },
+        {
+          "author": "jim_hawkins",
+          "body": "Links to the site in messengers come with a picture now.",
+          "replies": []
+        }
+      ]
+    },
+    {
+      "title": "Comments and moderation",
+      "body": "<p>Comments are threaded: any of them can be replied to. The comment mode is set for a content type and for each item - open, closed or hidden.</p><h2>Moderation</h2><p>New content from users with the \"on moderation\" permission waits for review. The waiting list is in the admin bar, and every item shows its status.</p>",
+      "picture": "comments.jpg",
+      "section": "Guides",
+      "tags": [
+        "comments",
+        "moderation"
+      ],
+      "views": 640,
+      "comments": [
+        {
+          "author": "jim_hawkins",
+          "body": "Can I turn comments off for one article only?",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "Yes, in its form: open, closed or hidden."
+            }
+          ]
+        },
+        {
+          "author": "ishmael",
+          "body": "With replies in threads a long discussion is much easier to follow.",
+          "replies": []
+        }
+      ]
+    },
+    {
+      "title": "Polls and forms",
+      "body": "<p>A poll is a content type with answer options: voting without reloading the page, results as bars. Forms collect submissions: fields, required ones, visibility conditions, email notifications.</p><p>Both modules are switched on on the Modules page and off the same way.</p>",
+      "picture": "polls.jpg",
+      "section": "Modules",
+      "tags": [
+        "polls",
+        "forms",
+        "modules"
+      ],
+      "views": 530,
+      "comments": [
+        {
+          "author": "captain_nemo",
+          "body": "We take sign-ups for our events with a form, and each one comes to our mail.",
+          "replies": []
         }
       ]
     },
     {
       "title": "Site search",
-      "body": "<p>Live search suggests content as you type, and the results page shows everything found, page by page. Which types are searched and in what order is set in the admin.</p>",
+      "body": "<p>Live search suggests content as you type, and the results page shows everything found, page by page.</p><h2>How it finds</h2><ul><li>Every word of the query, in any order and in its other forms: \"harbours\" finds \"harbour\".</li><li>The last word may be unfinished: \"summ\" finds \"summer\".</li><li>In the title and in the fields chosen for each type.</li><li>A result found in a field shows the passage around the words, highlighted.</li></ul><p>Which types are searched and in what order is set in the admin; a closed section stays hidden from those it is closed to.</p>",
+      "picture": "search.jpg",
       "section": "Guides",
       "tags": [
         "search"
       ],
-      "views": 455
+      "views": 455,
+      "comments": [
+        {
+          "author": "queequeg",
+          "body": "Does it find a word in its other forms?",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "Yes, by its stem, in the site's languages."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Updates and the status report",
+      "body": "<p>A server set up with the install script updates with one command:</p><pre><code>sudo kosatka-update</code></pre><p>It downloads the newest release, checks it, dumps each site's database, applies its migrations and restarts it. A site that fails goes back to the release it ran.</p><h2>The status report</h2><p>The Reports section has the status report: the engine's version, the database, the modules and the checks - pending database updates, file directories, mail, the site's address. When something is wrong, the admin shows a warning at the top of every page.</p>",
+      "picture": "updates.jpg",
+      "section": "Guides",
+      "tags": [
+        "administration",
+        "updates"
+      ],
+      "views": 410,
+      "comments": [
+        {
+          "author": "jim_hawkins",
+          "body": "What if an update goes wrong?",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "The site goes back to the release it ran, and the dump made before the update stays in the site's backups directory."
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "The interface in your language",
       "body": "<p>The engine's interface is in English; other languages are downloaded from the translations catalog - on the Languages tab of Interface translations, or with <strong>app translations add</strong>. A new site in another language gets it at installation: <strong>app install -language</strong>.</p><p>Any string of the interface can be changed on the site itself, and a site in several languages is the Languages module's.</p>",
+      "picture": "languages.jpg",
       "section": "Guides",
       "tags": [
         "languages"
       ],
-      "views": 430
+      "views": 430,
+      "comments": [
+        {
+          "author": "captain_nemo",
+          "body": "Is there a German translation?",
+          "replies": [
+            {
+              "author": "starbuck",
+              "body": "Yes, in the catalog, along with Spanish and Russian."
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Permissions and roles",
-      "body": "<p>Permissions are given to roles, roles to users. Modules declare their own permissions, and they show up in the shared matrix.</p><blockquote><p>The \"User\" role holds the permissions of anyone logged in.</p></blockquote><p>Required profile fields are asked for at registration and after logging in with a social network.</p>",
+      "body": "<p>Permissions are given to roles, roles to users. Modules declare their own permissions, and they show up in the shared matrix.</p><blockquote><p>The \"User\" role holds the permissions of anyone logged in.</p></blockquote><p>Required profile fields are asked for at registration and after logging in with a social network.</p><h2>Closed sections</h2><p>A content type can be closed to some roles - members only, staff only. For the others its content is gone everywhere: its pages, the lists, the search, the feeds and the sitemap.</p><h2>Two-factor sign-in</h2><p>A code from an authenticator app on the phone as well as the password: a leaked password alone no longer opens the account.</p>",
+      "picture": "permissions.jpg",
       "section": "Guides",
       "tags": [
         "security",
         "users"
       ],
-      "views": 690
+      "views": 690,
+      "comments": [
+        {
+          "author": "long_john_silver",
+          "body": "We turned on two-factor sign-in for all our editors.",
+          "replies": [
+            {
+              "author": "ishmael",
+              "body": "Keep the recovery codes apart from the phone."
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Faster with caching",
       "body": "<p>Pages for guests are cached, View blocks are rebuilt in the background, images are served in styles of the right size. The cache lifetime is set on the Performance page.</p><p>For a CDN the engine sends caching headers, and a guest's form or login doesn't break the cache: the page's script fetches the CSRF token separately.</p>",
-      "section": "Guides",
+      "picture": "caching.jpg",
+      "section": "News",
       "tags": [
         "performance"
       ],
-      "views": 815
+      "views": 815,
+      "comments": [
+        {
+          "author": "ishmael",
+          "body": "Pages open fast even on a small server.",
+          "replies": []
+        }
+      ]
     }
   ],
   "page": {
