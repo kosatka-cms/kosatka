@@ -4,10 +4,12 @@ import (
 	"context"
 	"embed"
 	"fmt"
+	"io/fs"
 	"maps"
 	"path"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kosatka-cms/kosatka/internal/app/demoset"
@@ -59,15 +61,20 @@ func demoSetModules(name, lang string) (modules, skipped []string, err error) {
 	return slices.DeleteFunc(modules, func(m string) bool { return slices.Contains(skipped, m) }), skipped, nil
 }
 
-// demoFS - the demo content ("install -demo") by language: demo/<lang>.json.
+// demoFS - the demo content ("install -demo") by language: demo/<lang>.json,
+// and the articles' own covers: demo/pictures/.
 //
-//go:embed demo/*.json
+//go:embed demo/*.json demo/pictures
 var demoFS embed.FS
+
+// demoPictureDir - the directory of the articles' own covers in demoFS.
+const demoPictureDir = "demo/pictures"
 
 // demoContent - what demo/<lang>.json holds: two vocabularies (sections
 // and tags, with Article fields for them), users who comment, the sidebar
-// blocks' titles, articles (with a generated cover each, the first one
-// newest; a section, tags, a view count and threaded comments), a page
+// blocks' titles, articles (with a cover each - their own picture or a
+// generated one - the first one newest; a section, tags, a view count and
+// threaded comments), a page
 // linked from the main menu and the name of the footer menu (the modules'
 // demo links go there).
 type demoContent struct {
@@ -123,6 +130,9 @@ type demoArticle struct {
 	Comments []demo.Comment `json:"comments"`
 	// Sticky - at the top of lists (the front page leads with it).
 	Sticky bool `json:"sticky"`
+	// Picture - its cover, a file of demo/pictures/ (a JPEG, a PNG or a
+	// WebP); none - a generated one (demo.Picture).
+	Picture string `json:"picture"`
 }
 
 // demoCoverDir - where the covers go, under the public files directory
@@ -218,7 +228,7 @@ func createDemoContent(ctx context.Context, c *generated.Client, createdBy int, 
 			}
 		}
 		env.Articles = append(env.Articles, nodeID)
-		fileID, err := createDemoCover(ctx, env, i, a.Title, at)
+		fileID, err := createDemoCover(ctx, env, i, a.Picture, a.Title, at)
 		if err != nil {
 			return fmt.Errorf("cover of %q: %w", a.Title, err)
 		}
@@ -521,8 +531,17 @@ func createDemoNode(ctx context.Context, c *generated.Client, contentType string
 // The demo covers: 1600×900 pictures (demo.Picture).
 const demoCoverWidth, demoCoverHeight = 1600, 900
 
-// createDemoCover writes the i-th cover to the public files directory and
-// adds its file row, returning its ID.
-func createDemoCover(ctx context.Context, env demo.Env, i int, alt string, at time.Time) (int, error) {
-	return demo.ImageFile(ctx, env, path.Join(demoCoverDir, fmt.Sprintf("demo-%d.jpg", i+1)), demoCoverWidth, demoCoverHeight, i, alt, at)
+// createDemoCover writes the i-th cover - the picture of demo/pictures/,
+// else a generated one - to the public files directory and adds its file
+// row, returning its ID.
+func createDemoCover(ctx context.Context, env demo.Env, i int, picture, alt string, at time.Time) (int, error) {
+	if picture == "" {
+		return demo.ImageFile(ctx, env, path.Join(demoCoverDir, fmt.Sprintf("demo-%d.jpg", i+1)), demoCoverWidth, demoCoverHeight, i, alt, at)
+	}
+	data, err := fs.ReadFile(demoFS, path.Join(demoPictureDir, picture))
+	if err != nil {
+		return 0, fmt.Errorf("picture %q: %w", picture, err)
+	}
+	rel := path.Join(demoCoverDir, fmt.Sprintf("demo-%d%s", i+1, strings.ToLower(path.Ext(picture))))
+	return demo.StoredImage(ctx, env, rel, data, alt, at)
 }

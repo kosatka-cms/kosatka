@@ -1,5 +1,5 @@
-/* The kosatka theme: the sea - "foam" (light) and "deep" (dark,
-   [data-bs-theme="dark"], the "scheme" setting's default) - over the
+/* The kosatka theme: the sea - "foam" (light, the "scheme" setting's
+   default) and "deep" (dark, [data-bs-theme="dark"]) - over the
    engine's base.css. Each scheme's shades follow its --kosatka-accent
    (the theme's settings on the Appearance page set it; color-mix), so
    one colour re-tints it. It styles the engine's own markup, so every
@@ -697,15 +697,30 @@ h1, h2, h3, h4,
     border-bottom: 0;
 }
 
+/* The title takes what the row leaves and wraps inside it, so a counter
+   stays on its right; fields that don't fit beside a title of 10rem (half
+   the row in a narrow sidebar) go on the next row. (A list of cards with
+   pictures is a column.) */
+.sidebar .item-list:not(:has(> .view-list-item .item-field-image)) > .view-list-item > .item-field-name-title {
+    flex: 1 1 0;
+    min-width: min(10rem, 50%);
+}
+
+/* A link's colour, like the other sidebar blocks' links. */
 .sidebar .view-list-item .item-field-name-title a {
     font-family: var(--bs-body-font-family);
     font-size: .9375rem;
     font-weight: 600;
-    color: var(--bs-body-color);
+    color: var(--kosatka-accent);
 }
 
+.sidebar .view-list-item .item-field-name-title a:hover {
+    color: var(--kosatka-accent-hover);
+}
+
+/* On the right, on the next row too (a narrow sidebar). */
 .sidebar .view-list-item > .item-field-name-view_count {
-    margin: 0;
+    margin: 0 0 0 auto;
     padding: 0;
     border: 0;
 }

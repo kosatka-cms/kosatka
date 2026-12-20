@@ -5,7 +5,10 @@ sidebar:
   order: 4
 ---
 
-`app install -demo` fills a new site with a blog about the engine. A
+`app install -demo` fills a new site with a blog about the engine
+(`internal/app/demo/<lang>.json`: an article's cover is its `picture`,
+a file of `internal/app/demo/pictures/`, or one drawn at installation
+when it names none). A
 **demo set** is another demo site described as data - a game portal, a
 recipe site, a band's site. `app install -demo-set <set>` installs it on top of
 what every new site starts with (`internal/app/starter/starter.yaml`);

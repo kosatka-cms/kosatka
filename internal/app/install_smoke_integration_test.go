@@ -488,15 +488,15 @@ func TestInstallAndServe(t *testing.T) {
 		}
 		token = s.csrf("/admin/config/appearance/theme/kosatka")
 		if resp := s.post("/admin/config/appearance/theme/kosatka", url.Values{"setting_accent": {"#aa0000"}, "setting_accent_dark": {"#22d3ee"},
-			"setting_scheme": {"light"}, "csrf_token": {token}}); resp.StatusCode != http.StatusSeeOther {
+			"setting_scheme": {"dark"}, "csrf_token": {token}}); resp.StatusCode != http.StatusSeeOther {
 			t.Errorf("saving kosatka's settings: %d", resp.StatusCode)
 		}
-		if _, home := s.get("/"); !strings.Contains(home, "--kosatka-accent: #aa0000;") || !strings.Contains(home, `f="light"`) {
-			t.Errorf("the settings on the site: the accent %v, the scheme %v", strings.Contains(home, "--kosatka-accent: #aa0000;"), strings.Contains(home, `f="light"`))
+		if _, home := s.get("/"); !strings.Contains(home, "--kosatka-accent: #aa0000;") || !strings.Contains(home, `f="dark"`) {
+			t.Errorf("the settings on the site: the accent %v, the scheme %v", strings.Contains(home, "--kosatka-accent: #aa0000;"), strings.Contains(home, `f="dark"`))
 		}
 		s.post("/admin/config/appearance/theme/kosatka", url.Values{"action": {"reset"}, "csrf_token": {token}})
-		if _, home := s.get("/"); !strings.Contains(home, "--kosatka-accent: #0e7490;") || !strings.Contains(home, `f="dark"`) {
-			t.Error("the reset accent or scheme isn't the default (dark)")
+		if _, home := s.get("/"); !strings.Contains(home, "--kosatka-accent: #0e7490;") || !strings.Contains(home, `f="light"`) {
+			t.Error("the reset accent or scheme isn't the default (light)")
 		}
 		// The status report on a fresh site: the database is up to date,
 		// the modules are listed with their last migration, the database's
@@ -636,15 +636,18 @@ func TestInstallDemoAndServe(t *testing.T) {
 			t.Errorf("GET %s: %d, lists the article: %v", tagPage[1], code, strings.Contains(list, first.Title))
 		}
 		// A section's page lists its articles only, not another section's.
-		sectionPage := regexp.MustCompile(`href="(/` + demo.Vocabularies.Sections.Slug + `/[^"]+)"`).FindStringSubmatch(firstPage)
+		// The link named by the first article's section (the main menu
+		// links every section, the first of them may be another).
+		sectionPage := regexp.MustCompile(`href="(/` + demo.Vocabularies.Sections.Slug + `/[^"]+)"[^>]*>\s*` + regexp.QuoteMeta(first.Section) + `\s*<`).FindStringSubmatch(firstPage)
 		if sectionPage == nil {
 			t.Fatal("the first article links no section page")
 		}
 		_, page = s.get(sectionPage[1])
 		list, _, _ = strings.Cut(page, `class="sidebar`)
 		_, list, _ = strings.Cut(list, `class="view-content"`)
+		// (Its first page: a section may have more articles than a page.)
 		for _, a := range demo.Articles {
-			if in := strings.Contains(list, a.Title); in != (a.Section == first.Section) {
+			if in := strings.Contains(list, a.Title); (in && a.Section != first.Section) || (!in && a.Title == first.Title) {
 				t.Errorf("the %s section's page lists %q (of %s): %v", first.Section, a.Title, a.Section, in)
 			}
 		}

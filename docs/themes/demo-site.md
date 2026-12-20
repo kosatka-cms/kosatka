@@ -7,7 +7,7 @@ sidebar:
 
 A theme can bring a demo site: the content, Views, blocks and menus that
 show it as on its screenshot. `app install -demo-set <theme>` creates a
-new site with them, in that theme. It takes Kosatka 0.1.5 or newer.
+new site with them, in that theme.
 
 ## The file
 
