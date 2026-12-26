@@ -1,6 +1,6 @@
 ---
 title: Users and permissions
-description: Accounts, roles and what each may do, registration, two-factor sign-in, social login, CAPTCHA and moderation.
+description: Accounts, roles and what each may do, registration and its consents, two-factor sign-in, social login, CAPTCHA and moderation.
 sidebar:
   order: 9
 ---
@@ -188,6 +188,43 @@ activation, the password recovery, the e-mail confirmation, the
 administrators' notice of a new registration request - are on the
 *Mail* page: see [Email](./mail.md).
 
+### Consents on registration
+
+*Consents on registration*, on the same page, are checkboxes a visitor
+ticks when creating an account: for example the consent to the
+processing of personal data, or a separate consent to its
+distribution. By default there are none, and registration asks
+nothing.
+
+Each consent has:
+
+| Field | |
+|---|---|
+| Checkbox text | what the visitor reads. The words in square brackets link to the document: `I give my [consent to the processing of personal data]`; without brackets the whole text is the link (no document - no link) |
+| Document address | the page with the document's text: a path of the site (`/privacy-policy`) or an `http(s)://` address. It opens in a new tab |
+| Required | no account is created without it. The server checks it, not only the browser |
+| Version | raise it whenever the document's text changes: every consent given records the version it was given to |
+
+The page always shows an empty row to add a consent; clear a consent's
+text to remove it. Up to 20 consents.
+
+The consents are asked on the registration form (`/user/register`) and
+before the first sign-in with a social network creates an account: the
+visitor comes back from the provider to *Complete registration*, ticks
+the consents and only then is the account created (the page waits 30
+minutes; after that they sign in with the provider again). A sign-in to
+an existing account asks nothing. Accounts an administrator creates or
+invites aren't asked either.
+
+Each consent given is kept as its proof, in the same transaction as the
+account: which consent and its version, the text and the document
+address as shown, the time, the visitor's IP address and where it was
+given (the registration form or the social network). An administrator
+sees them on the user's form (*Edit* → *Administrative settings* →
+*Consents given*). The records go with the account when it is deleted.
+Changing a consent's text or version later doesn't touch the consents
+already given, and existing users aren't asked again.
+
 ## Profile fields
 
 `/admin/users/fields` (*User fields*) adds your own fields to the
@@ -364,7 +401,9 @@ How the accounts come together:
   provider in the profile.
 - Otherwise a new account is made, following the registration settings:
   none with *Administrators only*, a pending one with approval, none
-  from a blocked e-mail domain. The new account is connected to the
+  from a blocked e-mail domain; with [consents on
+  registration](#consents-on-registration), only once the visitor has
+  ticked them. The new account is connected to the
   provider at once, a pending one too: until it is approved, signing in
   with the provider shows the "awaiting approval" page; once approved,
   it signs the user in. Its address counts as confirmed when the

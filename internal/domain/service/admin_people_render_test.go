@@ -75,4 +75,31 @@ func TestAdminAccountSettingsRender(t *testing.T) {
 	if !strings.Contains(out, ">Registration and profiles</h2>") || strings.Contains(out, "cancellation") {
 		t.Errorf("account settings heading:\n%s", out)
 	}
+
+	// The consents: a row each, kept by its key, and an empty one to add.
+	buf.Reset()
+	data := map[string]any{"account": &entity.AccountSettings{}, "consentRows": []entity.RegistrationConsent{
+		{ID: "pd", Label: "I give my [consent]", URL: "/consent", Required: true, Version: 3},
+		{Version: 1},
+	}}
+	if err := set.ExecuteTemplate(&buf, "content", data); err != nil {
+		t.Fatal(err)
+	}
+	out = buf.String()
+	for _, want := range []string{
+		`name="consent_count" value="2"`,
+		`name="consent_0_id" value="pd"`,
+		`name="consent_0_label" rows="2" maxlength="1000"`,
+		`>I give my [consent]</textarea>`,
+		`name="consent_0_url" value="/consent"`,
+		`name="consent_0_required" value="1" checked>`,
+		`name="consent_0_version" value="3"`,
+		`name="consent_1_id" value=""`,
+		`name="consent_1_version" value="1"`,
+		">New consent<",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("consents: no %s", want)
+		}
+	}
 }

@@ -1,6 +1,6 @@
 {{/* user/register.html - the sign-up form (/user/register): the name, the
      e-mail, the required profile fields, the password (with its strength
-     and the eye) twice, the CAPTCHA, the social networks; a card like the
+     and the eye) twice, the consents, the CAPTCHA, the social networks; a card like the
      login page's, wider for the hints. */}}
 {{template "layout.html" .}}
 
@@ -68,6 +68,9 @@
                    autocomplete="new-password" required>
             {{if .errors.password_confirm}}<div class="invalid-feedback">{{.errors.password_confirm}}</div>{{end}}
         </div>
+
+        {{/* The account settings' consents (registration_consents). */}}
+        {{template "registration_consents" .}}
 
         {{template "recaptcha" (dict "key" .recaptcha_site_key "class" "")}}
 

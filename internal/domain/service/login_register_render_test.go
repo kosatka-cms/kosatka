@@ -18,7 +18,7 @@ func TestRegisterPageLoginLink(t *testing.T) {
 	} {
 		svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
 		var buf strings.Builder
-		if err := svc.RenderNamed(&buf, "content", map[string]any{"destination": dest}, "user/register.html", "user/social_login.html", "partials/required_user_fields.html", "partials/password_strength.html", "partials/recaptcha.html"); err != nil {
+		if err := svc.RenderNamed(&buf, "content", map[string]any{"destination": dest}, "user/register.html", "user/social_login.html", "partials/required_user_fields.html", "partials/registration_consents.html", "partials/password_strength.html", "partials/recaptcha.html"); err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(buf.String(), want) {
@@ -38,13 +38,53 @@ func TestRegisterPageRequiredFields(t *testing.T) {
 		"signupFields": []entity.UserFieldValue{{Field: entity.UserFieldDef{ID: 3, Label: "City", MaxLen: 100, Required: true}, Value: "Paris"}},
 		"errors":       map[string]string{"user_fields": "\"City\" is required"},
 	}
-	if err := svc.RenderNamed(&buf, "content", data, "user/register.html", "user/social_login.html", "partials/required_user_fields.html", "partials/password_strength.html", "partials/recaptcha.html"); err != nil {
+	if err := svc.RenderNamed(&buf, "content", data, "user/register.html", "user/social_login.html", "partials/required_user_fields.html", "partials/registration_consents.html", "partials/password_strength.html", "partials/recaptcha.html"); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{`<label for="user_field_3" class="form-label">City *</label>`, `name="user_field_3"`, `value="Paris" required maxlength="100"`, "&#34;City&#34; is required"} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("no %s", want)
 		}
+	}
+}
+
+// TestRegisterPageConsents - the registration page asks the account
+// settings' consents: the required ones required, their bracketed words
+// a link to the document in a new tab, the text escaped, the ones ticked
+// kept, the message when a required one isn't; none - no checkboxes.
+func TestRegisterPageConsents(t *testing.T) {
+	zzChdirToProjectRoot(t)
+	render := func(data map[string]any) string {
+		svc := &DefaultTemplateService{cache: map[string]*template.Template{}}
+		var buf strings.Builder
+		if err := svc.RenderNamed(&buf, "content", data, "user/register.html", "user/social_login.html", "partials/required_user_fields.html",
+			"partials/registration_consents.html", "partials/password_strength.html", "partials/recaptcha.html"); err != nil {
+			t.Fatal(err)
+		}
+		return buf.String()
+	}
+	out := render(map[string]any{
+		"registrationConsents": []entity.RegistrationConsent{
+			{ID: "pd", Label: "I give my [consent to the processing] <b>now</b>", URL: "/consent", Required: true, Version: 1},
+			{ID: "news", Label: "Send me the newsletter", Version: 1},
+		},
+		"consentsAccepted": map[string]bool{"news": true},
+		"errors":           map[string]string{"consents": "Tick the required consents"},
+	})
+	for _, want := range []string{
+		`name="consents" value="pd" id="consent-pd" required>`,
+		`class="form-check-input is-invalid"`,
+		`I give my <a href="/consent" target="_blank" rel="noopener">consent to the processing</a> &lt;b&gt;now&lt;/b&gt; *</label>`,
+		`name="consents" value="news" id="consent-news" checked>`,
+		`<label class="form-check-label" for="consent-news">Send me the newsletter</label>`,
+		"Tick the required consents",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in:\n%s", want, out)
+		}
+	}
+	if out := render(map[string]any{}); strings.Contains(out, `name="consents"`) {
+		t.Error("checkboxes with no consents asked")
 	}
 }
 

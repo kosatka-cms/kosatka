@@ -84,6 +84,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/uploadsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userauthtoken"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userconsent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfieldvalue"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/useroauthidentity"
@@ -241,6 +242,8 @@ type Client struct {
 	User *UserClient
 	// UserAuthToken is the client for interacting with the UserAuthToken builders.
 	UserAuthToken *UserAuthTokenClient
+	// UserConsent is the client for interacting with the UserConsent builders.
+	UserConsent *UserConsentClient
 	// UserField is the client for interacting with the UserField builders.
 	UserField *UserFieldClient
 	// UserFieldValue is the client for interacting with the UserFieldValue builders.
@@ -341,6 +344,7 @@ func (c *Client) init() {
 	c.UploadSettings = NewUploadSettingsClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.UserAuthToken = NewUserAuthTokenClient(c.config)
+	c.UserConsent = NewUserConsentClient(c.config)
 	c.UserField = NewUserFieldClient(c.config)
 	c.UserFieldValue = NewUserFieldValueClient(c.config)
 	c.UserOAuthIdentity = NewUserOAuthIdentityClient(c.config)
@@ -512,6 +516,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		UploadSettings:           NewUploadSettingsClient(cfg),
 		User:                     NewUserClient(cfg),
 		UserAuthToken:            NewUserAuthTokenClient(cfg),
+		UserConsent:              NewUserConsentClient(cfg),
 		UserField:                NewUserFieldClient(cfg),
 		UserFieldValue:           NewUserFieldValueClient(cfg),
 		UserOAuthIdentity:        NewUserOAuthIdentityClient(cfg),
@@ -610,6 +615,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		UploadSettings:           NewUploadSettingsClient(cfg),
 		User:                     NewUserClient(cfg),
 		UserAuthToken:            NewUserAuthTokenClient(cfg),
+		UserConsent:              NewUserConsentClient(cfg),
 		UserField:                NewUserFieldClient(cfg),
 		UserFieldValue:           NewUserFieldValueClient(cfg),
 		UserOAuthIdentity:        NewUserOAuthIdentityClient(cfg),
@@ -665,9 +671,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.SearchSettings, c.SearchType, c.SearchWord, c.SeoRule, c.SeoTemplate,
 		c.SiteInformation, c.StatisticsSettings, c.TaxonomyIndex, c.TaxonomyTermData,
 		c.TaxonomyVocabulary, c.TextFormatDef, c.ThemeSettings, c.UploadSettings,
-		c.User, c.UserAuthToken, c.UserField, c.UserFieldValue, c.UserOAuthIdentity,
-		c.UserRecoveryCode, c.UserTwoFactor, c.View, c.ViewDisplayDef, c.ViewFieldDef,
-		c.ViewFilterDef, c.ViewSortDef,
+		c.User, c.UserAuthToken, c.UserConsent, c.UserField, c.UserFieldValue,
+		c.UserOAuthIdentity, c.UserRecoveryCode, c.UserTwoFactor, c.View,
+		c.ViewDisplayDef, c.ViewFieldDef, c.ViewFilterDef, c.ViewSortDef,
 	} {
 		n.Use(hooks...)
 	}
@@ -693,9 +699,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.SearchSettings, c.SearchType, c.SearchWord, c.SeoRule, c.SeoTemplate,
 		c.SiteInformation, c.StatisticsSettings, c.TaxonomyIndex, c.TaxonomyTermData,
 		c.TaxonomyVocabulary, c.TextFormatDef, c.ThemeSettings, c.UploadSettings,
-		c.User, c.UserAuthToken, c.UserField, c.UserFieldValue, c.UserOAuthIdentity,
-		c.UserRecoveryCode, c.UserTwoFactor, c.View, c.ViewDisplayDef, c.ViewFieldDef,
-		c.ViewFilterDef, c.ViewSortDef,
+		c.User, c.UserAuthToken, c.UserConsent, c.UserField, c.UserFieldValue,
+		c.UserOAuthIdentity, c.UserRecoveryCode, c.UserTwoFactor, c.View,
+		c.ViewDisplayDef, c.ViewFieldDef, c.ViewFilterDef, c.ViewSortDef,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -842,6 +848,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.User.mutate(ctx, m)
 	case *UserAuthTokenMutation:
 		return c.UserAuthToken.mutate(ctx, m)
+	case *UserConsentMutation:
+		return c.UserConsent.mutate(ctx, m)
 	case *UserFieldMutation:
 		return c.UserField.mutate(ctx, m)
 	case *UserFieldValueMutation:
@@ -11615,6 +11623,155 @@ func (c *UserAuthTokenClient) mutate(ctx context.Context, m *UserAuthTokenMutati
 	}
 }
 
+// UserConsentClient is a client for the UserConsent schema.
+type UserConsentClient struct {
+	config
+}
+
+// NewUserConsentClient returns a client for the UserConsent from the given config.
+func NewUserConsentClient(c config) *UserConsentClient {
+	return &UserConsentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `userconsent.Hooks(f(g(h())))`.
+func (c *UserConsentClient) Use(hooks ...Hook) {
+	c.hooks.UserConsent = append(c.hooks.UserConsent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `userconsent.Intercept(f(g(h())))`.
+func (c *UserConsentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UserConsent = append(c.inters.UserConsent, interceptors...)
+}
+
+// Create returns a builder for creating a UserConsent entity.
+func (c *UserConsentClient) Create() *UserConsentCreate {
+	mutation := newUserConsentMutation(c.config, OpCreate)
+	return &UserConsentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UserConsent entities.
+func (c *UserConsentClient) CreateBulk(builders ...*UserConsentCreate) *UserConsentCreateBulk {
+	return &UserConsentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserConsentClient) MapCreateBulk(slice any, setFunc func(*UserConsentCreate, int)) *UserConsentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserConsentCreateBulk{err: fmt.Errorf("calling to UserConsentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserConsentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserConsentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UserConsent.
+func (c *UserConsentClient) Update() *UserConsentUpdate {
+	mutation := newUserConsentMutation(c.config, OpUpdate)
+	return &UserConsentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserConsentClient) UpdateOne(_m *UserConsent) *UserConsentUpdateOne {
+	mutation := newUserConsentMutation(c.config, OpUpdateOne, withUserConsent(_m))
+	return &UserConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserConsentClient) UpdateOneID(id int) *UserConsentUpdateOne {
+	mutation := newUserConsentMutation(c.config, OpUpdateOne, withUserConsentID(id))
+	return &UserConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UserConsent.
+func (c *UserConsentClient) Delete() *UserConsentDelete {
+	mutation := newUserConsentMutation(c.config, OpDelete)
+	return &UserConsentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserConsentClient) DeleteOne(_m *UserConsent) *UserConsentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserConsentClient) DeleteOneID(id int) *UserConsentDeleteOne {
+	builder := c.Delete().Where(userconsent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserConsentDeleteOne{builder}
+}
+
+// Query returns a query builder for UserConsent.
+func (c *UserConsentClient) Query() *UserConsentQuery {
+	return &UserConsentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUserConsent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UserConsent entity by its id.
+func (c *UserConsentClient) Get(ctx context.Context, id int) (*UserConsent, error) {
+	return c.Query().Where(userconsent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserConsentClient) GetX(ctx context.Context, id int) *UserConsent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a UserConsent.
+func (c *UserConsentClient) QueryUser(_m *UserConsent) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(userconsent.Table, userconsent.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, userconsent.UserTable, userconsent.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UserConsentClient) Hooks() []Hook {
+	return c.hooks.UserConsent
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserConsentClient) Interceptors() []Interceptor {
+	return c.inters.UserConsent
+}
+
+func (c *UserConsentClient) mutate(ctx context.Context, m *UserConsentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserConsentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserConsentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserConsentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generated: unknown UserConsent mutation op: %q", m.Op())
+	}
+}
+
 // UserFieldClient is a client for the UserField schema.
 type UserFieldClient struct {
 	config
@@ -13266,7 +13423,7 @@ type (
 		PreviewLink, Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule,
 		SeoTemplate, SiteInformation, StatisticsSettings, TaxonomyIndex,
 		TaxonomyTermData, TaxonomyVocabulary, TextFormatDef, ThemeSettings,
-		UploadSettings, User, UserAuthToken, UserField, UserFieldValue,
+		UploadSettings, User, UserAuthToken, UserConsent, UserField, UserFieldValue,
 		UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View, ViewDisplayDef,
 		ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Hook
 	}
@@ -13285,7 +13442,7 @@ type (
 		PreviewLink, Redirect, Role, SearchSettings, SearchType, SearchWord, SeoRule,
 		SeoTemplate, SiteInformation, StatisticsSettings, TaxonomyIndex,
 		TaxonomyTermData, TaxonomyVocabulary, TextFormatDef, ThemeSettings,
-		UploadSettings, User, UserAuthToken, UserField, UserFieldValue,
+		UploadSettings, User, UserAuthToken, UserConsent, UserField, UserFieldValue,
 		UserOAuthIdentity, UserRecoveryCode, UserTwoFactor, View, ViewDisplayDef,
 		ViewFieldDef, ViewFilterDef, ViewSortDef []ent.Interceptor
 	}

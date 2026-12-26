@@ -143,6 +143,8 @@ func applyLoginFlashMessage(ctx context.Context, data map[string]any, msg string
 		data["login_error"] = i18n.T(ctx, "Could not log in with the social network. Try again or use your username and password.")
 	case "oauth_email_taken":
 		data["login_error"] = i18n.T(ctx, "An account with this e-mail address already exists. Log in with its username and password, then connect the social network in the profile.")
+	case "oauth_expired":
+		data["login_error"] = i18n.T(ctx, "The registration with the social network took too long. Log in with it again.")
 	case "oauth_no_email":
 		data["login_error"] = i18n.T(ctx, "The social network didn't give an e-mail address to confirm. Register with the form, then connect the social network in the profile.")
 	case "register_disabled":

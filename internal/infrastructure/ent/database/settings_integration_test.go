@@ -39,7 +39,8 @@ func TestSettingsRepositories(t *testing.T) {
 		}
 
 		acc := database.NewAccountSettingsRepository(db.DB)
-		wantAcc := &entity.AccountSettings{RegistrationMode: "admin", RequireEmailVerification: true, AvatarAllowedExtensions: []string{"jpg", "png"}, AvatarMaxFileSizeBytes: 1024, SubjActivation: "New", BodyActivation: "Body"}
+		wantAcc := &entity.AccountSettings{RegistrationMode: "admin", RequireEmailVerification: true, AvatarAllowedExtensions: []string{"jpg", "png"}, AvatarMaxFileSizeBytes: 1024, SubjActivation: "New", BodyActivation: "Body",
+			RegistrationConsents: []entity.RegistrationConsent{{ID: "pd", Label: "I give my [consent]", URL: "/consent", Required: true, Version: 2}, {ID: "news", Label: "Newsletter", Version: 1}}}
 		if err := acc.Update(ctx, wantAcc); err != nil {
 			t.Fatal(err)
 		}

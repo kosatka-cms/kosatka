@@ -10,6 +10,7 @@ package modulekit
 		field TwoFactorRoles []int
 		field TwoFactorIssuer string
 		field CancelContent string
+		field RegistrationConsents []internal/domain/entity.RegistrationConsent
 		field SubjWelcomeAdmin string
 		field BodyWelcomeAdmin string
 		field SubjWelcomePending string

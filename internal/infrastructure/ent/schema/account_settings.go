@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 )
 
 // AccountSettings - Account settings (one row): registration, verification, notification emails, avatars.
@@ -50,5 +51,8 @@ func (AccountSettings) Fields() []ent.Field {
 		// (entity.AccountSettings.CancelContent): keep - their content
 		// without an author, delete - their content too.
 		field.String("cancel_content").MaxRuneLen(16).Default("keep"),
+		// registration_consents - the checkboxes of the sign-up
+		// (entity.RegistrationConsent), in their order; none - none asked.
+		field.JSON("registration_consents", []entity.RegistrationConsent{}).Optional(),
 	}
 }

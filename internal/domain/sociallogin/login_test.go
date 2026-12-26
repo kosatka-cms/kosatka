@@ -278,7 +278,8 @@ func TestCreateUserPendingApproval(t *testing.T) {
 
 	user, outcome, err := svc.createOAuthUser(context.Background(), &entity.AccountSettings{
 		RegistrationMode: entity.RegistrationModeVisitorsApproval,
-	}, entity.OAuthProviderGoogle, &oauth.Profile{ProviderUserID: "1", Email: "new@example.com", DisplayName: "New"}, "new@example.com", "127.0.0.1", "Asia/Tokyo")
+	}, PendingSignup{Provider: entity.OAuthProviderGoogle, Profile: oauth.Profile{ProviderUserID: "1", Email: "new@example.com", DisplayName: "New"},
+		Email: "new@example.com", Timezone: "Asia/Tokyo"}, nil, "127.0.0.1")
 	if err != nil {
 		t.Fatal(err)
 	}

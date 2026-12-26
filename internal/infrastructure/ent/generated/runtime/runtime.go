@@ -64,6 +64,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/uploadsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userauthtoken"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userconsent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/useroauthidentity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/usertwofactor"
@@ -1864,6 +1865,34 @@ func init() {
 	userauthtokenDescKind := userauthtokenFields[3].Descriptor()
 	// userauthtoken.KindValidator is a validator for the "kind" field. It is called by the builders before save.
 	userauthtoken.KindValidator = userauthtokenDescKind.Validators[0].(func(string) error)
+	userconsentFields := schema.UserConsent{}.Fields()
+	_ = userconsentFields
+	// userconsentDescConsentID is the schema descriptor for consent_id field.
+	userconsentDescConsentID := userconsentFields[2].Descriptor()
+	// userconsent.ConsentIDValidator is a validator for the "consent_id" field. It is called by the builders before save.
+	userconsent.ConsentIDValidator = userconsentDescConsentID.Validators[0].(func(string) error)
+	// userconsentDescVersion is the schema descriptor for version field.
+	userconsentDescVersion := userconsentFields[3].Descriptor()
+	// userconsent.DefaultVersion holds the default value on creation for the version field.
+	userconsent.DefaultVersion = userconsentDescVersion.Default.(int)
+	// userconsentDescURL is the schema descriptor for url field.
+	userconsentDescURL := userconsentFields[5].Descriptor()
+	// userconsent.DefaultURL holds the default value on creation for the url field.
+	userconsent.DefaultURL = userconsentDescURL.Default.(string)
+	// userconsent.URLValidator is a validator for the "url" field. It is called by the builders before save.
+	userconsent.URLValidator = userconsentDescURL.Validators[0].(func(string) error)
+	// userconsentDescSource is the schema descriptor for source field.
+	userconsentDescSource := userconsentFields[6].Descriptor()
+	// userconsent.DefaultSource holds the default value on creation for the source field.
+	userconsent.DefaultSource = userconsentDescSource.Default.(string)
+	// userconsent.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	userconsent.SourceValidator = userconsentDescSource.Validators[0].(func(string) error)
+	// userconsentDescIP is the schema descriptor for ip field.
+	userconsentDescIP := userconsentFields[7].Descriptor()
+	// userconsent.DefaultIP holds the default value on creation for the ip field.
+	userconsent.DefaultIP = userconsentDescIP.Default.(string)
+	// userconsent.IPValidator is a validator for the "ip" field. It is called by the builders before save.
+	userconsent.IPValidator = userconsentDescIP.Validators[0].(func(string) error)
 	userfieldFields := schema.UserField{}.Fields()
 	_ = userfieldFields
 	// userfieldDescMachineName is the schema descriptor for machine_name field.

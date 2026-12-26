@@ -166,6 +166,15 @@ func (c *UserController) EditForm(w http.ResponseWriter, r *http.Request) {
 		// defaultRoleName - preselected for a user without a role: the
 		// registered users' role.
 		data["defaultRoleName"] = entity.RoleUser
+		// The consents the user gave creating the account: the proof the
+		// site keeps.
+		if c.registration != nil {
+			consents, err := c.registration.UserConsents(ctx, targetUser.ID)
+			if err != nil {
+				c.LogFailure(err, "the user's consents for the profile form", "user_id", targetUser.ID)
+			}
+			data["userConsents"] = userConsentRows(ctx, consents)
+		}
 	}
 
 	profileURL := "/" + editForPage.Slug
@@ -457,4 +466,29 @@ func roleLabel(r *entity.Role) string {
 		return ""
 	}
 	return r.Label()
+}
+
+// userConsentRow - a consent a user gave, on the administrator's form:
+// Where - the registration form or the social network it was given on.
+type userConsentRow struct {
+	entity.UserConsent
+	Where string
+}
+
+// userConsentRows - consents with where each was given, for the form.
+func userConsentRows(ctx context.Context, consents []entity.UserConsent) []userConsentRow {
+	out := make([]userConsentRow, len(consents))
+	for i, c := range consents {
+		where := c.Source
+		switch {
+		case c.Source == entity.ConsentSourceRegister:
+			where = i18n.T(ctx, "Registration form")
+		case strings.HasPrefix(c.Source, entity.ConsentSourceOAuthPrefix):
+			if label, ok := OAuthProviderLabels[strings.TrimPrefix(c.Source, entity.ConsentSourceOAuthPrefix)]; ok {
+				where = i18n.T(ctx, label)
+			}
+		}
+		out[i] = userConsentRow{UserConsent: c, Where: where}
+	}
+	return out
 }

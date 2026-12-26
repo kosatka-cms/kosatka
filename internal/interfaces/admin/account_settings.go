@@ -2,11 +2,14 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/kosatka-cms/kosatka/internal/domain/accounts"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/files"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
@@ -269,6 +272,13 @@ func (c *Controller) AccountSettingsPage(w http.ResponseWriter, r *http.Request)
 				s.TwoFactorRoles = append(s.TwoFactorRoles, id)
 			}
 		}
+		consents, err := accounts.ParseConsentRows(consentRowsFromForm(r))
+		var badURL accounts.ErrConsentURL
+		if errors.As(err, &badURL) {
+			http.Redirect(w, r, "/admin/config/account?consent_url="+url.QueryEscape(badURL.URL)+"#registration-consents", http.StatusSeeOther)
+			return
+		}
+		s.RegistrationConsents = consents
 		if err := c.accountSettings.Save(ctx, s); err != nil {
 			c.LogFailure(err, "account settings update")
 			http.Redirect(w, r, "/admin/config/account?error=1", http.StatusSeeOther)
@@ -310,6 +320,13 @@ func (c *Controller) AccountSettingsPage(w http.ResponseWriter, r *http.Request)
 	data["saved"] = r.URL.Query().Get("saved") == "1"
 	data["error"] = r.URL.Query().Get("error") == "1"
 	data["selfTwoFactor"] = r.URL.Query().Get("self_two_factor") == "1"
+	data["consentURLError"] = r.URL.Query().Get("consent_url")
+	// The consents, and an empty row to add one (while there's room).
+	rows := slices.Clone(acc.RegistrationConsents)
+	if len(rows) < entity.MaxRegistrationConsents {
+		rows = append(rows, entity.RegistrationConsent{Version: 1})
+	}
+	data["consentRows"] = rows
 	twoFactorRoles := map[int]bool{}
 	for _, id := range acc.TwoFactorRoles {
 		twoFactorRoles[id] = true
@@ -323,6 +340,25 @@ func (c *Controller) AccountSettingsPage(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	c.RenderOrFail(w, r, "admin/people/account_settings.html", data)
+}
+
+// consentRowsFromForm - the consents' rows the account settings form
+// sent (consent_count of them, consent_<n>_…).
+func consentRowsFromForm(r *http.Request) []accounts.ConsentRow {
+	n, _ := strconv.Atoi(r.FormValue("consent_count"))
+	n = min(max(n, 0), entity.MaxRegistrationConsents+1)
+	rows := make([]accounts.ConsentRow, 0, n)
+	for i := range n {
+		p := "consent_" + strconv.Itoa(i) + "_"
+		rows = append(rows, accounts.ConsentRow{
+			ID:       r.FormValue(p + "id"),
+			Label:    r.FormValue(p + "label"),
+			URL:      r.FormValue(p + "url"),
+			Version:  r.FormValue(p + "version"),
+			Required: r.FormValue(p+"required") == "1",
+		})
+	}
+	return rows
 }
 
 // TwoFactorReset handles POST /admin/users/{id}/two-factor/reset: the

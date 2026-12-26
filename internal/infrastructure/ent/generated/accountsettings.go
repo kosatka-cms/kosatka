@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/accountsettings"
 )
 
@@ -63,7 +64,9 @@ type AccountSettings struct {
 	TwoFactorIssuer string `json:"two_factor_issuer,omitempty"`
 	// CancelContent holds the value of the "cancel_content" field.
 	CancelContent string `json:"cancel_content,omitempty"`
-	selectValues  sql.SelectValues
+	// RegistrationConsents holds the value of the "registration_consents" field.
+	RegistrationConsents []entity.RegistrationConsent `json:"registration_consents,omitempty"`
+	selectValues         sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -71,7 +74,7 @@ func (*AccountSettings) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case accountsettings.FieldTwoFactorRoles:
+		case accountsettings.FieldTwoFactorRoles, accountsettings.FieldRegistrationConsents:
 			values[i] = new([]byte)
 		case accountsettings.FieldRequireEmailVerification, accountsettings.FieldUserTimezones:
 			values[i] = new(sql.NullBool)
@@ -240,6 +243,14 @@ func (_m *AccountSettings) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CancelContent = value.String
 			}
+		case accountsettings.FieldRegistrationConsents:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field registration_consents", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.RegistrationConsents); err != nil {
+					return fmt.Errorf("unmarshal field registration_consents: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -344,6 +355,9 @@ func (_m *AccountSettings) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cancel_content=")
 	builder.WriteString(_m.CancelContent)
+	builder.WriteString(", ")
+	builder.WriteString("registration_consents=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RegistrationConsents))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -289,3 +289,109 @@ func (f *fakeApproveUsers) Edit(_ context.Context, u entity.User) (*entity.User,
 	f.user = u
 	return &u, nil
 }
+
+// fakeConsents - the consents the sign-ups gave.
+type fakeConsents struct {
+	added []entity.UserConsent
+	err   error
+}
+
+func (f *fakeConsents) Add(_ context.Context, consents []entity.UserConsent) error {
+	if f.err != nil {
+		return f.err
+	}
+	f.added = append(f.added, consents...)
+	return nil
+}
+
+func (f *fakeConsents) ByUser(_ context.Context, userID int) ([]entity.UserConsent, error) {
+	var out []entity.UserConsent
+	for _, c := range f.added {
+		if c.UserID == userID {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+// countingUOW - a unit of work counting its transactions.
+type countingUOW struct{ runs int }
+
+func (u *countingUOW) Do(ctx context.Context, f func(context.Context) error) error {
+	u.runs++
+	return f(ctx)
+}
+
+// TestRegisterConsents - the account settings' consents: without a
+// required one no account, whatever the form; the ones ticked kept with
+// the account (version, text, document, IP, the form), in its
+// transaction; a failure to keep them - no sign-up.
+func TestRegisterConsents(t *testing.T) {
+	acc := entity.AccountSettings{RegistrationMode: entity.RegistrationModeVisitors, RegistrationConsents: testConsents}
+	signup := Signup{Username: "Queequeg", Email: "queequeg@example.com", Password: "harpoon1", PasswordConfirm: "harpoon1",
+		IP: "192.0.2.7", BaseURL: "https://example.com"}
+	register := func(t *testing.T, in Signup, consents *fakeConsents) (*fakeSignupUsers, *countingUOW, *entity.User, error) {
+		users := &fakeSignupUsers{existing: map[string]*entity.User{}}
+		uow := &countingUOW{}
+		s := NewRegistrationService(RegistrationDeps{Users: users, Roles: fakeSignupRoles{}, Site: fakeSignupSite{},
+			Account: fakeSignupAccount{acc: acc}, Tokens: NewUserAuthTokenService(&fakeResetTokens{}), Mail: &fakeSignupMail{},
+			UoW: uow, Consents: consents, Logger: slog.New(slog.DiscardHandler)})
+		u, _, err := s.Register(t.Context(), in)
+		return users, uow, u, err
+	}
+
+	t.Run("a required one not ticked", func(t *testing.T) {
+		in := signup
+		in.Consents = []string{"news"}
+		in.PasswordConfirm = "other"
+		users, _, _, err := register(t, in, &fakeConsents{})
+		var invalid SignupInvalid
+		if !errors.As(err, &invalid) || invalid["consents"] == "" || len(users.created) != 0 {
+			t.Fatalf("err %v, created %v", err, users.created)
+		}
+		// Told with the form's other mistakes.
+		if invalid["password_confirm"] == "" {
+			t.Errorf("the other messages: %v", invalid)
+		}
+	})
+
+	t.Run("ticked", func(t *testing.T) {
+		in := signup
+		in.Consents = []string{"pd"}
+		consents := &fakeConsents{}
+		_, uow, u, err := register(t, in, consents)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if uow.runs != 1 {
+			t.Errorf("%d transactions, want one with the account", uow.runs)
+		}
+		if len(consents.added) != 1 {
+			t.Fatalf("consents kept: %+v", consents.added)
+		}
+		c := consents.added[0]
+		if c.UserID != u.ID || c.ConsentID != "pd" || c.Version != 3 || c.Label != "I give my consent to the processing of personal data" ||
+			c.URL != "/consent" || c.IP != "192.0.2.7" || c.Source != entity.ConsentSourceRegister || time.Since(c.AcceptedAt) > time.Minute {
+			t.Errorf("the record: %+v", c)
+		}
+	})
+
+	t.Run("not kept", func(t *testing.T) {
+		in := signup
+		in.Consents = []string{"pd", "news"}
+		if _, _, _, err := register(t, in, &fakeConsents{err: errors.New("disk full")}); err == nil {
+			t.Fatal("a sign-up whose consents weren't kept")
+		}
+	})
+
+	t.Run("none asked", func(t *testing.T) {
+		users := &fakeSignupUsers{existing: map[string]*entity.User{}}
+		uow := &countingUOW{}
+		s := NewRegistrationService(RegistrationDeps{Users: users, Roles: fakeSignupRoles{}, Site: fakeSignupSite{},
+			Account: fakeSignupAccount{acc: entity.AccountSettings{RegistrationMode: entity.RegistrationModeVisitors}},
+			Mail:    &fakeSignupMail{}, UoW: uow, Logger: slog.New(slog.DiscardHandler)})
+		if _, _, err := s.Register(t.Context(), signup); err != nil || len(users.created) != 1 || uow.runs != 0 {
+			t.Fatalf("err %v, created %d, transactions %d", err, len(users.created), uow.runs)
+		}
+	})
+}

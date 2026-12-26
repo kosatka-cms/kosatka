@@ -81,6 +81,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/uploadsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userauthtoken"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userconsent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfieldvalue"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/useroauthidentity"
@@ -220,6 +221,7 @@ func checkColumn(t, c string) error {
 			uploadsettings.Table:           uploadsettings.ValidColumn,
 			user.Table:                     user.ValidColumn,
 			userauthtoken.Table:            userauthtoken.ValidColumn,
+			userconsent.Table:              userconsent.ValidColumn,
 			userfield.Table:                userfield.ValidColumn,
 			userfieldvalue.Table:           userfieldvalue.ValidColumn,
 			useroauthidentity.Table:        useroauthidentity.ValidColumn,

@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/accountsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 )
@@ -361,6 +362,24 @@ func (_u *AccountSettingsUpdate) SetNillableCancelContent(v *string) *AccountSet
 	return _u
 }
 
+// SetRegistrationConsents sets the "registration_consents" field.
+func (_u *AccountSettingsUpdate) SetRegistrationConsents(v []entity.RegistrationConsent) *AccountSettingsUpdate {
+	_u.mutation.SetRegistrationConsents(v)
+	return _u
+}
+
+// AppendRegistrationConsents appends value to the "registration_consents" field.
+func (_u *AccountSettingsUpdate) AppendRegistrationConsents(v []entity.RegistrationConsent) *AccountSettingsUpdate {
+	_u.mutation.AppendRegistrationConsents(v)
+	return _u
+}
+
+// ClearRegistrationConsents clears the value of the "registration_consents" field.
+func (_u *AccountSettingsUpdate) ClearRegistrationConsents() *AccountSettingsUpdate {
+	_u.mutation.ClearRegistrationConsents()
+	return _u
+}
+
 // Mutation returns the AccountSettingsMutation object of the builder.
 func (_u *AccountSettingsUpdate) Mutation() *AccountSettingsMutation {
 	return _u.mutation
@@ -544,6 +563,17 @@ func (_u *AccountSettingsUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if value, ok := _u.mutation.CancelContent(); ok {
 		_spec.SetField(accountsettings.FieldCancelContent, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RegistrationConsents(); ok {
+		_spec.SetField(accountsettings.FieldRegistrationConsents, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRegistrationConsents(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, accountsettings.FieldRegistrationConsents, value)
+		})
+	}
+	if _u.mutation.RegistrationConsentsCleared() {
+		_spec.ClearField(accountsettings.FieldRegistrationConsents, field.TypeJSON)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -898,6 +928,24 @@ func (_u *AccountSettingsUpdateOne) SetNillableCancelContent(v *string) *Account
 	return _u
 }
 
+// SetRegistrationConsents sets the "registration_consents" field.
+func (_u *AccountSettingsUpdateOne) SetRegistrationConsents(v []entity.RegistrationConsent) *AccountSettingsUpdateOne {
+	_u.mutation.SetRegistrationConsents(v)
+	return _u
+}
+
+// AppendRegistrationConsents appends value to the "registration_consents" field.
+func (_u *AccountSettingsUpdateOne) AppendRegistrationConsents(v []entity.RegistrationConsent) *AccountSettingsUpdateOne {
+	_u.mutation.AppendRegistrationConsents(v)
+	return _u
+}
+
+// ClearRegistrationConsents clears the value of the "registration_consents" field.
+func (_u *AccountSettingsUpdateOne) ClearRegistrationConsents() *AccountSettingsUpdateOne {
+	_u.mutation.ClearRegistrationConsents()
+	return _u
+}
+
 // Mutation returns the AccountSettingsMutation object of the builder.
 func (_u *AccountSettingsUpdateOne) Mutation() *AccountSettingsMutation {
 	return _u.mutation
@@ -1111,6 +1159,17 @@ func (_u *AccountSettingsUpdateOne) sqlSave(ctx context.Context) (_node *Account
 	}
 	if value, ok := _u.mutation.CancelContent(); ok {
 		_spec.SetField(accountsettings.FieldCancelContent, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RegistrationConsents(); ok {
+		_spec.SetField(accountsettings.FieldRegistrationConsents, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRegistrationConsents(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, accountsettings.FieldRegistrationConsents, value)
+		})
+	}
+	if _u.mutation.RegistrationConsentsCleared() {
+		_spec.ClearField(accountsettings.FieldRegistrationConsents, field.TypeJSON)
 	}
 	_node = &AccountSettings{config: _u.config}
 	_spec.Assign = _node.assignValues
