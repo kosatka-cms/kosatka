@@ -1,12 +1,16 @@
 package interfaces
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gorilla/sessions"
+	"github.com/kosatka-cms/kosatka/internal/domain/accounts"
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/domain/service"
 	"github.com/kosatka-cms/kosatka/internal/domain/sociallogin"
@@ -20,7 +24,14 @@ const (
 	// sessionKeyOAuthTimezone - the browser's time zone the sign-in link
 	// carried (?tz=, social_login.html), for a user the callback creates.
 	sessionKeyOAuthTimezone = "oauth_timezone"
+	// sessionKeyOAuthSignup - the sign-up waiting for the visitor's
+	// consents (sociallogin.PendingSignup as JSON), for CompleteSignup.
+	sessionKeyOAuthSignup = "oauth_signup"
 )
+
+// CompleteSignupPath - the page asking the consents of a new account a
+// social network's sign-in makes.
+const CompleteSignupPath = "/user/complete-signup"
 
 // OAuthController serves the social sign-in: going to a provider, its
 // callback, completing the profile it left unfilled and disconnecting a
@@ -134,34 +145,51 @@ func (c *OAuthController) OAuthCallback(w http.ResponseWriter, r *http.Request) 
 		ctx, w, r, providerName, code, state, sessionState, destination, httputil.ClientIP(r), timezone,
 	)
 	if err != nil {
-		if errors.Is(err, sociallogin.ErrRegisterDisabled) {
-			http.Redirect(w, r, "/login?msg=register_disabled", http.StatusFound)
+		c.oauthFailure(w, r, err, providerName)
+		return
+	}
+	// No account yet: it waits for the consents (CompleteSignup).
+	if result.Signup != nil {
+		if err := c.savePendingSignup(w, r, result.Signup); err != nil {
+			c.LogFailure(err, "oauth callback: keeping the sign-up for the consents", "provider", providerName)
+			c.redirectOAuthError(w, r)
 			return
 		}
-		if errors.Is(err, sociallogin.ErrEmailTaken) {
-			http.Redirect(w, r, "/login?msg=oauth_email_taken", http.StatusFound)
-			return
-		}
-		if errors.Is(err, sociallogin.ErrEmailNeeded) {
-			http.Redirect(w, r, "/login?msg=oauth_no_email", http.StatusFound)
-			return
-		}
-		// Connecting from the profile: its page says why not.
-		if errors.Is(err, sociallogin.ErrConnectedElsewhere) {
-			http.Redirect(w, r, "/me/edit?oauth=elsewhere", http.StatusFound)
-			return
-		}
-		if errors.Is(err, sociallogin.ErrProviderConnected) {
-			http.Redirect(w, r, "/me/edit?oauth=other", http.StatusFound)
-			return
-		}
+		http.Redirect(w, r, CompleteSignupPath, http.StatusFound)
+		return
+	}
+	c.renderOAuthResult(w, r, result)
+}
+
+// oauthFailure - where a refused social sign-in goes: the sign-in or the
+// profile form with its message.
+func (c *OAuthController) oauthFailure(w http.ResponseWriter, r *http.Request, err error, providerName string) {
+	switch {
+	case errors.Is(err, sociallogin.ErrRegisterDisabled):
+		http.Redirect(w, r, "/login?msg=register_disabled", http.StatusFound)
+	case errors.Is(err, sociallogin.ErrEmailTaken):
+		http.Redirect(w, r, "/login?msg=oauth_email_taken", http.StatusFound)
+	case errors.Is(err, sociallogin.ErrEmailNeeded):
+		http.Redirect(w, r, "/login?msg=oauth_no_email", http.StatusFound)
+	case errors.Is(err, sociallogin.ErrSignupExpired):
+		http.Redirect(w, r, "/login?msg=oauth_expired", http.StatusFound)
+	// Connecting from the profile: its page says why not.
+	case errors.Is(err, sociallogin.ErrConnectedElsewhere):
+		http.Redirect(w, r, "/me/edit?oauth=elsewhere", http.StatusFound)
+	case errors.Is(err, sociallogin.ErrProviderConnected):
+		http.Redirect(w, r, "/me/edit?oauth=other", http.StatusFound)
+	default:
 		if c.logger != nil {
 			c.logger.Warn("oauth callback failed", "provider", providerName, "error", err)
 		}
 		c.redirectOAuthError(w, r)
-		return
 	}
+}
 
+// renderOAuthResult - what follows a social sign-in done: the page saying
+// to confirm the address or to wait for the approval, the profile form
+// (a provider connected) or the destination.
+func (c *OAuthController) renderOAuthResult(w http.ResponseWriter, r *http.Request, result *sociallogin.Result) {
 	if result.ConfirmEmail {
 		data := c.GetCommonData(r)
 		data["email"] = result.PendingEmail
@@ -187,6 +215,103 @@ func (c *OAuthController) OAuthCallback(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	http.Redirect(w, r, result.RedirectTo, http.StatusFound)
+}
+
+// savePendingSignup keeps p in the session for CompleteSignup.
+func (c *OAuthController) savePendingSignup(w http.ResponseWriter, r *http.Request, p *sociallogin.PendingSignup) error {
+	b, err := json.Marshal(p)
+	if err != nil {
+		return fmt.Errorf("encoding the pending sign-up: %w", err)
+	}
+	session, err := c.store.Get(r, entity.SessionName)
+	if err != nil {
+		return fmt.Errorf("loading the session: %w", err)
+	}
+	session.Values[sessionKeyOAuthSignup] = string(b)
+	return session.Save(r, w)
+}
+
+// pendingSignup - the sign-up the session keeps (nil - none).
+func (c *OAuthController) pendingSignup(r *http.Request) *sociallogin.PendingSignup {
+	session, err := c.store.Get(r, entity.SessionName)
+	if err != nil {
+		return nil
+	}
+	raw, _ := session.Values[sessionKeyOAuthSignup].(string)
+	if raw == "" {
+		return nil
+	}
+	var p sociallogin.PendingSignup
+	if json.Unmarshal([]byte(raw), &p) != nil {
+		return nil
+	}
+	return &p
+}
+
+// dropPendingSignup - the session keeps no sign-up any more.
+func (c *OAuthController) dropPendingSignup(w http.ResponseWriter, r *http.Request) {
+	session, err := c.store.Get(r, entity.SessionName)
+	if err != nil {
+		return
+	}
+	if _, ok := session.Values[sessionKeyOAuthSignup]; !ok {
+		return
+	}
+	delete(session.Values, sessionKeyOAuthSignup)
+	if err := session.Save(r, w); err != nil && c.logger != nil {
+		c.logger.Warn("oauth sign-up: session save failed", "error", err)
+	}
+}
+
+// CompleteSignup handles GET and POST /user/complete-signup: the consents
+// a social network's sign-up waits for (sociallogin.PendingSignup in the
+// session), asked and, the required ones ticked, the account made
+// (sociallogin.Service.CompleteSignup); none waiting - the sign-in page.
+func (c *OAuthController) CompleteSignup(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	if _, loggedIn := c.authService.GetUserID(r); loggedIn {
+		http.Redirect(w, r, "/me", http.StatusFound)
+		return
+	}
+	pending := c.pendingSignup(r)
+	if pending == nil || time.Since(pending.Since) > sociallogin.PendingSignupTTL {
+		c.dropPendingSignup(w, r)
+		http.Redirect(w, r, "/login?msg=oauth_expired", http.StatusFound)
+		return
+	}
+	errs := map[string]string{}
+	if r.Method == http.MethodPost {
+		if err := r.ParseForm(); err != nil {
+			c.RenderBadForm(w, r)
+			return
+		}
+		result, err := c.oauthService.CompleteSignup(ctx, w, r, *pending, r.Form["consents"], httputil.ClientIP(r))
+		switch {
+		case errors.Is(err, sociallogin.ErrConsentsMissing):
+			errs["consents"] = accounts.ConsentsMessage(ctx)
+		case err != nil:
+			c.dropPendingSignup(w, r)
+			c.oauthFailure(w, r, err, pending.Provider)
+			return
+		default:
+			c.dropPendingSignup(w, r)
+			c.renderOAuthResult(w, r, result)
+			return
+		}
+	}
+
+	data := c.GetCommonData(r)
+	data["errors"] = errs
+	data["provider"] = i18n.T(ctx, OAuthProviderLabels[pending.Provider])
+	if !strings.HasSuffix(pending.Email, "@oauth.local") {
+		data["email"] = pending.Email
+	}
+	c.withConsents(r, data, c.oauthService.Consents)
+	data["pageSEO"] = PageSEOForList(i18n.T(ctx, "Complete registration"), r.URL.Path)
+	data["title"] = i18n.T(ctx, "Complete registration")
+	c.setPathTrail(data, r.URL.Path, i18n.T(ctx, "Registration"))
+	data["servicePage"] = true // the sign-in pages: a card, no sidebar
+	c.RenderOrFail(w, r, "user/complete_signup.html", data)
 }
 
 // CompleteProfile handles GET and POST /user/complete-profile: the

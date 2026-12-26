@@ -1467,6 +1467,16 @@ func CancelContentContainsFold(v string) predicate.AccountSettings {
 	return predicate.AccountSettings(sql.FieldContainsFold(FieldCancelContent, v))
 }
 
+// RegistrationConsentsIsNil applies the IsNil predicate on the "registration_consents" field.
+func RegistrationConsentsIsNil() predicate.AccountSettings {
+	return predicate.AccountSettings(sql.FieldIsNull(FieldRegistrationConsents))
+}
+
+// RegistrationConsentsNotNil applies the NotNil predicate on the "registration_consents" field.
+func RegistrationConsentsNotNil() predicate.AccountSettings {
+	return predicate.AccountSettings(sql.FieldNotNull(FieldRegistrationConsents))
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.AccountSettings) predicate.AccountSettings {
 	return predicate.AccountSettings(sql.AndPredicates(predicates...))

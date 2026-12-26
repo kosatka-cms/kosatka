@@ -57,6 +57,8 @@ const (
 	FieldTwoFactorIssuer = "two_factor_issuer"
 	// FieldCancelContent holds the string denoting the cancel_content field in the database.
 	FieldCancelContent = "cancel_content"
+	// FieldRegistrationConsents holds the string denoting the registration_consents field in the database.
+	FieldRegistrationConsents = "registration_consents"
 	// Table holds the table name of the accountsettings in the database.
 	Table = "account_settings"
 )
@@ -87,6 +89,7 @@ var Columns = []string{
 	FieldTwoFactorRoles,
 	FieldTwoFactorIssuer,
 	FieldCancelContent,
+	FieldRegistrationConsents,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).

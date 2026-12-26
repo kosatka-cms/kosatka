@@ -37,6 +37,7 @@ func (r *AccountSettingsRepository) Get(ctx context.Context) (*entity.AccountSet
 		TwoFactorRoles:             s.TwoFactorRoles,
 		TwoFactorIssuer:            s.TwoFactorIssuer,
 		CancelContent:              s.CancelContent,
+		RegistrationConsents:       s.RegistrationConsents,
 		SubjWelcomeAdmin:           s.SubjWelcomeAdmin,
 		BodyWelcomeAdmin:           s.BodyWelcomeAdmin,
 		SubjWelcomePending:         s.SubjWelcomePending,
@@ -66,6 +67,7 @@ func (r *AccountSettingsRepository) Update(ctx context.Context, s *entity.Accoun
 		SetTwoFactorRoles(s.TwoFactorRoles).
 		SetTwoFactorIssuer(s.TwoFactorIssuer).
 		SetCancelContent(s.CancelContent).
+		SetRegistrationConsents(s.RegistrationConsents).
 		SetSubjWelcomeAdmin(s.SubjWelcomeAdmin).SetBodyWelcomeAdmin(s.BodyWelcomeAdmin).
 		SetSubjWelcomePending(s.SubjWelcomePending).SetBodyWelcomePending(s.BodyWelcomePending).
 		SetSubjWelcomeOpen(s.SubjWelcomeOpen).SetBodyWelcomeOpen(s.BodyWelcomeOpen).

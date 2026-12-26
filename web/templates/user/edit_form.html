@@ -180,6 +180,38 @@
                     {{end}}
                 </div>
                 {{end}}
+                {{/* The consents the user gave creating the account
+                     (entity.UserConsent): the text agreed to, its
+                     version, when, from which address and where. */}}
+                {{with .userConsents}}
+                <div class="form-group profile-edit-consents">
+                    <span class="form-label d-block fw-semibold">{{t "Consents given"}}</span>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>{{t "Consent"}}</th>
+                                    <th class="text-nowrap">{{t "Version"}}</th>
+                                    <th class="text-nowrap">{{t "Date"}}</th>
+                                    <th class="text-nowrap">{{t "IP address"}}</th>
+                                    <th class="text-nowrap">{{t "Source"}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{range .}}
+                                <tr>
+                                    <td>{{.Label}}{{with .URL}} <a href="{{.}}" target="_blank" rel="noopener">{{t "document"}}</a>{{end}}</td>
+                                    <td>{{.Version}}</td>
+                                    <td class="text-nowrap">{{formatDate .AcceptedAt}}</td>
+                                    <td class="text-nowrap"><code>{{if .IP}}{{.IP}}{{else}}-{{end}}</code></td>
+                                    <td class="text-nowrap">{{.Where}}</td>
+                                </tr>
+                                {{end}}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {{end}}
             </section>
             {{end}}
         </div>

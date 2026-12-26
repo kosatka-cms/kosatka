@@ -78,6 +78,45 @@
         </div>
     </section>
 
+    {{/* The consents of the sign-up (entity.RegistrationConsent): a row
+         each, and an empty one to add another; a row with no text is
+         removed on saving. consent_<n>_id keeps a row's key. */}}
+    <section class="admin-settings-group" id="registration-consents">
+        <h2 class="admin-settings-title">{{t "Consents on registration"}}</h2>
+        <p class="admin-setting-help">{{t "Checkboxes of the registration form, asked also before the first sign-in with a social network creates an account. Without a required one no account is created. Each consent given is kept with the user: its version, the text, the time and the IP address - shown in the user's administrative settings."}}</p>
+        {{if .consentURLError}}<div class="alert alert-danger" role="alert">{{t "The document address @url is neither a path of the site (/privacy-policy) nor an http(s) address. Nothing was saved." "@url" .consentURLError}}</div>{{end}}
+        <div class="admin-settings-card">
+            <input type="hidden" name="consent_count" value="{{if .consentRows}}{{len .consentRows}}{{else}}0{{end}}">
+            {{range $i, $c := .consentRows}}
+            <fieldset class="admin-setting">
+                <legend class="admin-setting-text">
+                    <span class="admin-setting-label">{{if $c.ID}}{{t "Consent @number" "@number" (add $i 1)}}{{else}}{{t "New consent"}}{{end}}</span>
+                    {{if $c.ID}}<span class="admin-setting-help">{{t "Clear the text to remove it."}}</span>{{end}}
+                </legend>
+                <div class="admin-setting-control">
+                    <input type="hidden" name="consent_{{$i}}_id" value="{{$c.ID}}">
+                    <label for="consent_{{$i}}_label" class="form-label d-block">{{t "Checkbox text"}}</label>
+                    <textarea class="form-control" id="consent_{{$i}}_label" name="consent_{{$i}}_label" rows="2" maxlength="1000" placeholder="{{t "I give my [consent to the processing of personal data]"}}">{{$c.Label}}</textarea>
+                    <div class="form-text">{{t "The words in square brackets link to the document (it opens in a new tab); without brackets the whole text does."}}</div>
+                    <label for="consent_{{$i}}_url" class="form-label d-block mt-2">{{t "Document address"}}</label>
+                    <input type="text" class="form-control" id="consent_{{$i}}_url" name="consent_{{$i}}_url" value="{{$c.URL}}" maxlength="1024" placeholder="/privacy-policy">
+                    <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+                        <div class="form-check form-switch">
+                            <input role="switch" class="form-check-input" type="checkbox" id="consent_{{$i}}_required" name="consent_{{$i}}_required" value="1"{{if $c.Required}} checked{{end}}>
+                            <label class="form-check-label" for="consent_{{$i}}_required">{{t "Required"}}</label>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="consent_{{$i}}_version" class="form-label mb-0">{{t "Version"}}</label>
+                            <input type="number" class="form-control admin-max-xs" id="consent_{{$i}}_version" name="consent_{{$i}}_version" value="{{if $c.Version}}{{$c.Version}}{{else}}1{{end}}" min="1" max="1000000" step="1">
+                        </div>
+                    </div>
+                    {{if $c.ID}}<div class="form-text">{{t "Raise the version when the document's text changes: each consent given keeps the version agreed to."}}</div>{{end}}
+                </div>
+            </fieldset>
+            {{end}}
+        </div>
+    </section>
+
     <section class="admin-settings-group">
         <h2 class="admin-settings-title">{{t "Avatar upload (independent of the <a href=\":url\">site-wide policy</a>)" ":url" "/admin/config/upload-settings"}}</h2>
         <div class="admin-settings-card">

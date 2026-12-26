@@ -69,6 +69,7 @@ func (c *UserController) handleSignupPost(w http.ResponseWriter, r *http.Request
 		IP:              httputil.ClientIP(r),
 		BaseURL:         mailBaseURL(),
 		FieldValue:      r.FormValue,
+		Consents:        r.Form["consents"],
 	})
 	var invalid accounts.SignupInvalid
 	switch {
@@ -123,7 +124,33 @@ func (c *UserController) renderSignup(w http.ResponseWriter, r *http.Request, de
 	data["title"] = i18n.T(ctx, "Registration")
 	c.setPathTrail(data, r.URL.Path, i18n.T(ctx, "Registration"))
 	data["servicePage"] = true // the sign-in pages: a card, no sidebar
+	if c.registration != nil {
+		c.withConsents(r, data, c.registration.Consents)
+	} else {
+		c.withConsents(r, data, nil)
+	}
 	c.RenderOrFail(w, r, "user/register.html", c.withSignupFields(r, data))
+}
+
+// withConsents adds to a page creating an account the account settings'
+// consents (registrationConsents, by load; nil - none) and the ones r
+// ticked (consentsAccepted).
+func (c *BaseController) withConsents(r *http.Request, data map[string]any, load func(context.Context) ([]entity.RegistrationConsent, error)) {
+	accepted := map[string]bool{}
+	for _, id := range r.Form["consents"] {
+		accepted[id] = true
+	}
+	data["consentsAccepted"] = accepted
+	if load == nil {
+		return
+	}
+	consents, err := load(r.Context())
+	if err != nil {
+		// Without them the form still posts: the sign-up checks them.
+		c.LogFailure(err, "the consents of a sign-up form")
+		return
+	}
+	data["registrationConsents"] = consents
 }
 
 // renderSignupClosed - the page saying accounts are the administrators'

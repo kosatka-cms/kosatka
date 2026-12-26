@@ -1,0 +1,31 @@
+{{/* user/complete_signup.html - the consents a social network's sign-up
+     waits for (/user/complete-signup): the network (.provider), the
+     account's address (.email; none - a network's placeholder), the
+     consents (registration_consents); a card like the sign-up's. */}}
+{{template "layout.html" .}}
+
+{{define "title"}}{{end}}
+
+{{define "breadcrumb"}}{{end}}
+
+{{define "content"}}
+<link rel="stylesheet" href="{{ staticCSS "profile" }}">
+<div class="auth-page">
+<div class="auth-card auth-card--wide">
+    <div class="auth-card-head">
+        <h1 class="auth-card-title">{{t "Complete registration"}}</h1>
+        {{with .siteName}}<p class="auth-card-sub">{{t "on the site @site" "@site" .}}</p>{{end}}
+    </div>
+
+    <p>{{t "You are logging in with @provider for the first time: an account will be created for you." "@provider" .provider}}</p>
+    {{with .email}}<p class="auth-card-muted">{{t "Email address"}}: {{.}}</p>{{end}}
+
+    <form method="POST" action="/user/complete-signup" class="auth-form">
+        {{template "registration_consents" .}}
+        <button type="submit" class="btn btn-primary auth-submit">{{t "Create account"}}</button>
+    </form>
+
+    <p class="auth-card-foot"><a href="/login">{{t "Cancel"}}</a></p>
+</div>
+</div>
+{{end}}

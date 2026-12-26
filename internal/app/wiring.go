@@ -856,7 +856,8 @@ func (s *wiring) wireServices() {
 	// The accounts' services, shared by the users' pages and the admin.
 	s.registration = accounts.NewRegistrationService(accounts.RegistrationDeps{Users: s.userService, Roles: s.roleRepo,
 		Site: s.siteInformationRepo, Account: s.accountSettingsRepo, Fields: s.userFieldService, Tokens: s.userTokenService,
-		Mail: s.emailSender, UoW: s.uow, Logger: s.baseLogger.With("component", "registration")})
+		Mail: s.emailSender, UoW: s.uow, Consents: database.NewUserConsentRepository(s.drv.DB()),
+		Logger: s.baseLogger.With("component", "registration")})
 	// A social network's sign-up whose address the site is to confirm.
 	s.oauthAuthService.SetRegistration(s.registration)
 	s.passwordReset = accounts.NewPasswordResetService(accounts.PasswordResetDeps{Users: s.userService, Tokens: s.userTokenService,

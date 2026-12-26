@@ -139,6 +139,10 @@ func RegisterUserRoutes(r *http.ServeMux, store *sessions.CookieStore, uc *inter
 		r.Handle("GET /auth/{provider}", authFormMW(http.HandlerFunc(oc.OAuthStart)))
 		r.Handle("GET /auth/{provider}/callback", authFormMW(http.HandlerFunc(oc.OAuthCallback)))
 		r.Handle("POST /auth/{provider}/disconnect", auth(http.HandlerFunc(oc.Disconnect)))
+		// A new account's consents, before a social network's sign-up
+		// makes it.
+		r.HandleFunc("GET "+interfaces.CompleteSignupPath, oc.CompleteSignup)
+		r.Handle("POST "+interfaces.CompleteSignupPath, authFormMW(http.HandlerFunc(oc.CompleteSignup)))
 		r.Handle("GET /user/complete-profile", auth(http.HandlerFunc(oc.CompleteProfile)))
 		r.Handle("POST /user/complete-profile", auth(authFormMW(http.HandlerFunc(oc.CompleteProfile))))
 	}

@@ -152,6 +152,8 @@ type Tx struct {
 	User *UserClient
 	// UserAuthToken is the client for interacting with the UserAuthToken builders.
 	UserAuthToken *UserAuthTokenClient
+	// UserConsent is the client for interacting with the UserConsent builders.
+	UserConsent *UserConsentClient
 	// UserField is the client for interacting with the UserField builders.
 	UserField *UserFieldClient
 	// UserFieldValue is the client for interacting with the UserFieldValue builders.
@@ -372,6 +374,7 @@ func (tx *Tx) init() {
 	tx.UploadSettings = NewUploadSettingsClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserAuthToken = NewUserAuthTokenClient(tx.config)
+	tx.UserConsent = NewUserConsentClient(tx.config)
 	tx.UserField = NewUserFieldClient(tx.config)
 	tx.UserFieldValue = NewUserFieldValueClient(tx.config)
 	tx.UserOAuthIdentity = NewUserOAuthIdentityClient(tx.config)

@@ -45,6 +45,9 @@ type Signup struct {
 	// FieldValue - the form's value by input name (the required profile
 	// fields, UserFieldFormName).
 	FieldValue func(name string) string
+	// Consents - the IDs of the account settings' consents ticked
+	// (entity.RegistrationConsent).
+	Consents []string
 }
 
 // SignupOutcome - what a new account can do next.
@@ -74,10 +77,13 @@ type RegistrationService struct {
 	// tokens - the one-time login link of the welcome email (nil - none).
 	tokens *UserAuthTokenService
 	mail   mailtemplate.Mailer
-	// uow - the transaction accepting an invitation (nil - none: only
-	// AcceptInvite needs it).
-	uow    entity.UnitOfWork
-	logger *slog.Logger
+	// uow - the transaction accepting an invitation, creating an account
+	// with its consents (nil - none).
+	uow entity.UnitOfWork
+	// consents - the consents the users gave (nil - none kept: a sign-up
+	// with consents fails).
+	consents entity.UserConsentRepository
+	logger   *slog.Logger
 }
 
 // RegistrationDeps - what NewRegistrationService needs.
@@ -90,13 +96,75 @@ type RegistrationDeps struct {
 	Tokens  *UserAuthTokenService
 	Mail    mailtemplate.Mailer
 	UoW     entity.UnitOfWork
-	Logger  *slog.Logger
+	// Consents - where the consents given are kept.
+	Consents entity.UserConsentRepository
+	Logger   *slog.Logger
 }
 
 // NewRegistrationService - the sign-up on d's services.
 func NewRegistrationService(d RegistrationDeps) *RegistrationService {
 	return &RegistrationService{users: d.Users, roles: d.Roles, site: d.Site, account: d.Account, fields: d.Fields,
-		tokens: d.Tokens, mail: d.Mail, uow: d.UoW, logger: d.Logger}
+		tokens: d.Tokens, mail: d.Mail, uow: d.UoW, consents: d.Consents, logger: d.Logger}
+}
+
+// Consents - the checkboxes of the sign-up (the account settings'), in
+// their order; none - none asked.
+func (s *RegistrationService) Consents(ctx context.Context) ([]entity.RegistrationConsent, error) {
+	_, acc, err := LoadSiteAndAccount(ctx, s.site, s.account)
+	if err != nil {
+		return nil, fmt.Errorf("loading the consents of the sign-up: %w", err)
+	}
+	return acc.RegistrationConsents, nil
+}
+
+// UserConsents - the consents userID gave, the latest first (none kept -
+// none).
+func (s *RegistrationService) UserConsents(ctx context.Context, userID int) ([]entity.UserConsent, error) {
+	if s.consents == nil {
+		return nil, nil
+	}
+	return s.consents.ByUser(ctx, userID)
+}
+
+// CreateWithConsents creates user, records the consents given (their
+// UserID - the new account's) and runs also (nil - nothing) with the
+// account, in one transaction where the service has one: no account
+// without the proof of its consents.
+func (s *RegistrationService) CreateWithConsents(ctx context.Context, user entity.User, given []entity.UserConsent, also func(ctx context.Context, created *entity.User) error) (*entity.User, error) {
+	if len(given) > 0 && s.consents == nil {
+		return nil, errors.New("creating an account with consents: no store for them")
+	}
+	var created *entity.User
+	run := func(ctx context.Context) error {
+		var err error
+		if created, err = s.users.Create(ctx, user); err != nil {
+			return fmt.Errorf("creating the account: %w", err)
+		}
+		if len(given) > 0 {
+			records := make([]entity.UserConsent, len(given))
+			for i, c := range given {
+				c.UserID = created.ID
+				records[i] = c
+			}
+			if err := s.consents.Add(ctx, records); err != nil {
+				return fmt.Errorf("saving the consents of the account: %w", err)
+			}
+		}
+		if also != nil {
+			return also(ctx, created)
+		}
+		return nil
+	}
+	var err error
+	if s.uow == nil || (len(given) == 0 && also == nil) {
+		err = run(ctx)
+	} else {
+		err = s.uow.Do(ctx, run)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 // Open - whether visitors can create accounts.
@@ -122,17 +190,21 @@ func (s *RegistrationService) Open(ctx context.Context) (bool, error) {
 func (s *RegistrationService) Register(ctx context.Context, in Signup) (*entity.User, SignupOutcome, error) {
 	in.Username = strings.TrimSpace(in.Username)
 	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
-	fieldValues, err := s.check(ctx, in.Username, in.Email, in.Password, in.PasswordConfirm, true, in.FieldValue, SignupInvalid{})
-	if err != nil {
-		return nil, 0, err
-	}
-
 	site, acc, err := LoadSiteAndAccount(ctx, s.site, s.account)
 	if err != nil {
 		return nil, 0, fmt.Errorf("loading the site's account settings: %w", err)
 	}
 	if acc.RegistrationMode == entity.RegistrationModeAdminOnly {
 		return nil, 0, ErrRegistrationClosed
+	}
+	// The required consents - checked here, not only by the form.
+	invalid := SignupInvalid{}
+	if len(MissingConsents(acc.RegistrationConsents, in.Consents)) > 0 {
+		invalid["consents"] = ConsentsMessage(ctx)
+	}
+	fieldValues, err := s.check(ctx, in.Username, in.Email, in.Password, in.PasswordConfirm, true, in.FieldValue, invalid)
+	if err != nil {
+		return nil, 0, err
 	}
 	if acc.EmailDomainBlocked(in.Email) {
 		return nil, 0, SignupInvalid{"email": i18n.T(ctx, "Registration from this email domain is not allowed.")}
@@ -167,9 +239,10 @@ func (s *RegistrationService) Register(ctx context.Context, in Signup) (*entity.
 		user.EmailVerified = true
 	}
 
-	created, err := s.users.Create(ctx, user)
+	given := GivenConsents(acc.RegistrationConsents, in.Consents, 0, entity.ConsentSourceRegister, in.IP, time.Now())
+	created, err := s.CreateWithConsents(ctx, user, given, nil)
 	if err != nil {
-		return nil, 0, fmt.Errorf("creating the account: %w", err)
+		return nil, 0, err
 	}
 	if s.fields != nil {
 		service.LogFallback(s.logger, s.fields.SaveValues(ctx, created.ID, fieldValues), "saving the new user's profile fields (completed later)", "user_id", created.ID)

@@ -82,6 +82,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/uploadsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userauthtoken"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userconsent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfieldvalue"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/useroauthidentity"
@@ -172,6 +173,7 @@ const (
 	TypeUploadSettings           = "UploadSettings"
 	TypeUser                     = "User"
 	TypeUserAuthToken            = "UserAuthToken"
+	TypeUserConsent              = "UserConsent"
 	TypeUserField                = "UserField"
 	TypeUserFieldValue           = "UserFieldValue"
 	TypeUserOAuthIdentity        = "UserOAuthIdentity"
@@ -215,6 +217,8 @@ type AccountSettingsMutation struct {
 	appendtwo_factor_roles        []int
 	two_factor_issuer             *string
 	cancel_content                *string
+	registration_consents         *[]entity.RegistrationConsent
+	appendregistration_consents   []entity.RegistrationConsent
 	clearedFields                 map[string]struct{}
 	done                          bool
 	oldValue                      func(context.Context) (*AccountSettings, error)
@@ -1202,6 +1206,71 @@ func (m *AccountSettingsMutation) ResetCancelContent() {
 	m.cancel_content = nil
 }
 
+// SetRegistrationConsents sets the "registration_consents" field.
+func (m *AccountSettingsMutation) SetRegistrationConsents(ec []entity.RegistrationConsent) {
+	m.registration_consents = &ec
+	m.appendregistration_consents = nil
+}
+
+// RegistrationConsents returns the value of the "registration_consents" field in the mutation.
+func (m *AccountSettingsMutation) RegistrationConsents() (r []entity.RegistrationConsent, exists bool) {
+	v := m.registration_consents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegistrationConsents returns the old "registration_consents" field's value of the AccountSettings entity.
+// If the AccountSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountSettingsMutation) OldRegistrationConsents(ctx context.Context) (v []entity.RegistrationConsent, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegistrationConsents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegistrationConsents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegistrationConsents: %w", err)
+	}
+	return oldValue.RegistrationConsents, nil
+}
+
+// AppendRegistrationConsents adds ec to the "registration_consents" field.
+func (m *AccountSettingsMutation) AppendRegistrationConsents(ec []entity.RegistrationConsent) {
+	m.appendregistration_consents = append(m.appendregistration_consents, ec...)
+}
+
+// AppendedRegistrationConsents returns the list of values that were appended to the "registration_consents" field in this mutation.
+func (m *AccountSettingsMutation) AppendedRegistrationConsents() ([]entity.RegistrationConsent, bool) {
+	if len(m.appendregistration_consents) == 0 {
+		return nil, false
+	}
+	return m.appendregistration_consents, true
+}
+
+// ClearRegistrationConsents clears the value of the "registration_consents" field.
+func (m *AccountSettingsMutation) ClearRegistrationConsents() {
+	m.registration_consents = nil
+	m.appendregistration_consents = nil
+	m.clearedFields[accountsettings.FieldRegistrationConsents] = struct{}{}
+}
+
+// RegistrationConsentsCleared returns if the "registration_consents" field was cleared in this mutation.
+func (m *AccountSettingsMutation) RegistrationConsentsCleared() bool {
+	_, ok := m.clearedFields[accountsettings.FieldRegistrationConsents]
+	return ok
+}
+
+// ResetRegistrationConsents resets all changes to the "registration_consents" field.
+func (m *AccountSettingsMutation) ResetRegistrationConsents() {
+	m.registration_consents = nil
+	m.appendregistration_consents = nil
+	delete(m.clearedFields, accountsettings.FieldRegistrationConsents)
+}
+
 // Where appends a list predicates to the AccountSettingsMutation builder.
 func (m *AccountSettingsMutation) Where(ps ...predicate.AccountSettings) {
 	m.predicates = append(m.predicates, ps...)
@@ -1236,7 +1305,7 @@ func (m *AccountSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AccountSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.registration_mode != nil {
 		fields = append(fields, accountsettings.FieldRegistrationMode)
 	}
@@ -1306,6 +1375,9 @@ func (m *AccountSettingsMutation) Fields() []string {
 	if m.cancel_content != nil {
 		fields = append(fields, accountsettings.FieldCancelContent)
 	}
+	if m.registration_consents != nil {
+		fields = append(fields, accountsettings.FieldRegistrationConsents)
+	}
 	return fields
 }
 
@@ -1360,6 +1432,8 @@ func (m *AccountSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.TwoFactorIssuer()
 	case accountsettings.FieldCancelContent:
 		return m.CancelContent()
+	case accountsettings.FieldRegistrationConsents:
+		return m.RegistrationConsents()
 	}
 	return nil, false
 }
@@ -1415,6 +1489,8 @@ func (m *AccountSettingsMutation) OldField(ctx context.Context, name string) (en
 		return m.OldTwoFactorIssuer(ctx)
 	case accountsettings.FieldCancelContent:
 		return m.OldCancelContent(ctx)
+	case accountsettings.FieldRegistrationConsents:
+		return m.OldRegistrationConsents(ctx)
 	}
 	return nil, fmt.Errorf("unknown AccountSettings field %s", name)
 }
@@ -1585,6 +1661,13 @@ func (m *AccountSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCancelContent(v)
 		return nil
+	case accountsettings.FieldRegistrationConsents:
+		v, ok := value.([]entity.RegistrationConsent)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegistrationConsents(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AccountSettings field %s", name)
 }
@@ -1633,6 +1716,9 @@ func (m *AccountSettingsMutation) ClearedFields() []string {
 	if m.FieldCleared(accountsettings.FieldTwoFactorRoles) {
 		fields = append(fields, accountsettings.FieldTwoFactorRoles)
 	}
+	if m.FieldCleared(accountsettings.FieldRegistrationConsents) {
+		fields = append(fields, accountsettings.FieldRegistrationConsents)
+	}
 	return fields
 }
 
@@ -1649,6 +1735,9 @@ func (m *AccountSettingsMutation) ClearField(name string) error {
 	switch name {
 	case accountsettings.FieldTwoFactorRoles:
 		m.ClearTwoFactorRoles()
+		return nil
+	case accountsettings.FieldRegistrationConsents:
+		m.ClearRegistrationConsents()
 		return nil
 	}
 	return fmt.Errorf("unknown AccountSettings nullable field %s", name)
@@ -1726,6 +1815,9 @@ func (m *AccountSettingsMutation) ResetField(name string) error {
 		return nil
 	case accountsettings.FieldCancelContent:
 		m.ResetCancelContent()
+		return nil
+	case accountsettings.FieldRegistrationConsents:
+		m.ResetRegistrationConsents()
 		return nil
 	}
 	return fmt.Errorf("unknown AccountSettings field %s", name)
@@ -56015,6 +56107,806 @@ func (m *UserAuthTokenMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown UserAuthToken edge %s", name)
+}
+
+// UserConsentMutation represents an operation that mutates the UserConsent nodes in the graph.
+type UserConsentMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	consent_id    *string
+	version       *int
+	addversion    *int
+	label         *string
+	url           *string
+	source        *string
+	ip            *string
+	accepted_at   *time.Time
+	clearedFields map[string]struct{}
+	user          *int
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*UserConsent, error)
+	predicates    []predicate.UserConsent
+}
+
+var _ ent.Mutation = (*UserConsentMutation)(nil)
+
+// userconsentOption allows management of the mutation configuration using functional options.
+type userconsentOption func(*UserConsentMutation)
+
+// newUserConsentMutation creates new mutation for the UserConsent entity.
+func newUserConsentMutation(c config, op Op, opts ...userconsentOption) *UserConsentMutation {
+	m := &UserConsentMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUserConsent,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUserConsentID sets the ID field of the mutation.
+func withUserConsentID(id int) userconsentOption {
+	return func(m *UserConsentMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *UserConsent
+		)
+		m.oldValue = func(ctx context.Context) (*UserConsent, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().UserConsent.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUserConsent sets the old UserConsent of the mutation.
+func withUserConsent(node *UserConsent) userconsentOption {
+	return func(m *UserConsentMutation) {
+		m.oldValue = func(context.Context) (*UserConsent, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UserConsentMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UserConsentMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("generated: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of UserConsent entities.
+func (m *UserConsentMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UserConsentMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UserConsentMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().UserConsent.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *UserConsentMutation) SetUserID(i int) {
+	m.user = &i
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *UserConsentMutation) UserID() (r int, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldUserID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *UserConsentMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetConsentID sets the "consent_id" field.
+func (m *UserConsentMutation) SetConsentID(s string) {
+	m.consent_id = &s
+}
+
+// ConsentID returns the value of the "consent_id" field in the mutation.
+func (m *UserConsentMutation) ConsentID() (r string, exists bool) {
+	v := m.consent_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConsentID returns the old "consent_id" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldConsentID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConsentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConsentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConsentID: %w", err)
+	}
+	return oldValue.ConsentID, nil
+}
+
+// ResetConsentID resets all changes to the "consent_id" field.
+func (m *UserConsentMutation) ResetConsentID() {
+	m.consent_id = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *UserConsentMutation) SetVersion(i int) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *UserConsentMutation) Version() (r int, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *UserConsentMutation) AddVersion(i int) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *UserConsentMutation) AddedVersion() (r int, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *UserConsentMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *UserConsentMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *UserConsentMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *UserConsentMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetURL sets the "url" field.
+func (m *UserConsentMutation) SetURL(s string) {
+	m.url = &s
+}
+
+// URL returns the value of the "url" field in the mutation.
+func (m *UserConsentMutation) URL() (r string, exists bool) {
+	v := m.url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldURL returns the old "url" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldURL: %w", err)
+	}
+	return oldValue.URL, nil
+}
+
+// ResetURL resets all changes to the "url" field.
+func (m *UserConsentMutation) ResetURL() {
+	m.url = nil
+}
+
+// SetSource sets the "source" field.
+func (m *UserConsentMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *UserConsentMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *UserConsentMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetIP sets the "ip" field.
+func (m *UserConsentMutation) SetIP(s string) {
+	m.ip = &s
+}
+
+// IP returns the value of the "ip" field in the mutation.
+func (m *UserConsentMutation) IP() (r string, exists bool) {
+	v := m.ip
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIP returns the old "ip" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldIP(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIP is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIP requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIP: %w", err)
+	}
+	return oldValue.IP, nil
+}
+
+// ResetIP resets all changes to the "ip" field.
+func (m *UserConsentMutation) ResetIP() {
+	m.ip = nil
+}
+
+// SetAcceptedAt sets the "accepted_at" field.
+func (m *UserConsentMutation) SetAcceptedAt(t time.Time) {
+	m.accepted_at = &t
+}
+
+// AcceptedAt returns the value of the "accepted_at" field in the mutation.
+func (m *UserConsentMutation) AcceptedAt() (r time.Time, exists bool) {
+	v := m.accepted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcceptedAt returns the old "accepted_at" field's value of the UserConsent entity.
+// If the UserConsent object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserConsentMutation) OldAcceptedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcceptedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcceptedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcceptedAt: %w", err)
+	}
+	return oldValue.AcceptedAt, nil
+}
+
+// ResetAcceptedAt resets all changes to the "accepted_at" field.
+func (m *UserConsentMutation) ResetAcceptedAt() {
+	m.accepted_at = nil
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *UserConsentMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[userconsent.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *UserConsentMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *UserConsentMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *UserConsentMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the UserConsentMutation builder.
+func (m *UserConsentMutation) Where(ps ...predicate.UserConsent) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UserConsentMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UserConsentMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.UserConsent, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UserConsentMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UserConsentMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (UserConsent).
+func (m *UserConsentMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UserConsentMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.user != nil {
+		fields = append(fields, userconsent.FieldUserID)
+	}
+	if m.consent_id != nil {
+		fields = append(fields, userconsent.FieldConsentID)
+	}
+	if m.version != nil {
+		fields = append(fields, userconsent.FieldVersion)
+	}
+	if m.label != nil {
+		fields = append(fields, userconsent.FieldLabel)
+	}
+	if m.url != nil {
+		fields = append(fields, userconsent.FieldURL)
+	}
+	if m.source != nil {
+		fields = append(fields, userconsent.FieldSource)
+	}
+	if m.ip != nil {
+		fields = append(fields, userconsent.FieldIP)
+	}
+	if m.accepted_at != nil {
+		fields = append(fields, userconsent.FieldAcceptedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UserConsentMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case userconsent.FieldUserID:
+		return m.UserID()
+	case userconsent.FieldConsentID:
+		return m.ConsentID()
+	case userconsent.FieldVersion:
+		return m.Version()
+	case userconsent.FieldLabel:
+		return m.Label()
+	case userconsent.FieldURL:
+		return m.URL()
+	case userconsent.FieldSource:
+		return m.Source()
+	case userconsent.FieldIP:
+		return m.IP()
+	case userconsent.FieldAcceptedAt:
+		return m.AcceptedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UserConsentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case userconsent.FieldUserID:
+		return m.OldUserID(ctx)
+	case userconsent.FieldConsentID:
+		return m.OldConsentID(ctx)
+	case userconsent.FieldVersion:
+		return m.OldVersion(ctx)
+	case userconsent.FieldLabel:
+		return m.OldLabel(ctx)
+	case userconsent.FieldURL:
+		return m.OldURL(ctx)
+	case userconsent.FieldSource:
+		return m.OldSource(ctx)
+	case userconsent.FieldIP:
+		return m.OldIP(ctx)
+	case userconsent.FieldAcceptedAt:
+		return m.OldAcceptedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown UserConsent field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserConsentMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case userconsent.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case userconsent.FieldConsentID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConsentID(v)
+		return nil
+	case userconsent.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case userconsent.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case userconsent.FieldURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetURL(v)
+		return nil
+	case userconsent.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case userconsent.FieldIP:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIP(v)
+		return nil
+	case userconsent.FieldAcceptedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcceptedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UserConsent field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UserConsentMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, userconsent.FieldVersion)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UserConsentMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case userconsent.FieldVersion:
+		return m.AddedVersion()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserConsentMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case userconsent.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UserConsent numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UserConsentMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UserConsentMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UserConsentMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown UserConsent nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UserConsentMutation) ResetField(name string) error {
+	switch name {
+	case userconsent.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case userconsent.FieldConsentID:
+		m.ResetConsentID()
+		return nil
+	case userconsent.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case userconsent.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case userconsent.FieldURL:
+		m.ResetURL()
+		return nil
+	case userconsent.FieldSource:
+		m.ResetSource()
+		return nil
+	case userconsent.FieldIP:
+		m.ResetIP()
+		return nil
+	case userconsent.FieldAcceptedAt:
+		m.ResetAcceptedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown UserConsent field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UserConsentMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.user != nil {
+		edges = append(edges, userconsent.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UserConsentMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case userconsent.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UserConsentMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UserConsentMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UserConsentMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareduser {
+		edges = append(edges, userconsent.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UserConsentMutation) EdgeCleared(name string) bool {
+	switch name {
+	case userconsent.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UserConsentMutation) ClearEdge(name string) error {
+	switch name {
+	case userconsent.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown UserConsent unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UserConsentMutation) ResetEdge(name string) error {
+	switch name {
+	case userconsent.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown UserConsent edge %s", name)
 }
 
 // UserFieldMutation represents an operation that mutates the UserField nodes in the graph.

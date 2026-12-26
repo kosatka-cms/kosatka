@@ -78,6 +78,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/uploadsettings"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userauthtoken"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userconsent"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfield"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfieldvalue"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/useroauthidentity"
@@ -2009,6 +2010,33 @@ func (f TraverseUserAuthToken) Traverse(ctx context.Context, q generated.Query) 
 	return fmt.Errorf("unexpected query type %T. expect *generated.UserAuthTokenQuery", q)
 }
 
+// The UserConsentFunc type is an adapter to allow the use of ordinary function as a Querier.
+type UserConsentFunc func(context.Context, *generated.UserConsentQuery) (generated.Value, error)
+
+// Query calls f(ctx, q).
+func (f UserConsentFunc) Query(ctx context.Context, q generated.Query) (generated.Value, error) {
+	if q, ok := q.(*generated.UserConsentQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generated.UserConsentQuery", q)
+}
+
+// The TraverseUserConsent type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseUserConsent func(context.Context, *generated.UserConsentQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseUserConsent) Intercept(next generated.Querier) generated.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseUserConsent) Traverse(ctx context.Context, q generated.Query) error {
+	if q, ok := q.(*generated.UserConsentQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generated.UserConsentQuery", q)
+}
+
 // The UserFieldFunc type is an adapter to allow the use of ordinary function as a Querier.
 type UserFieldFunc func(context.Context, *generated.UserFieldQuery) (generated.Value, error)
 
@@ -2420,6 +2448,8 @@ func NewQuery(q generated.Query) (Query, error) {
 		return &query[*generated.UserQuery, predicate.User, user.OrderOption]{typ: generated.TypeUser, tq: q}, nil
 	case *generated.UserAuthTokenQuery:
 		return &query[*generated.UserAuthTokenQuery, predicate.UserAuthToken, userauthtoken.OrderOption]{typ: generated.TypeUserAuthToken, tq: q}, nil
+	case *generated.UserConsentQuery:
+		return &query[*generated.UserConsentQuery, predicate.UserConsent, userconsent.OrderOption]{typ: generated.TypeUserConsent, tq: q}, nil
 	case *generated.UserFieldQuery:
 		return &query[*generated.UserFieldQuery, predicate.UserField, userfield.OrderOption]{typ: generated.TypeUserField, tq: q}, nil
 	case *generated.UserFieldValueQuery:

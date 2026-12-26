@@ -44,7 +44,32 @@ var (
 	// ErrProviderConnected - the signed-in account has another account of
 	// this provider connected.
 	ErrProviderConnected = errors.New("oauth: an account of this provider is connected already")
+	// ErrConsentsMissing - a required consent of the sign-up isn't ticked:
+	// no account is made.
+	ErrConsentsMissing = errors.New("oauth: a required consent is missing")
+	// ErrSignupExpired - the sign-up waiting for the consents is gone or
+	// older than PendingSignupTTL: the visitor signs in again.
+	ErrSignupExpired = errors.New("oauth: the sign-up has expired")
 )
+
+// PendingSignupTTL - how long a social network's sign-up waits for the
+// visitor's consents.
+const PendingSignupTTL = 30 * time.Minute
+
+// PendingSignup - a social network's sign-up waiting for the visitor's
+// consents (the account settings' RegistrationConsents): what the provider
+// said and the sign-in's own, kept between the callback and the consents
+// page (CompleteSignup).
+type PendingSignup struct {
+	Provider string        `json:"provider"`
+	Profile  oauth.Profile `json:"profile"`
+	// Email - the new account's address (Profile's, or VK's placeholder).
+	Email       string `json:"email"`
+	Destination string `json:"destination"`
+	Timezone    string `json:"timezone"`
+	// Since - when the provider answered.
+	Since time.Time `json:"since"`
+}
 
 // Result describes where to redirect after OAuth callback.
 type Result struct {
@@ -57,6 +82,9 @@ type Result struct {
 	// Connected - the provider's account was connected to the signed-in
 	// user's now.
 	Connected bool
+	// Signup - no account yet: the sign-up waits for the visitor's consents
+	// (CompleteSignup).
+	Signup *PendingSignup
 }
 
 type oauthProviderRegistry interface {
@@ -135,6 +163,16 @@ func NewService(
 	}
 }
 
+// Consents - the account settings' consents a new account is asked for,
+// in their order.
+func (s *Service) Consents(ctx context.Context) ([]entity.RegistrationConsent, error) {
+	acc, err := s.accountSettings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading the consents of the sign-up: %w", err)
+	}
+	return acc.RegistrationConsents, nil
+}
+
 // EnabledProviders - the names of the providers one can sign in with.
 func (s *Service) EnabledProviders() []string {
 	if s.registry == nil {
@@ -209,22 +247,7 @@ func (s *Service) HandleCallback(
 		return s.connect(ctx, userID, providerName, profile, identity, redirectTo)
 	}
 	if identity != nil {
-		user, err := s.userService.ByID(ctx, identity.UserID)
-		if err != nil {
-			return nil, err
-		}
-		// Signed up with the provider, not approved yet: the same page
-		// as right after the sign-up.
-		if user.Status == entity.UserStatusPending {
-			return &Result{PendingApproval: true, PendingEmail: user.Email}, nil
-		}
-		if err := s.authService.LoginUser(ctx, w, r, user); err != nil {
-			return secondFactorOr(err, redirectTo)
-		}
-		if s.NeedsCompleteProfile(ctx, user) {
-			redirectTo = oauthCompleteProfileURL(redirectTo)
-		}
-		return &Result{RedirectTo: redirectTo}, nil
+		return s.signInIdentity(ctx, w, r, identity, redirectTo)
 	}
 
 	email := strings.TrimSpace(strings.ToLower(profile.Email))
@@ -236,51 +259,130 @@ func (s *Service) HandleCallback(
 	if err != nil {
 		return nil, err
 	}
+	if err := s.mayRegister(ctx, acc, email); err != nil {
+		return nil, err
+	}
+	pending := PendingSignup{Provider: providerName, Profile: *profile, Email: email, Destination: redirectTo, Timezone: timezone, Since: time.Now()}
+	// The site asks consents of a new account: it waits for them.
+	if len(acc.RegistrationConsents) > 0 {
+		return &Result{Signup: &pending}, nil
+	}
+	return s.signUp(ctx, w, r, acc, pending, nil, clientIP)
+}
+
+// CompleteSignup makes the account of a sign-up that waited for the
+// visitor's consents (accepted - the IDs of the ones ticked), checked
+// again as the callback did: the account settings may have changed
+// meanwhile, and the provider's account may sign in already (another
+// tab made it). ErrConsentsMissing - a required one isn't ticked;
+// ErrSignupExpired - p is older than PendingSignupTTL.
+func (s *Service) CompleteSignup(ctx context.Context, w http.ResponseWriter, r *http.Request, p PendingSignup, accepted []string, clientIP string) (*Result, error) {
+	if p.Provider == "" || p.Profile.ProviderUserID == "" || time.Since(p.Since) > PendingSignupTTL || time.Until(p.Since) > time.Minute {
+		return nil, ErrSignupExpired
+	}
+	if _, ok := s.provider(p.Provider); !ok {
+		return nil, ErrProviderUnknown
+	}
+	redirectTo := service.SafeRedirectPath(p.Destination)
+	if redirectTo == "" {
+		redirectTo = "/me"
+	}
+	identity, err := s.oauthRepo.FindByProviderUser(ctx, p.Provider, p.Profile.ProviderUserID)
+	if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+		return nil, err
+	}
+	if identity != nil {
+		return s.signInIdentity(ctx, w, r, identity, redirectTo)
+	}
+	acc, err := s.accountSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.mayRegister(ctx, acc, p.Email); err != nil {
+		return nil, err
+	}
+	if len(accounts.MissingConsents(acc.RegistrationConsents, accepted)) > 0 {
+		return nil, ErrConsentsMissing
+	}
+	p.Destination = redirectTo
+	return s.signUp(ctx, w, r, acc, p, accepted, clientIP)
+}
+
+// signInIdentity signs in the account the provider's account is
+// connected to (identity), then to redirectTo; one awaiting approval gets
+// the page saying so.
+func (s *Service) signInIdentity(ctx context.Context, w http.ResponseWriter, r *http.Request, identity *entity.UserOAuthIdentity, redirectTo string) (*Result, error) {
+	user, err := s.userService.ByID(ctx, identity.UserID)
+	if err != nil {
+		return nil, err
+	}
+	// Signed up with the provider, not approved yet: the same page as
+	// right after the sign-up.
+	if user.Status == entity.UserStatusPending {
+		return &Result{PendingApproval: true, PendingEmail: user.Email}, nil
+	}
+	if err := s.authService.LoginUser(ctx, w, r, user); err != nil {
+		return secondFactorOr(err, redirectTo)
+	}
+	if s.NeedsCompleteProfile(ctx, user) {
+		redirectTo = oauthCompleteProfileURL(redirectTo)
+	}
+	return &Result{RedirectTo: redirectTo}, nil
+}
+
+// mayRegister - whether the account settings let a provider's user with
+// email have a new account: not an existing account's address
+// (ErrEmailTaken), not with "administrators only" (ErrRegisterDisabled),
+// not from a blocked domain, not without an address where only confirmed
+// ones sign in (ErrEmailNeeded).
+func (s *Service) mayRegister(ctx context.Context, acc *entity.AccountSettings, email string) error {
 	if email != "" {
 		existing, findErr := s.userService.Find(ctx, entity.UserFilter{Email: email})
 		// A failed lookup (not "no such user") must not go on to create a
 		// second account for the same e-mail.
 		if findErr != nil && !service.IsNotFound(findErr) {
-			return nil, fmt.Errorf("finding the user with the provider's e-mail: %w", findErr)
+			return fmt.Errorf("finding the user with the provider's e-mail: %w", findErr)
 		}
 		// The address is an account's: its owner signs in with the
 		// password and connects the provider in the profile. Linking by
 		// the address would sign the provider's user in to whoever
 		// registered it here first.
 		if findErr == nil && existing != nil {
-			return nil, ErrEmailTaken
+			return ErrEmailTaken
 		}
 	}
-
 	// No account to sign in to: a new one, as the registration settings
 	// allow (with "administrators only", none; an account connected to the
 	// provider signs in whatever they are).
 	if acc.RegistrationMode == entity.RegistrationModeAdminOnly {
-		return nil, ErrRegisterDisabled
+		return ErrRegisterDisabled
 	}
 	if email != "" && acc.EmailDomainBlocked(email) {
-		return nil, errors.New("registration from this email domain is not allowed")
+		return errors.New("registration from this email domain is not allowed")
 	}
+	if acc.RegistrationMode != entity.RegistrationModeVisitorsApproval && acc.RequireEmailVerification && placeholderEmail(email) {
+		return ErrEmailNeeded
+	}
+	return nil
+}
 
-	user, outcome, err := s.createOAuthUser(ctx, acc, providerName, profile, email, clientIP, timezone)
+// placeholderEmail - email is no address of the user's: none, or VK's
+// placeholder.
+func placeholderEmail(email string) bool {
+	return email == "" || strings.HasSuffix(email, "@oauth.local")
+}
+
+// signUp makes the account of p (connected to the provider's account,
+// with the consents accepted - their IDs) as the registration settings
+// say, then signs it in or says what the visitor is to do.
+func (s *Service) signUp(ctx context.Context, w http.ResponseWriter, r *http.Request, acc *entity.AccountSettings, p PendingSignup, accepted []string, clientIP string) (*Result, error) {
+	user, outcome, err := s.createOAuthUser(ctx, acc, p, accepted, clientIP)
 	if err != nil {
 		return nil, err
 	}
-
-	// The link is made for an account awaiting approval too: once
-	// approved, it signs in with the provider directly.
-	_, err = s.oauthRepo.Create(ctx, entity.UserOAuthIdentity{
-		UserID:         user.ID,
-		Provider:       providerName,
-		ProviderUserID: profile.ProviderUserID,
-		Email:          email,
-		CreatedAt:      time.Now(),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("linking %s account to the new user (id %d): %w", providerName, user.ID, err)
-	}
 	switch outcome {
 	case accounts.SignupPendingApproval:
+		s.sendPendingEmails(ctx, user)
 		return &Result{PendingApproval: true, PendingEmail: user.Email}, nil
 	case accounts.SignupConfirmEmail:
 		if s.registration != nil {
@@ -289,6 +391,7 @@ func (s *Service) HandleCallback(
 		return &Result{ConfirmEmail: true, PendingEmail: user.Email}, nil
 	}
 
+	redirectTo := p.Destination
 	if err := s.authService.LoginUser(ctx, w, r, user); err != nil {
 		return secondFactorOr(err, redirectTo)
 	}
@@ -318,22 +421,20 @@ func oauthCompleteProfileURL(dest string) string {
 	return "/user/complete-profile"
 }
 
-// createOAuthUser creates the account of a provider's user, as the
-// registration settings say: awaiting approval, active once its address
-// is confirmed (one the provider doesn't vouch for, where the site signs
-// in confirmed addresses only), or active. ErrEmailNeeded - confirmed
-// addresses only, and the provider gave none.
+// createOAuthUser creates the account of p's provider user, connected
+// to the provider's account and with the consents accepted (their IDs)
+// in one transaction, as the registration settings say: awaiting
+// approval, active once its address is confirmed (one the provider
+// doesn't vouch for, where the site signs in confirmed addresses only),
+// or active.
 func (s *Service) createOAuthUser(
 	ctx context.Context,
 	acc *entity.AccountSettings,
-	providerName string,
-	profile *oauth.Profile,
-	email, clientIP, timezone string,
+	p PendingSignup,
+	accepted []string,
+	clientIP string,
 ) (*entity.User, accounts.SignupOutcome, error) {
-	placeholder := email == "" || strings.HasSuffix(email, "@oauth.local")
-	if acc.RegistrationMode != entity.RegistrationModeVisitorsApproval && acc.RequireEmailVerification && placeholder {
-		return nil, 0, ErrEmailNeeded
-	}
+	placeholder := placeholderEmail(p.Email)
 	role, err := accounts.EnsureUserRole(ctx, s.roleRepo)
 	if err != nil {
 		return nil, 0, err
@@ -342,25 +443,25 @@ func (s *Service) createOAuthUser(
 	if err != nil {
 		return nil, 0, err
 	}
-	username, err := s.uniqueUsername(ctx, profile.DisplayName, email)
+	username, err := s.uniqueUsername(ctx, p.Profile.DisplayName, p.Email)
 	if err != nil {
 		return nil, 0, err
 	}
 	user := entity.User{
 		Username:     username,
 		Slug:         entity.UserSlug(username),
-		Email:        email,
+		Email:        p.Email,
 		PasswordHash: hash,
 		Role:         role,
 		// Confirmed as far as the provider vouches for it.
-		EmailVerified: !placeholder && profile.EmailVerified,
+		EmailVerified: !placeholder && p.Profile.EmailVerified,
 		Status:        entity.UserStatusActive,
 		// Timezone - the browser's, as the sign-in link carried it
 		// (already checked by the caller; "" - the site's).
-		Timezone: timezone,
+		Timezone: p.Timezone,
 		Metadata: map[string]any{
 			entity.UserMetadataKeyRegistrationIP: clientIP,
-			entity.UserMetadataKeyOAuthProvider:  providerName,
+			entity.UserMetadataKeyOAuthProvider:  p.Provider,
 		},
 	}
 	outcome := accounts.SignupActive
@@ -371,12 +472,35 @@ func (s *Service) createOAuthUser(
 	case acc.RequireEmailVerification && !user.EmailVerified:
 		outcome = accounts.SignupConfirmEmail
 	}
-	created, err := s.userService.Create(ctx, user)
+	// The link is made for an account awaiting approval too: once
+	// approved, it signs in with the provider directly.
+	link := func(ctx context.Context, created *entity.User) error {
+		_, err := s.oauthRepo.Create(ctx, entity.UserOAuthIdentity{
+			UserID:         created.ID,
+			Provider:       p.Provider,
+			ProviderUserID: p.Profile.ProviderUserID,
+			Email:          p.Email,
+			CreatedAt:      time.Now(),
+		})
+		if err != nil {
+			return fmt.Errorf("linking %s account to the new user (id %d): %w", p.Provider, created.ID, err)
+		}
+		return nil
+	}
+	given := accounts.GivenConsents(acc.RegistrationConsents, accepted, 0, entity.ConsentSourceOAuthPrefix+p.Provider, clientIP, time.Now())
+	var created *entity.User
+	if s.registration != nil {
+		created, err = s.registration.CreateWithConsents(ctx, user, given, link)
+	} else {
+		if len(given) > 0 {
+			return nil, 0, errors.New("creating an account with consents: no registration service")
+		}
+		if created, err = s.userService.Create(ctx, user); err == nil {
+			err = link(ctx, created)
+		}
+	}
 	if err != nil {
 		return nil, 0, err
-	}
-	if outcome == accounts.SignupPendingApproval {
-		s.sendPendingEmails(ctx, created)
 	}
 	return created, outcome, nil
 }

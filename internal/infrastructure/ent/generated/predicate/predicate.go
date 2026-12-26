@@ -213,6 +213,9 @@ type User func(*sql.Selector)
 // UserAuthToken is the predicate function for userauthtoken builders.
 type UserAuthToken func(*sql.Selector)
 
+// UserConsent is the predicate function for userconsent builders.
+type UserConsent func(*sql.Selector)
+
 // UserField is the predicate function for userfield builders.
 type UserField func(*sql.Selector)
 

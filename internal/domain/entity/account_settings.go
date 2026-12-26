@@ -49,21 +49,24 @@ type AccountSettings struct {
 	// permission "cancel own account") leaves: CancelKeepContent - their
 	// content, without an author (their comments go with the account);
 	// CancelDeleteContent - none.
-	CancelContent      string
-	SubjWelcomeAdmin   string
-	BodyWelcomeAdmin   string
-	SubjWelcomePending string
-	BodyWelcomePending string
-	SubjWelcomeOpen    string
-	BodyWelcomeOpen    string
-	SubjActivation     string
-	BodyActivation     string
-	SubjPasswordReset  string
-	BodyPasswordReset  string
-	SubjEmailConfirm   string
-	BodyEmailConfirm   string
-	SubjAdminNotify    string
-	BodyAdminNotify    string
+	CancelContent string
+	// RegistrationConsents - the checkboxes of the sign-up, in their order
+	// (none - none asked).
+	RegistrationConsents []RegistrationConsent
+	SubjWelcomeAdmin     string
+	BodyWelcomeAdmin     string
+	SubjWelcomePending   string
+	BodyWelcomePending   string
+	SubjWelcomeOpen      string
+	BodyWelcomeOpen      string
+	SubjActivation       string
+	BodyActivation       string
+	SubjPasswordReset    string
+	BodyPasswordReset    string
+	SubjEmailConfirm     string
+	BodyEmailConfirm     string
+	SubjAdminNotify      string
+	BodyAdminNotify      string
 }
 
 // AccountSettingsRepository persists account / email template settings.

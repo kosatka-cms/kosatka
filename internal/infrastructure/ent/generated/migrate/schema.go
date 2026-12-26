@@ -35,6 +35,7 @@ var (
 		{Name: "two_factor_roles", Type: field.TypeJSON, Nullable: true},
 		{Name: "two_factor_issuer", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "cancel_content", Type: field.TypeString, Size: 16, Default: "keep"},
+		{Name: "registration_consents", Type: field.TypeJSON, Nullable: true},
 	}
 	// AccountSettingsTable holds the schema information for the "account_settings" table.
 	AccountSettingsTable = &schema.Table{
@@ -2446,6 +2447,39 @@ var (
 			},
 		},
 	}
+	// UserConsentsColumns holds the columns for the "user_consents" table.
+	UserConsentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
+		{Name: "consent_id", Type: field.TypeString, Size: 32},
+		{Name: "version", Type: field.TypeInt, Default: 1, SchemaType: map[string]string{"mysql": "int"}},
+		{Name: "label", Type: field.TypeString, Size: 2147483647, SchemaType: map[string]string{"mysql": "text"}},
+		{Name: "url", Type: field.TypeString, Size: 1024, Default: ""},
+		{Name: "source", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "ip", Type: field.TypeString, Size: 45, Default: ""},
+		{Name: "accepted_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "user_id", Type: field.TypeInt, SchemaType: map[string]string{"mysql": "int unsigned"}},
+	}
+	// UserConsentsTable holds the schema information for the "user_consents" table.
+	UserConsentsTable = &schema.Table{
+		Name:       "user_consents",
+		Columns:    UserConsentsColumns,
+		PrimaryKey: []*schema.Column{UserConsentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_consents_users_user",
+				Columns:    []*schema.Column{UserConsentsColumns[8]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_user_consents_user",
+				Unique:  false,
+				Columns: []*schema.Column{UserConsentsColumns[8]},
+			},
+		},
+	}
 	// UserFieldsColumns holds the columns for the "user_fields" table.
 	UserFieldsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true, SchemaType: map[string]string{"mysql": "int unsigned"}},
@@ -2966,6 +3000,7 @@ var (
 		UploadSettingsTable,
 		UsersTable,
 		UserAuthTokensTable,
+		UserConsentsTable,
 		UserFieldsTable,
 		UserFieldValuesTable,
 		UserOauthIdentitiesTable,
@@ -3408,6 +3443,12 @@ func init() {
 	UserAuthTokensTable.ForeignKeys[0].RefTable = UsersTable
 	UserAuthTokensTable.Annotation = &entsql.Annotation{
 		Table:     "user_auth_tokens",
+		Charset:   "utf8mb4",
+		Collation: "utf8mb4_unicode_ci",
+	}
+	UserConsentsTable.ForeignKeys[0].RefTable = UsersTable
+	UserConsentsTable.Annotation = &entsql.Annotation{
+		Table:     "user_consents",
 		Charset:   "utf8mb4",
 		Collation: "utf8mb4_unicode_ci",
 	}

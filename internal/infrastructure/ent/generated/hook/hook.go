@@ -837,6 +837,18 @@ func (f UserAuthTokenFunc) Mutate(ctx context.Context, m generated.Mutation) (ge
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.UserAuthTokenMutation", m)
 }
 
+// The UserConsentFunc type is an adapter to allow the use of ordinary
+// function as UserConsent mutator.
+type UserConsentFunc func(context.Context, *generated.UserConsentMutation) (generated.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f UserConsentFunc) Mutate(ctx context.Context, m generated.Mutation) (generated.Value, error) {
+	if mv, ok := m.(*generated.UserConsentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generated.UserConsentMutation", m)
+}
+
 // The UserFieldFunc type is an adapter to allow the use of ordinary
 // function as UserField mutator.
 type UserFieldFunc func(context.Context, *generated.UserFieldMutation) (generated.Value, error)

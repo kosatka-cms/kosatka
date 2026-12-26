@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/accountsettings"
 )
 
@@ -266,6 +267,12 @@ func (_c *AccountSettingsCreate) SetNillableCancelContent(v *string) *AccountSet
 	if v != nil {
 		_c.SetCancelContent(*v)
 	}
+	return _c
+}
+
+// SetRegistrationConsents sets the "registration_consents" field.
+func (_c *AccountSettingsCreate) SetRegistrationConsents(v []entity.RegistrationConsent) *AccountSettingsCreate {
+	_c.mutation.SetRegistrationConsents(v)
 	return _c
 }
 
@@ -614,6 +621,10 @@ func (_c *AccountSettingsCreate) createSpec() (*AccountSettings, *sqlgraph.Creat
 	if value, ok := _c.mutation.CancelContent(); ok {
 		_spec.SetField(accountsettings.FieldCancelContent, field.TypeString, value)
 		_node.CancelContent = value
+	}
+	if value, ok := _c.mutation.RegistrationConsents(); ok {
+		_spec.SetField(accountsettings.FieldRegistrationConsents, field.TypeJSON, value)
+		_node.RegistrationConsents = value
 	}
 	return _node, _spec
 }

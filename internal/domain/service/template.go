@@ -227,6 +227,9 @@ var sharedTemplates = []string{
 	// The required profile fields' inputs of the
 	// forms creating a user.
 	"partials/required_user_fields.html",
+	// The account settings' consents of the forms
+	// creating an account (registration_consents).
+	"partials/registration_consents.html",
 	// The password rules checklist of the forms
 	// setting a password.
 	"partials/password_strength.html",

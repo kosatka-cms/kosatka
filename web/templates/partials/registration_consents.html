@@ -1,0 +1,20 @@
+{{/* registration_consents - the account settings' consents in a form
+     creating an account (the sign-up, a social network's sign-up):
+     .registrationConsents (entity.RegistrationConsent, in their order),
+     .consentsAccepted - the IDs ticked, .errors.consents - the message
+     when a required one isn't. The words of the label in square brackets
+     link to the document (a new tab). */}}
+{{define "registration_consents"}}
+{{with .registrationConsents}}
+<div class="auth-field auth-consents">
+    {{range $c := .}}
+    <div class="form-check">
+        <input class="form-check-input{{if and $.errors.consents $c.Required (not (index $.consentsAccepted $c.ID))}} is-invalid{{end}}" type="checkbox"
+               name="consents" value="{{$c.ID}}" id="consent-{{$c.ID}}"{{if index $.consentsAccepted $c.ID}} checked{{end}}{{if $c.Required}} required{{end}}>
+        <label class="form-check-label" for="consent-{{$c.ID}}">{{with $c.LabelParts}}{{.Before}}{{if .Link}}<a href="{{$c.URL}}" target="_blank" rel="noopener">{{.Link}}</a>{{end}}{{.After}}{{end}}{{if $c.Required}} *{{end}}</label>
+    </div>
+    {{end}}
+    {{with $.errors}}{{with index . "consents"}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}{{end}}
+</div>
+{{end}}
+{{end}}
