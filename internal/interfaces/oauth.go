@@ -217,9 +217,17 @@ func (c *OAuthController) renderOAuthResult(w http.ResponseWriter, r *http.Reque
 	http.Redirect(w, r, result.RedirectTo, http.StatusFound)
 }
 
-// savePendingSignup keeps p in the session for CompleteSignup.
+// savePendingSignup keeps p in the session for CompleteSignup. The
+// session is a cookie, sent with the callback's answer next to the one
+// saved before the sign-in (two Set-Cookie headers): the provider's
+// picture address, which no sign-up uses and which runs to a thousand
+// characters and more at Google, is left out - with it the answer's
+// headers outgrew a proxy's 4 KB buffer (nginx's default
+// proxy_buffer_size), and the visitor got 502 instead of the consents.
 func (c *OAuthController) savePendingSignup(w http.ResponseWriter, r *http.Request, p *sociallogin.PendingSignup) error {
-	b, err := json.Marshal(p)
+	kept := *p
+	kept.Profile.AvatarURL = ""
+	b, err := json.Marshal(kept)
 	if err != nil {
 		return fmt.Errorf("encoding the pending sign-up: %w", err)
 	}
