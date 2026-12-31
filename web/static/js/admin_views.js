@@ -353,6 +353,8 @@
         var filterOptionImageStyleSelect = document.getElementById('filter-option-image-style');
         var filterShowRangeWrap = document.getElementById('filter-show-range-wrap');
         var filterShowRangeCheckbox = document.getElementById('filter-show-range');
+        var filterShowSliderWrap = document.getElementById('filter-show-slider-wrap');
+        var filterShowSliderCheckbox = document.getElementById('filter-show-slider');
 
         // What an exposed filter's form control may show (the service drops
         // the rest): "Offer only options with results" and the options'
@@ -373,6 +375,7 @@
             filterOptionImageWrap.classList.toggle('d-none', images.length === 0);
             var ranged = exposed && fieldType === 'number' && ['eq', 'gte', 'lte'].indexOf(filterOperatorSelect.value) !== -1;
             filterShowRangeWrap.classList.toggle('d-none', !ranged);
+            filterShowSliderWrap.classList.toggle('d-none', !(ranged && ['gte', 'lte'].indexOf(filterOperatorSelect.value) !== -1));
         }
 
         // fillOptionImages offers the image fields images ({id, label}) for
@@ -602,6 +605,7 @@
                 filterFoundOnlyCheckbox.checked = row.getAttribute('data-found-only') === '1';
                 filterOptionCountsCheckbox.checked = row.getAttribute('data-option-counts') === '1';
                 filterShowRangeCheckbox.checked = row.getAttribute('data-show-range') === '1';
+                filterShowSliderCheckbox.checked = row.getAttribute('data-show-slider') === '1';
                 filterOptionImageStyleSelect.value = row.getAttribute('data-option-image-style') || '';
             } else {
                 filterEditId = null;

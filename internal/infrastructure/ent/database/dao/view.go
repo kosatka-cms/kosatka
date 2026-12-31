@@ -169,6 +169,7 @@ func ToViewFilterDefEntity(f *generated.ViewFilterDef) entity.ViewFilterDef {
 		OptionImageFieldStorageID: f.OptionImageFieldStorageID,
 		OptionImageStyle:          f.OptionImageStyle,
 		ShowRange:                 f.ShowRange,
+		ShowSlider:                f.ShowSlider,
 		Contextual:                f.Contextual,
 		SortOrder:                 f.SortOrder,
 		CreatedAt:                 f.CreatedAt,

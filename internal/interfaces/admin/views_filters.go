@@ -211,6 +211,7 @@ func filterFromForm(r *http.Request, displayID int, old *entity.ViewFilterDef) (
 		OptionCounts:      r.FormValue("option_counts") == "1",
 		OptionImageStyle:  strings.TrimSpace(r.FormValue("option_image_style")),
 		ShowRange:         r.FormValue("show_range") == "1",
+		ShowSlider:        r.FormValue("show_slider") == "1",
 		Contextual:        r.FormValue("contextual") == "1",
 	}
 	if id, err := strconv.Atoi(r.FormValue("option_image_field_storage_id")); err == nil && id > 0 {

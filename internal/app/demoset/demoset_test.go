@@ -79,6 +79,7 @@ func TestParseChecks(t *testing.T) {
 		"sort key twice":    {"views: [{name: v, sorts: [{builtin: title, exposed: t, exposed_label: A}, {builtin: views, exposed: t, exposed_label: B}]}]\n", `sort offered as "t"`},
 		"view dates":        {"field_storages: [{name: f, type: text}]\nviews: [{name: v, each_date: f}]\n", `each_date: no date field storage "f"`},
 		"filter counts":     {"views: [{name: v, filters: [{builtin: title, operator: contains, exposed: q, option_counts: true}]}]\n", "option_counts: the filter on title offers visitors no choice"},
+		"filter slider":     {"field_storages: [{name: f, type: text}]\nviews: [{name: v, filters: [{storage: f, operator: eq, exposed: q, show_slider: true}]}]\n", "show_slider: the filter on f isn't a"},
 		"filter range":      {"field_storages: [{name: f, type: text}]\nviews: [{name: v, filters: [{storage: f, operator: eq, exposed: q, show_range: true}]}]\n", "show_range: the filter on f isn't a number filter"},
 		"filter no terms":   {"field_storages: [{name: f, type: list, options: [{value: a, label: A}]}, {name: p, type: image}]\nviews: [{name: v, filters: [{storage: f, operator: eq, exposed: q, option_image: p}]}]\n", "option_image: the filter on f offers visitors no terms"},
 		"filter image":      {"vocabularies: [{name: w, label: W}]\nfield_storages: [{name: f, type: taxonomy, vocabulary: w}, {name: p, type: image}]\nviews: [{name: v, filters: [{storage: f, operator: in, exposed: q, option_image: p}]}]\n", `the vocabulary of f has no image field "p"`},

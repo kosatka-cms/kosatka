@@ -313,7 +313,7 @@ type ViewField struct {
 // the values that find something, OptionCounts - with the number of items
 // of each, OptionImage - an image storage of the vocabulary's fields whose
 // pictures the terms offered show, in the image style OptionImageStyle;
-// ShowRange - a number's smallest and largest value found) or contextual. A value names what the
+// ShowRange - a number's smallest and largest value found, ShowSlider - a "from-to" pair as a slider) or contextual. A value names what the
 // set names: a taxonomy field's terms, a reference field's nodes (their
 // keys), the vocabulary of shares_terms_with_current and
 // similar_to_current_node, the vocabularies of term_vocabulary.
@@ -331,6 +331,7 @@ type ViewFilter struct {
 	// OptionImageStyle - by name.
 	OptionImageStyle string `yaml:"option_image_style"`
 	ShowRange        bool   `yaml:"show_range"`
+	ShowSlider       bool   `yaml:"show_slider"`
 	Contextual       bool   `yaml:"contextual"`
 }
 
@@ -847,6 +848,9 @@ func (s *Set) checkFilterFacets(view string, f ViewFilter, styles map[string]boo
 	}
 	if f.ShowRange && !views.ShowsRange(def, typ) {
 		errs = append(errs, fmt.Errorf("view %q: show_range: the filter on %s isn't a number filter exposed to visitors", view, on))
+	}
+	if f.ShowSlider && !views.ShowsSlider(def, typ) {
+		errs = append(errs, fmt.Errorf("view %q: show_slider: the filter on %s isn't a \"from\" or \"to\" number filter exposed to visitors", view, on))
 	}
 	switch {
 	case f.OptionImage == "" && f.OptionImageStyle != "":

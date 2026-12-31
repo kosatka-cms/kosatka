@@ -77,7 +77,8 @@ to visitors (`exposed`: the query parameter, `exposed_label`;
 `option_image` - an image storage among the fields of the filter's
 vocabulary, its terms' pictures shown beside them, `option_image_style`
 - their image style; `show_range: true` - a number's smallest and
-largest value found) or `contextual`. A fixed taxonomy filter names its terms, a reference filter
+largest value found, `show_slider: true` on both its `>=` and `<=` filters -
+the pair as a slider) or `contextual`. A fixed taxonomy filter names its terms, a reference filter
 the nodes' keys, `shares_terms_with_current` and `similar_to_current_node`
 their vocabulary (empty - every one), `term_vocabulary` its vocabularies
 (`value: "sections, makers"`):

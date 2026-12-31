@@ -135,6 +135,7 @@ func TestFilterFacetsOfConfig(t *testing.T) {
 	for _, follows := range []func(f *entity.ViewFilterDef){
 		func(f *entity.ViewFilterDef) { f.OptionCounts = true },
 		func(f *entity.ViewFilterDef) { f.ShowRange = true },
+		func(f *entity.ViewFilterDef) { f.ShowSlider = true },
 	} {
 		asked := cfg
 		asked.Filters = slices.Clone(cfg.Filters)
@@ -143,8 +144,8 @@ func TestFilterFacetsOfConfig(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(repo.runs) != 2 {
-		t.Fatalf("counts or the range: asked %d times", len(repo.runs))
+	if len(repo.runs) != 3 {
+		t.Fatalf("counts, the range or a slider: asked %d times", len(repo.runs))
 	}
 	repo.runs = nil
 	cfg.Filters[0].FoundOnly = true

@@ -206,6 +206,15 @@ type ViewFilterDef struct {
 	// those on the same field left out (ViewQuery.FilterFacets): "from 120
 	// to 4500" beside a "from-to" pair.
 	ShowRange bool
+	// ShowSlider - the exposed number filters ("from", gte, and "to", lte)
+	// of one field, both with ShowSlider, are shown as one slider with two
+	// handles over the range found (the scale ends are the smallest and
+	// the largest value among the items the filters on other fields find;
+	// the step comes from the field's decimals). A handle at the end of the
+	// scale means "no limit" and sends no parameter. Without both ends of
+	// the pair, or without a script, the plain number fields stay. Kept
+	// only on a number filter with gte or lte (views.ShowsSlider).
+	ShowSlider bool
 	// Contextual - the value comes from the current page instead of
 	// Value/ExposedParam. Valid only for the created_by builtin, the
 	// *_current builtins and field filters with an operator that
@@ -254,6 +263,24 @@ func (fs ViewFilterDefs) HasContextual() bool {
 	return false
 }
 
+// ViewFilterBlankSuffix ends the parameter of the "show items without a
+// value" checkbox beside a slider (ViewFilterDefs.BlankParam).
+const ViewFilterBlankSuffix = "_blank"
+
+// BlankParam - the query parameter of the checkbox "show items without a
+// value" of the slider f is an end of: the parameter of the first slider
+// filter on f's field (in the same components field), so both ends read
+// the same one. "1" keeps the items that have no value of the field while
+// a limit is set.
+func (fs ViewFilterDefs) BlankParam(f ViewFilterDef) string {
+	for _, o := range fs {
+		if o.Exposed && o.ShowSlider && o.FieldStorageIDValue() == f.FieldStorageIDValue() && o.ViaFieldStorageIDValue() == f.ViaFieldStorageIDValue() {
+			return o.ExposedParam + ViewFilterBlankSuffix
+		}
+	}
+	return f.ExposedParam + ViewFilterBlankSuffix
+}
+
 var relativeDateExprRe = regexp.MustCompile(`^([+-]?\d+)\s*(days?|weeks?|months?|years?)$`)
 
 // ParseRelativeDate resolves a relative date expression ("now", "+7
@@ -300,7 +327,7 @@ func (f ViewFilterDef) FieldStorageIDValue() int {
 // filters find (ViewQuery.FilterFacets): exposed, offering only the
 // options with results, counting them or showing its range.
 func (f ViewFilterDef) Faceted() bool {
-	return f.Exposed && (f.FoundOnly || f.OptionCounts || f.ShowRange)
+	return f.Exposed && (f.FoundOnly || f.OptionCounts || f.ShowRange || f.ShowSlider)
 }
 
 // OptionImageFieldStorageIDValue - OptionImageFieldStorageID, 0 for nil

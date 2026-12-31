@@ -434,6 +434,7 @@ func (r ViewRepository) CreateFilter(ctx context.Context, f entity.ViewFilterDef
 		SetNillableOptionImageFieldStorageID(f.OptionImageFieldStorageID).
 		SetOptionImageStyle(f.OptionImageStyle).
 		SetShowRange(f.ShowRange).
+		SetShowSlider(f.ShowSlider).
 		SetContextual(f.Contextual).
 		SetSortOrder(f.SortOrder).
 		SetCreatedAt(now).
@@ -467,6 +468,7 @@ func (r ViewRepository) UpdateFilter(ctx context.Context, f entity.ViewFilterDef
 		SetOptionCounts(f.OptionCounts).
 		SetOptionImageStyle(f.OptionImageStyle).
 		SetShowRange(f.ShowRange).
+		SetShowSlider(f.ShowSlider).
 		SetContextual(f.Contextual).
 		SetSortOrder(f.SortOrder).
 		SetUpdatedAt(time.Now())

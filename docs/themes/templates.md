@@ -670,7 +670,11 @@ own way - swatches instead of checkboxes, a slider over a price. It has
 - `.FoundOnly` - only the options with results, `.Counts` - the options
   have their counts, `.Range` - a number's `.Min` and `.Max` found (nil -
   none of the items has a value), `.Follows` - the field follows the
-  other filters (the engine's script asks for the form anew).
+  other filters (the engine's script asks for the form anew);
+- `.Slider` of a number field that is an end of a slider (nil - a plain
+  field): `.Min`, `.Max` (the scale), `.Step`, `.End` (`from` or `to`) and
+  `.Group`, the parameter of the pair's checkbox; `.Kind` `blank` is that
+  checkbox itself (`.Param`, `.Label`, `.Value` is `1` when ticked).
 
 ```html
 <form method="get" data-found-filters="{{localURL (print "/" .viewURLPath)}}">
@@ -689,13 +693,22 @@ own way - swatches instead of checkboxes, a slider over a price. It has
 <div{{if .Follows}} data-follows="{{.Param}}"{{end}}>
     <label for="f-{{.Param}}">{{.Label}}</label>
     {{with .Range}}<small class="view-filter-range">{{formatNumber .Min 0}} - {{formatNumber .Max 0}}</small>{{end}}
-    <input type="{{.InputType}}" id="f-{{.Param}}" name="{{.Param}}" value="{{.Value}}">
+    <input type="{{.InputType}}" id="f-{{.Param}}" name="{{.Param}}" value="{{.Value}}"
+        {{with .Slider}}data-slider="{{.Group}}" data-slider-end="{{.End}}" data-slider-min="{{.Min}}" data-slider-max="{{.Max}}" data-slider-step="{{.Step}}"{{end}}>
 </div>
+{{else if eq .Kind "blank"}}
+<label><input type="checkbox" name="{{.Param}}" value="1"{{if eq .Value "1"}} checked{{end}}> {{.Label}}</label>
 {{end}}
 {{end}}
 <button type="submit">{{t "Find"}}</button>
 </form>
 ```
+
+A number field with `data-slider` (and `-end`, `-min`, `-max`, `-step`)
+gets a two-handle slider from the engine's script (`initFilterSliders`) once
+both ends of the pair are on the page: two `input type="range"` in a
+`.view-filter-slider` after the later field, the number boxes kept. A theme
+that wants no slider leaves the attributes out.
 
 For the counts and the range to follow the visitor's choices without
 reloading the page, the form keeps the names the engine's script looks

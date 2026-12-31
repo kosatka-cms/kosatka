@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -774,6 +775,108 @@ func TestFilterFacetsRender(t *testing.T) {
 	}
 	if strings.Count(out, "view-filter-range") != 1 {
 		t.Errorf("a range of a number none has:\n%s", out)
+	}
+}
+
+// TestSliderRender - the ends of a slider keep their number fields and
+// carry the scale for the script; the checkbox beside them keeps the items
+// without a value.
+func TestSliderRender(t *testing.T) {
+	ts := service.NewTemplateService(false)
+	slider := func(end string) *exposedFilterSlider {
+		return &exposedFilterSlider{Min: 3.2, Max: 9, Step: "0.1", End: end, Group: "from_blank"}
+	}
+	fields := []exposedFilterFormField{
+		{Label: "Rating from", Param: "from", Kind: exposedFilterKindText, InputType: "number", Follows: true, Slider: slider("from")},
+		{Label: "Rating to", Param: "to", Kind: exposedFilterKindText, InputType: "number", Follows: true, Slider: slider("to"), Value: "7"},
+		{Label: "Show items without a value", Param: "from_blank", Kind: exposedFilterKindBlank, Value: "1"},
+	}
+	var buf bytes.Buffer
+	if err := ts.RenderNamed(&buf, "view_exposed_filters", map[string]any{"viewURLPath": "films", "exposedFilters": fields}, "dynamic/list.html"); err != nil {
+		t.Fatal(err)
+	}
+	out := strings.Join(strings.Fields(buf.String()), " ")
+	for _, want := range []string{
+		`<input type="number" name="from" id="ef-from" class="form-control form-control-sm" value="" autocomplete="off" data-slider="from_blank" data-slider-end="from" data-slider-min="3.2" data-slider-max="9" data-slider-step="0.1">`,
+		`name="to" id="ef-to" class="form-control form-control-sm" value="7" autocomplete="off" data-slider="from_blank" data-slider-end="to"`,
+		`<input class="form-check-input" type="checkbox" name="from_blank" id="ef-from_blank" value="1" checked>`,
+		`<label class="form-check-label" for="ef-from_blank">Show items without a value</label>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in:\n%s", want, out)
+		}
+	}
+}
+
+// TestAddSliders - a "from" and a "to" filter of one field with a slider
+// over a range with room become its two ends and get the checkbox after
+// the later; a lone end, a flat range and an unranged field stay plain.
+func TestAddSliders(t *testing.T) {
+	rating, price := 1, 2
+	storages := map[int]entity.FieldStorageDef{
+		rating: {ID: rating, MachineName: "rating", FieldType: entity.FieldTypeNumber, Config: map[string]any{"number_kind": "decimal", "decimals": 1}},
+		price:  {ID: price, MachineName: "price", FieldType: entity.FieldTypeNumber, Config: map[string]any{}},
+	}
+	end := func(field int, op entity.ViewFilterOperator, param string) entity.ViewFilterDef {
+		return entity.ViewFilterDef{FieldStorageID: &field, Operator: op, Exposed: true, ExposedParam: param, ShowSlider: true}
+	}
+	filters := entity.ViewFilterDefs{
+		end(rating, entity.ViewFilterOperatorGte, "r_from"), end(rating, entity.ViewFilterOperatorLte, "r_to"),
+		end(price, entity.ViewFilterOperatorGte, "p_from"),
+	}
+	defs := map[string]entity.ViewFilterDef{}
+	var fields []exposedFilterFormField
+	for _, f := range filters {
+		defs[f.ExposedParam] = f
+		fields = append(fields, exposedFilterFormField{Label: f.ExposedParam, Param: f.ExposedParam, Kind: exposedFilterKindText, InputType: "number"})
+	}
+	facets := map[string]entity.ViewFilterFacet{
+		"r_from": {HasRange: true, Min: 3.2, Max: 9}, "r_to": {HasRange: true, Min: 3.2, Max: 9}, "p_from": {HasRange: true, Min: 1, Max: 5},
+	}
+	got := addSliders(t.Context(), slices.Clone(fields), filters, defs, facets, storages, map[string]string{"r_from_blank": "1"})
+	var params []string
+	for _, f := range got {
+		params = append(params, f.Param)
+	}
+	if want := []string{"r_from", "r_to", "r_from_blank", "p_from"}; !slices.Equal(params, want) {
+		t.Fatalf("fields %v, want %v", params, want)
+	}
+	if s := got[0].Slider; s == nil || s.End != "from" || s.Step != "0.1" || s.Min != 3.2 || s.Max != 9 || s.Group != "r_from_blank" {
+		t.Errorf("from: %+v", s)
+	}
+	if s := got[1].Slider; s == nil || s.End != "to" {
+		t.Errorf("to: %+v", s)
+	}
+	if got[2].Kind != exposedFilterKindBlank || got[2].Value != "1" {
+		t.Errorf("checkbox: %+v", got[2])
+	}
+	if got[3].Slider != nil {
+		t.Errorf("a lone end: %+v", got[3].Slider)
+	}
+	// A range with one value has no scale.
+	flat := map[string]entity.ViewFilterFacet{"r_from": {HasRange: true, Min: 5, Max: 5}, "r_to": {HasRange: true, Min: 5, Max: 5}}
+	if got := addSliders(t.Context(), slices.Clone(fields[:2]), filters, defs, flat, storages, nil); len(got) != 2 || got[0].Slider != nil {
+		t.Errorf("a flat range: %+v", got)
+	}
+}
+
+// TestSliderStep - one unit of the last decimal of the field; whole numbers
+// 1; a field of any number by the decimals of its range.
+func TestSliderStep(t *testing.T) {
+	for _, c := range []struct {
+		config   map[string]any
+		low, hig float64
+		want     string
+	}{
+		{map[string]any{"number_kind": "decimal", "decimals": 1}, 3.2, 9, "0.1"},
+		{map[string]any{"number_kind": "decimal"}, 0, 5, "0.01"},
+		{map[string]any{"number_kind": "integer"}, 0, 5, "1"},
+		{map[string]any{}, 2, 8, "1"},
+		{map[string]any{}, 3.25, 9, "0.01"},
+	} {
+		if got := sliderStep(entity.FieldStorageDef{Config: c.config}, c.low, c.hig); got != c.want {
+			t.Errorf("%v %v-%v: %q, want %q", c.config, c.low, c.hig, got, c.want)
+		}
 	}
 }
 

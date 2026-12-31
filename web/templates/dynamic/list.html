@@ -227,7 +227,13 @@
      that find something (FoundOnly), data-not-found - its option chosen, yet
      finding nothing. An option's count is .view-filter-count, an option
      finding none (counted, not FoundOnly) has the class is-empty, its
-     picture .view-filter-image; a number's range is .view-filter-range. */}}
+     picture .view-filter-image; a number's range is .view-filter-range.
+     A "from" and a "to" number field that are the two ends of a slider
+     (entity.ViewFilterDef.ShowSlider) have data-slider (the pair's
+     group), data-slider-end (from | to), data-slider-min, -max and -step:
+     app.js's initFilterSliders puts two range inputs over them; without
+     a script the two number fields work as they are. The checkbox that
+     keeps the items without a value is .view-filter-blank. */}}
 {{define "view_exposed_filters"}}
 {{if .exposedFilters}}
 {{$follows := false}}{{range .exposedFilters}}{{if .Follows}}{{$follows = true}}{{end}}{{end}}
@@ -245,6 +251,13 @@
             </div>
             {{end}}
         </fieldset>
+        {{else if eq .Kind "blank"}}
+        <div class="col-12 view-filter-blank">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="{{.Param}}" id="ef-{{.Param}}" value="1"{{if eq .Value "1"}} checked{{end}}>
+                <label class="form-check-label" for="ef-{{.Param}}">{{.Label}}</label>
+            </div>
+        </div>
         {{else}}
         <div class="col-12 col-md-4"{{if .Follows}} data-follows="{{.Param}}"{{end}}{{if .FoundOnly}} data-found-only="{{.Param}}"{{end}}>
             <label for="ef-{{.Param}}" class="form-label">{{.Label}}</label>{{if .Follows}}{{with .Range}} <span class="form-text view-filter-range">{{t "@min - @max" "@min" (formatNumber .Min -1) "@max" (formatNumber .Max -1)}}</span>{{end}}{{end}}
@@ -257,7 +270,7 @@
                 {{end}}
             </select>
             {{else}}
-            <input type="{{if .InputType}}{{.InputType}}{{else}}text{{end}}" name="{{.Param}}" id="ef-{{.Param}}" class="form-control form-control-sm" value="{{.Value}}" autocomplete="off">
+            <input type="{{if .InputType}}{{.InputType}}{{else}}text{{end}}" name="{{.Param}}" id="ef-{{.Param}}" class="form-control form-control-sm" value="{{.Value}}" autocomplete="off"{{with .Slider}} data-slider="{{.Group}}" data-slider-end="{{.End}}" data-slider-min="{{.Min}}" data-slider-max="{{.Max}}" data-slider-step="{{.Step}}"{{end}}>
             {{end}}
         </div>
         {{end}}

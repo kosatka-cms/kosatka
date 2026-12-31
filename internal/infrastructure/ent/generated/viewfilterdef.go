@@ -49,6 +49,8 @@ type ViewFilterDef struct {
 	OptionImageStyle string `json:"option_image_style,omitempty"`
 	// ShowRange holds the value of the "show_range" field.
 	ShowRange bool `json:"show_range,omitempty"`
+	// ShowSlider holds the value of the "show_slider" field.
+	ShowSlider bool `json:"show_slider,omitempty"`
 	// Contextual holds the value of the "contextual" field.
 	Contextual bool `json:"contextual,omitempty"`
 	// SortOrder holds the value of the "sort_order" field.
@@ -127,7 +129,7 @@ func (*ViewFilterDef) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case viewfilterdef.FieldValueIsRelative, viewfilterdef.FieldExposed, viewfilterdef.FieldFoundOnly, viewfilterdef.FieldOptionCounts, viewfilterdef.FieldShowRange, viewfilterdef.FieldContextual:
+		case viewfilterdef.FieldValueIsRelative, viewfilterdef.FieldExposed, viewfilterdef.FieldFoundOnly, viewfilterdef.FieldOptionCounts, viewfilterdef.FieldShowRange, viewfilterdef.FieldShowSlider, viewfilterdef.FieldContextual:
 			values[i] = new(sql.NullBool)
 		case viewfilterdef.FieldID, viewfilterdef.FieldViewDisplayID, viewfilterdef.FieldFieldStorageID, viewfilterdef.FieldViaFieldStorageID, viewfilterdef.FieldOptionImageFieldStorageID, viewfilterdef.FieldSortOrder:
 			values[i] = new(sql.NullInt64)
@@ -248,6 +250,12 @@ func (_m *ViewFilterDef) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field show_range", values[i])
 			} else if value.Valid {
 				_m.ShowRange = value.Bool
+			}
+		case viewfilterdef.FieldShowSlider:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field show_slider", values[i])
+			} else if value.Valid {
+				_m.ShowSlider = value.Bool
 			}
 		case viewfilterdef.FieldContextual:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -379,6 +387,9 @@ func (_m *ViewFilterDef) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("show_range=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ShowRange))
+	builder.WriteString(", ")
+	builder.WriteString("show_slider=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShowSlider))
 	builder.WriteString(", ")
 	builder.WriteString("contextual=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Contextual))

@@ -383,6 +383,38 @@ func TestFitFilterFacets(t *testing.T) {
 	}
 }
 
+// TestFitFilterSlider - the slider is kept on an exposed "from" or "to"
+// number filter alone.
+func TestFitFilterSlider(t *testing.T) {
+	price, note := 1, 2
+	s := newTestViewService(newFakeViewRepo())
+	s.contentTypeRepo = &fakeListTypes{storages: map[int]entity.FieldStorageDef{
+		price: {ID: price, MachineName: "price", FieldType: entity.FieldTypeNumber},
+		note:  {ID: note, MachineName: "note", FieldType: entity.FieldTypeText},
+	}}
+	for _, c := range []struct {
+		name string
+		f    entity.ViewFilterDef
+		want bool
+	}{
+		{"from", entity.ViewFilterDef{FieldStorageID: &price, Operator: entity.ViewFilterOperatorGte, Exposed: true, ExposedParam: "from"}, true},
+		{"to", entity.ViewFilterDef{FieldStorageID: &price, Operator: entity.ViewFilterOperatorLte, Exposed: true, ExposedParam: "to"}, true},
+		{"equal", entity.ViewFilterDef{FieldStorageID: &price, Operator: entity.ViewFilterOperatorEq, Exposed: true, ExposedParam: "p"}, false},
+		{"fixed", entity.ViewFilterDef{FieldStorageID: &price, Operator: entity.ViewFilterOperatorGte, Value: "3"}, false},
+		{"a text", entity.ViewFilterDef{FieldStorageID: &note, Operator: entity.ViewFilterOperatorContains, Exposed: true, ExposedParam: "q"}, false},
+	} {
+		c.f.ShowSlider = true
+		got, err := s.CreateFilter(t.Context(), c.f)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if got.ShowSlider != c.want {
+			t.Errorf("%s: slider %v, want %v", c.name, got.ShowSlider, c.want)
+		}
+	}
+}
+
 // TestFitField - a field's options its type doesn't have are cleared, the
 // others stay; one views don't show is told.
 func TestFitField(t *testing.T) {

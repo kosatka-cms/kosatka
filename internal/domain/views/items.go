@@ -317,7 +317,7 @@ func (s *DefaultService) fitFilter(ctx context.Context, f entity.ViewFilterDef) 
 	if err := s.validateFilter(ctx, f); err != nil {
 		return f, err
 	}
-	if !f.FoundOnly && !f.OptionCounts && f.OptionImageFieldStorageID == nil && !f.ShowRange {
+	if !f.FoundOnly && !f.OptionCounts && f.OptionImageFieldStorageID == nil && !f.ShowRange && !f.ShowSlider {
 		f.OptionImageStyle = ""
 		return f, nil
 	}
@@ -333,6 +333,7 @@ func (s *DefaultService) fitFilter(ctx context.Context, f entity.ViewFilterDef) 
 	f.FoundOnly = f.FoundOnly && offers
 	f.OptionCounts = f.OptionCounts && offers
 	f.ShowRange = f.ShowRange && ShowsRange(f, fieldType)
+	f.ShowSlider = f.ShowSlider && ShowsSlider(f, fieldType)
 	if f.OptionImageFieldStorageID != nil && OffersImages(f, fieldType) {
 		image, err := s.contentTypeRepo.FieldStorageByID(ctx, *f.OptionImageFieldStorageID)
 		if err != nil && !errors.Is(err, entity.ErrEntityNotFound) {

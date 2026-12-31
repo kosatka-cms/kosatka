@@ -2820,6 +2820,7 @@ var (
 		{Name: "option_counts", Type: field.TypeBool, Default: false},
 		{Name: "option_image_style", Type: field.TypeString, Nullable: true, Size: 64},
 		{Name: "show_range", Type: field.TypeBool, Default: false},
+		{Name: "show_slider", Type: field.TypeBool, Default: false},
 		{Name: "contextual", Type: field.TypeBool, Default: false},
 		{Name: "sort_order", Type: field.TypeInt, Default: 0, SchemaType: map[string]string{"mysql": "int"}},
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
@@ -2837,25 +2838,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "view_filters_view_displays_view_display",
-				Columns:    []*schema.Column{ViewFiltersColumns[16]},
+				Columns:    []*schema.Column{ViewFiltersColumns[17]},
 				RefColumns: []*schema.Column{ViewDisplaysColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "view_filters_field_storages_field_storage",
-				Columns:    []*schema.Column{ViewFiltersColumns[17]},
-				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "view_filters_field_storages_via_field_storage",
 				Columns:    []*schema.Column{ViewFiltersColumns[18]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "view_filters_field_storages_option_image_field_storage",
+				Symbol:     "view_filters_field_storages_via_field_storage",
 				Columns:    []*schema.Column{ViewFiltersColumns[19]},
+				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "view_filters_field_storages_option_image_field_storage",
+				Columns:    []*schema.Column{ViewFiltersColumns[20]},
 				RefColumns: []*schema.Column{FieldStoragesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -2864,22 +2865,22 @@ var (
 			{
 				Name:    "idx_view_filters_view_sort",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[16], ViewFiltersColumns[13]},
+				Columns: []*schema.Column{ViewFiltersColumns[17], ViewFiltersColumns[14]},
 			},
 			{
 				Name:    "viewfilterdef_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[17]},
+				Columns: []*schema.Column{ViewFiltersColumns[18]},
 			},
 			{
 				Name:    "viewfilterdef_via_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[18]},
+				Columns: []*schema.Column{ViewFiltersColumns[19]},
 			},
 			{
 				Name:    "viewfilterdef_option_image_field_storage_id",
 				Unique:  false,
-				Columns: []*schema.Column{ViewFiltersColumns[19]},
+				Columns: []*schema.Column{ViewFiltersColumns[20]},
 			},
 		},
 	}
