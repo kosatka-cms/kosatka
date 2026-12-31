@@ -119,7 +119,7 @@ type ViewCarousel struct {
 // that find something, OptionCounts - with the number of items of each,
 // OptionImage - an image field of the vocabulary's terms the options show
 // (in the image style OptionImageStyle), ShowRange - a number's smallest
-// and largest value found.
+// and largest value found, ShowSlider - a "from-to" pair of them as a slider.
 type ViewFilter struct {
 	Field        string                    `yaml:"field,omitempty"`
 	In           string                    `yaml:"in,omitempty"`
@@ -140,6 +140,7 @@ type ViewFilter struct {
 	// OptionImageStyle - by name.
 	OptionImageStyle string `yaml:"option_image_style,omitempty"`
 	ShowRange        bool   `yaml:"show_range,omitempty"`
+	ShowSlider       bool   `yaml:"show_slider,omitempty"`
 }
 
 // ViewSort - a sort criterion (entity.ViewSortDef). Exposed - its value of
@@ -461,7 +462,7 @@ func (s *Site) viewFilter(ctx context.Context, h *snapshot, r entity.ViewFilterD
 	}}
 	if r.Exposed {
 		f.Exposed, f.ExposedLabel, f.FoundOnly = r.ExposedParam, r.ExposedLabel, r.FoundOnly
-		f.OptionCounts, f.ShowRange = r.OptionCounts, r.ShowRange
+		f.OptionCounts, f.ShowRange, f.ShowSlider = r.OptionCounts, r.ShowRange, r.ShowSlider
 		f.OptionImage, f.OptionImageStyle = h.storageName(r.OptionImageFieldStorageIDValue()), r.OptionImageStyle
 	}
 	switch {

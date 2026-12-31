@@ -42,6 +42,8 @@ const (
 	FieldOptionImageStyle = "option_image_style"
 	// FieldShowRange holds the string denoting the show_range field in the database.
 	FieldShowRange = "show_range"
+	// FieldShowSlider holds the string denoting the show_slider field in the database.
+	FieldShowSlider = "show_slider"
 	// FieldContextual holds the string denoting the contextual field in the database.
 	FieldContextual = "contextual"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
@@ -108,6 +110,7 @@ var Columns = []string{
 	FieldOptionImageFieldStorageID,
 	FieldOptionImageStyle,
 	FieldShowRange,
+	FieldShowSlider,
 	FieldContextual,
 	FieldSortOrder,
 	FieldCreatedAt,
@@ -145,6 +148,8 @@ var (
 	OptionImageStyleValidator func(string) error
 	// DefaultShowRange holds the default value on creation for the "show_range" field.
 	DefaultShowRange bool
+	// DefaultShowSlider holds the default value on creation for the "show_slider" field.
+	DefaultShowSlider bool
 	// DefaultContextual holds the default value on creation for the "contextual" field.
 	DefaultContextual bool
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
@@ -232,6 +237,11 @@ func ByOptionImageStyle(opts ...sql.OrderTermOption) OrderOption {
 // ByShowRange orders the results by the show_range field.
 func ByShowRange(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldShowRange, opts...).ToFunc()
+}
+
+// ByShowSlider orders the results by the show_slider field.
+func ByShowSlider(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShowSlider, opts...).ToFunc()
 }
 
 // ByContextual orders the results by the contextual field.

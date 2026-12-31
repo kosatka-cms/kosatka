@@ -113,7 +113,7 @@ func buildFilterPredicates(ctx context.Context, client *generated.Client, filter
 	// No implicit content-type scoping: a View is scoped through an ordinary
 	// ViewFilterBuiltinContentType filter (see entity.ViewDef).
 	q := &filterQuery{ctx: ctx, client: client, fieldStorages: fieldStorages, queryParams: queryParams,
-		createdBy: contextCreatedByID, nodeID: contextNodeID, termID: contextTermID}
+		createdBy: contextCreatedByID, nodeID: contextNodeID, termID: contextTermID, filters: filters}
 	for _, f := range filters {
 		var possible bool
 		if f.Contextual {
@@ -146,6 +146,8 @@ type filterQuery struct {
 	fieldStorages             map[int]entity.FieldStorageDef
 	queryParams               map[string]string
 	createdBy, nodeID, termID int
+	// filters - all of the View's filters (the ends of a slider's pair).
+	filters entity.ViewFilterDefs
 
 	predicates []predicate.Node
 	ids        []int
@@ -278,11 +280,39 @@ func (q *filterQuery) add(f entity.ViewFilterDef) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("RunView: missing FieldStorageDef for field_storage_id %d", *f.FieldStorageID)
 	}
+	if f.ShowSlider && fs.FieldType == entity.FieldTypeNumber && q.queryParams[q.filters.BlankParam(f)] == "1" {
+		// The visitor keeps the items without a value: only those whose
+		// value is outside the limit are left out.
+		ids, err := numberOutside(q.ctx, q.client, fs, f.Operator, value)
+		return q.exclude(f, ids, err)
+	}
 	ids, exclude, err := fieldFilterRecords(q.ctx, q.client, fs, f, value)
 	if exclude {
 		return q.exclude(f, ids, err)
 	}
 	return q.require(f, ids, err)
+}
+
+// numberOutside - the records of number field fs whose value is beyond
+// the limit value of a ">=" (below it) or "<=" (above it) filter.
+func numberOutside(ctx context.Context, client *generated.Client, fs entity.FieldStorageDef, op entity.ViewFilterOperator, value string) ([]int, error) {
+	n, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		return nil, fmt.Errorf("RunView: invalid number filter value %q: %w", value, err)
+	}
+	pred := fieldvaluenumber.ValueLT(n)
+	if op == entity.ViewFilterOperatorLte {
+		pred = fieldvaluenumber.ValueGT(n)
+	}
+	rows, err := client.FieldValueNumber.Query().Where(fieldvaluenumber.FieldIDEQ(fs.ID), pred).All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("numberOutside: %w", err)
+	}
+	ids := make([]int, len(rows))
+	for i, row := range rows {
+		ids[i] = row.RecordID
+	}
+	return ids, nil
 }
 
 // fieldFilterRecords - the field records (a node's, a term's) filter f on

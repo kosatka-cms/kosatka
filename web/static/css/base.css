@@ -777,6 +777,89 @@ ul.links.inline {
     font-size: .875em;
 }
 
+/* A "from-to" pair of number fields as a slider (initFilterSliders in
+   app/90-views.js): two range inputs on one track, only their handles
+   take the pointer. --slider-from and --slider-to - the handles' places. */
+.view-filter-slider {
+    position: relative;
+    height: 1.75rem;
+}
+
+.view-filter-slider::before,
+.view-filter-slider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: .25rem;
+    margin-top: -.125rem;
+    border-radius: .125rem;
+}
+
+.view-filter-slider::before {
+    left: 0;
+    right: 0;
+    background: var(--bs-border-color);
+}
+
+.view-filter-slider::after {
+    left: var(--slider-from, 0%);
+    right: calc(100% - var(--slider-to, 100%));
+    background: var(--bs-primary);
+}
+
+.view-filter-slider input[type="range"] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.view-filter-slider input[type="range"]::-webkit-slider-runnable-track {
+    background: none;
+}
+
+.view-filter-slider input[type="range"]::-moz-range-track {
+    background: none;
+}
+
+.view-filter-slider input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid var(--bs-primary);
+    border-radius: 50%;
+    background: var(--bs-body-bg);
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.view-filter-slider input[type="range"]::-moz-range-thumb {
+    width: .9rem;
+    height: .9rem;
+    border: 2px solid var(--bs-primary);
+    border-radius: 50%;
+    background: var(--bs-body-bg);
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.view-filter-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+.view-filter-slider input[type="range"]:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
 .view-filter-image {
     width: 1.5rem;
     height: 1.5rem;

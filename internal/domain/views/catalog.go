@@ -389,6 +389,13 @@ func ShowsRange(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
 	return false
 }
 
+// ShowsSlider - f, a filter by a field of type ft, is an exposed "from"
+// (>=) or "to" (<=) number filter, so it can be one end of a slider
+// (entity.ViewFilterDef.ShowSlider).
+func ShowsSlider(f entity.ViewFilterDef, ft entity.ContentTypeFieldType) bool {
+	return ShowsRange(f, ft) && f.Operator != entity.ViewFilterOperatorEq
+}
+
 // FieldBuiltinAllowed - a ViewFieldDef may show the builtin (the
 // admin offers only those).
 func FieldBuiltinAllowed(b entity.ViewFieldBuiltinField) bool {

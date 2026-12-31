@@ -66754,6 +66754,7 @@ type ViewFilterDefMutation struct {
 	option_counts                     *bool
 	option_image_style                *string
 	show_range                        *bool
+	show_slider                       *bool
 	contextual                        *bool
 	sort_order                        *int
 	addsort_order                     *int
@@ -67521,6 +67522,42 @@ func (m *ViewFilterDefMutation) ResetShowRange() {
 	m.show_range = nil
 }
 
+// SetShowSlider sets the "show_slider" field.
+func (m *ViewFilterDefMutation) SetShowSlider(b bool) {
+	m.show_slider = &b
+}
+
+// ShowSlider returns the value of the "show_slider" field in the mutation.
+func (m *ViewFilterDefMutation) ShowSlider() (r bool, exists bool) {
+	v := m.show_slider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShowSlider returns the old "show_slider" field's value of the ViewFilterDef entity.
+// If the ViewFilterDef object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ViewFilterDefMutation) OldShowSlider(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShowSlider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShowSlider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShowSlider: %w", err)
+	}
+	return oldValue.ShowSlider, nil
+}
+
+// ResetShowSlider resets all changes to the "show_slider" field.
+func (m *ViewFilterDefMutation) ResetShowSlider() {
+	m.show_slider = nil
+}
+
 // SetContextual sets the "contextual" field.
 func (m *ViewFilterDefMutation) SetContextual(b bool) {
 	m.contextual = &b
@@ -67827,7 +67864,7 @@ func (m *ViewFilterDefMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ViewFilterDefMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.view_display != nil {
 		fields = append(fields, viewfilterdef.FieldViewDisplayID)
 	}
@@ -67872,6 +67909,9 @@ func (m *ViewFilterDefMutation) Fields() []string {
 	}
 	if m.show_range != nil {
 		fields = append(fields, viewfilterdef.FieldShowRange)
+	}
+	if m.show_slider != nil {
+		fields = append(fields, viewfilterdef.FieldShowSlider)
 	}
 	if m.contextual != nil {
 		fields = append(fields, viewfilterdef.FieldContextual)
@@ -67923,6 +67963,8 @@ func (m *ViewFilterDefMutation) Field(name string) (ent.Value, bool) {
 		return m.OptionImageStyle()
 	case viewfilterdef.FieldShowRange:
 		return m.ShowRange()
+	case viewfilterdef.FieldShowSlider:
+		return m.ShowSlider()
 	case viewfilterdef.FieldContextual:
 		return m.Contextual()
 	case viewfilterdef.FieldSortOrder:
@@ -67970,6 +68012,8 @@ func (m *ViewFilterDefMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldOptionImageStyle(ctx)
 	case viewfilterdef.FieldShowRange:
 		return m.OldShowRange(ctx)
+	case viewfilterdef.FieldShowSlider:
+		return m.OldShowSlider(ctx)
 	case viewfilterdef.FieldContextual:
 		return m.OldContextual(ctx)
 	case viewfilterdef.FieldSortOrder:
@@ -68091,6 +68135,13 @@ func (m *ViewFilterDefMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetShowRange(v)
+		return nil
+	case viewfilterdef.FieldShowSlider:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShowSlider(v)
 		return nil
 	case viewfilterdef.FieldContextual:
 		v, ok := value.(bool)
@@ -68279,6 +68330,9 @@ func (m *ViewFilterDefMutation) ResetField(name string) error {
 		return nil
 	case viewfilterdef.FieldShowRange:
 		m.ResetShowRange()
+		return nil
+	case viewfilterdef.FieldShowSlider:
+		m.ResetShowSlider()
 		return nil
 	case viewfilterdef.FieldContextual:
 		m.ResetContextual()

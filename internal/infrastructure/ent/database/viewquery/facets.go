@@ -45,7 +45,7 @@ func (e *Engine) FilterFacets(ctx context.Context, params entity.ViewRunParams) 
 				return nil, err
 			}
 		}
-		if f.ShowRange {
+		if f.ShowRange || f.ShowSlider {
 			ids, err := found.without(sameFieldParams(params.Filters, f)...)
 			if err != nil {
 				return nil, err

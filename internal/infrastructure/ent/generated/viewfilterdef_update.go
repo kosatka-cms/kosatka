@@ -288,6 +288,20 @@ func (_u *ViewFilterDefUpdate) SetNillableShowRange(v *bool) *ViewFilterDefUpdat
 	return _u
 }
 
+// SetShowSlider sets the "show_slider" field.
+func (_u *ViewFilterDefUpdate) SetShowSlider(v bool) *ViewFilterDefUpdate {
+	_u.mutation.SetShowSlider(v)
+	return _u
+}
+
+// SetNillableShowSlider sets the "show_slider" field if the given value is not nil.
+func (_u *ViewFilterDefUpdate) SetNillableShowSlider(v *bool) *ViewFilterDefUpdate {
+	if v != nil {
+		_u.SetShowSlider(*v)
+	}
+	return _u
+}
+
 // SetContextual sets the "contextual" field.
 func (_u *ViewFilterDefUpdate) SetContextual(v bool) *ViewFilterDefUpdate {
 	_u.mutation.SetContextual(v)
@@ -519,6 +533,9 @@ func (_u *ViewFilterDefUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.ShowRange(); ok {
 		_spec.SetField(viewfilterdef.FieldShowRange, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShowSlider(); ok {
+		_spec.SetField(viewfilterdef.FieldShowSlider, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)
@@ -929,6 +946,20 @@ func (_u *ViewFilterDefUpdateOne) SetNillableShowRange(v *bool) *ViewFilterDefUp
 	return _u
 }
 
+// SetShowSlider sets the "show_slider" field.
+func (_u *ViewFilterDefUpdateOne) SetShowSlider(v bool) *ViewFilterDefUpdateOne {
+	_u.mutation.SetShowSlider(v)
+	return _u
+}
+
+// SetNillableShowSlider sets the "show_slider" field if the given value is not nil.
+func (_u *ViewFilterDefUpdateOne) SetNillableShowSlider(v *bool) *ViewFilterDefUpdateOne {
+	if v != nil {
+		_u.SetShowSlider(*v)
+	}
+	return _u
+}
+
 // SetContextual sets the "contextual" field.
 func (_u *ViewFilterDefUpdateOne) SetContextual(v bool) *ViewFilterDefUpdateOne {
 	_u.mutation.SetContextual(v)
@@ -1190,6 +1221,9 @@ func (_u *ViewFilterDefUpdateOne) sqlSave(ctx context.Context) (_node *ViewFilte
 	}
 	if value, ok := _u.mutation.ShowRange(); ok {
 		_spec.SetField(viewfilterdef.FieldShowRange, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ShowSlider(); ok {
+		_spec.SetField(viewfilterdef.FieldShowSlider, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)

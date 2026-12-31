@@ -240,6 +240,13 @@ function takeFoundOptions(form, html, changed) {
         if (!field.querySelector('input[type="checkbox"]') && !now.querySelector('input[type="checkbox"]')) {
             // A box to type in stays as it is (the visitor may be typing):
             // only its range is new.
+            // A slider's scale follows too.
+            const box = field.querySelector('input[data-slider]');
+            const newBox = now.querySelector('input[data-slider]');
+            if (box && newBox) {
+                ['data-slider-min', 'data-slider-max', 'data-slider-step'].forEach(function (a) { box.setAttribute(a, newBox.getAttribute(a)); });
+                box.dispatchEvent(new Event('kosatka:slider-scale'));
+            }
             const range = field.querySelector('.view-filter-range');
             const newRange = now.querySelector('.view-filter-range');
             if (range && newRange) range.replaceWith(newRange);
@@ -263,3 +270,90 @@ function takeFoundOptions(form, html, changed) {
 }
 
 document.addEventListener('DOMContentLoaded', initFoundFilters);
+
+
+// ===== Views: a "from-to" pair of number fields as a slider =====
+// Two number fields that are the ends of a slider (data-slider, set by the
+// server: entity.ViewFilterDef.ShowSlider) get two range inputs over the
+// scale found (data-slider-min, -max, -step). The number fields stay and
+// work without this script; they follow the handles and the handles
+// follow them. A handle at the end of the scale is "no limit": its field is
+// left empty, so no parameter is sent.
+function initFilterSliders(root) {
+    const groups = new Map();
+    (root || document).querySelectorAll('input[data-slider]').forEach(function (input) {
+        if (!groups.has(input.dataset.slider)) groups.set(input.dataset.slider, {});
+        groups.get(input.dataset.slider)[input.dataset.sliderEnd] = input;
+    });
+    groups.forEach(function (ends) {
+        if (ends.from && ends.to && !ends.from.sliderInit) buildFilterSlider(ends.from, ends.to);
+    });
+}
+
+function buildFilterSlider(fromInput, toInput) {
+    const fromField = fromInput.closest('div');
+    const toField = toInput.closest('div');
+    const last = fromField.compareDocumentPosition(toField) & Node.DOCUMENT_POSITION_FOLLOWING ? toField : fromField;
+    const wrap = document.createElement('div');
+    wrap.className = 'col-12 view-filter-slider';
+    const label = function (input) {
+        const l = input.id && document.querySelector('label[for="' + input.id + '"]');
+        return l ? l.textContent.trim() : '';
+    };
+    const make = function (input) {
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.setAttribute('aria-label', label(input));
+        wrap.append(range);
+        return range;
+    };
+    const from = make(fromInput);
+    const to = make(toInput);
+    last.after(wrap);
+    fromInput.sliderInit = toInput.sliderInit = true;
+
+    const num = function (attr) { return parseFloat(fromInput.getAttribute(attr)); };
+    const decimals = function () {
+        const step = fromInput.getAttribute('data-slider-step') || '1';
+        return step.indexOf('.') < 0 ? 0 : step.length - step.indexOf('.') - 1;
+    };
+    // A field's value on the scale: empty (or beyond it) - the end.
+    const place = function (input, end) {
+        const v = parseFloat(String(input.value).replace(',', '.'));
+        return isNaN(v) ? end : Math.min(Math.max(v, num('data-slider-min')), num('data-slider-max'));
+    };
+    const sync = function () {
+        const min = num('data-slider-min');
+        const max = num('data-slider-max');
+        const step = fromInput.getAttribute('data-slider-step') || '1';
+        [from, to].forEach(function (r) { r.min = min; r.max = max; r.step = step; });
+        from.value = place(fromInput, min);
+        to.value = place(toInput, max);
+        const span = max - min || 1;
+        wrap.style.setProperty('--slider-from', ((from.value - min) / span * 100) + '%');
+        wrap.style.setProperty('--slider-to', ((to.value - min) / span * 100) + '%');
+    };
+    // The handle moved: the field takes its value, empty at the end.
+    const move = function (range, input, other, isFrom) {
+        let v = parseFloat(range.value);
+        v = isFrom ? Math.min(v, parseFloat(other.value)) : Math.max(v, parseFloat(other.value));
+        range.value = v;
+        const edge = isFrom ? num('data-slider-min') : num('data-slider-max');
+        input.value = v === edge ? '' : v.toFixed(decimals());
+        sync();
+    };
+    const release = function (input) { input.dispatchEvent(new Event('change', {bubbles: true})); };
+    from.addEventListener('input', function () { move(from, fromInput, to, true); });
+    to.addEventListener('input', function () { move(to, toInput, from, false); });
+    from.addEventListener('change', function () { release(fromInput); });
+    to.addEventListener('change', function () { release(toInput); });
+    // Typing in a field moves its handle; a new scale (the form followed
+    // the other filters) is put by takeFoundOptions through this event.
+    [fromInput, toInput].forEach(function (input) {
+        input.addEventListener('input', sync);
+        input.addEventListener('kosatka:slider-scale', sync);
+    });
+    sync();
+}
+
+document.addEventListener('DOMContentLoaded', function () { initFilterSliders(); });

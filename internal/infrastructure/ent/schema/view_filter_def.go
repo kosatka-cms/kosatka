@@ -75,6 +75,10 @@ func (ViewFilterDef) Fields() []ent.Field {
 		// of the items the other filters find (entity.ViewFilterDef.
 		// ShowRange).
 		field.Bool("show_range").Default(false),
+		// show_slider - the exposed "from" (gte) and "to" (lte) filters of
+		// a number field are shown as one two-handle slider
+		// (entity.ViewFilterDef.ShowSlider).
+		field.Bool("show_slider").Default(false),
 		// contextual - the value comes from the page (the node, term or user
 		// it is for) instead of value/exposed_param: entity.ViewFilterDef.
 		// Contextual.

@@ -195,6 +195,13 @@
                         <label for="filter-show-range" class="form-check-label">{{t "Show the smallest and the largest value found"}}</label>
                         <div class="form-text">{{t "Beside the label: the smallest and the largest value of the field among the items the other filters find, as the visitor sets them. For one filter of a \"from-to\" pair."}}</div>
                     </div>
+                    {{/* show_slider (entity.ViewFilterDef.ShowSlider) - an exposed
+                         "from" or "to" number filter (views.ShowsSlider). */}}
+                    <div class="mt-3 form-check d-none" id="filter-show-slider-wrap">
+                        <input type="checkbox" name="show_slider" id="filter-show-slider" value="1" class="form-check-input">
+                        <label for="filter-show-slider" class="form-check-label">{{t "Show as a slider"}}</label>
+                        <div class="form-text">{{t "Turn it on for both the \"from\" (>=) and the \"to\" (<=) filter of the field: the visitor gets one slider with two handles over the range found; a handle at the end of the scale means no limit. Without a script the two number fields stay."}}</div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{t "Cancel"}}</button>

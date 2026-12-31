@@ -261,6 +261,35 @@ the other filters find, every filter on the same field left out, so a
 "price from - to" pair shows the same range whatever the visitor types
 into either box: switch it on for one of the two.
 
+#### A range as a slider
+
+A "from" (`>=`) and a "to" (`<=`) filter of one number field, both exposed
+to visitors, can be shown as one slider with two handles instead of two
+boxes: switch *Show as a slider* on for **both** of them. The ends of the
+scale are the smallest and the largest value found (the same range as above:
+the items the filters on other fields find), and the step is one unit of
+the field's last decimal (a rating kept with one decimal moves by 0.1,
+whole numbers by 1; a field of any number by the decimals of the range's
+ends).
+
+The two number boxes stay under the slider and follow the handles, so a
+value can be typed too. Without a script, or when only one of the two
+filters has the switch, or when the range found has a single value, the
+form is the plain pair of boxes and filters just the same.
+
+A handle at the end of the scale means "no limit on this side": that
+box is left empty and its parameter isn't sent. So an item with no value of
+the field (a film nobody rated) stays in the list while no limit is set.
+Once the visitor narrows the range from either side, such items drop out,
+as they can't be compared with a number. The checkbox *Show items without
+a value* (a text a theme's translation can reword) beside the slider keeps
+them: with it ticked, a limit drops only the items whose value is beyond
+it. Its parameter is the first slider filter's parameter and `_blank`
+(`?from_blank=1`). The script and the styles are in the engine's standard
+theme (`app/90-views.js`, `.view-filter-slider` in `base.css`); a theme
+that draws its own filters form shows the slider by the markup in
+[Templates](../themes/templates.md) or leaves the boxes.
+
 The counts and the range follow the other filters as the visitor sets
 them, like the options with results, and count only what the visitor
 may see: what the View's own filters leave out (unpublished items, say)

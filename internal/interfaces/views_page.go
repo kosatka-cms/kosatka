@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"maps"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -39,6 +40,9 @@ const (
 	// exposedFilterKindSort - the visitors' choice of the exposed sort
 	// criteria: a select with no "All" (one of them always applies).
 	exposedFilterKindSort exposedFilterKind = "sort"
+	// exposedFilterKindBlank - the checkbox beside a slider that keeps the
+	// items without a value of the field.
+	exposedFilterKindBlank exposedFilterKind = "blank"
 )
 
 // exposedFilterFormField - the public form control for one exposed
@@ -63,10 +67,24 @@ type exposedFilterFormField struct {
 	// ShowRange): the smallest and the largest value among the items the
 	// filters on other fields find; nil - none of them has one.
 	Range *exposedFilterRange
+	// Slider - the field is an end of a slider (entity.ViewFilterDef.
+	// ShowSlider); nil - a plain field.
+	Slider *exposedFilterSlider
 	// Follows - Options, their counts and Range follow the other filters
 	// as the visitor chooses them (entity.ViewFilterDef.Faceted): the
 	// script app/90-views.js asks for the form anew.
 	Follows bool
+}
+
+// exposedFilterSlider - what the script needs to put a two-handle slider
+// over a "from" and a "to" number field: the scale (the range found),
+// the step, which end the field is, and the parameter of the checkbox
+// that keeps the items without a value (the pair's group).
+type exposedFilterSlider struct {
+	Min, Max float64
+	Step     string
+	End      string // "from" (>=) | "to" (<=)
+	Group    string
 }
 
 // exposedFilterRange - exposedFilterFormField.Range.
@@ -393,7 +411,74 @@ func (c *DynamicContentController) buildViewExposedFilterFields(ctx context.Cont
 			fields[i].Range = &exposedFilterRange{Min: facet.Min, Max: facet.Max}
 		}
 	}
+	return addSliders(ctx, fields, filters, defs, facets, exposedFieldStorages, rc.QueryParams)
+}
+
+// addSliders marks the number fields that are the two ends of a slider
+// (entity.ViewFilterDef.ShowSlider: a "from" and a "to" filter of one
+// field, both with it, over a range found with more than one value) and
+// puts after the later of them the checkbox that keeps the items without
+// a value. Any other field stays as it is.
+func addSliders(ctx context.Context, fields []exposedFilterFormField, filters entity.ViewFilterDefs, defs map[string]entity.ViewFilterDef, facets map[string]entity.ViewFilterFacet, storages map[int]entity.FieldStorageDef, queryParams map[string]string) []exposedFilterFormField {
+	type pair struct{ from, to, last int }
+	pairs := map[string]*pair{}
+	for i, field := range fields {
+		f, ok := defs[field.Param]
+		facet := facets[field.Param]
+		if !ok || !f.ShowSlider || field.Kind != exposedFilterKindText || field.InputType != "number" || !facet.HasRange || facet.Min >= facet.Max {
+			continue
+		}
+		group := filters.BlankParam(f)
+		p := pairs[group]
+		if p == nil {
+			p = &pair{from: -1, to: -1}
+			pairs[group] = p
+		}
+		switch f.Operator {
+		case entity.ViewFilterOperatorGte:
+			p.from = i
+		case entity.ViewFilterOperatorLte:
+			p.to = i
+		}
+		p.last = max(p.last, i)
+	}
+	var blanks []int
+	for group, p := range pairs {
+		if p.from < 0 || p.to < 0 {
+			continue
+		}
+		f := defs[fields[p.from].Param]
+		facet := facets[fields[p.from].Param]
+		step := sliderStep(storages[f.FieldStorageIDValue()], facet.Min, facet.Max)
+		fields[p.from].Slider = &exposedFilterSlider{Min: facet.Min, Max: facet.Max, Step: step, End: "from", Group: group}
+		fields[p.to].Slider = &exposedFilterSlider{Min: facet.Min, Max: facet.Max, Step: step, End: "to", Group: group}
+		blanks = append(blanks, p.last)
+	}
+	// From the end, so the places of the others stay.
+	slices.SortFunc(blanks, func(a, b int) int { return b - a })
+	for _, at := range blanks {
+		group := fields[at].Slider.Group
+		blank := exposedFilterFormField{Label: i18n.T(ctx, "Show items without a value"), Param: group, Kind: exposedFilterKindBlank, Value: queryParams[group]}
+		fields = slices.Insert(fields, at+1, blank)
+	}
 	return fields
+}
+
+// sliderStep - the step of a slider over the number field fs: one unit of
+// its last decimal (1 for whole numbers); a field of any number - by the
+// decimals of the ends of its range.
+func sliderStep(fs entity.FieldStorageDef, low, high float64) string {
+	if step := (entity.FieldInstanceDef{Config: fs.Config}).NumberStep(); step != "any" {
+		return step
+	}
+	decimals := 0
+	for _, v := range []float64{low, high} {
+		s := strconv.FormatFloat(v, 'f', -1, 64)
+		if i := strings.IndexByte(s, '.'); i >= 0 {
+			decimals = max(decimals, len(s)-i-1)
+		}
+	}
+	return strconv.FormatFloat(math.Pow10(-decimals), 'f', -1, 64)
 }
 
 // addOptionImages gives the options of field, a choice of terms, the

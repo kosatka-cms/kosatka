@@ -2303,12 +2303,16 @@ func init() {
 	viewfilterdefDescShowRange := viewfilterdefFields[15].Descriptor()
 	// viewfilterdef.DefaultShowRange holds the default value on creation for the show_range field.
 	viewfilterdef.DefaultShowRange = viewfilterdefDescShowRange.Default.(bool)
+	// viewfilterdefDescShowSlider is the schema descriptor for show_slider field.
+	viewfilterdefDescShowSlider := viewfilterdefFields[16].Descriptor()
+	// viewfilterdef.DefaultShowSlider holds the default value on creation for the show_slider field.
+	viewfilterdef.DefaultShowSlider = viewfilterdefDescShowSlider.Default.(bool)
 	// viewfilterdefDescContextual is the schema descriptor for contextual field.
-	viewfilterdefDescContextual := viewfilterdefFields[16].Descriptor()
+	viewfilterdefDescContextual := viewfilterdefFields[17].Descriptor()
 	// viewfilterdef.DefaultContextual holds the default value on creation for the contextual field.
 	viewfilterdef.DefaultContextual = viewfilterdefDescContextual.Default.(bool)
 	// viewfilterdefDescSortOrder is the schema descriptor for sort_order field.
-	viewfilterdefDescSortOrder := viewfilterdefFields[17].Descriptor()
+	viewfilterdefDescSortOrder := viewfilterdefFields[18].Descriptor()
 	// viewfilterdef.DefaultSortOrder holds the default value on creation for the sort_order field.
 	viewfilterdef.DefaultSortOrder = viewfilterdefDescSortOrder.Default.(int)
 	viewsortdefFields := schema.ViewSortDef{}.Fields()

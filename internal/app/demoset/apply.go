@@ -871,7 +871,7 @@ func (a *applier) view(ctx context.Context, v View) (int, error) {
 		}
 		c := a.Client.ViewFilterDef.Create().SetViewDisplayID(display.ID).SetOperator(f.Operator).SetValue(value).
 			SetValueIsRelative(f.Relative).SetExposed(f.Exposed != "").SetExposedParam(f.Exposed).SetExposedLabel(f.ExposedLabel).
-			SetFoundOnly(f.FoundOnly).SetOptionCounts(f.OptionCounts).SetOptionImageStyle(f.OptionImageStyle).SetShowRange(f.ShowRange).
+			SetFoundOnly(f.FoundOnly).SetOptionCounts(f.OptionCounts).SetOptionImageStyle(f.OptionImageStyle).SetShowRange(f.ShowRange).SetShowSlider(f.ShowSlider).
 			SetContextual(f.Contextual).SetSortOrder(i * 10).SetCreatedAt(a.Now).SetUpdatedAt(a.Now)
 		if f.OptionImage != "" {
 			c = c.SetOptionImageFieldStorageID(a.storages[f.OptionImage].ID)

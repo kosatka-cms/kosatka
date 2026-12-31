@@ -216,6 +216,20 @@ func (_c *ViewFilterDefCreate) SetNillableShowRange(v *bool) *ViewFilterDefCreat
 	return _c
 }
 
+// SetShowSlider sets the "show_slider" field.
+func (_c *ViewFilterDefCreate) SetShowSlider(v bool) *ViewFilterDefCreate {
+	_c.mutation.SetShowSlider(v)
+	return _c
+}
+
+// SetNillableShowSlider sets the "show_slider" field if the given value is not nil.
+func (_c *ViewFilterDefCreate) SetNillableShowSlider(v *bool) *ViewFilterDefCreate {
+	if v != nil {
+		_c.SetShowSlider(*v)
+	}
+	return _c
+}
+
 // SetContextual sets the "contextual" field.
 func (_c *ViewFilterDefCreate) SetContextual(v bool) *ViewFilterDefCreate {
 	_c.mutation.SetContextual(v)
@@ -337,6 +351,10 @@ func (_c *ViewFilterDefCreate) defaults() {
 		v := viewfilterdef.DefaultShowRange
 		_c.mutation.SetShowRange(v)
 	}
+	if _, ok := _c.mutation.ShowSlider(); !ok {
+		v := viewfilterdef.DefaultShowSlider
+		_c.mutation.SetShowSlider(v)
+	}
 	if _, ok := _c.mutation.Contextual(); !ok {
 		v := viewfilterdef.DefaultContextual
 		_c.mutation.SetContextual(v)
@@ -394,6 +412,9 @@ func (_c *ViewFilterDefCreate) check() error {
 	}
 	if _, ok := _c.mutation.ShowRange(); !ok {
 		return &ValidationError{Name: "show_range", err: errors.New(`generated: missing required field "ViewFilterDef.show_range"`)}
+	}
+	if _, ok := _c.mutation.ShowSlider(); !ok {
+		return &ValidationError{Name: "show_slider", err: errors.New(`generated: missing required field "ViewFilterDef.show_slider"`)}
 	}
 	if _, ok := _c.mutation.Contextual(); !ok {
 		return &ValidationError{Name: "contextual", err: errors.New(`generated: missing required field "ViewFilterDef.contextual"`)}
@@ -485,6 +506,10 @@ func (_c *ViewFilterDefCreate) createSpec() (*ViewFilterDef, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.ShowRange(); ok {
 		_spec.SetField(viewfilterdef.FieldShowRange, field.TypeBool, value)
 		_node.ShowRange = value
+	}
+	if value, ok := _c.mutation.ShowSlider(); ok {
+		_spec.SetField(viewfilterdef.FieldShowSlider, field.TypeBool, value)
+		_node.ShowSlider = value
 	}
 	if value, ok := _c.mutation.Contextual(); ok {
 		_spec.SetField(viewfilterdef.FieldContextual, field.TypeBool, value)

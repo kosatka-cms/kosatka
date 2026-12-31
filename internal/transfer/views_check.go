@@ -496,6 +496,9 @@ func (c *comparison) checkFilterFacets(p *Messages, what string, f ViewFilter, d
 	if f.ShowRange && !views.ShowsRange(def, typ) {
 		p.add(i18n.Errorf("@row: show_range: it isn't a number filter exposed to visitors", "@row", what))
 	}
+	if f.ShowSlider && !views.ShowsSlider(def, typ) {
+		p.add(i18n.Errorf("@row: show_slider: it isn't a \"from\" or \"to\" number filter exposed to visitors", "@row", what))
+	}
 	switch {
 	case f.OptionImage == "" && f.OptionImageStyle != "":
 		p.add(i18n.Errorf("@row: option_image_style: no option_image", "@row", what))

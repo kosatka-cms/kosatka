@@ -130,6 +130,11 @@ func ShowRange(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldShowRange, v))
 }
 
+// ShowSlider applies equality check predicate on the "show_slider" field. It's identical to ShowSliderEQ.
+func ShowSlider(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldShowSlider, v))
+}
+
 // Contextual applies equality check predicate on the "contextual" field. It's identical to ContextualEQ.
 func Contextual(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldEQ(FieldContextual, v))
@@ -748,6 +753,16 @@ func ShowRangeEQ(v bool) predicate.ViewFilterDef {
 // ShowRangeNEQ applies the NEQ predicate on the "show_range" field.
 func ShowRangeNEQ(v bool) predicate.ViewFilterDef {
 	return predicate.ViewFilterDef(sql.FieldNEQ(FieldShowRange, v))
+}
+
+// ShowSliderEQ applies the EQ predicate on the "show_slider" field.
+func ShowSliderEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldEQ(FieldShowSlider, v))
+}
+
+// ShowSliderNEQ applies the NEQ predicate on the "show_slider" field.
+func ShowSliderNEQ(v bool) predicate.ViewFilterDef {
+	return predicate.ViewFilterDef(sql.FieldNEQ(FieldShowSlider, v))
 }
 
 // ContextualEQ applies the EQ predicate on the "contextual" field.
