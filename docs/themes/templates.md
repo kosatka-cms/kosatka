@@ -706,9 +706,11 @@ own way - swatches instead of checkboxes, a slider over a price. It has
 
 A number field with `data-slider` (and `-end`, `-min`, `-max`, `-step`)
 gets a two-handle slider from the engine's script (`initFilterSliders`) once
-both ends of the pair are on the page: two `input type="range"` in a
-`.view-filter-slider` after the later field, the number boxes kept. A theme
-that wants no slider leaves the attributes out.
+both ends of the pair are on the page: a `.view-filter-slider` after the
+later field with the two values (`.view-filter-slider-values`, each with its
+field's label) and two `input type="range"` on a `.view-filter-slider-track`.
+The two number fields are hidden (`hidden`) and stay in the form: the handles
+write into them. A theme that wants no slider leaves the attributes out.
 
 For the counts and the range to follow the visitor's choices without
 reloading the page, the form keeps the names the engine's script looks
