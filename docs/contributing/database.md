@@ -48,6 +48,15 @@ PostgreSQL doesn't: without it, deleting the referenced row and listing
 the rows that refer to it scan the whole table. `TestApplyAllSets` fails
 on PostgreSQL when a foreign key has none.
 
+A foreign key from a table to itself with `ON DELETE CASCADE` (a reply's
+`comments.parent_id`) can't be left to delete a tree: MySQL stops a
+cascade 15 levels deep (`Error 3008`), and a deleted row's cascade may
+run down a long chain however the rows of one `DELETE` are chosen. The
+code deletes such rows leaves first, each `DELETE` taking rows nothing
+refers to any more - as `deleteCommentTrees` does for a comment, a
+content item and a user - and a test with a chain deeper than 15 keeps
+it so.
+
 ## Field records
 
 The fields' values belong to field records (`field_records`), not to

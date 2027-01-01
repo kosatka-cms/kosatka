@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/comment"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/fieldvaluereference"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/node"
 )
@@ -18,12 +19,17 @@ type nodeDeleteStep struct {
 
 // nodeDeleteSteps are the tables that must be cleared before the nodes row:
 // the core's references to the node without ON DELETE CASCADE
-// (field_value_reference.target_node_id). Everything else - the modules'
-// tables too - cascades from nodes: a module's table keyed by node ID
-// declares its foreign key with ON DELETE CASCADE.
+// (field_value_reference.target_node_id) and the comments, whose reply
+// chains MySQL would not cascade deeper than 15 levels
+// (deleteCommentTrees). Everything else - the modules' tables too -
+// cascades from nodes: a module's table keyed by node ID declares its
+// foreign key with ON DELETE CASCADE.
 var nodeDeleteSteps = []nodeDeleteStep{
 	{"field_value_reference", func(ctx context.Context, c *generated.Client, id int) (int, error) {
 		return c.FieldValueReference.Delete().Where(fieldvaluereference.TargetNodeID(id)).Exec(ctx)
+	}},
+	{"comments", func(ctx context.Context, c *generated.Client, id int) (int, error) {
+		return deleteCommentTrees(ctx, c, comment.Nid(id))
 	}},
 	{"nodes", func(ctx context.Context, c *generated.Client, id int) (int, error) {
 		return c.Node.Delete().Where(node.ID(id)).Exec(ctx)

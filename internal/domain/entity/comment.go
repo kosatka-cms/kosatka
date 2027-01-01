@@ -177,7 +177,7 @@ type CommentsRepository interface {
 	// none).
 	SetStatus(ctx context.Context, id int, status int8, reason string) error
 	// Delete removes the comment together with all its replies (the whole
-	// subtree).
+	// subtree, however deep).
 	Delete(ctx context.Context, id int) error
 	// DescendantIDs returns the IDs of all replies to the comment, at any
 	// depth.

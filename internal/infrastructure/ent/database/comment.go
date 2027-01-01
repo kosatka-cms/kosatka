@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -440,19 +441,111 @@ func (r CommentRepository) SetStatus(ctx context.Context, id int, status int8, r
 	return nil
 }
 
-// Delete deletes a comment by ID
-// Delete removes the comment and all its replies in one statement.
+// Delete deletes the comment and all the replies to it, at any depth, in
+// one transaction (deleteCommentTrees).
 func (r CommentRepository) Delete(ctx context.Context, id int) error {
-	client := GetClient(ctx, r.client)
-	ids, err := r.DescendantIDs(ctx, id)
-	if err != nil {
+	if err := inTx(ctx, r.client, func(c *generated.Client) error {
+		_, err := deleteCommentTrees(ctx, c, comment.ID(id))
 		return err
-	}
-	ids = append(ids, id)
-	if _, err := client.Comment.Delete().Where(comment.IDIn(ids...)).Exec(ctx); err != nil {
+	}); err != nil {
 		return fmt.Errorf("error deleting comment: %w", err)
 	}
 	return nil
+}
+
+// commentDeleteBatch - how many comment ids one query of
+// deleteCommentTrees takes.
+const commentDeleteBatch = 500
+
+// deleteCommentTrees deletes the comments matching where and all the
+// replies to them, at any depth, and returns how many it deleted. It goes
+// leaves first: each DELETE takes only comments whose replies are gone
+// already, so none leaves a reply chain to the parent_id cascade - MySQL
+// stops a foreign key cascade 15 levels deep (error 3008). The deletes
+// are several statements: c should be a transaction's client.
+func deleteCommentTrees(ctx context.Context, c *generated.Client, where predicate.Comment) (int, error) {
+	// parent - each comment to delete and its parent (0 - none).
+	parent := map[int]int{}
+	add := func(rows []*generated.Comment) []int {
+		var added []int
+		for _, row := range rows {
+			if _, ok := parent[row.ID]; ok {
+				continue
+			}
+			parent[row.ID] = 0
+			if row.ParentID != nil {
+				parent[row.ID] = *row.ParentID
+			}
+			added = append(added, row.ID)
+		}
+		return added
+	}
+	roots, err := c.Comment.Query().Where(where).Select(comment.FieldID, comment.FieldParentID).All(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("loading the comments to delete: %w", err)
+	}
+	// The replies, level by level by parent_id (the materialized path may
+	// be missing on imported comments).
+	for level := add(roots); len(level) > 0; {
+		var next []int
+		for ids := range slices.Chunk(level, commentDeleteBatch) {
+			rows, err := c.Comment.Query().Where(comment.ParentIDIn(ids...)).Select(comment.FieldID, comment.FieldParentID).All(ctx)
+			if err != nil {
+				return 0, fmt.Errorf("loading comment replies: %w", err)
+			}
+			next = append(next, add(rows)...)
+		}
+		level = next
+	}
+
+	// replies - how many replies of each comment are not deleted yet.
+	replies := map[int]int{}
+	for _, p := range parent {
+		if _, ok := parent[p]; ok {
+			replies[p]++
+		}
+	}
+	var leaves []int
+	for id := range parent {
+		if replies[id] == 0 {
+			leaves = append(leaves, id)
+		}
+	}
+	deleted := 0
+	del := func(ids []int) error {
+		slices.Sort(ids)
+		for batch := range slices.Chunk(ids, commentDeleteBatch) {
+			n, err := c.Comment.Delete().Where(comment.IDIn(batch...)).Exec(ctx)
+			if err != nil {
+				return fmt.Errorf("deleting comments: %w", err)
+			}
+			deleted += n
+		}
+		return nil
+	}
+	for len(leaves) > 0 {
+		if err := del(leaves); err != nil {
+			return deleted, err
+		}
+		var next []int
+		for _, id := range leaves {
+			p := parent[id]
+			delete(parent, id)
+			if _, ok := parent[p]; ok {
+				if replies[p]--; replies[p] == 0 {
+					next = append(next, p)
+				}
+			}
+		}
+		leaves = next
+	}
+	// What is left is a loop of parents (broken data): it has no leaf.
+	if len(parent) > 0 {
+		if err := del(slices.Collect(maps.Keys(parent))); err != nil {
+			return deleted, err
+		}
+	}
+	return deleted, nil
 }
 
 // DescendantIDs walks the reply tree by parent_id, level by level (the
@@ -479,17 +572,15 @@ func (r CommentRepository) DescendantIDs(ctx context.Context, id int) ([]int, er
 	return all, nil
 }
 
-// DeleteByNodeID deletes every comment on the node.
+// DeleteByNodeID deletes every comment on the node, with the replies to
+// them, in one transaction (deleteCommentTrees).
 func (r CommentRepository) DeleteByNodeID(ctx context.Context, nodeID int) error {
-	client := GetClient(ctx, r.client)
-	_, err := client.Comment.Delete().
-		Where(comment.NidEQ(nodeID)).
-		Exec(ctx)
-
-	if err != nil {
+	if err := inTx(ctx, r.client, func(c *generated.Client) error {
+		_, err := deleteCommentTrees(ctx, c, comment.Nid(nodeID))
+		return err
+	}); err != nil {
 		return fmt.Errorf("error deleting comments by nid: %w", err)
 	}
-
 	return nil
 }
 

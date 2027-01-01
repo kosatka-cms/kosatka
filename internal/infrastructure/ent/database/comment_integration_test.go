@@ -4,7 +4,10 @@ package database_test
 
 import (
 	"context"
+	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database"
@@ -64,6 +67,113 @@ func TestCommentListsPublicNodesOnly(t *testing.T) {
 		latest, err := comments.GetLatestComments(ctx, 10, 1, []string{"note"})
 		if err != nil || len(latest) != 1 || latest[0].ID != 1 {
 			t.Errorf("latest: %+v %v", latest, err)
+		}
+	})
+}
+
+// seedReplyChain inserts comments first..last on node nid, each a reply
+// to the one before (first - a reply to parent, 0 - a root comment), by
+// user author.
+func seedReplyChain(t *testing.T, db testdb.DB, nid, parent, first, last, author int) {
+	t.Helper()
+	var rows []string
+	for id := first; id <= last; id++ {
+		p := "NULL"
+		if id > first {
+			p = strconv.Itoa(id - 1)
+		} else if parent != 0 {
+			p = strconv.Itoa(parent)
+		}
+		rows = append(rows, fmt.Sprintf("(%d, %d, 'reply', %d, 1, %s)", id, nid, author, p))
+	}
+	seedRow(t, db, `INSERT INTO comments (id, nid, content, created_by, status, parent_id) VALUES `+strings.Join(rows, ", "))
+}
+
+// commentIDs - the ids of the comments left, in order.
+func commentIDs(t *testing.T, db testdb.DB) []int {
+	t.Helper()
+	rows, err := db.DB.Query(`SELECT id FROM comments ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var ids []int
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return ids
+}
+
+// TestDeleteDeepReplyChains - a comment, a node and a user go with every
+// reply under their comments however deep the chain: MySQL stops an ON
+// DELETE CASCADE 15 levels deep (error 3008), so no delete may leave the
+// replies to the parent_id cascade.
+func TestDeleteDeepReplyChains(t *testing.T) {
+	schemaDB(t, func(t *testing.T, db testdb.DB) {
+		ctx := context.Background()
+		client := entClient(db)
+		seedUser(t, db)
+		seedRow(t, db, `INSERT INTO users (id, username, slug, password_hash, email) VALUES (2, 'boris', 'users/boris', '', 'boris@example.com')`)
+		for id := 1; id <= 3; id++ {
+			seedNode(t, db, id, "article", fmt.Sprintf("Article %d", id), fmt.Sprintf("article-%d", id))
+		}
+		comments := database.NewCommentRepository(client)
+
+		// A comment: its chain of 35 replies and a branch off it go, the
+		// comments above it and another thread stay.
+		seedReplyChain(t, db, 1, 0, 1, 40, 1)
+		seedReplyChain(t, db, 1, 20, 41, 60, 1)
+		seedReplyChain(t, db, 1, 0, 70, 70, 1)
+		if err := comments.Delete(ctx, 5); err != nil {
+			t.Fatalf("deleting a comment with 35 levels of replies: %v", err)
+		}
+		if got := commentIDs(t, db); !reflect.DeepEqual(got, []int{1, 2, 3, 4, 70}) {
+			t.Fatalf("after deleting comment 5: %v", got)
+		}
+		if err := comments.Delete(ctx, 1); err != nil {
+			t.Fatal(err)
+		}
+		if err := comments.Delete(ctx, 70); err != nil {
+			t.Fatal(err)
+		}
+
+		// A node: its comments with their 40-deep chains.
+		seedReplyChain(t, db, 2, 0, 101, 140, 1)
+		seedReplyChain(t, db, 2, 110, 141, 170, 2)
+		if err := database.NewNodeDeleteRepository(db.DB).DeleteNode(ctx, 2); err != nil {
+			t.Fatalf("deleting a node with 40 levels of comments: %v", err)
+		}
+		if got := commentIDs(t, db); len(got) != 0 {
+			t.Fatalf("after deleting node 2: %v", got)
+		}
+
+		// A user: their comments go with the others' replies under them;
+		// their comment deep in another's thread goes with its own
+		// replies only.
+		seedReplyChain(t, db, 3, 0, 201, 201, 2)
+		seedReplyChain(t, db, 3, 201, 202, 240, 1)
+		seedReplyChain(t, db, 3, 0, 250, 259, 1)
+		seedReplyChain(t, db, 3, 259, 260, 260, 2)
+		seedReplyChain(t, db, 3, 260, 261, 290, 1)
+		seedReplyChain(t, db, 3, 280, 291, 291, 2)
+		seedReplyChain(t, db, 3, 291, 292, 320, 1)
+		users := database.NewUserRepository(client.User, database.NewUserFieldRepository(db.DB))
+		if err := users.Delete(ctx, 2); err != nil {
+			t.Fatalf("deleting a user with 40 levels of replies to their comments: %v", err)
+		}
+		want := []int{}
+		for id := 250; id <= 259; id++ {
+			want = append(want, id)
+		}
+		if got := commentIDs(t, db); !reflect.DeepEqual(got, want) {
+			t.Fatalf("after deleting user 2: %v", got)
 		}
 	})
 }

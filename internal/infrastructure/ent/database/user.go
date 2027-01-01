@@ -10,6 +10,7 @@ import (
 	"github.com/kosatka-cms/kosatka/internal/domain/entity"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/database/dao"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated"
+	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/comment"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/predicate"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/user"
 	"github.com/kosatka-cms/kosatka/internal/infrastructure/ent/generated/userfieldvalue"
@@ -333,20 +334,33 @@ func (r UserRepository) ListForAdmin(ctx context.Context, page int, perPage int,
 	return &usersEntity, totalCount, page, nil
 }
 
-// Delete deletes the user with id and the user's profile field values,
-// in one transaction (no key ties the values to the user: a failure
-// between the two would leave them behind).
+// Delete deletes the user with id, the user's comments with the replies
+// to them (deleteCommentTrees: MySQL would not cascade a reply chain
+// deeper than 15 levels from the users row) and the user's profile field
+// values, in one transaction (no key ties the values to the user: a
+// failure between the two would leave them behind). With only the users'
+// client (no userFields, no unit of work) - the users row, the rest
+// cascades.
 func (r UserRepository) Delete(ctx context.Context, id int) error {
 	entity.ForgetMemoizedUsers(ctx)
-	if r.userFields == nil {
+	client, _ := ctx.Value(txKey{}).(*generated.Client)
+	if client == nil && r.userFields != nil {
+		client = r.userFields.client
+	}
+	if client == nil {
 		if err := r.users(ctx).DeleteOneID(id).Exec(ctx); err != nil {
 			return fmt.Errorf("UserRepository.Delete: %w", err)
 		}
 		return nil
 	}
-	return inTx(ctx, r.userFields.client, func(c *generated.Client) error {
-		if _, err := c.UserFieldValue.Delete().Where(userfieldvalue.UserID(id)).Exec(ctx); err != nil {
-			return fmt.Errorf("deleting user %d's field values: %w", id, err)
+	return inTx(ctx, client, func(c *generated.Client) error {
+		if _, err := deleteCommentTrees(ctx, c, comment.CreatedBy(id)); err != nil {
+			return fmt.Errorf("deleting user %d's comments: %w", id, err)
+		}
+		if r.userFields != nil {
+			if _, err := c.UserFieldValue.Delete().Where(userfieldvalue.UserID(id)).Exec(ctx); err != nil {
+				return fmt.Errorf("deleting user %d's field values: %w", id, err)
+			}
 		}
 		if err := c.User.DeleteOneID(id).Exec(ctx); err != nil {
 			return fmt.Errorf("UserRepository.Delete: %w", err)
