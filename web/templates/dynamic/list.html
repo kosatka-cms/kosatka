@@ -270,7 +270,7 @@
                 {{end}}
             </select>
             {{else}}
-            <input type="{{if .InputType}}{{.InputType}}{{else}}text{{end}}" name="{{.Param}}" id="ef-{{.Param}}" class="form-control form-control-sm" value="{{.Value}}" autocomplete="off"{{with .Slider}} data-slider="{{.Group}}" data-slider-end="{{.End}}" data-slider-min="{{.Min}}" data-slider-max="{{.Max}}" data-slider-step="{{.Step}}"{{end}}>
+            <input type="{{if .InputType}}{{.InputType}}{{else}}text{{end}}" name="{{.Param}}" id="ef-{{.Param}}" class="form-control form-control-sm" value="{{.Value}}" autocomplete="off"{{if eq .InputType "number"}} step="{{with .Slider}}{{.Step}}{{else}}any{{end}}"{{end}}{{with .Slider}} data-slider="{{.Group}}" data-slider-end="{{.End}}" data-slider-min="{{.Min}}" data-slider-max="{{.Max}}" data-slider-step="{{.Step}}"{{end}}>
             {{end}}
         </div>
         {{end}}

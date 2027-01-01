@@ -763,6 +763,8 @@ func TestFilterFacetsRender(t *testing.T) {
 		`<div class="form-check form-check-inline is-empty">`, `Ash <span class="view-filter-count">0</span>`,
 		`>Birch &amp;amp; Co (5)</option>`, `class="is-empty">Pine (0)</option>`,
 		`<span class="form-text view-filter-range">120 - 4,500.5</span>`,
+		// A plain number box takes decimals too.
+		`<input type="number" name="width" id="ef-width" class="form-control form-control-sm" value="" autocomplete="off" step="any">`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in:\n%s", want, out)
@@ -797,8 +799,8 @@ func TestSliderRender(t *testing.T) {
 	}
 	out := strings.Join(strings.Fields(buf.String()), " ")
 	for _, want := range []string{
-		`<input type="number" name="from" id="ef-from" class="form-control form-control-sm" value="" autocomplete="off" data-slider="from_blank" data-slider-end="from" data-slider-min="3.2" data-slider-max="9" data-slider-step="0.1">`,
-		`name="to" id="ef-to" class="form-control form-control-sm" value="7" autocomplete="off" data-slider="from_blank" data-slider-end="to"`,
+		`<input type="number" name="from" id="ef-from" class="form-control form-control-sm" value="" autocomplete="off" step="0.1" data-slider="from_blank" data-slider-end="from" data-slider-min="3.2" data-slider-max="9" data-slider-step="0.1">`,
+		`name="to" id="ef-to" class="form-control form-control-sm" value="7" autocomplete="off" step="0.1" data-slider="from_blank" data-slider-end="to"`,
 		`<input class="form-check-input" type="checkbox" name="from_blank" id="ef-from_blank" value="1" checked>`,
 		`<label class="form-check-label" for="ef-from_blank">Show items without a value</label>`,
 	} {
