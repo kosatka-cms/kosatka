@@ -778,15 +778,31 @@ ul.links.inline {
 }
 
 /* A "from-to" pair of number fields as a slider (initFilterSliders in
-   app/90-views.js): two range inputs on one track, only their handles
-   take the pointer. --slider-from and --slider-to - the handles' places. */
-.view-filter-slider {
+   app/90-views.js): the two values above, then two range inputs on one
+   track, only their handles take the pointer. --slider-from and
+   --slider-to - the handles' places. */
+.view-filter-slider-values {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    font-size: .875em;
+}
+
+.view-filter-slider-label {
+    color: var(--bs-secondary-color);
+}
+
+.view-filter-slider-values output {
+    font-weight: 600;
+}
+
+.view-filter-slider-track {
     position: relative;
     height: 1.75rem;
 }
 
-.view-filter-slider::before,
-.view-filter-slider::after {
+.view-filter-slider-track::before,
+.view-filter-slider-track::after {
     content: "";
     position: absolute;
     top: 50%;
@@ -795,19 +811,19 @@ ul.links.inline {
     border-radius: .125rem;
 }
 
-.view-filter-slider::before {
+.view-filter-slider-track::before {
     left: 0;
     right: 0;
     background: var(--bs-border-color);
 }
 
-.view-filter-slider::after {
+.view-filter-slider-track::after {
     left: var(--slider-from, 0%);
     right: calc(100% - var(--slider-to, 100%));
     background: var(--bs-primary);
 }
 
-.view-filter-slider input[type="range"] {
+.view-filter-slider-track input[type="range"] {
     position: absolute;
     left: 0;
     top: 0;
@@ -820,15 +836,15 @@ ul.links.inline {
     appearance: none;
 }
 
-.view-filter-slider input[type="range"]::-webkit-slider-runnable-track {
+.view-filter-slider-track input[type="range"]::-webkit-slider-runnable-track {
     background: none;
 }
 
-.view-filter-slider input[type="range"]::-moz-range-track {
+.view-filter-slider-track input[type="range"]::-moz-range-track {
     background: none;
 }
 
-.view-filter-slider input[type="range"]::-webkit-slider-thumb {
+.view-filter-slider-track input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 1.1rem;
@@ -840,7 +856,7 @@ ul.links.inline {
     cursor: pointer;
 }
 
-.view-filter-slider input[type="range"]::-moz-range-thumb {
+.view-filter-slider-track input[type="range"]::-moz-range-thumb {
     width: .9rem;
     height: .9rem;
     border: 2px solid var(--bs-primary);
@@ -850,12 +866,12 @@ ul.links.inline {
     cursor: pointer;
 }
 
-.view-filter-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+.view-filter-slider-track input[type="range"]:focus-visible::-webkit-slider-thumb {
     outline: 2px solid var(--bs-primary);
     outline-offset: 2px;
 }
 
-.view-filter-slider input[type="range"]:focus-visible::-moz-range-thumb {
+.view-filter-slider-track input[type="range"]:focus-visible::-moz-range-thumb {
     outline: 2px solid var(--bs-primary);
     outline-offset: 2px;
 }

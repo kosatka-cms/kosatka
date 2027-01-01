@@ -275,10 +275,11 @@ document.addEventListener('DOMContentLoaded', initFoundFilters);
 // ===== Views: a "from-to" pair of number fields as a slider =====
 // Two number fields that are the ends of a slider (data-slider, set by the
 // server: entity.ViewFilterDef.ShowSlider) get two range inputs over the
-// scale found (data-slider-min, -max, -step). The number fields stay and
-// work without this script; they follow the handles and the handles
-// follow them. A handle at the end of the scale is "no limit": its field is
-// left empty, so no parameter is sent.
+// scale found (data-slider-min, -max, -step) and show the two values above
+// the track; the number fields, which work without this script, are hidden
+// then but stay in the form: the handles write into them. A handle at the
+// end of the scale is "no limit": its field is left empty, so no parameter
+// is sent.
 function initFilterSliders(root) {
     const groups = new Map();
     (root || document).querySelectorAll('input[data-slider]').forEach(function (input) {
@@ -295,21 +296,41 @@ function buildFilterSlider(fromInput, toInput) {
     const toField = toInput.closest('div');
     const last = fromField.compareDocumentPosition(toField) & Node.DOCUMENT_POSITION_FOLLOWING ? toField : fromField;
     const wrap = document.createElement('div');
-    wrap.className = 'col-12 view-filter-slider';
+    wrap.className = 'col-12 col-md-4 view-filter-slider';
     const label = function (input) {
         const l = input.id && document.querySelector('label[for="' + input.id + '"]');
         return l ? l.textContent.trim() : '';
     };
+    // The values are shown above the track, each with its field's label;
+    // the handles are named by the labels too.
+    const values = document.createElement('div');
+    values.className = 'view-filter-slider-values';
+    const track = document.createElement('div');
+    track.className = 'view-filter-slider-track';
+    wrap.append(values, track);
     const make = function (input) {
         const range = document.createElement('input');
         range.type = 'range';
         range.setAttribute('aria-label', label(input));
-        wrap.append(range);
-        return range;
+        track.append(range);
+        const shown = document.createElement('span');
+        shown.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('span');
+        text.className = 'view-filter-slider-label';
+        text.textContent = label(input);
+        const output = document.createElement('output');
+        shown.append(text, ' ', output);
+        values.append(shown);
+        return {range: range, output: output};
     };
-    const from = make(fromInput);
-    const to = make(toInput);
+    const fromEnd = make(fromInput);
+    const toEnd = make(toInput);
+    const from = fromEnd.range;
+    const to = toEnd.range;
     last.after(wrap);
+    // The slider takes the place of the two boxes: they stay in the form
+    // (the handles write into them, the form sends them) but out of sight.
+    [fromField, toField].forEach(function (field) { field.hidden = true; });
     fromInput.sliderInit = toInput.sliderInit = true;
 
     const num = function (attr) { return parseFloat(fromInput.getAttribute(attr)); };
@@ -329,6 +350,9 @@ function buildFilterSlider(fromInput, toInput) {
         [from, to].forEach(function (r) { r.min = min; r.max = max; r.step = step; });
         from.value = place(fromInput, min);
         to.value = place(toInput, max);
+        const d = decimals();
+        fromEnd.output.textContent = parseFloat(from.value).toFixed(d);
+        toEnd.output.textContent = parseFloat(to.value).toFixed(d);
         const span = max - min || 1;
         wrap.style.setProperty('--slider-from', ((from.value - min) / span * 100) + '%');
         wrap.style.setProperty('--slider-to', ((to.value - min) / span * 100) + '%');
@@ -347,8 +371,8 @@ function buildFilterSlider(fromInput, toInput) {
     to.addEventListener('input', function () { move(to, toInput, from, false); });
     from.addEventListener('change', function () { release(fromInput); });
     to.addEventListener('change', function () { release(toInput); });
-    // Typing in a field moves its handle; a new scale (the form followed
-    // the other filters) is put by takeFoundOptions through this event.
+    // A new scale (the form followed the other filters) is put by
+    // takeFoundOptions through this event.
     [fromInput, toInput].forEach(function (input) {
         input.addEventListener('input', sync);
         input.addEventListener('kosatka:slider-scale', sync);

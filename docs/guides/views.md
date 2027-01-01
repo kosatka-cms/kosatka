@@ -272,10 +272,12 @@ the field's last decimal (a rating kept with one decimal moves by 0.1,
 whole numbers by 1; a field of any number by the decimals of the range's
 ends).
 
-The two number boxes stay under the slider and follow the handles, so a
-value can be typed too. Without a script, or when only one of the two
-filters has the switch, or when the range found has a single value, the
-form is the plain pair of boxes and filters just the same.
+The slider takes the place of the two number boxes: the two values are
+shown above the track, each with its filter's label ("Rating from 7.0",
+"Rating to 8.5"). The boxes stay in the form, out of sight, and the handles
+write into them. Without a script, or when only one of the two filters has
+the switch, or when the range found has a single value, the form is the
+plain pair of boxes and filters just the same.
 
 A handle at the end of the scale means "no limit on this side": that
 box is left empty and its parameter isn't sent. So an item with no value of
